@@ -290,6 +290,61 @@
 
     <!-- Debe cargarse después de los estilos internos para aplicar el diseño de la tienda. -->
     <link rel="stylesheet" href="/css/storefront-polish.css?v=9">
+
+    <style id="registro-enterprise-polish">
+        #registroModal .modal-dialog { max-width: 760px; }
+        #registroModal .modal-content {
+            border:1px solid #e5ebf3 !important; border-radius:24px !important;
+            box-shadow:0 28px 80px rgba(15,23,42,.18); background:#fff;
+        }
+        #registroModal .modal-body { padding:clamp(22px,4vw,42px) !important; }
+        #registroModal #regStep1 { max-width:440px; margin:0 auto; padding:18px 0 12px; }
+        #registroModal #regStep1 > div:first-child {
+            width:68px !important; height:68px !important; border-radius:18px !important;
+            background:linear-gradient(145deg,#2563eb,#1d4ed8) !important;
+            box-shadow:0 10px 24px rgba(37,99,235,.2);
+        }
+        #registroModal #regStep1 h2, #registroModal #regStep2 h2 {
+            color:#172b4d !important; letter-spacing:-.035em; font-size:clamp(1.45rem,3vw,1.8rem);
+        }
+        #registroModal #regStep1 p { color:#64748b !important; }
+        #registroModal #regStep1 button[onclick="loginConGoogle()"] {
+            min-height:54px; border:1px solid #d8e0eb !important; border-radius:12px !important;
+            box-shadow:0 2px 5px rgba(15,23,42,.04); font-size:.94rem; font-weight:700;
+            transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+        }
+        #registroModal #regStep1 button[onclick="loginConGoogle()"]:hover {
+            border-color:#9bb9f7 !important; box-shadow:0 8px 22px rgba(30,64,175,.10);
+            transform:translateY(-1px);
+        }
+        #registroModal #regStep1 button[onclick="loginConGoogle()"]:focus-visible {
+            outline:3px solid rgba(37,99,235,.2); outline-offset:2px;
+        }
+        #registroModal #regStep1 button img { width:20px !important; height:20px; object-fit:contain; }
+        #registroModal #regStep2 { max-width:680px; margin:0 auto; }
+        #registroModal #regStep2 .form-label { color:#34445d; font-size:.82rem; font-weight:700; margin-bottom:7px; }
+        #registroModal #regStep2 .form-control, #registroModal #regStep2 .form-select {
+            min-height:46px; border:1px solid #dce4ef; border-radius:10px; color:#24344d;
+            box-shadow:0 1px 2px rgba(16,24,40,.025); transition:border-color .18s,box-shadow .18s;
+        }
+        #registroModal #regStep2 .form-control:focus, #registroModal #regStep2 .form-select:focus {
+            border-color:#4c83f4; box-shadow:0 0 0 4px rgba(30,100,255,.10);
+        }
+        #registroModal #regStep2 hr { border-color:#e8edf4; opacity:1; }
+        #registroModal #regStep2 h6 { color:#245bd6 !important; letter-spacing:.02em; }
+        #registroModal .modal-footer { padding:16px clamp(22px,4vw,42px) 24px; border-top:1px solid #edf1f7; }
+        @media(max-width:575px) {
+            #registroModal .modal-dialog { margin:10px; }
+            #registroModal .modal-content { border-radius:18px !important; }
+            #registroModal #regStep2 .d-flex.align-items-center.gap-2 { align-items:stretch !important; flex-direction:column; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            #registroModal *, #registroModal *::before, #registroModal *::after {
+                transition-duration:.01ms !important; animation-duration:.01ms !important;
+            }
+        }
+    </style>
+
 </head>
 <body>
     <header class="site-header">

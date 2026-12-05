@@ -193,6 +193,67 @@
         .order-action-btn.wa-prov:hover { background:#F59E0B; color:#fff; border-color:#F59E0B; }
         .order-action-btn.del { background:#FEE2E2; color:#B91C1C; border-color:#FECACA; }
         .order-action-btn.del:hover { background:#EF4444; color:#fff; border-color:#EF4444; }
+
+        /* Refinamiento visual empresarial: creación de tiendas y feedback */
+        #crearTiendaModal .modal-content, #editarTiendaModal .modal-content {
+            border: 1px solid #e7edf5; border-radius: 20px; overflow: hidden;
+            box-shadow: 0 24px 70px rgba(15,23,42,.16);
+        }
+        #crearTiendaModal .modal-header, #editarTiendaModal .modal-header {
+            padding: 22px 26px; background: linear-gradient(180deg,#fff,#f8fbff);
+        }
+        #crearTiendaModal .modal-header h5, #editarTiendaModal .modal-header h5 {
+            font-size: 1.08rem; letter-spacing: -.025em; color: #172b4d;
+        }
+        #crearTiendaModal .modal-body, #editarTiendaModal .modal-body { padding: 26px; background:#fff; }
+        #crearTiendaModal .form-section, #editarTiendaModal .form-section {
+            padding: 18px 20px; margin-bottom: 18px; border:1px solid #edf1f7;
+            border-radius: 15px; background:#fbfcfe;
+        }
+        #crearTiendaModal .form-section-title, #editarTiendaModal .form-section-title {
+            color:#245bd6; font-size:.72rem; letter-spacing:.09em; margin-bottom:16px;
+            border-bottom:1px solid #e9eef6; padding-bottom:11px;
+        }
+        #crearTiendaModal .form-label, #editarTiendaModal .form-label { font-size:.8rem; font-weight:700; color:#34445d; }
+        #crearTiendaModal .form-control, #crearTiendaModal .form-select,
+        #editarTiendaModal .form-control, #editarTiendaModal .form-select {
+            min-height:44px; border:1px solid #dce4ef; border-radius:10px; background:#fff;
+            color:#24344d; box-shadow:0 1px 2px rgba(16,24,40,.025); transition:border-color .18s,box-shadow .18s;
+        }
+        #crearTiendaModal textarea.form-control { min-height:82px; }
+        #crearTiendaModal .form-control:focus, #crearTiendaModal .form-select:focus,
+        #editarTiendaModal .form-control:focus, #editarTiendaModal .form-select:focus {
+            border-color:#4c83f4; box-shadow:0 0 0 4px rgba(30,100,255,.10);
+        }
+        #crearTiendaModal .modal-footer, #editarTiendaModal .modal-footer {
+            padding:16px 26px; background:#f8fafd; border-top:1px solid #edf1f7;
+        }
+        #crearTiendaModal .modal-footer .btn, #editarTiendaModal .modal-footer .btn { min-height:42px; padding-inline:20px; }
+        #crearTiendaModal .form-check-input { width:2.35em; height:1.2em; cursor:pointer; }
+        #crearTiendaModal .form-check-input:checked { background-color:#2563eb; border-color:#2563eb; }
+        .admin-toast {
+            border:1px solid #e7edf5; border-left:4px solid var(--success); border-radius:14px;
+            padding:14px 16px; gap:12px; min-height:64px; box-shadow:0 18px 48px rgba(15,23,42,.16);
+            opacity:0; visibility:hidden; transform:translate3d(24px,0,0) scale(.98);
+            transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility .22s;
+            backdrop-filter:blur(12px);
+        }
+        .admin-toast.show { opacity:1; visibility:visible; transform:translate3d(0,0,0) scale(1); }
+        .admin-toast i { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; background:#ecfdf5; }
+        .admin-toast #adminToastMsg { color:#26364d; line-height:1.45; font-size:.84rem; }
+        .admin-toast .toast-close { border-radius:8px; width:30px; height:30px; }
+        .admin-toast .toast-close:hover { background:#f1f5f9; color:#334155; }
+        @media(max-width:575px) {
+            #crearTiendaModal .modal-body, #editarTiendaModal .modal-body { padding:16px; }
+            #crearTiendaModal .form-section, #editarTiendaModal .form-section { padding:15px; }
+            #crearTiendaModal .modal-header, #editarTiendaModal .modal-header,
+            #crearTiendaModal .modal-footer, #editarTiendaModal .modal-footer { padding:14px 16px; }
+            .admin-toast { top:12px; right:12px; left:12px; min-width:0; max-width:none; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            .admin-toast, #crearTiendaModal *, #editarTiendaModal * { transition-duration:.01ms !important; animation-duration:.01ms !important; }
+        }
+
     </style>
 </head>
 <body>

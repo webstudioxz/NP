@@ -112,6 +112,40 @@
         .image-preview img { max-width: 200px; max-height: 200px; display: block; border-radius: 12px; }
         .image-preview .remove-img { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(239,68,68,0.95); color: #fff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; transition: all 0.2s; }
         .image-preview .remove-img:hover { background: var(--danger); transform: scale(1.1); }
+
+        /* Sistema visual claro y consistente para el panel de cada tienda */
+        .modal-content { border:1px solid #e6ecf4; border-radius:18px; box-shadow:0 22px 65px rgba(15,23,42,.14); }
+        .modal-header { background:linear-gradient(180deg,#fff,#f9fbfe); padding:20px 22px; }
+        .modal-header .modal-title, .modal-header h5 { color:#172b4d; font-weight:800; letter-spacing:-.02em; }
+        .modal-body { background:#fff; }
+        .modal-footer { background:#f8fafd; border-top:1px solid #edf1f7; }
+        .form-label { color:#34445d; font-weight:700; }
+        .form-control, .form-select {
+            min-height:43px; border:1px solid #dce4ef; border-radius:10px; color:#24344d;
+            background-color:#fff; box-shadow:0 1px 2px rgba(16,24,40,.025);
+            transition:border-color .18s ease,box-shadow .18s ease;
+        }
+        textarea.form-control { min-height:88px; }
+        .form-control:focus, .form-select:focus {
+            border-color:#4c83f4; box-shadow:0 0 0 4px rgba(30,100,255,.10);
+        }
+        .btn { box-shadow:none; }
+        .btn:focus-visible, .nav-item:focus-visible, .day-pill:focus-visible {
+            outline:3px solid rgba(37,99,235,.2); outline-offset:2px;
+        }
+        .day-pill { border-color:#dce4ef; color:#52627a; background:#fff; }
+        .day-pill.active { background:#245bd6; border-color:#245bd6; box-shadow:0 5px 14px rgba(36,91,214,.18); }
+        .switch-box { background:#f8fafd; border-color:#e6ecf4; }
+        .image-tabs { background:#f1f5f9; border:1px solid #e8edf4; }
+        .upload-area { background:#f8fafd; border-color:#d5dfec; }
+        .upload-area:hover { background:#eff6ff; border-color:#8bb1fa; }
+        .image-preview { box-shadow:0 8px 22px rgba(15,23,42,.10); }
+        @media(prefers-reduced-motion:reduce) {
+            .modal-content *, .btn, .nav-item, .day-pill, .form-control, .form-select {
+                transition-duration:.01ms !important; animation-duration:.01ms !important;
+            }
+        }
+
     </style>
 </head>
 <body>
