@@ -11,6 +11,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import apiRoutes from './src/routes/apiRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
+import { requireAuth } from './src/middlewares/auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -51,6 +52,15 @@ const SUPERADMIN_EMAILS = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e
 
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+
+// Proteger operaciones administrativas declaradas directamente en server.js.
+// El login y la gestión de sesión deben permanecer accesibles sin token.
+app.use('/api/superadmin', requireAuth);
+app.use('/api/admin', (req, res, next) => {
+    const publicSessionRoutes = new Set(['/login', '/verify-session', '/logout']);
+    if (publicSessionRoutes.has(req.path)) return next();
+    return requireAuth(req, res, next);
+});
 
 app.use((req, res, next) => {
     if (req.path.endsWith('.html') || req.path === '/' || req.path === '/admin' || req.path === '/admin-cliente') {
