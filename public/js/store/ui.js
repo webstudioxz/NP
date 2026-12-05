@@ -3,6 +3,7 @@ window.StoreUI = {
     currentCurrency: 'CUP',
     storeConfig: null,
     carouselIntervals: {},
+    carouselStates: {},
     isBookingMode: false,
 
     formatPrice(priceCUP) {
@@ -95,6 +96,7 @@ window.StoreUI = {
     renderContent(products, categorias, currentCategory) {
         this.renderFeaturedCategories(products, categorias, currentCategory);
         this.renderHeroShowcase(products);
+        this.destroyCategoryCarousels();
         const container = document.getElementById('dynamicContent');
         const skeleton = document.getElementById('skeletonLoader');
         if (!container) return;
@@ -115,25 +117,57 @@ window.StoreUI = {
 
             prodsCat.sort((a, b) => (likes[b.id] ? 1 : 0) - (likes[a.id] ? 1 : 0));
 
-            const carouselProds = prodsCat.slice(0, 3);
 
-            html += `<div class="category-section mt-4 mb-4" style="grid-column: 1 / -1;">
-                        <h3 style="font-family:var(--font-display); font-weight:800; text-transform:uppercase; margin-bottom:16px; font-size:1.2rem; color:var(--ink);"><i class="fas fa-tags" style="color:var(--brand); margin-right:8px;"></i> ${cat}</h3>`;
+            const carouselProds = prodsCat.filter(p => {
+                const image = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
+                return image && !image.includes('placeholder');
+            }).slice(0, 5);
+            const carouselId = 'category-carousel-' + catsToRender.indexOf(cat);
+            const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+            html += '<div class="category-section mt-4 mb-4" style="grid-column: 1 / -1;">' +
+                '<h3><i class="fas fa-layer-group"></i> ' + escapeHtml(cat.charAt(0).toUpperCase() + cat.slice(1)) + '</h3>';
 
             if (carouselProds.length > 0) {
-                html += `<div class="category-carousel-container" id="carousel-${cat}">
-                            <div class="category-carousel-slides" id="slides-${cat}">`;
-                carouselProds.forEach(p => {
-                    let img = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
-                    if (!img || img.includes('placeholder')) {
-                        img = 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=600&auto=format&fit=crop';
-                    }
-                    html += `<div class="category-carousel-slide"><img src="${img}" alt="${p.nombre}"></div>`;
-                });
-                html += `   </div>
-                        </div>`;
-            }
+                const slidesHtml = carouselProds.map((p, index) => {
+                    const rawImage = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
+                    const image = escapeHtml(rawImage);
+                    const name = escapeHtml(p.nombre || 'Producto destacado');
+                    const productId = escapeHtml(p.id);
+                    const price = Number(p.precio || 0) * (1 - Number(p.descuento || 0) / 100);
+                    const discount = Number(p.descuento || 0);
+                    return '<article class="category-carousel-slide" data-product-id="' + productId + '" role="button" tabindex="0" onclick="StoreApp.openProductModal(this.dataset.productId)" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();StoreApp.openProductModal(this.dataset.productId)}" aria-label="Ver detalles de ' + name + '" aria-hidden="' + (index !== 0) + '">' +
+                        '<div class="category-carousel-media"><img src="' + image + '" alt="' + name + '" loading="' + (index === 0 ? 'eager' : 'lazy') + '"' + (index === 0 ? ' fetchpriority="high"' : '') + ' onerror="this.hidden=true;this.parentElement.classList.add(\'is-image-error\')" draggable="false"></div>' +
+                        '<div class="category-carousel-copy">' +
+                        '<span class="category-carousel-kicker">SELECCIÓN DESTACADA</span>' +
+                        '<h4>' + name + '</h4>' +
+                        '<p>Descubre este producto y conoce todos sus detalles.</p>' +
+                        '<div class="category-carousel-price-row"><strong>' + this.formatPrice(price) + '</strong>' +
+                        (discount > 0 ? '<span class="category-carousel-discount">-' + discount + '%</span>' : '') + '</div>' +
+                        '<span class="category-carousel-count">' + String(index + 1).padStart(2, '0') + ' <i>/</i> ' +
+                        String(carouselProds.length).padStart(2, '0') + '</span></div></article>';
+                }).join('');
 
+                const dotsHtml = carouselProds.map((p, index) =>
+                    '<button class="category-carousel-dot' + (index === 0 ? ' active' : '') +
+                    '" type="button" aria-label="Ir al producto ' + (index + 1) +
+                    '" aria-current="' + (index === 0 ? 'true' : 'false') +
+                    '" onclick="StoreUI.goToCategorySlide(\'' + carouselId + '\', ' + index + ')"></button>'
+                ).join('');
+
+                html += '<section class="category-carousel-container" id="' + carouselId +
+                    '" aria-roledescription="carrusel" aria-label="Productos destacados de ' + escapeHtml(cat) + '">' +
+                    '<div class="category-carousel-viewport" id="' + carouselId +
+                    '-viewport" tabindex="0" role="region" aria-label="Desliza para explorar productos">' +
+                    '<div class="category-carousel-slides" id="' + carouselId + '-slides">' + slidesHtml + '</div></div>' +
+                    '<div class="category-carousel-footer"><div class="category-carousel-pagination" aria-label="Paginación del carrusel">' +
+                    dotsHtml + '</div><div class="category-carousel-navigation">' +
+                    '<button type="button" class="category-carousel-arrow" aria-label="Producto anterior" onclick="StoreUI.moveCategoryCarousel(\'' +
+                    carouselId + '\', -1)"><i class="fas fa-arrow-left"></i></button>' +
+                    '<button type="button" class="category-carousel-arrow" aria-label="Producto siguiente" onclick="StoreUI.moveCategoryCarousel(\'' +
+                    carouselId + '\', 1)"><i class="fas fa-arrow-right"></i></button></div></div>' +
+                    '<div class="category-carousel-progress" aria-hidden="true"><span></span></div></section>';
+            }
             html += `<div class="grid-productos">`;
             prodsCat.forEach(p => {
                 html += this.renderProductCard(p);
@@ -143,28 +177,137 @@ window.StoreUI = {
 
         container.innerHTML = html;
 
-        catsToRender.forEach(cat => {
-            let prodsCat = products.filter(p => (p.categoria || 'otros') === cat);
-            if (prodsCat.length > 0) this.initCategoryCarousel(cat, prodsCat);
+        catsToRender.forEach((cat, index) => {
+            const carouselId = 'category-carousel-' + index;
+            if (document.getElementById(carouselId + '-slides')) this.initCategoryCarousel(carouselId);
         });
     },
 
-    initCategoryCarousel(cat, productos) {
-        const slides = document.getElementById(`slides-${cat}`);
-        if (!slides) return;
-        
-        const totalSlides = slides.children.length;
-        if (totalSlides <= 1) return;
-
-        let current = 0;
-        if (this.carouselIntervals[cat]) clearInterval(this.carouselIntervals[cat]);
-        
-        this.carouselIntervals[cat] = setInterval(() => {
-            current = (current + 1) % totalSlides;
-            slides.style.transform = `translateX(-${current * 100}%)`;
-        }, 4000);
+    destroyCategoryCarousels() {
+        Object.values(this.carouselIntervals).forEach(timer => clearInterval(timer));
+        this.carouselIntervals = {};
+        this.carouselStates = {};
     },
 
+    initCategoryCarousel(carouselId) {
+        const container = document.getElementById(carouselId);
+        const viewport = document.getElementById(carouselId + '-viewport');
+        const slides = document.getElementById(carouselId + '-slides');
+        if (!container || !viewport || !slides) return;
+        const total = slides.children.length;
+        if (total <= 1) return;
+
+        this.carouselStates[carouselId] = { index: 0, total, paused: false, startX: 0, pointerDown: false, suppressClick: false };
+        const state = this.carouselStates[carouselId];
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        viewport.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            state.startX = event.clientX;
+            state.pointerDown = true;
+            if (viewport.setPointerCapture) {
+                try { viewport.setPointerCapture(event.pointerId); } catch (_) {}
+            }
+        });
+        viewport.addEventListener('pointerup', event => {
+            if (!state.pointerDown) return;
+            const delta = event.clientX - state.startX;
+            state.pointerDown = false;
+            if (viewport.hasPointerCapture && viewport.hasPointerCapture(event.pointerId)) {
+                try { viewport.releasePointerCapture(event.pointerId); } catch (_) {}
+            }
+            if (Math.abs(delta) > 45) {
+                state.suppressClick = true;
+                this.moveCategoryCarousel(carouselId, delta < 0 ? 1 : -1);
+                setTimeout(() => { state.suppressClick = false; }, 450);
+            }
+        });
+        viewport.addEventListener('click', event => {
+            if (!state.suppressClick) return;
+            event.preventDefault();
+            event.stopPropagation();
+        }, true);
+        viewport.addEventListener('pointercancel', () => { state.pointerDown = false; });
+        viewport.addEventListener('keydown', event => {
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                this.moveCategoryCarousel(carouselId, 1);
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                this.moveCategoryCarousel(carouselId, -1);
+            }
+        });
+        container.addEventListener('mouseenter', () => this.pauseCategoryCarousel(carouselId, true));
+        container.addEventListener('mouseleave', () => this.pauseCategoryCarousel(carouselId, false));
+        container.addEventListener('focusin', () => this.pauseCategoryCarousel(carouselId, true));
+        container.addEventListener('focusout', event => {
+            if (!container.contains(event.relatedTarget)) this.pauseCategoryCarousel(carouselId, false);
+        });
+
+        this.goToCategorySlide(carouselId, 0, true);
+        if (!reducedMotion) this.scheduleCategoryCarousel(carouselId);
+    },
+
+    scheduleCategoryCarousel(carouselId) {
+        const state = this.carouselStates[carouselId];
+        if (!state || state.paused || state.total <= 1) return;
+        clearInterval(this.carouselIntervals[carouselId]);
+        this.carouselIntervals[carouselId] = setInterval(() => {
+            this.goToCategorySlide(carouselId, (state.index + 1) % state.total);
+        }, 5600);
+    },
+
+    pauseCategoryCarousel(carouselId, paused) {
+        const state = this.carouselStates[carouselId];
+        if (!state) return;
+        state.paused = paused;
+        const container = document.getElementById(carouselId);
+        const progress = container?.querySelector('.category-carousel-progress span');
+        if (progress) progress.style.animationPlayState = paused ? 'paused' : 'running';
+        if (paused) {
+            clearInterval(this.carouselIntervals[carouselId]);
+            this.carouselIntervals[carouselId] = null;
+        } else {
+            this.scheduleCategoryCarousel(carouselId);
+        }
+    },
+
+    moveCategoryCarousel(carouselId, direction) {
+        const state = this.carouselStates[carouselId];
+        if (!state) return;
+        this.goToCategorySlide(carouselId, (state.index + direction + state.total) % state.total);
+    },
+
+    goToCategorySlide(carouselId, index, instant = false) {
+        const state = this.carouselStates[carouselId];
+        const slides = document.getElementById(carouselId + '-slides');
+        const container = document.getElementById(carouselId);
+        if (!state || !slides || !container) return;
+
+        state.index = (index + state.total) % state.total;
+        slides.style.transition = instant ? 'none' : '';
+        slides.style.transform = 'translate3d(-' + (state.index * 100) + '%, 0, 0)';
+        if (instant) requestAnimationFrame(() => { slides.style.transition = ''; });
+
+        Array.from(slides.children).forEach((slide, slideIndex) => {
+            const active = slideIndex === state.index;
+            slide.setAttribute('aria-hidden', String(!active));
+            slide.setAttribute('tabindex', active ? '0' : '-1');
+        });
+        container.querySelectorAll('.category-carousel-dot').forEach((dot, dotIndex) => {
+            const active = dotIndex === state.index;
+            dot.classList.toggle('active', active);
+            dot.setAttribute('aria-current', String(active));
+        });
+
+        const progress = container.querySelector('.category-carousel-progress span');
+        if (progress) {
+            progress.style.animation = 'none';
+            void progress.offsetWidth;
+            progress.style.animation = '';
+        }
+        if (!state.paused && this.carouselIntervals[carouselId]) this.scheduleCategoryCarousel(carouselId);
+    },
     renderProductCard(p) {
         const d = p.precio * (1 - (p.descuento || 0) / 100);
         const available = p.disponible === true || p.disponible === 'true';
