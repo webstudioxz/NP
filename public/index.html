@@ -253,6 +253,39 @@
             .qty-control { display: none; }
         }
         @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+
+        /* Experiencia de producto: tarjeta completa interactiva sin interferir con sus controles. */
+        .producto-card { cursor: pointer; }
+        .producto-card:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+        .producto-card button, .producto-card a, .producto-card input { cursor: pointer; }
+        @media (hover: hover) and (pointer: fine) {
+            .producto-card:hover { transform: translateY(-4px); box-shadow: var(--sh-3); }
+        }
+
+        /* Ajustes de tienda y modal para pantallas táctiles. */
+        @media (max-width: 768px) {
+            .grid-productos { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+            .producto-card { min-width: 0; }
+            .card-body { padding: 11px !important; }
+            .card-title { min-height: 2.6em; font-size: .86rem !important; }
+            .card-footer { flex-wrap: wrap; }
+            .btn-add { min-height: 36px; }
+            .product-modal { align-items: flex-end; padding: 0; }
+            .product-modal-content {
+                width: 100%; height: min(92dvh, 900px); max-height: 92dvh;
+                border-radius: 24px 24px 0 0;
+                padding-bottom: env(safe-area-inset-bottom, 0);
+            }
+            .modal-product-image { min-height: 180px; max-height: 36dvh; }
+            .modal-product-info { padding: 20px 18px calc(28px + env(safe-area-inset-bottom, 0)); }
+            .modal-close { top: 12px; left: 12px; }
+        }
+        @media (min-width: 769px) {
+            .product-modal { align-items: center; padding: 24px; }
+            .product-modal-content { width: min(100%, 920px); height: min(84vh, 760px); }
+            .modal-product-image { width: 48%; }
+            .modal-product-info { width: 52%; }
+        }
     </style>
 </head>
 <body>

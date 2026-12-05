@@ -146,8 +146,8 @@ window.StoreUI = {
         }
 
         return `
-            <article class="producto-card">
-                <div class="card-img-wrapper" onclick="StoreApp.openProductModal(${p.id})">
+            <article class="producto-card" tabindex="0" aria-label="Ver detalles del producto" aria-haspopup="dialog" onclick="if (!event.target.closest('button, a, input, select, textarea')) StoreApp.openProductModal(${p.id})" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); StoreApp.openProductModal(${p.id}); }">
+                <div class="card-img-wrapper">
                     <img src="${img}" alt="${p.nombre}" loading="lazy">
                     ${p.descuento > 0 ? `<span class="availability-badge badge-offer">Oferta</span>` : (available ? `<span class="availability-badge badge-available">Disponible</span>` : `<span class="availability-badge badge-soldout">Agotado</span>`)}
                     <button class="card-wishlist ${heartClass}" style="${heartStyle}" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${p.id})"><i class="fas fa-heart"></i></button>
