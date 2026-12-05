@@ -38,7 +38,63 @@ window.StoreUI = {
         nav.innerHTML = html;
     },
 
+    renderFeaturedCategories(products, categorias, currentCategory) {
+        const section = document.getElementById('featuredCategories');
+        const grid = document.getElementById('featuredCategoriesGrid');
+        if (!section || !grid) return;
+
+        if (currentCategory !== 'todos' || !Array.isArray(products) || !products.length) {
+            section.hidden = true;
+            grid.innerHTML = '';
+            return;
+        }
+
+        const escapeAttr = value => String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const escapeText = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const cards = (categorias || []).map(cat => {
+            const product = products.find(p => (p.categoria || 'otros') === cat);
+            if (!product) return '';
+            const image = Array.isArray(product.imagen) ? product.imagen[0] : product.imagen;
+            const safeImage = image && !image.includes('placeholder')
+                ? escapeAttr(image)
+                : 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop';
+            return '<button class="featured-category-card" type="button" data-category="' + escapeAttr(cat) + '" onclick="StoreApp.filterByCategory(this.dataset.category)" aria-label="Ver categoría ' + escapeAttr(cat) + '">' +
+                '<span class="featured-category-image"><img src="' + safeImage + '" alt="" loading="lazy"></span>' +
+                '<span class="featured-category-name">' + escapeText(cat.charAt(0).toUpperCase() + cat.slice(1)) + '</span>' +
+                '<span class="featured-category-arrow"><i class="fas fa-arrow-right"></i></span></button>';
+        }).filter(Boolean);
+
+        grid.innerHTML = cards.join('');
+        section.hidden = cards.length === 0;
+    },
+
+    renderHeroShowcase(products) {
+        const visual = document.getElementById('heroVisual');
+        if (!visual) return;
+        const featured = (Array.isArray(products) ? products : []).filter(p => {
+            const image = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
+            return image && !image.includes('placeholder');
+        }).slice(0, 4);
+
+        if (!featured.length) {
+            visual.innerHTML = '';
+            visual.hidden = true;
+            return;
+        }
+
+        visual.hidden = false;
+        visual.innerHTML = featured.map((product, index) => {
+            const image = Array.isArray(product.imagen) ? product.imagen[0] : product.imagen;
+            const name = String(product.nombre || 'Producto destacado').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const safeImage = String(image).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return '<div class="hero-product hero-product-' + (index + 1) + '">' +
+                '<img src="' + safeImage + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '"></div>';
+        }).join('');
+    },
+
     renderContent(products, categorias, currentCategory) {
+        this.renderFeaturedCategories(products, categorias, currentCategory);
+        this.renderHeroShowcase(products);
         const container = document.getElementById('dynamicContent');
         const skeleton = document.getElementById('skeletonLoader');
         if (!container) return;

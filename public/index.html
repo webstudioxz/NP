@@ -289,7 +289,7 @@
     </style>
 
     <!-- Debe cargarse después de los estilos internos para aplicar el diseño de la tienda. -->
-    <link rel="stylesheet" href="/css/storefront-polish.css?v=5">
+    <link rel="stylesheet" href="/css/storefront-polish.css?v=6">
 </head>
 <body>
     <header class="site-header">
@@ -324,12 +324,27 @@
     <main id="main-content">
         <section class="hero">
             <div class="hero-content">
-                <h1>Bienvenido a <span class="hero-highlight" id="heroTitle">Tienda-fg</span></h1>
-                <p id="heroDescription">Encuentra los mejores productos con calma y consciencia.</p>
+                <span class="hero-eyebrow"><i class="fas fa-sparkles"></i> Descubre la tienda</span>
+                <h1>Todo lo que buscas, <span class="hero-highlight" id="heroTitle">Tienda-fg</span></h1>
+                <p id="heroDescription">Productos seleccionados, ofertas y novedades en un solo lugar.</p>
                 <div class="hero-actions">
-                    <button class="btn-hero" onclick="document.getElementById('productosSection').scrollIntoView({behavior:'smooth'})">Ver Catálogo <i class="fas fa-arrow-right"></i></button>
+                    <button class="btn-hero" onclick="document.getElementById('productosSection').scrollIntoView({behavior:'smooth'})">Explorar productos <i class="fas fa-arrow-right"></i></button>
+                </div>
+                <div class="hero-benefits" aria-label="Ventajas de la tienda">
+                    <span><i class="fas fa-shield-halved"></i> Compra segura</span>
+                    <span><i class="fas fa-truck-fast"></i> Envíos</span>
+                    <span><i class="fas fa-headset"></i> Atención al cliente</span>
                 </div>
             </div>
+            <div class="hero-visual" id="heroVisual" aria-label="Productos destacados"></div>
+        </section>
+
+        <section class="featured-categories" id="featuredCategories" aria-labelledby="featuredCategoriesTitle">
+            <div class="featured-categories-heading">
+                <h2 id="featuredCategoriesTitle"><i class="fas fa-star"></i> Categorías destacadas</h2>
+                <button type="button" class="featured-categories-all" onclick="document.getElementById('categoryNav')?.scrollIntoView({behavior:'smooth',block:'nearest'})">Ver categorías <i class="fas fa-arrow-right"></i></button>
+            </div>
+            <div class="featured-categories-grid" id="featuredCategoriesGrid"></div>
         </section>
 
         <section id="productosSection">
