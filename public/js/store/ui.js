@@ -89,8 +89,9 @@ window.StoreUI = {
             const image = Array.isArray(product.imagen) ? product.imagen[0] : product.imagen;
             const name = String(product.nombre || 'Producto destacado').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const safeImage = String(image).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const priority = index === 0 ? ' fetchpriority="high"' : '';
             return '<div class="hero-product hero-product-' + (index + 1) + '">' +
-                '<img src="' + safeImage + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async"' + (index === 0 && catsToRender.indexOf(cat) === 0 ? ' fetchpriority="high"' : '') + ' onerror="this.hidden=true"></div>';
+                '<img src="' + safeImage + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async"' + priority + ' onerror="this.hidden=true"></div>';
         }).join('');
     },
 

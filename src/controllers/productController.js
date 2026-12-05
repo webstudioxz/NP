@@ -52,7 +52,10 @@ export const getProducts = async (req, res) => {
             .eq('tienda', req.query.tienda || 'electro')
             .order('created_at', { ascending: false });
         res.json(data || []);
-    } catch (error) { res.json([]); }
+    } catch (error) {
+        console.error('❌ [getProducts]', error);
+        res.status(500).json({ error: 'No se pudieron cargar los productos' });
+    }
 };
 
 // ============ CREATE ============

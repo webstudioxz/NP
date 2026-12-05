@@ -31,7 +31,13 @@ window.StoreAPI = {
     async getTiendasInfo() { try { return await this.request('/api/tiendas/info?_=' + Date.now()); } catch (e) { return []; } },
     async getTienda(id) { if (!id) throw new Error('ID de tienda requerido'); return await this.request(`/api/tiendas/${encodeURIComponent(id)}`); },
     async getStoreConfig(id) { if (!id) throw new Error('ID de tienda requerido'); try { return await this.request(`/api/tiendas/${encodeURIComponent(id)}/config`); } catch (e) { return {}; } },
-    async getProductos(tienda) { const t = tienda || this.storeId; if (!t) return []; try { return await this.request(`/api/productos?tienda=${encodeURIComponent(t)}&_=${Date.now()}`); } catch (e) { return []; } },
+    async getProductos(tienda) {
+        const t = tienda || this.storeId;
+        if (!t) return [];
+        const data = await this.request(`/api/productos?tienda=${encodeURIComponent(t)}&_=${Date.now()}`);
+        if (!Array.isArray(data)) throw new Error('La respuesta de productos no tiene un formato válido');
+        return data;
+    },
 
     // 🚨 NUEVAS FUNCIONES PARA EL INDEX PÚBLICO
     async getPlanes() {
