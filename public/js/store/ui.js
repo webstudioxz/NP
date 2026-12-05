@@ -4,6 +4,7 @@ window.StoreUI = {
     storeConfig: null,
     carouselIntervals: {},
     carouselStates: {},
+    carouselVisibilityObserver: null,
     isBookingMode: false,
 
     formatPrice(priceCUP) {
@@ -60,7 +61,7 @@ window.StoreUI = {
                 ? escapeAttr(image)
                 : 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop';
             return '<button class="featured-category-card" type="button" data-category="' + escapeAttr(cat) + '" onclick="StoreApp.filterByCategory(this.dataset.category)" aria-label="Ver categoría ' + escapeAttr(cat) + '">' +
-                '<span class="featured-category-image"><img src="' + safeImage + '" alt="" loading="lazy"></span>' +
+                '<span class="featured-category-image"><img src="' + safeImage + '" alt="" loading="lazy" decoding="async"></span>' +
                 '<span class="featured-category-name">' + escapeText(cat.charAt(0).toUpperCase() + cat.slice(1)) + '</span>' +
                 '<span class="featured-category-arrow"><i class="fas fa-arrow-right"></i></span></button>';
         }).filter(Boolean);
@@ -89,7 +90,7 @@ window.StoreUI = {
             const name = String(product.nombre || 'Producto destacado').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const safeImage = String(image).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             return '<div class="hero-product hero-product-' + (index + 1) + '">' +
-                '<img src="' + safeImage + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '"></div>';
+                '<img src="' + safeImage + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async"' + (index === 0 && catsToRender.indexOf(cat) === 0 ? ' fetchpriority="high"' : '') + ' onerror="this.hidden=true"></div>';
         }).join('');
     },
 
@@ -137,7 +138,7 @@ window.StoreUI = {
                     const price = Number(p.precio || 0) * (1 - Number(p.descuento || 0) / 100);
                     const discount = Number(p.descuento || 0);
                     return '<article class="category-carousel-slide" data-product-id="' + productId + '" role="button" tabindex="0" onclick="StoreApp.openProductModal(this.dataset.productId)" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();StoreApp.openProductModal(this.dataset.productId)}" aria-label="Ver detalles de ' + name + '" aria-hidden="' + (index !== 0) + '">' +
-                        '<div class="category-carousel-media"><img src="' + image + '" alt="' + name + '" loading="' + (index === 0 ? 'eager' : 'lazy') + '"' + (index === 0 ? ' fetchpriority="high"' : '') + ' onerror="this.hidden=true;this.parentElement.classList.add(\'is-image-error\')" draggable="false"></div>' +
+                        '<div class="category-carousel-media"><img src="' + image + '" alt="' + name + '" loading="' + (index === 0 && catsToRender.indexOf(cat) === 0 ? 'eager' : 'lazy') + '"' + (index === 0 && catsToRender.indexOf(cat) === 0 ? ' fetchpriority="high"' : '') + ' onerror="this.hidden=true;this.parentElement.classList.add(\'is-image-error\')" draggable="false"></div>' +
                         '<div class="category-carousel-copy">' +
                         '<span class="category-carousel-kicker">SELECCIÓN DESTACADA</span>' +
                         '<h4>' + name + '</h4>' +
@@ -186,6 +187,10 @@ window.StoreUI = {
     destroyCategoryCarousels() {
         Object.values(this.carouselIntervals).forEach(timer => clearInterval(timer));
         this.carouselIntervals = {};
+        if (this.carouselVisibilityObserver) {
+            this.carouselVisibilityObserver.disconnect();
+            this.carouselVisibilityObserver = null;
+        }
         this.carouselStates = {};
     },
 
@@ -197,19 +202,23 @@ window.StoreUI = {
         const total = slides.children.length;
         if (total <= 1) return;
 
-        this.carouselStates[carouselId] = { index: 0, total, paused: false, startX: 0, pointerDown: false, suppressClick: false };
+        this.carouselStates[carouselId] = { index: 0, total, paused: false, visible: false, startX: 0, pointerDown: false, suppressClick: false };
         const state = this.carouselStates[carouselId];
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         viewport.addEventListener('pointerdown', event => {
             if (event.pointerType === 'mouse' && event.button !== 0) return;
+            if (event.isPrimary === false) return;
             state.startX = event.clientX;
+            state.pointerId = event.pointerId;
             state.pointerDown = true;
+            try { viewport.setPointerCapture(event.pointerId); } catch (e) {}
         });
         viewport.addEventListener('pointerup', event => {
-            if (!state.pointerDown) return;
+            if (!state.pointerDown || (state.pointerId !== undefined && event.pointerId !== state.pointerId)) return;
             const delta = event.clientX - state.startX;
             state.pointerDown = false;
+            state.pointerId = undefined;
             if (Math.abs(delta) > 45) {
                 state.suppressClick = true;
                 this.moveCategoryCarousel(carouselId, delta < 0 ? 1 : -1);
@@ -221,7 +230,7 @@ window.StoreUI = {
             event.preventDefault();
             event.stopPropagation();
         }, true);
-        viewport.addEventListener('pointercancel', () => { state.pointerDown = false; });
+        viewport.addEventListener('pointercancel', () => { state.pointerDown = false; state.pointerId = undefined; });
         viewport.addEventListener('keydown', event => {
             if (event.key === 'ArrowRight') {
                 event.preventDefault();
@@ -239,12 +248,31 @@ window.StoreUI = {
         });
 
         this.goToCategorySlide(carouselId, 0, true);
-        if (!reducedMotion) this.scheduleCategoryCarousel(carouselId);
+        if (!reducedMotion) {
+            if ('IntersectionObserver' in window) {
+                if (!this.carouselVisibilityObserver) {
+                    this.carouselVisibilityObserver = new IntersectionObserver(entries => {
+                        entries.forEach(entry => {
+                            const id = entry.target.id;
+                            const current = this.carouselStates[id];
+                            if (!current) return;
+                            current.visible = entry.isIntersecting;
+                            if (current.visible && !current.paused) this.scheduleCategoryCarousel(id);
+                            else { clearInterval(this.carouselIntervals[id]); this.carouselIntervals[id] = null; }
+                        });
+                    }, { rootMargin: '120px 0px', threshold: 0.08 });
+                }
+                this.carouselVisibilityObserver.observe(container);
+            } else {
+                state.visible = true;
+                this.scheduleCategoryCarousel(carouselId);
+            }
+        }
     },
 
     scheduleCategoryCarousel(carouselId) {
         const state = this.carouselStates[carouselId];
-        if (!state || state.paused || state.total <= 1) return;
+        if (!state || state.paused || !state.visible || state.total <= 1) return;
         clearInterval(this.carouselIntervals[carouselId]);
         this.carouselIntervals[carouselId] = setInterval(() => {
             this.goToCategorySlide(carouselId, (state.index + 1) % state.total);
@@ -341,7 +369,7 @@ window.StoreUI = {
         return `
             <article class="producto-card" tabindex="0" aria-label="Ver detalles del producto" aria-haspopup="dialog" onclick="if (!event.target.closest('button, a, input, select, textarea')) StoreApp.openProductModal(${p.id})" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); StoreApp.openProductModal(${p.id}); }">
                 <div class="card-img-wrapper">
-                    <img src="${img}" alt="${p.nombre}" loading="lazy">
+                    <img src="${img}" alt="${p.nombre}" loading="lazy" decoding="async">
                     ${p.descuento > 0 ? `<span class="availability-badge badge-offer">Oferta</span>` : (available ? `<span class="availability-badge badge-available">Disponible</span>` : `<span class="availability-badge badge-soldout">Agotado</span>`)}
                     <button class="card-wishlist ${heartClass}" style="${heartStyle}" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${p.id})"><i class="fas fa-heart"></i></button>
                 </div>
