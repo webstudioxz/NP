@@ -658,6 +658,15 @@
         supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
     }
 
+    // Las operaciones privadas envían el access token de Supabase para validar
+    // la identidad del propietario en el servidor.
+    async function ownerApiFetch(url, options = {}) {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error || !session?.access_token) throw new Error('Sesión no válida. Inicia sesión nuevamente.');
+        const headers = { ...(options.headers || {}), Authorization: `Bearer ${session.access_token}` };
+        return fetch(url, { ...options, headers });
+    }
+
     async function checkAuth() {
         await initSupabase();
         const { data: { session } } = await supabaseClient.auth.getSession();
@@ -778,7 +787,7 @@
         const intervalo = parseInt(document.getElementById('intervaloTurnos').value);
         if (apertura >= cierre) { alert('La hora de apertura debe ser antes que la de cierre'); return; }
         try {
-            const res = await fetch('/api/mi-tienda/config', {
+            const res = await ownerApiFetch('/api/mi-tienda/config', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, configuracion: { horario: { apertura, cierre, dias, intervalo } } })
             });
@@ -815,7 +824,7 @@
         if (!currentUser || !myStore) return;
         const modo = document.getElementById('notifModo').value;
         try {
-            const res = await fetch('/api/mi-tienda/config', {
+            const res = await ownerApiFetch('/api/mi-tienda/config', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     owner_id: currentUser.id,
@@ -860,7 +869,7 @@
         if (document.getElementById('pagoTarjeta').checked) metodos.push('Tarjeta');
         const datos_bancarios = { ...(myStore.configuracion?.datos_bancarios || {}), numero_tarjeta: document.getElementById('numTarjeta').value.trim(), qr_tarjeta: document.getElementById('urlQrTarjeta').value.trim() };
         try {
-            const res = await fetch('/api/mi-tienda/config', {
+            const res = await ownerApiFetch('/api/mi-tienda/config', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, configuracion: { tasas: { CUP: 1, USD: 1 / usd, EUR: 1 / eur }, metodos_pago: metodos, datos_bancarios } })
             });
@@ -878,7 +887,7 @@
             direccion: document.getElementById('gestorDireccion').value.trim()
         };
         try {
-            const res = await fetch('/api/mi-tienda/config', {
+            const res = await ownerApiFetch('/api/mi-tienda/config', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, configuracion: { gestor_venta } })
             });

@@ -12,6 +12,7 @@ import { createClient } from '@supabase/supabase-js';
 import apiRoutes from './src/routes/apiRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth } from './src/middlewares/auth.js';
+import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -299,18 +300,16 @@ app.delete('/api/mi-tienda/:slug', async (req, res) => {
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
 });
 
-app.put('/api/mi-tienda/config', async (req, res) => {
+app.put('/api/mi-tienda/config', requireSupabaseAuth, async (req, res) => {
     try {
-        const { owner_id, slug, configuracion } = req.body;
+        const { slug, configuracion } = req.body;
         if (!slug) return res.status(400).json({ success: false, error: 'Falta slug' });
 
-        if (owner_id) {
-            const { data: tienda } = await supabase.from('stores').select('configuracion').eq('id', slug).eq('owner_id', owner_id).maybeSingle();
-            if (!tienda) return res.status(404).json({ success: false, error: 'No autorizado' });
-        }
-
-        const { data: current } = await supabase.from('stores').select('configuracion').eq('id', slug).maybeSingle();
-        if (!current) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+        // La identidad procede del JWT validado por Supabase, nunca del body.
+        const { data: current, error: lookupError } = await supabase.from('stores')
+            .select('configuracion').eq('id', slug).eq('owner_id', req.user.id).maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!current) return res.status(403).json({ success: false, error: 'No autorizado' });
 
         const incoming = { ...(configuracion || {}) };
         if (incoming.horario && incoming.horario.dias !== undefined) {
@@ -323,7 +322,7 @@ app.put('/api/mi-tienda/config', async (req, res) => {
         const { error } = await supabase.from('stores').update({
             configuracion: merged,
             updated_at: new Date()
-        }).eq('id', slug);
+        }).eq('id', slug).eq('owner_id', req.user.id);
 
         if (error) throw error;
         res.json({ success: true, configuracion: merged });
