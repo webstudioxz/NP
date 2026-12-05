@@ -205,17 +205,11 @@ window.StoreUI = {
             if (event.pointerType === 'mouse' && event.button !== 0) return;
             state.startX = event.clientX;
             state.pointerDown = true;
-            if (viewport.setPointerCapture) {
-                try { viewport.setPointerCapture(event.pointerId); } catch (_) {}
-            }
         });
         viewport.addEventListener('pointerup', event => {
             if (!state.pointerDown) return;
             const delta = event.clientX - state.startX;
             state.pointerDown = false;
-            if (viewport.hasPointerCapture && viewport.hasPointerCapture(event.pointerId)) {
-                try { viewport.releasePointerCapture(event.pointerId); } catch (_) {}
-            }
             if (Math.abs(delta) > 45) {
                 state.suppressClick = true;
                 this.moveCategoryCarousel(carouselId, delta < 0 ? 1 : -1);
