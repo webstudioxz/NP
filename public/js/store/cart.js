@@ -9,13 +9,14 @@ window.Cart = {
 
     init(storeId) {
         this.storeId = storeId || '';
-        const saved = localStorage.getItem(`tienda-fg_cart_${this.storeId}`);
-        if (saved) {
-            try {
-                this.items = JSON.parse(saved);
-                if (!Array.isArray(this.items)) this.items = [];
-            } catch (e) { this.items = []; }
-        } else { this.items = []; }
+        try {
+            const saved = localStorage.getItem(`tienda-fg_cart_${this.storeId}`);
+            const parsed = saved ? JSON.parse(saved) : [];
+            this.items = Array.isArray(parsed) ? parsed : [];
+        } catch (error) {
+            this.items = [];
+            console.warn('[Cart] No se pudo recuperar el carrito local; se inicia vacío.', error);
+        }
     },
 
     save() {

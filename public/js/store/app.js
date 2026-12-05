@@ -13,12 +13,17 @@ window.StoreApp = {
     // ============================================================
     async init() {
         this.currentStore = new URLSearchParams(window.location.search).get('tienda') || '';
-        const lastStore = localStorage.getItem('tienda-fg_last_store');
-        if (lastStore && lastStore !== this.currentStore) {
-            localStorage.removeItem(`tienda-fg_products_${lastStore}`);
-            localStorage.removeItem(`tienda-fg_cart_${lastStore}`);
+        let lastStore = '';
+        try {
+            lastStore = localStorage.getItem('tienda-fg_last_store') || '';
+            if (lastStore && lastStore !== this.currentStore) {
+                localStorage.removeItem(`tienda-fg_products_${lastStore}`);
+                localStorage.removeItem(`tienda-fg_cart_${lastStore}`);
+            }
+            if (this.currentStore) localStorage.setItem('tienda-fg_last_store', this.currentStore);
+        } catch (storageError) {
+            console.warn('[StoreApp] El almacenamiento local no está disponible; se continuará sin caché.', storageError);
         }
-        if (this.currentStore) localStorage.setItem('tienda-fg_last_store', this.currentStore);
 
         StoreAPI.init(this.currentStore);
         Cart.init(this.currentStore);
@@ -81,8 +86,14 @@ window.StoreApp = {
                 StoreUI.exchangeRates.USD = 1 / conf.tasas.USD;
                 StoreUI.exchangeRates.EUR = 1 / conf.tasas.EUR;
             }
-            this.products = prods || [];
-            localStorage.setItem(`tienda-fg_products_${this.currentStore}`, JSON.stringify(this.products));
+            this.products = Array.isArray(prods) ? prods : [];
+            // La caché es opcional: un límite de almacenamiento nunca debe impedir
+            // mostrar productos que ya llegaron correctamente desde la API.
+            try {
+                localStorage.setItem(`tienda-fg_products_${this.currentStore}`, JSON.stringify(this.products));
+            } catch (storageError) {
+                console.warn('[StoreApp] No se pudo guardar la caché de productos; se mostrarán los datos recibidos.', storageError);
+            }
             this.categorias = [...new Set(this.products.map(p => p.categoria || 'otros'))];
             StoreUI.renderCategorias(this.categorias);
             this.renderContent();
@@ -94,15 +105,27 @@ window.StoreApp = {
     },
 
     loadCachedProducts() {
-        const cached = localStorage.getItem(`tienda-fg_products_${this.currentStore}`);
-        if (cached) {
-            try {
-                this.products = JSON.parse(cached);
-                this.categorias = [...new Set(this.products.map(p => p.categoria || 'otros'))];
-                StoreUI.renderCategorias(this.categorias);
-                this.renderContent();
-            } catch (e) { this.showEmptyProducts(); }
-        } else { this.showEmptyProducts(); }
+        let cached = null;
+        try {
+            cached = localStorage.getItem(`tienda-fg_products_${this.currentStore}`);
+        } catch (storageError) {
+            console.warn('[StoreApp] No se pudo leer la caché local de productos.', storageError);
+        }
+        if (!cached) {
+            this.showEmptyProducts();
+            return;
+        }
+        try {
+            const parsed = JSON.parse(cached);
+            if (!Array.isArray(parsed)) throw new Error('La caché de productos no es una lista válida');
+            this.products = parsed;
+            this.categorias = [...new Set(this.products.map(p => p.categoria || 'otros'))];
+            StoreUI.renderCategorias(this.categorias);
+            this.renderContent();
+        } catch (error) {
+            console.warn('[StoreApp] La caché de productos está dañada.', error);
+            this.showEmptyProducts();
+        }
     },
 
     renderContent() {
