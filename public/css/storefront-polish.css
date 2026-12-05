@@ -385,3 +385,69 @@ main { width: 100%; }
 @media (min-width: 1200px) {
   .grid-productos { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 22px !important; }
 }
+
+/* Corrección visual basada en el HTML y los componentes que realmente se renderizan. */
+.category-carousel-container {
+  aspect-ratio: 16 / 6 !important;
+  max-height: 260px;
+  min-height: 150px;
+  margin: 18px 0 22px !important;
+  border: 1px solid #e5eaf2;
+  border-radius: 20px !important;
+  background: linear-gradient(135deg, #f8faff, #eaf0fa) !important;
+  box-shadow: 0 8px 24px rgba(15, 35, 65, .08) !important;
+}
+.category-carousel-slide img {
+  object-fit: contain !important;
+  padding: 12px;
+}
+.category-section > h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 24px 0 12px !important;
+  font-size: .98rem !important;
+  letter-spacing: .045em;
+}
+.category-section > h3 i { font-size: 1rem; }
+.category-section .grid-productos {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: stretch;
+  gap: 12px !important;
+}
+#productModal #modalBody {
+  flex-direction: row !important;
+  overflow: hidden !important;
+}
+#productModal .modal-close {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 20;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,.94);
+  color: #172642;
+  box-shadow: 0 3px 14px rgba(15,35,65,.14);
+}
+@media (max-width: 768px) {
+  .category-carousel-container {
+    aspect-ratio: 16 / 7 !important;
+    height: auto;
+    min-height: 0;
+    max-height: 190px;
+    margin: 12px 0 18px !important;
+    border-radius: 16px !important;
+  }
+  .category-carousel-slide img { padding: 8px; }
+  .category-section > h3 { font-size: .9rem !important; margin: 20px 0 10px !important; }
+  .category-section .grid-productos { gap: 10px !important; }
+  #productModal #modalBody { flex-direction: column !important; }
+}
