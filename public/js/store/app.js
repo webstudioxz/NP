@@ -277,7 +277,8 @@ window.StoreApp = {
         const cfg = this.storeConfig || {};
 
         // Ratings
-        const ratings = JSON.parse(localStorage.getItem('tienda-fg_ratings') || '{}');
+        const ratingsData = StoreUI.readLocalJSON('tienda-fg_ratings', {});
+        const ratings = ratingsData && typeof ratingsData === 'object' && !Array.isArray(ratingsData) ? ratingsData : {};
         const pRating = ratings[p.id] || { sum: 0, count: 0, userVoted: false };
         const avg = pRating.count > 0 ? (pRating.sum / pRating.count).toFixed(1) : '0.0';
         const count = pRating.count;
@@ -546,7 +547,8 @@ window.StoreApp = {
     // RATING
     // ============================================================
     rateProduct(id, stars) {
-        const ratings = JSON.parse(localStorage.getItem('tienda-fg_ratings') || '{}');
+        const ratingsData = StoreUI.readLocalJSON('tienda-fg_ratings', {});
+        const ratings = ratingsData && typeof ratingsData === 'object' && !Array.isArray(ratingsData) ? ratingsData : {};
         if (ratings[id] && ratings[id].userVoted) { StoreUI.showToast('Ya calificaste', 'warning'); return; }
         if (!ratings[id]) ratings[id] = { sum: 0, count: 0 };
         ratings[id].sum += stars; ratings[id].count += 1; ratings[id].userVoted = true;
@@ -578,7 +580,8 @@ window.StoreApp = {
         this.toggleMenu(false);
         localStorage.removeItem('fg_new_order');
         this.updateNotificationBadge();
-        let saved = JSON.parse(localStorage.getItem('mis_pedidos_fg') || '[]');
+        const savedOrders = StoreUI.readLocalJSON('mis_pedidos_fg', []);
+        let saved = Array.isArray(savedOrders) ? savedOrders : [];
         const modalBody = document.getElementById('modalBody');
         const now = Date.now(); const oneDay = 24 * 60 * 60 * 1000;
         saved = saved.filter(o => (now - o.date) < oneDay);
@@ -749,7 +752,8 @@ window.StoreApp = {
             const data = await StoreAPI.crearPedido(payload);
             if (data.success) {
                 const code5 = (data.codigoCliente || 'PEDIDO').toString().substring(0, 5).toUpperCase();
-                let saved = JSON.parse(localStorage.getItem('mis_pedidos_fg') || '[]');
+                const savedOrders = StoreUI.readLocalJSON('mis_pedidos_fg', []);
+                let saved = Array.isArray(savedOrders) ? savedOrders : [];
                 saved.push({ id: data.orderId, code: code5, date: Date.now() });
                 localStorage.setItem('mis_pedidos_fg', JSON.stringify(saved));
                 localStorage.setItem('fg_new_order', 'true');
