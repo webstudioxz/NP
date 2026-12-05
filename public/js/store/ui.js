@@ -7,6 +7,16 @@ window.StoreUI = {
     carouselVisibilityObserver: null,
     isBookingMode: false,
 
+    readLocalJSON(key, fallback = {}) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+        } catch (error) {
+            console.warn(`[StoreUI] Datos locales inválidos en ${key}; se usa un valor seguro.`, error);
+            return fallback;
+        }
+    },
+
     formatPrice(priceCUP) {
         if (this.currentCurrency === 'CUP') return `$${Number(priceCUP).toFixed(0)}`;
         const v = priceCUP / this.exchangeRates[this.currentCurrency];
@@ -110,7 +120,7 @@ window.StoreUI = {
         }
 
         let html = '';
-        const likes = JSON.parse(localStorage.getItem('tienda-fg_likes') || '{}');
+        const likes = this.readLocalJSON('tienda-fg_likes');
         const catsToRender = currentCategory === 'todos' ? categorias : [currentCategory];
 
         catsToRender.forEach(cat => {
@@ -340,10 +350,10 @@ window.StoreUI = {
             img = 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=400&auto=format&fit=crop';
         }
 
-        const likes = JSON.parse(localStorage.getItem('tienda-fg_likes') || '{}');
+        const likes = this.readLocalJSON('tienda-fg_likes');
         const isLiked = !!likes[p.id];
         
-        const ratings = JSON.parse(localStorage.getItem('tienda-fg_ratings') || '{}');
+        const ratings = this.readLocalJSON('tienda-fg_ratings');
         const pRating = ratings[p.id] || { sum: 0, count: 0 };
         const avg = pRating.count > 0 ? (pRating.sum / pRating.count).toFixed(1) : '0.0';
         const count = pRating.count;
@@ -392,7 +402,7 @@ window.StoreUI = {
     },
 
     toggleWishlist(btn, productId) {
-        const likes = JSON.parse(localStorage.getItem('tienda-fg_likes') || '{}');
+        const likes = this.readLocalJSON('tienda-fg_likes');
         const isLiked = likes[productId];
         
         if (isLiked) {
@@ -408,7 +418,7 @@ window.StoreUI = {
             btn.style.color = '#fff';
             this.showToast('Añadido a favoritos ♥');
             
-            const ratings = JSON.parse(localStorage.getItem('tienda-fg_ratings') || '{}');
+            const ratings = this.readLocalJSON('tienda-fg_ratings');
             if (!ratings[productId]) ratings[productId] = { sum: 0, count: 0, userVoted: false };
             if (!ratings[productId].userVoted) {
                 ratings[productId].sum += 5;
