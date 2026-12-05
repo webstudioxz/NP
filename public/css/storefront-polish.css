@@ -178,3 +178,210 @@ main { width: 100%; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   Refinamiento visual v2 — catálogo, navegación y modal real
+   Selectores verificados contra index.html y StoreApp.openProductModal.
+   ============================================================ */
+
+/* Imágenes de catálogo: mostrar el producto completo, sin recortes. */
+.producto-card {
+  height: 100%;
+  background: #fff !important;
+  border: 1px solid #e6ebf2 !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(15, 35, 65, .055) !important;
+}
+.card-img-wrapper {
+  aspect-ratio: 1 / 1;
+  padding: 12px !important;
+  background: linear-gradient(145deg, #fbfcfe, #f2f5fa) !important;
+}
+.card-img-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain !important;
+  object-position: center;
+  border-radius: 8px !important;
+}
+.card-body {
+  gap: 5px;
+  min-width: 0;
+  padding: 13px !important;
+}
+.card-category { font-size: .64rem; letter-spacing: .07em; }
+.card-title {
+  min-height: 2.6em;
+  font-size: .91rem !important;
+  line-height: 1.35 !important;
+  overflow-wrap: anywhere;
+}
+.card-rating { min-height: 18px; }
+.price-box { gap: 8px; margin: 4px 0 8px; }
+.new-price { font-size: 1.12rem !important; }
+.card-footer { margin-top: auto; gap: 8px; }
+.btn-add {
+  min-height: 40px;
+  border-radius: 11px;
+  font-size: .76rem;
+  font-weight: 800;
+}
+.card-wishlist { width: 36px; height: 36px; }
+
+/* Navegación y portada: mejor jerarquía y espacios fluidos. */
+.header-inner { width: 100%; }
+.sticky-nav { scrollbar-width: none; overscroll-behavior-x: contain; }
+.sticky-nav > * { white-space: nowrap; }
+.hero { isolation: isolate; }
+.hero-content { max-width: 700px; }
+.hero h1 { text-wrap: balance; }
+#productosSection { min-width: 0; }
+
+/* El modal utiliza #productModal y #modalBody en el HTML real. */
+#productModal {
+  z-index: 3000;
+  padding: 20px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#productModal .product-modal-content {
+  width: min(100%, 980px);
+  height: min(88dvh, 820px);
+  max-height: 88dvh;
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: row;
+}
+#productModal #modalBody {
+  display: flex;
+  flex: 1;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+#productModal .modal-product-image {
+  width: 48%;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  padding: 30px;
+  background: linear-gradient(145deg, #f8faff, #edf2f8);
+}
+#productModal .modal-product-image img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+#productModal .modal-product-info {
+  width: 52%;
+  height: 100%;
+  min-width: 0;
+  padding: 34px 30px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#productModal .modal-product-name { overflow-wrap: anywhere; }
+#productModal .modal-product-description { white-space: pre-line; }
+#productModal .modal-product-actions {
+  position: sticky;
+  bottom: -1px;
+  padding: 12px 0 4px;
+  background: linear-gradient(to bottom, rgba(255,255,255,.94), #fff 24%);
+}
+
+@media (max-width: 768px) {
+  .header-inner { min-height: 62px; gap: 10px; padding: 9px 14px !important; }
+  .logo-img { width: 36px !important; height: 36px !important; }
+  .brand-name { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; font-size: 1.05rem !important; }
+  .header-right { gap: 7px; }
+  .icon-action, .menu-toggle { width: 40px; height: 40px; }
+  #main-content { padding-left: 14px !important; padding-right: 14px !important; }
+  .hero {
+    min-height: 280px;
+    padding: 38px 22px !important;
+    border-radius: 20px !important;
+    display: flex;
+    align-items: center;
+  }
+  .hero h1 { font-size: clamp(1.8rem, 7vw, 2.35rem) !important; }
+  .hero p { font-size: .94rem !important; margin-bottom: 22px !important; }
+  .hero-actions { gap: 9px; }
+  .hero-actions button { min-height: 46px; }
+  .section-head { margin: 28px 0 18px !important; }
+  .section-title { font-size: 1.35rem !important; gap: 10px; }
+  .section-icon { width: 36px !important; height: 36px !important; }
+  .grid-productos { gap: 11px !important; }
+  .producto-card { border-radius: 15px !important; }
+  .card-img-wrapper { padding: 9px !important; }
+  .card-body { padding: 10px !important; }
+  .card-title { font-size: .84rem !important; }
+  .card-footer { display: flex; }
+  .card-footer .qty-control { display: none !important; }
+  .card-footer .btn-add { width: 100%; min-height: 38px; }
+  .sticky-nav { top: var(--header-h, 64px); padding-top: 9px !important; padding-bottom: 9px !important; }
+
+  #productModal {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  #productModal .product-modal-content {
+    width: 100%;
+    height: min(92dvh, 860px);
+    max-height: 92dvh;
+    border-radius: 23px 23px 0 0;
+    flex-direction: column;
+    animation: slideUp .28s ease-out;
+  }
+  #productModal #modalBody {
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #productModal .modal-product-image {
+    width: 100%;
+    height: clamp(190px, 31dvh, 290px);
+    min-height: 190px;
+    max-height: 31dvh;
+    flex: 0 0 auto;
+    padding: 16px 22px;
+  }
+  #productModal .modal-product-image img { max-height: 100%; }
+  #productModal .modal-product-info {
+    width: 100%;
+    height: auto;
+    flex: 1 1 auto;
+    padding: 18px 17px calc(24px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+  }
+  #productModal .modal-product-name { font-size: 1.32rem; }
+  #productModal .modal-price-value { font-size: 1.55rem; }
+  #productModal .modal-product-description { font-size: .9rem; }
+  #productModal .modal-close { top: 12px; left: 12px; width: 40px; height: 40px; }
+  #productModal .modal-product-actions { gap: 8px; }
+  #productModal .modal-qty-control { padding: 3px; }
+  #productModal .modal-qty-btn { width: 34px; min-height: 42px; }
+  #productModal .modal-btn-add { min-height: 46px; height: auto; }
+}
+
+@media (max-width: 380px) {
+  .grid-productos { gap: 8px !important; }
+  .card-img-wrapper { padding: 7px !important; }
+  .card-body { padding: 8px !important; }
+  .card-title { font-size: .8rem !important; }
+  .new-price { font-size: 1rem !important; }
+}
+
+@media (min-width: 769px) {
+  .grid-productos { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 20px !important; }
+}
+@media (min-width: 1200px) {
+  .grid-productos { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 22px !important; }
+}
