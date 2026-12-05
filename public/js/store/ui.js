@@ -133,21 +133,21 @@ window.StoreUI = {
         // 🚨 BOTÓN RESERVAR PARA TIENDAS DE RESERVA
         let footerHtml = '';
         if (this.isBookingMode) {
-            footerHtml = `<button class="btn-add" onclick="StoreApp.openProductModal(${p.id})" style="background:var(--brand);color:#fff;width:100%;justify-content:center;padding:10px;"><i class="fas fa-calendar-check"></i><span>Reservar</span></button>`;
+            footerHtml = `<button class="btn-add" onclick="event.stopPropagation(); StoreApp.openProductModal(${p.id})" style="background:var(--brand);color:#fff;width:100%;justify-content:center;padding:10px;"><i class="fas fa-calendar-check"></i><span>Reservar</span></button>`;
         } else {
             footerHtml = `<div class="qty-control">
-                            <button class="qty-btn" onclick="StoreUI.updateCardQty(this,-1)" ${!available ? 'disabled' : ''}>−</button>
+                            <button class="qty-btn" onclick="event.stopPropagation(); StoreUI.updateCardQty(this,-1)" ${!available ? 'disabled' : ''}>−</button>
                             <span class="qty-val">1</span>
-                            <button class="qty-btn" onclick="StoreUI.updateCardQty(this,1)" ${!available ? 'disabled' : ''}>+</button>
+                            <button class="qty-btn" onclick="event.stopPropagation(); StoreUI.updateCardQty(this,1)" ${!available ? 'disabled' : ''}>+</button>
                           </div>
-                          <button class="btn-add" onclick="StoreApp.addToCartFromCard(${p.id},this)" ${!available ? 'disabled' : ''}>
+                          <button class="btn-add" onclick="event.stopPropagation(); StoreApp.addToCartFromCard(${p.id},this)" ${!available ? 'disabled' : ''}>
                             <i class="fas fa-plus"></i><span>Añadir</span>
                           </button>`;
         }
 
         return `
-            <article class="producto-card">
-                <div class="card-img-wrapper" onclick="StoreApp.openProductModal(${p.id})">
+            <article class="producto-card" role="button" tabindex="0" aria-label="Ver detalles de ${p.nombre}" onclick="StoreApp.openProductModal(${p.id})" onkeydown="if(event.target === this && (event.key === 'Enter' || event.key === ' ')){event.preventDefault();StoreApp.openProductModal(${p.id});}">
+                <div class="card-img-wrapper">
                     <img src="${img}" alt="${p.nombre}" loading="lazy">
                     ${p.descuento > 0 ? `<span class="availability-badge badge-offer">Oferta</span>` : (available ? `<span class="availability-badge badge-available">Disponible</span>` : `<span class="availability-badge badge-soldout">Agotado</span>`)}
                     <button class="card-wishlist ${heartClass}" style="${heartStyle}" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${p.id})"><i class="fas fa-heart"></i></button>
