@@ -918,3 +918,80 @@ body {
 .hero-product-1 { grid-row: auto !important; }
 .hero-product-1 img { max-height: 155px; }
 .hero-product-4 { display: flex !important; }
+
+/* Ajuste de imágenes sobre el rediseño oscuro actual. */
+.category-section { min-width: 0; }
+.category-carousel-container {
+  width: 100% !important;
+  max-width: none !important;
+  height: clamp(230px, 38vw, 460px) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  margin: 14px 0 26px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #101a35 !important;
+}
+.category-carousel-slides,
+.category-carousel-slide {
+  width: 100% !important;
+  height: 100% !important;
+}
+.category-carousel-slide { flex: 0 0 100% !important; min-width: 100% !important; padding: 0 !important; }
+.category-carousel-slide img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+.producto-card .card-img-wrapper {
+  width: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #111b36 !important;
+}
+.producto-card .card-img-wrapper img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+#productModal .modal-product-image {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  background: #101a35 !important;
+}
+#productModal .modal-product-image img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  background: #101a35 !important;
+}
+@media (max-width: 768px) {
+  .category-carousel-container { height: clamp(210px, 66vw, 330px) !important; margin: 12px 0 22px !important; }
+  #productModal .modal-product-image { width: 100% !important; height: clamp(230px, 42dvh, 350px) !important; min-height: 0 !important; max-height: 42dvh !important; flex: 0 0 auto !important; }
+  #productModal .modal-product-image img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+}
