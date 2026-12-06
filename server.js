@@ -624,7 +624,7 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
             tamanio: req.body.tamanio || 'pequeno', created_at: new Date()
         };
         if (req.body.imagen_proveedor !== undefined) payload.imagen_proveedor = req.body.imagen_proveedor;
-        if (req.body.whatsapp_proveedor !== undefined) payload.whatsapp_proveedor = req.body.whatsapp_proveedor;
+        if (req.body.whatsapp_proveedor !== undefined) payload.whatsapp_proveedor = String(req.body.whatsapp_proveedor || '').replace(/\D/g, '') || null;
         if (req.body.contacto_nombre !== undefined) payload.contacto_nombre = (req.body.contacto_nombre || '').toString().trim() || null;
         if (req.body.requiere_carnet !== undefined) payload.requiere_carnet = req.body.requiere_carnet === true || req.body.requiere_carnet === 'true';
         if (req.body.imagenes_servicio !== undefined) payload.imagenes_servicio = req.body.imagenes_servicio;
