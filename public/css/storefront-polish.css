@@ -1501,6 +1501,8 @@ body.store-optica-rodny *,
 body.store-optica-rodny *::before,
 body.store-optica-rodny *::after { box-sizing: border-box; }
 body.store-optica-rodny button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+body.store-optica-rodny .hero-visual[hidden],
+body.store-optica-rodny .featured-categories[hidden] { display: none !important; }
 body.store-optica-rodny main#main-content {
   width: 100% !important; max-width: none !important; margin: 0 !important;
   padding: 0 0 100px !important; background: var(--rodny-ice) !important;
