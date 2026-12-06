@@ -1278,7 +1278,9 @@
             const telefono = escapeHtml(o.telefono || '');
             const direccion = escapeHtml(o.direccion || '');
             const carnet = escapeHtml(o.carnet || '');
-            const total = Number(o.total || 0);
+            const total = Number(o.total_display ?? o.total ?? 0);
+            const moneda = escapeHtml(o.total_display !== null && o.total_display !== undefined ? (o.moneda || 'CUP') : 'CUP');
+            const totalBase = Number(o.total || 0);
             return `
             <div class="order-card">
                 <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
@@ -1293,7 +1295,7 @@
                             <div class="mb-1"><i class="fas fa-phone text-primary me-1"></i> ${telefono}</div>
                             <div class="mb-1"><i class="fas fa-map-marker-alt text-primary me-1"></i> ${direccion}</div>
                             ${carnet ? `<div class="mb-1"><i class="fas fa-id-card text-primary me-1"></i> Carnet: ${carnet}</div>` : ''}
-                            <div class="mt-2 fw-bold" style="color:var(--primary); font-size:1.1rem;">Total: $${total.toFixed(2)}</div>
+                            <div class="mt-2 fw-bold" style="color:var(--primary); font-size:1.1rem;">Total: ${total.toFixed(2)} ${moneda} <small class="text-muted">(base ${totalBase.toFixed(2)} CUP)</small></div>
                         </div>
                     </div>
                 </div>
@@ -1343,7 +1345,7 @@
             pt += `• ${i.qty}x ${i.nombre}\n   📸 ${u}\n`;
         });
         const contacto = pi.contacto_nombre ? `*Atendido por:* ${pi.contacto_nombre}\n\n` : '';
-        const msg = `🚚 *NUEVA VENTA — ${tn}*\n\n${contacto}*📦 Productos:*\n${pt}\n*💰 Total:* $${parseFloat(o.total).toFixed(2)}\n\n*👤 Cliente:* ${o.nombre}\n• Carnet: ${o.carnet || '—'}\n• Tel: ${o.telefono}\n• Dir: ${o.direccion}\n\n*🧑‍💼 Gestor:* ${g.nombre || '—'}\n\n*Pedido:* #${o.id}`;
+        const msg = `🚚 *NUEVA VENTA — ${tn}*\n\n${contacto}*📦 Productos:*\n${pt}\n*💰 Total base:* ${parseFloat(o.total).toFixed(2)} CUP\n*💱 Equivalente cliente:* ${Number(o.total_display ?? o.total).toFixed(2)} ${o.total_display !== null && o.total_display !== undefined ? (o.moneda || 'CUP') : 'CUP'}\n\n*👤 Cliente:* ${o.nombre}\n• Carnet: ${o.carnet || '—'}\n• Tel: ${o.telefono}\n• Dir: ${o.direccion}\n\n*🧑‍💼 Gestor:* ${g.nombre || '—'}\n\n*Pedido:* #${o.id}`;
         const n = normalizePhone(wa);
         if (!n) return;
         window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -1355,7 +1357,7 @@
         const tn = myStore.nombre || myStore.id;
         const it = (o.items || []).map(i => `• ${i.qty}x ${i.nombre} — $${(i.precio * i.qty).toFixed(2)}`).join('\n');
         const extra = o.contacto_nombre ? `\n*Contacto:* ${o.contacto_nombre}\n` : '';
-        const msg = `¡Hola ${o.nombre}! 👋\n\nLe saludamos de *${tn}*.\n\n*🛒 Pedido:*\n${it}\n${extra}\n*💰 Total:* $${parseFloat(o.total).toFixed(2)}\n\n*📦 Envío:* ${o.direccion}\n\n*¿Confirma?* Responda *SÍ*.\n\n¡Gracias! 🙌`;
+        const msg = `¡Hola ${o.nombre}! 👋\n\nLe saludamos de *${tn}*.\n\n*🛒 Pedido:*\n${it}\n${extra}\n*💰 Total:* ${Number(o.total_display ?? o.total).toFixed(2)} ${o.total_display !== null && o.total_display !== undefined ? (o.moneda || 'CUP') : 'CUP'}\n\n*📦 Envío:* ${o.direccion}\n\n*¿Confirma?* Responda *SÍ*.\n\n¡Gracias! 🙌`;
         const n = normalizePhone(o.telefono);
         if (!n) return;
         window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
