@@ -774,6 +774,7 @@ window.StoreApp = {
             };
             const data = await StoreAPI.crearPedido(payload);
             if (data.success) {
+                const totalConfirmado = Number.isFinite(Number(data.total)) ? Number(data.total) : total;
                 const code5 = (data.codigoCliente || 'PEDIDO').toString().substring(0, 5).toUpperCase();
                 const savedOrders = StoreUI.readLocalJSON('mis_pedidos_fg', []);
                 let saved = Array.isArray(savedOrders) ? savedOrders : [];
@@ -788,7 +789,7 @@ window.StoreApp = {
                 const modo = this.storeConfig?.notificaciones_modo || 'admin';
                 if ((modo === 'whatsapp' || modo === 'ambos') && data.whatsapp_destino) {
                     const msg = encodeURIComponent(
-                        `Hola, acabo de hacer el pedido *#${data.orderId}* en *${this.storeInfo?.nombre || this.currentStore}* por un total de $${total.toFixed(2)} ${StoreUI.currentCurrency}.` +
+                        `Hola, acabo de hacer el pedido *#${data.orderId}* en *${this.storeInfo?.nombre || this.currentStore}* por un total de ${totalConfirmado.toFixed(2)} ${data.moneda || StoreUI.currentCurrency}.` +
                         (data.contacto_nombre ? `\nContacto: *${data.contacto_nombre}*` : '')
                     );
                     setTimeout(() => {
