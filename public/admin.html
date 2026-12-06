@@ -672,9 +672,9 @@
                     <div class="form-section-title"><i class="fas fa-user-shield"></i> Cuenta del Dueño</div>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label">Email del dueño *</label>
+                            <label class="form-label">Correo del propietario (opcional)</label>
                             <input type="email" id="newEmail" class="form-control" placeholder="usuario@email.com">
-                            <small class="text-muted">Debe ser un usuario ya registrado.</small>
+                            <small class="text-muted">Si lo introduces, debe pertenecer a una cuenta registrada. Si lo dejas vacío, la tienda quedará sin propietario y bajo gestión central.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Suscripción</label>
@@ -1445,10 +1445,11 @@ function abrirCrearTienda() {
 async function crearTienda() {
     const email = document.getElementById('newEmail').value.trim();
     const nombre = document.getElementById('newNombre').value.trim();
-    if (!email || !nombre) { showToast('❌ Email del dueño y nombre del negocio son obligatorios', 'error'); return; }
+    if (!nombre) { showToast('❌ El nombre del negocio es obligatorio', 'error'); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('❌ Introduce un correo válido o déjalo vacío', 'error'); return; }
 
     const payload = {
-        email,
+        email: email || null,
         nombre,
         nombre_negocio: nombre,
         icono: document.getElementById('newIcono').value.trim() || '🛒',
