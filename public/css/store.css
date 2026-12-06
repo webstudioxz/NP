@@ -217,6 +217,7 @@ main,#main-content{max-width:none;margin:0 auto!important;padding:0 0 70px!impor
 #paymentDetailsBox{border-color:var(--line)!important;background:#F4F9FD!important}
 #transferCardNumber{color:#0284C7!important}
 @media(min-width:700px){
+  .category-carousel-container{height:144px;min-height:144px}.category-carousel-slide{height:144px;min-height:144px}
   .grid-productos{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important}
   .featured-category-card{min-height:82px;padding:12px}.featured-category-image{width:72px;height:72px;flex-basis:72px}
   .product-modal-content{flex-direction:row}.product-modal-content #modalBody{flex-direction:row}.modal-product-image{width:48%;flex-basis:48%;height:100%;max-height:none;min-height:0}.modal-product-image img{max-height:none}.modal-product-info{width:52%;height:100%;padding:clamp(24px,4vw,42px)}
