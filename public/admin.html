@@ -2036,33 +2036,44 @@ async function loadPedidosGlobal() {
 
         container.innerHTML = todos.map(p => {
             const badgeColor = p.estado === 'pendiente' ? 'warning' : (p.estado === 'entregado' ? 'success' : (p.estado === 'enviado' ? 'info' : 'primary'));
+            const id = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
+            const storeName = escapeHtml(p._tiendaNombre || '');
+            const state = escapeHtml(p.estado || 'pendiente');
+            const code = escapeHtml(p.codigo_cliente || '');
+            const contact = escapeHtml(p.contacto_nombre || '');
+            const name = escapeHtml(p.nombre || '—');
+            const phone = escapeHtml(p.telefono || '—');
+            const carnet = escapeHtml(p.carnet || '');
+            const address = escapeHtml(p.direccion || '—');
+            const storeArg = jsArg(p.tienda);
+            const storeNameArg = jsArg(p._tiendaNombre || '');
             const fecha = p.created_at ? new Date(p.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-            const total = parseFloat(p.total || 0).toFixed(2);
+            const total = Number(p.total || 0).toFixed(2);
             return `
             <div class="card mb-2" style="border-left:4px solid var(--primary);">
                 <div class="card-body py-3 px-4">
                     <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <strong style="font-size:1rem;">Pedido #${p.id}</strong>
-                            <span class="badge bg-primary">${p._tiendaNombre}</span>
-                            <span class="badge bg-${badgeColor} text-dark text-uppercase" style="font-size:0.7rem;">${p.estado || 'pendiente'}</span>
-                            ${p.codigo_cliente ? `<span class="badge bg-light text-dark" style="font-family:monospace;font-size:0.7rem;"><i class="fas fa-qrcode"></i> ${p.codigo_cliente}</span>` : ''}
-                            ${p.contacto_nombre ? `<span class="badge bg-info text-dark" style="font-size:0.7rem;"><i class="fas fa-user"></i> ${p.contacto_nombre}</span>` : ''}
+                            <strong style="font-size:1rem;">Pedido #${id}</strong>
+                            <span class="badge bg-primary">${storeName}</span>
+                            <span class="badge bg-${badgeColor} text-dark text-uppercase" style="font-size:0.7rem;">${state}</span>
+                            ${code ? `<span class="badge bg-light text-dark" style="font-family:monospace;font-size:0.7rem;"><i class="fas fa-qrcode"></i> ${code}</span>` : ''}
+                            ${contact ? `<span class="badge bg-info text-dark" style="font-size:0.7rem;"><i class="fas fa-user"></i> ${contact}</span>` : ''}
                         </div>
                         <small class="text-muted"><i class="fas fa-clock"></i> ${fecha}</small>
                     </div>
                     <div class="row small text-muted mb-2">
-                        <div class="col-md-4"><i class="fas fa-user me-1"></i> <strong>${p.nombre || '—'}</strong></div>
-                        <div class="col-md-4"><i class="fas fa-phone me-1"></i> ${p.telefono || '—'}</div>
-                        <div class="col-md-4"><i class="fas fa-money-bill me-1"></i> <strong style="color:var(--primary);">$${total} ${p.moneda || 'CUP'}</strong></div>
+                        <div class="col-md-4"><i class="fas fa-user me-1"></i> <strong>${name}</strong></div>
+                        <div class="col-md-4"><i class="fas fa-phone me-1"></i> ${phone}</div>
+                        <div class="col-md-4"><i class="fas fa-money-bill me-1"></i> <strong style="color:var(--primary);">$${total} ${escapeHtml(p.moneda || 'CUP')}</strong></div>
                     </div>
-                    ${p.carnet ? `<div class="small text-muted mb-1"><i class="fas fa-id-card me-1"></i> Carnet: <strong>${p.carnet}</strong></div>` : ''}
-                    <div class="small text-muted mb-2"><i class="fas fa-map-marker-alt me-1"></i> ${p.direccion || '—'}</div>
+                    ${carnet ? `<div class="small text-muted mb-1"><i class="fas fa-id-card me-1"></i> Carnet: <strong>${carnet}</strong></div>` : ''}
+                    <div class="small text-muted mb-2"><i class="fas fa-map-marker-alt me-1"></i> ${address}</div>
                     <div class="d-flex gap-2 flex-wrap justify-content-end">
-                        <button class="order-action-btn wa" onclick="enviarWhatsAppClienteGlobal(${p.id})">
+                        <button class="order-action-btn wa" onclick="enviarWhatsAppClienteGlobal(${id})">
                             <i class="fab fa-whatsapp"></i> WhatsApp al Cliente
                         </button>
-                        <button class="order-action-btn del" onclick="eliminarPedidoGlobal(${p.id}, '${p.tienda}', '${p._tiendaNombre.replace(/'/g, "\\'")}')">
+                        <button class="order-action-btn del" onclick="eliminarPedidoGlobal(${id}, ${storeArg}, ${storeNameArg})">
                             <i class="fas fa-trash"></i> Eliminar pedido
                         </button>
                     </div>
@@ -2131,22 +2142,31 @@ async function loadPagos() {
             tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted"><i class="fas fa-inbox fa-2x mb-2 d-block"></i> No hay pagos registrados.</td></tr>';
             return;
         }
-        tbody.innerHTML = data.map(p => `
+        tbody.innerHTML = data.map(p => {
+            const code = escapeHtml(p.codigo || '');
+            const name = escapeHtml(p.nombre_cliente || '');
+            const phone = escapeHtml(p.telefono || '');
+            const plan = ['basico', 'pro', 'premium', 'prueba'].includes(String(p.plan || '').toLowerCase()) ? String(p.plan || 'prueba').toLowerCase() : 'prueba';
+            const state = p.estado === 'pendiente' ? 'pendiente' : 'aprobado';
+            const id = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
+            const months = Number(p.meses || 0);
+            const total = Number(p.total || 0);
+            return `
             <tr>
-                <td data-label="Ticket"><span class="badge bg-dark font-monospace">${p.codigo}</span></td>
-                <td data-label="Cliente" class="fw-bold">${p.nombre_cliente}</td>
-                <td data-label="Teléfono">${p.telefono}</td>
-                <td data-label="Plan"><span class="badge bg-primary">${p.plan.toUpperCase()}</span></td>
-                <td data-label="Meses">${p.meses} mes(es)</td>
-                <td data-label="Total" class="fw-bold text-success">${p.total} CUP</td>
-                <td data-label="Estado"><span class="badge bg-${p.estado === 'pendiente' ? 'warning text-dark' : 'success'}">${p.estado}</span></td>
+                <td data-label="Ticket"><span class="badge bg-dark font-monospace">${code}</span></td>
+                <td data-label="Cliente" class="fw-bold">${name}</td>
+                <td data-label="Teléfono">${phone}</td>
+                <td data-label="Plan"><span class="badge bg-primary">${plan.toUpperCase()}</span></td>
+                <td data-label="Meses">${months} mes(es)</td>
+                <td data-label="Total" class="fw-bold text-success">${total.toFixed(2)} CUP</td>
+                <td data-label="Estado"><span class="badge bg-${state === 'pendiente' ? 'warning text-dark' : 'success'}">${state}</span></td>
                 <td data-label="Acciones" class="text-end">
-                    ${p.estado === 'pendiente'
-                        ? `<button class="btn btn-sm btn-outline-primary" onclick="aprobarPago(${p.id})"><i class="fas fa-check"></i> Aprobar</button>`
+                    ${state === 'pendiente'
+                        ? `<button class="btn btn-sm btn-outline-primary" onclick="aprobarPago(${id})"><i class="fas fa-check"></i> Aprobar</button>`
                         : '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Aprobado</span>'}
                 </td>
-            </tr>
-        `).join('');
+            </tr>`;
+        }).join('');
     } catch (e) {
         console.error(e);
         tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-danger">Error cargando pagos</td></tr>';
