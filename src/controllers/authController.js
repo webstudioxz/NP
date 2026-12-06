@@ -4,19 +4,30 @@ import { sessions } from '../middlewares/auth.js';
 const loginAttempts = new Map();
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_TRACKED_LOGIN_IPS = 10000;
 
 setInterval(() => {
     const now = Date.now();
     for (const [ip, attempt] of loginAttempts) {
         if (attempt.resetAt <= now) loginAttempts.delete(ip);
     }
-}, 5 * 60 * 1000);
+}, 5 * 60 * 1000).unref?.();
 
 export const login = (req, res) => {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     const now = Date.now();
     let attempt = loginAttempts.get(ip);
     if (!attempt || attempt.resetAt <= now) {
+        if (loginAttempts.size >= MAX_TRACKED_LOGIN_IPS) {
+            for (const [trackedIp, trackedAttempt] of loginAttempts) {
+                if (trackedAttempt.resetAt <= now) loginAttempts.delete(trackedIp);
+            }
+            // Mantiene acotada la memoria si llegan solicitudes desde muchas IP distintas.
+            if (loginAttempts.size >= MAX_TRACKED_LOGIN_IPS) {
+                const oldestIp = loginAttempts.keys().next().value;
+                if (oldestIp !== undefined) loginAttempts.delete(oldestIp);
+            }
+        }
         attempt = { count: 0, resetAt: now + LOGIN_WINDOW_MS };
         loginAttempts.set(ip, attempt);
     }
