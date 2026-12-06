@@ -7,6 +7,10 @@ import { URL } from 'url';
 import sharp from 'sharp';
 import { supabase } from '../config/supabase.js';
 
+// Defensa adicional: SVG no forma parte de los formatos admitidos.
+// Bloquear su decodificador impide que una carga manipulada active el parser SVG.
+sharp.block({ operation: ['VipsForeignLoadSvg'] });
+
 const BUCKET_NAME = 'Productos';
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MAX_OUTPUT_SIZE = 5 * 1024 * 1024;
@@ -32,8 +36,6 @@ async function rebuildImage(file) {
         throw new Error('Formato o tamaño de imagen no permitido');
     }
 
-    // El MIME y la firma inicial no son suficientes: el decodificador debe
-    // reconocer el formato real y poder procesar el contenido completo.
     const metadata = await sharp(file.buffer, {
         failOn: 'error',
         limitInputPixels: MAX_PIXELS_PER_PAGE,
@@ -57,8 +59,7 @@ async function rebuildImage(file) {
         throw new Error('Dimensiones o número de fotogramas no permitidos');
     }
 
-    // Solo se guarda una reconstrucción decodificada; no se conserva el
-    // contenido original, metadatos EXIF ni posibles cargas anexadas.
+    // Guardar solo píxeles reconstruidos: elimina metadatos y cargas anexadas.
     let pipeline = sharp(file.buffer, {
         failOn: 'error',
         limitInputPixels: MAX_PIXELS_PER_PAGE,
