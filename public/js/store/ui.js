@@ -154,7 +154,7 @@ window.StoreUI = {
                     const price = Number(p.precio || 0) * (1 - Number(p.descuento || 0) / 100);
                     const discount = Number(p.descuento || 0);
                     return '<article class="category-carousel-slide" data-product-id="' + productId + '" role="button" tabindex="0" onclick="StoreApp.openProductModal(this.dataset.productId)" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();StoreApp.openProductModal(this.dataset.productId)}" aria-label="Ver detalles de ' + name + '" aria-hidden="' + (index !== 0) + '">' +
-                        '<div class="category-carousel-media"><img src="' + image + '" alt="' + name + '" loading="' + (index === 0 && catsToRender.indexOf(cat) === 0 ? 'eager' : 'lazy') + '"' + (index === 0 && catsToRender.indexOf(cat) === 0 ? ' fetchpriority="high"' : '') + ' onerror="this.hidden=true;this.parentElement.classList.add(\'is-image-error\')" draggable="false"></div>' +
+                        '<div class="category-carousel-media"><img src="' + image + '" alt="' + name + '" loading="' + (index === 0 && catsToRender.indexOf(cat) === 0 ? 'eager' : 'lazy') + '"' + (index === 0 && catsToRender.indexOf(cat) === 0 ? ' fetchpriority="high"' : '') + ' onerror="this.hidden=true;this.parentElement.classList.add(\'is-image-error\')" decoding="async" draggable="false"></div>' +
                         '<div class="category-carousel-copy">' +
                         '<span class="category-carousel-kicker">SELECCIÓN DESTACADA</span>' +
                         '<h4>' + name + '</h4>' +
@@ -228,7 +228,7 @@ window.StoreUI = {
             state.startX = event.clientX;
             state.pointerId = event.pointerId;
             state.pointerDown = true;
-            this.pauseCategoryCarousel(carouselId, true);
+            if (event.pointerType !== 'mouse') this.pauseCategoryCarousel(carouselId, true);
             try { viewport.setPointerCapture(event.pointerId); } catch (e) {}
         });
         viewport.addEventListener('pointerup', event => {
@@ -236,7 +236,7 @@ window.StoreUI = {
             const delta = event.clientX - state.startX;
             state.pointerDown = false;
             state.pointerId = undefined;
-            this.pauseCategoryCarousel(carouselId, false);
+            if (event.pointerType !== 'mouse') this.pauseCategoryCarousel(carouselId, false);
             if (Math.abs(delta) > 45) {
                 state.suppressClick = true;
                 this.moveCategoryCarousel(carouselId, delta < 0 ? 1 : -1);
