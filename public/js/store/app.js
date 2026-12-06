@@ -293,7 +293,11 @@ window.StoreApp = {
 
         const available = p.disponible === true || p.disponible === 'true';
         const finalPrice = p.precio * (1 - (p.descuento || 0) / 100);
-        const img = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen || 'https://via.placeholder.com/500';
+        const img = StoreUtils.safeImageUrl(Array.isArray(p.imagen) ? p.imagen[0] : p.imagen, 'https://via.placeholder.com/500');
+        const safeName = StoreUtils.escapeHtml(p.nombre || 'Producto');
+        const safeCategory = StoreUtils.escapeHtml(p.categoria || 'General');
+        const safeDescription = StoreUtils.escapeHtml(p.descripcion || 'Sin descripción.');
+        const productId = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
         const modalBody = document.getElementById('modalBody');
         if (!modalBody) return;
 
@@ -306,7 +310,7 @@ window.StoreApp = {
         const avg = pRating.count > 0 ? (pRating.sum / pRating.count).toFixed(1) : '0.0';
         const count = pRating.count;
         let starsHtml = '';
-        for (let i = 1; i <= 5; i++) starsHtml += `<i class="fas fa-star" style="color: ${i <= Math.round(avg) ? '#FFB800' : '#E2E8F0'}" onclick="StoreApp.rateProduct(${p.id}, ${i})"></i>`;
+        for (let i = 1; i <= 5; i++) starsHtml += `<i class="fas fa-star" style="color: ${i <= Math.round(avg) ? '#FFB800' : '#E2E8F0'}" onclick="StoreApp.rateProduct(${productId}, ${i})"></i>`;
 
         // 🚨 Multi-contacto (aplica en TIENDA y RESERVA)
         const multi = cfg.whatsapp_por_producto === true;
@@ -316,7 +320,7 @@ window.StoreApp = {
 
         // 🚨 Nombre del contacto (si existe)
         const contactoNombreHtml = p.contacto_nombre
-            ? `<div class="modal-feature-row"><i class="fas fa-user-tie"></i> <span><strong>Atendido por:</strong> ${String(p.contacto_nombre).replace(/</g,'&lt;')}</span></div>`
+            ? `<div class="modal-feature-row"><i class="fas fa-user-tie"></i> <span><strong>Atendido por:</strong> ${StoreUtils.escapeHtml(p.contacto_nombre)}</span></div>`
             : '';
 
         let actionHTML = '';
@@ -326,7 +330,10 @@ window.StoreApp = {
             const imagenesServicio = Array.isArray(p.imagenes_servicio) && p.imagenes_servicio.length > 0 ? p.imagenes_servicio : [img];
             const galeriaHtml = imagenesServicio.length > 1 ? `
                 <div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:20px;padding:4px 0;">
-                    ${imagenesServicio.map((im, i) => `<img src="${im}" style="width:70px;height:70px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid ${i === 0 ? '#1E64FF' : 'transparent'};flex-shrink:0;" onclick="document.querySelector('.modal-product-image img').src='${im}'; this.parentElement.querySelectorAll('img').forEach(x=>x.style.border='2px solid transparent'); this.style.border='2px solid #1E64FF';">`).join('')}
+                    ${imagenesServicio.map((im, i) => {
+                        const safeImage = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(im, img));
+                        return `<img src="${safeImage}" data-image="${safeImage}" style="width:70px;height:70px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid ${i === 0 ? '#1E64FF' : 'transparent'};flex-shrink:0;" onclick="document.querySelector('.modal-product-image img').src=this.dataset.image; this.parentElement.querySelectorAll('img').forEach(x=>x.style.border='2px solid transparent'); this.style.border='2px solid #1E64FF';">`;
+                    }).join('')}
                 </div>` : '';
 
             const hoy = new Date();
@@ -394,7 +401,7 @@ window.StoreApp = {
                         <input type="text" id="resNombre" placeholder="Tu nombre completo" style="width:100%;padding:11px 14px;border:1.5px solid #E2E8F0;border-radius:10px;font-size:0.9rem;margin-bottom:8px;background:#fff;">
                         <input type="tel" id="resTelefono" placeholder="Tu WhatsApp" style="width:100%;padding:11px 14px;border:1.5px solid #E2E8F0;border-radius:10px;font-size:0.9rem;background:#fff;">
                     </div>
-                    <button class="modal-btn-add" onclick="StoreApp.enviarReserva(${p.id})" style="width:100%;height:50px;background:linear-gradient(135deg,#1E64FF,#1248C7);font-size:0.95rem;border-radius:12px;">
+                    <button class="modal-btn-add" onclick="StoreApp.enviarReserva(${productId})" style="width:100%;height:50px;background:linear-gradient(135deg,#1E64FF,#1248C7);font-size:0.95rem;border-radius:12px;">
                         <i class="fas fa-check-circle"></i> Confirmar Reserva
                     </button>
                     ${contactoNombreHtml ? `<div class="modal-features-list" style="margin-top:14px;">${contactoNombreHtml}</div>` : ''}
@@ -424,7 +431,7 @@ window.StoreApp = {
                         <span class="modal-qty-val" id="modalQty">1</span>
                         <button class="modal-qty-btn" onclick="StoreUI.updateModalQty(1)" ${!available ? 'disabled' : ''}>+</button>
                     </div>
-                    <button class="modal-btn-add" onclick="StoreApp.addToCartFromModal(${p.id})" ${!available ? 'disabled' : ''}>
+                    <button class="modal-btn-add" onclick="StoreApp.addToCartFromModal(${productId})" ${!available ? 'disabled' : ''}>
                         <i class="fas fa-cart-plus"></i> Añadir
                     </button>
                     ${waLink ? `<a href="${waLink}" target="_blank" class="modal-btn-wa"><i class="fab fa-whatsapp"></i></a>` : ''}
@@ -433,10 +440,10 @@ window.StoreApp = {
         }
 
         modalBody.innerHTML = `
-            <div class="modal-product-image"><img src="${img}" alt="${p.nombre}"></div>
+            <div class="modal-product-image"><img src="${StoreUtils.escapeHtml(img)}" alt="${safeName}"></div>
             <div class="modal-product-info">
-                <span class="modal-product-category">${p.categoria || 'General'}</span>
-                <h2 class="modal-product-name">${p.nombre}</h2>
+                <span class="modal-product-category">${safeCategory}</span>
+                <h2 class="modal-product-name">${safeName}</h2>
                 <div class="d-flex align-items-center gap-2 mb-3">
                     <div class="modal-rating-stars">${starsHtml}</div>
                     <span class="text-muted small fw-bold">${avg} (${count} votos)</span>
@@ -445,7 +452,7 @@ window.StoreApp = {
                     <span class="modal-price-value">${StoreUI.formatPrice(finalPrice)}</span>
                     ${p.descuento ? `<span class="old-price" style="margin-left:10px;text-decoration:line-through;color:var(--muted);">${StoreUI.formatPrice(p.precio)}</span>` : ''}
                 </div>
-                <p class="modal-product-description">${p.descripcion || 'Sin descripción.'}</p>
+                <p class="modal-product-description">${safeDescription}</p>
                 ${actionHTML}
             </div>
         `;
@@ -684,7 +691,7 @@ window.StoreApp = {
         const p = this.products.find(x => x.id == id);
         if (!p) return;
         const r = Cart.add(p, qty);
-        if (r.success) { StoreUI.updateCartUI(); StoreUI.showToast(`${p.nombre} agregado`); }
+        if (r.success) { StoreUI.updateCartUI(); StoreUI.showToast(`${StoreUtils.escapeHtml(p.nombre)} agregado`); }
         else StoreUI.showToast(r.message, 'error');
     },
 
