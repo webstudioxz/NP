@@ -528,12 +528,24 @@ app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
         if (data.imagen !== undefined && (typeof data.imagen !== 'string' || data.imagen.length > 5 * 1024 * 1024)) {
             return res.status(400).json({ error: 'Imagen inválida o demasiado grande' });
         }
+        if (data.imagen_proveedor !== undefined &&
+            (typeof data.imagen_proveedor !== 'string' || data.imagen_proveedor.length > 5 * 1024 * 1024)) {
+            return res.status(400).json({ error: 'Imagen de proveedor inválida' });
+        }
+        if (data.requiere_carnet !== undefined) {
+            if (![true, false, 'true', 'false'].includes(data.requiere_carnet)) return res.status(400).json({ error: 'Valor de carnet inválido' });
+            data.requiere_carnet = data.requiere_carnet === true || data.requiere_carnet === 'true';
+        }
+        if (data.tamanio !== undefined) {
+            data.tamanio = String(data.tamanio).trim();
+            if (data.tamanio.length > 20) return res.status(400).json({ error: 'Tamaño inválido' });
+        }
         if (data.disponible !== undefined) {
             if (![true, false, 'true', 'false'].includes(data.disponible)) return res.status(400).json({ error: 'Disponibilidad inválida' });
             data.disponible = data.disponible === true || data.disponible === 'true';
         }
         if (data.whatsapp_proveedor !== undefined) {
-            const phone = String(data.whatsapp_proveedor || '').replace(/\\D/g, '');
+            const phone = String(data.whatsapp_proveedor || '').replace(/\D/g, '');
             if (phone && (phone.length < 7 || phone.length > 15)) return res.status(400).json({ error: 'WhatsApp inválido' });
             data.whatsapp_proveedor = phone || null;
         }
@@ -575,9 +587,25 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
             !categoriasPermitidas.includes(categoria)) {
             return res.status(400).json({ error: 'Datos del producto inválidos' });
         }
-        if (typeof req.body.imagen === 'string' && req.body.imagen.length > 5 * 1024 * 1024) {
-            return res.status(400).json({ error: 'Imagen demasiado grande' });
+        if (req.body.imagen !== undefined &&
+            (typeof req.body.imagen !== 'string' || req.body.imagen.length > 5 * 1024 * 1024)) {
+            return res.status(400).json({ error: 'Imagen inválida o demasiado grande' });
         }
+        if (req.body.imagen_proveedor !== undefined &&
+            (typeof req.body.imagen_proveedor !== 'string' || req.body.imagen_proveedor.length > 5 * 1024 * 1024)) {
+            return res.status(400).json({ error: 'Imagen de proveedor inválida' });
+        }
+        if (req.body.whatsapp_proveedor !== undefined) {
+            const phone = String(req.body.whatsapp_proveedor || '').replace(/\D/g, '');
+            if (phone && (phone.length < 7 || phone.length > 15)) return res.status(400).json({ error: 'WhatsApp inválido' });
+        }
+        if (req.body.contacto_nombre !== undefined && String(req.body.contacto_nombre || '').trim().length > 60) {
+            return res.status(400).json({ error: 'Nombre de contacto demasiado largo' });
+        }
+        if (req.body.tamanio !== undefined && String(req.body.tamanio).trim().length > 20) {
+            return res.status(400).json({ error: 'Tamaño inválido' });
+        }
+
         if (req.body.imagenes_servicio !== undefined &&
             (!Array.isArray(req.body.imagenes_servicio) || req.body.imagenes_servicio.length > 5 ||
              req.body.imagenes_servicio.some(image => typeof image !== 'string' || image.length > 5 * 1024 * 1024))) {
