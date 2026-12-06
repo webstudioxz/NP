@@ -22,9 +22,17 @@ export async function uploadToSupabase(file, folder = BUCKET_NAME) {
             return null;
         }
 
-        // 1. Obtener la extensión del archivo original (jpg, png, webp, etc.)
-        const originalName = file.originalname || 'imagen.jpg';
-        const fileExt = originalName.split('.').pop().toLowerCase();
+        // La extensión se deriva del MIME ya validado, nunca del nombre enviado por el usuario.
+        const extensionsByMime = {
+            'image/jpeg': 'jpg',
+            'image/png': 'png',
+            'image/webp': 'webp',
+            'image/gif': 'gif'
+        };
+        const fileExt = extensionsByMime[file.mimetype];
+        if (!fileExt || !Buffer.isBuffer(file.buffer) || file.buffer.length > 5 * 1024 * 1024) {
+            return null;
+        }
         
         // 2. Generar un nombre único usando el tiempo y un número aleatorio
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
