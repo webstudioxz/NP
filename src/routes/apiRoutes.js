@@ -29,23 +29,36 @@ router.get('/config', async (req, res) => {
 
 // 🚨 PÚBLICO: solo tiendas visibles (no pausadas, no canceladas, no vencidas)
 router.get('/tiendas/info', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
     try {
-        const { data } = await supabase.from('stores').select('id, nombre, descripcion, icono, activa, pausada, estado_pago, fecha_vencimiento');
-        const ahora = new Date();
+        const { data, error } = await supabase
+            .from('stores')
+            .select('id, nombre, descripcion, icono, activa, pausada, estado_pago, fecha_vencimiento')
+            .order('nombre', { ascending: true });
+        if (error) {
+            console.error('[GET /api/tiendas/info] Error consultando tiendas:', error.code || 'SUPABASE_ERROR');
+            throw error;
+        }
+        const ahora = Date.now();
         const visibles = (data || []).filter(t => {
-            if (t.pausada === true) return false;
-            if (t.activa === false) return false;
-            if (t.estado_pago === 'cancelado') return false;
-            if (t.fecha_vencimiento && !String(t.fecha_vencimiento).startsWith('9999') && new Date(t.fecha_vencimiento) < ahora) return false;
+            if (!t || typeof t.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(t.id)) return false;
+            if (t.pausada === true || t.activa !== true || t.estado_pago === 'cancelado') return false;
+            if (t.fecha_vencimiento && !String(t.fecha_vencimiento).startsWith('9999')) {
+                const vencimiento = Date.parse(t.fecha_vencimiento);
+                if (!Number.isFinite(vencimiento) || vencimiento < ahora) return false;
+            }
             return true;
         }).map(t => ({
             id: t.id,
-            nombre: t.nombre,
-            descripcion: t.descripcion,
-            icono: t.icono
+            nombre: t.nombre || 'Tienda',
+            descripcion: t.descripcion || '',
+            icono: t.icono || '🛒'
         }));
-        res.json(visibles);
-    } catch (error) { res.status(500).json({ error: 'No se pudieron cargar las tiendas' }); }
+        return res.status(200).json(visibles);
+    } catch (error) {
+        return res.status(500).json({ error: 'No se pudieron cargar las tiendas. Inténtalo nuevamente.' });
+    }
 });
 
 // 🚨 PÚBLICO: devuelve la tienda, o 403 si no está disponible.
