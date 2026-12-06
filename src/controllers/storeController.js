@@ -109,7 +109,7 @@ export const createStore = async (req, res) => {
         if (cfg.horario && cfg.horario.dias !== undefined) {
             cfg.horario.dias = normalizarDias(cfg.horario.dias);
         }
-        await supabase.from('stores').insert({
+        const { error } = await supabase.from('stores').insert({
             id: req.body.id,
             nombre: req.body.nombre,
             icono: req.body.icono,
@@ -119,6 +119,7 @@ export const createStore = async (req, res) => {
             created_at: new Date(),
             updated_at: new Date()
         });
+        if (error) throw error;
         res.json({ success: true });
     } catch (error) { res.status(500).json({ error: error.message }); }
 };
@@ -179,7 +180,8 @@ export const updateStore = async (req, res) => {
 
 export const deleteStore = async (req, res) => {
     try {
-        await supabase.from('stores').delete().eq('id', req.params.id);
+        const { error } = await supabase.from('stores').delete().eq('id', req.params.id);
+        if (error) throw error;
         res.json({ success: true });
     } catch (error) { res.status(500).json({ error: error.message }); }
 };
