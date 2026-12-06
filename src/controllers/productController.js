@@ -1,5 +1,5 @@
 // ============================================================
-// src/controllers/productController.js — CORREGIDO v2
+// src/controllers/productController.js — Productos y archivos seguros
 // ============================================================
 
 import { supabase } from '../config/supabase.js';
@@ -46,12 +46,12 @@ function buildOptionalFields(body) {
 // ============ GET ============
 export const getProducts = async (req, res) => {
     try {
-        const { data } = await supabase
+        const { data, error } = await supabase
             .from('products')
-            // El escaparate solo recibe los campos que utiliza; no exponer columnas internas.
             .select('id, nombre, descripcion, precio, descuento, imagen, disponible, categoria, whatsapp_proveedor, contacto_nombre, imagenes_servicio, requiere_carnet')
             .eq('tienda', req.query.tienda || 'electro')
             .order('created_at', { ascending: false });
+        if (error) throw error;
         res.json(data || []);
     } catch (error) {
         console.error('❌ [getProducts]', error);
@@ -61,11 +61,19 @@ export const getProducts = async (req, res) => {
 
 // ============ CREATE ============
 export const createProduct = async (req, res) => {
+    let uploadedImageUrl = null;
     try {
         let imagen = req.body.imagen_url || 'https://via.placeholder.com/400';
+
         if (req.file) {
-            const url = await uploadToSupabase(req.file);
-            if (url) imagen = url;
+            uploadedImageUrl = await uploadToSupabase(req.file);
+            if (!uploadedImageUrl) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'La imagen no es válida, está dañada o supera los límites permitidos'
+                });
+            }
+            imagen = uploadedImageUrl;
         }
 
         const payload = {
@@ -87,19 +95,25 @@ export const createProduct = async (req, res) => {
         if (error) throw error;
         res.json({ success: true, data });
     } catch (error) {
+        if (uploadedImageUrl) await deleteFromSupabase(uploadedImageUrl);
         console.error('❌ [createProduct]', error);
-        res.status(500).json({ success: false, error: error.message });
+        res.status(500).json({ success: false, error: 'No se pudo crear el producto' });
     }
 };
 
 // ============ UPDATE ============
 export const updateProduct = async (req, res) => {
+    let uploadedImageUrl = null;
     try {
-        const { data: old } = await supabase
+        const { data: old, error: oldError } = await supabase
             .from('products')
             .select('imagen')
             .eq('id', req.params.id)
             .single();
+
+        if (oldError || !old) {
+            return res.status(404).json({ success: false, error: 'Producto no encontrado' });
+        }
 
         const upd = {
             nombre: req.body.nombre,
@@ -112,37 +126,63 @@ export const updateProduct = async (req, res) => {
             updated_at: new Date()
         };
 
-        // Gestión de imagen principal
+        // Primero validar y guardar la nueva imagen. La anterior se conserva
+        // hasta confirmar que la actualización del producto fue exitosa.
         if (req.file) {
-            if (old?.imagen) await deleteFromSupabase(old.imagen);
-            const url = await uploadToSupabase(req.file);
-            if (url) upd.imagen = url;
+            uploadedImageUrl = await uploadToSupabase(req.file);
+            if (!uploadedImageUrl) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'La imagen no es válida, está dañada o supera los límites permitidos'
+                });
+            }
+            upd.imagen = uploadedImageUrl;
         } else if (req.body.imagen_url) {
             upd.imagen = req.body.imagen_url;
         }
 
-        // Campos opcionales (solo si vienen)
         Object.assign(upd, buildOptionalFields(req.body));
 
         const { error } = await supabase.from('products').update(upd).eq('id', req.params.id);
         if (error) throw error;
+
+        // Borrar la imagen anterior únicamente después de confirmar el cambio.
+        if (uploadedImageUrl && old.imagen && old.imagen !== uploadedImageUrl) {
+            await deleteFromSupabase(old.imagen);
+        }
+
         res.json({ success: true });
     } catch (error) {
+        if (uploadedImageUrl) await deleteFromSupabase(uploadedImageUrl);
         console.error('❌ [updateProduct]', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ success: false, error: 'No se pudo actualizar el producto' });
     }
 };
 
 // ============ DELETE ============
 export const deleteProduct = async (req, res) => {
     try {
-        const { data: p } = await supabase
+        const { data: product, error: readError } = await supabase
             .from('products')
             .select('imagen')
             .eq('id', req.params.id)
             .single();
-        if (p?.imagen) await deleteFromSupabase(p.imagen);
-        await supabase.from('products').delete().eq('id', req.params.id);
+
+        if (readError || !product) {
+            return res.status(404).json({ success: false, error: 'Producto no encontrado' });
+        }
+
+        const { error: deleteError } = await supabase
+            .from('products')
+            .delete()
+            .eq('id', req.params.id);
+
+        if (deleteError) throw deleteError;
+
+        if (product.imagen) await deleteFromSupabase(product.imagen);
         res.json({ success: true });
-    } catch (error) { res.status(500).json({ error: error.message }); }
+    } catch (error) {
+        console.error('❌ [deleteProduct]', error);
+        res.status(500).json({ success: false, error: 'No se pudo eliminar el producto' });
+    }
 };
