@@ -668,6 +668,23 @@
         return fetch(url, { ...options, headers });
     }
 
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+    }
+
+    function safeImageUrl(value, fallback = 'https://via.placeholder.com/90') {
+        const raw = String(value ?? '').trim();
+        if (!raw) return fallback;
+        if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(raw)) return raw.replace(/\s+/g, '');
+        try {
+            const parsed = new URL(raw, window.location.origin);
+            if (parsed.protocol === 'https:' || parsed.origin === window.location.origin) return parsed.href;
+        } catch (_) {}
+        return fallback;
+    }
+
     async function checkAuth() {
         await initSupabase();
         const { data: { session } } = await supabaseClient.auth.getSession();
@@ -942,20 +959,26 @@
         myProducts = await res.json();
         const tbody = document.getElementById('productsList');
         if (!myProducts.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No hay registros.</td></tr>'; return; }
-        tbody.innerHTML = myProducts.map(p => `
+        tbody.innerHTML = myProducts.map(p => {
+            const image = escapeHtml(safeImageUrl(p.imagen));
+            const name = escapeHtml(p.nombre || 'Producto');
+            const category = escapeHtml(p.categoria || 'otros');
+            const contact = escapeHtml(p.contacto_nombre || '');
+            const id = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
+            return `
             <tr>
-                <td><img src="${p.imagen || 'https://via.placeholder.com/40'}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;"></td>
-                <td class="fw-semibold">${p.nombre}</td>
-                <td>$${parseFloat(p.precio).toFixed(2)}</td>
-                <td><span class="badge bg-light text-dark">${p.categoria || 'otros'}</span></td>
-                <td>${p.contacto_nombre ? `<span class="badge bg-info text-dark"><i class="fas fa-user"></i> ${p.contacto_nombre}</span>` : '<span class="text-muted small">—</span>'}</td>
+                <td><img src="${image}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;"></td>
+                <td class="fw-semibold">${name}</td>
+                <td>$${Number(p.precio || 0).toFixed(2)}</td>
+                <td><span class="badge bg-light text-dark">${category}</span></td>
+                <td>${contact ? `<span class="badge bg-info text-dark"><i class="fas fa-user"></i> ${contact}</span>` : '<span class="text-muted small">—</span>'}</td>
                 <td>${p.disponible ? '<span class="badge bg-success">OK</span>' : '<span class="badge bg-danger">Agotado</span>'}</td>
                 <td style="text-align:right;">
-                    <button class="btn btn-sm btn-outline-primary me-1" onclick="abrirModalProducto(${p.id})"><i class="fas fa-edit"></i></button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarProducto(${p.id})"><i class="fas fa-trash"></i></button>
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="abrirModalProducto(${id})"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarProducto(${id})"><i class="fas fa-trash"></i></button>
                 </td>
-            </tr>
-        `).join('');
+            </tr>`;
+        }).join('');
     }
 
     async function abrirModalProducto(id = null) {
@@ -980,7 +1003,7 @@
         document.getElementById('groupImagenProveedor').style.display = permitirWhatsApp ? 'block' : 'none';
 
         const cats = myStore.categorias || ['otros'];
-        document.getElementById('prodCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        document.getElementById('prodCategory').innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
         if (id) {
             const p = myProducts.find(x => x.id == id);
@@ -1113,7 +1136,7 @@
             });
             if (!res.ok) throw new Error();
             myStore.categorias = cats;
-            document.getElementById('prodCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+            document.getElementById('prodCategory').innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
             document.getElementById('prodCategory').value = cat;
             alert('✅ Agregada');
         } catch { alert('Error'); }
@@ -1133,7 +1156,7 @@
             if (!res.ok) throw new Error();
             // El servidor valida la propiedad de la tienda antes de cambiar categorías.
             myStore.categorias = cats;
-            select.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+            select.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
             alert('✅ Eliminada');
             await cargarProductos();
         } catch { alert('Error'); }
@@ -1161,27 +1184,32 @@
         if (!reservas.length) { c.innerHTML = '<div class="alert alert-info text-center py-4">No hay reservas.</div>'; return; }
         c.innerHTML = reservas.map(r => {
             const prod = r.producto || {};
-            const img = prod.imagen || (Array.isArray(prod.imagenes_servicio) && prod.imagenes_servicio[0]) || 'https://via.placeholder.com/90';
-            const srv = prod.nombre || 'Servicio';
+            const img = escapeHtml(safeImageUrl(prod.imagen || (Array.isArray(prod.imagenes_servicio) && prod.imagenes_servicio[0])));
+            const srv = escapeHtml(prod.nombre || 'Servicio');
             const est = r.estado === 'confirmado';
+            const estado = escapeHtml(r.estado || 'pendiente');
+            const nombre = escapeHtml(r.cliente_nombre || '');
+            const telefono = escapeHtml(r.cliente_telefono || '');
+            const hora = escapeHtml(r.hora || '');
+            const id = Number.isSafeInteger(Number(r.id)) ? Number(r.id) : 0;
             const fecha = r.fecha ? new Date(r.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '—';
             return `
             <div class="reserva-card ${est ? 'confirmado' : ''}">
                 <img src="${img}" class="reserva-img">
                 <div style="flex:1;min-width:200px;">
                     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                        <div><h5 class="fw-bold m-0">${srv}</h5><small class="text-muted">Reserva #${r.id}</small></div>
-                        <span class="badge ${est ? 'bg-success' : 'bg-warning text-dark'} text-uppercase">${r.estado}</span>
+                        <div><h5 class="fw-bold m-0">${srv}</h5><small class="text-muted">Reserva #${id}</small></div>
+                        <span class="badge ${est ? 'bg-success' : 'bg-warning text-dark'} text-uppercase">${estado}</span>
                     </div>
                     <div class="row g-2 small mb-2">
-                        <div class="col-md-6"><i class="fas fa-user text-primary me-1"></i> <strong>${r.cliente_nombre}</strong></div>
-                        <div class="col-md-6"><i class="fas fa-phone text-primary me-1"></i> ${r.cliente_telefono}</div>
+                        <div class="col-md-6"><i class="fas fa-user text-primary me-1"></i> <strong>${nombre}</strong></div>
+                        <div class="col-md-6"><i class="fas fa-phone text-primary me-1"></i> ${telefono}</div>
                         <div class="col-md-6"><i class="fas fa-calendar text-primary me-1"></i> ${fecha}</div>
-                        <div class="col-md-6"><i class="fas fa-clock text-primary me-1"></i> ${r.hora}</div>
+                        <div class="col-md-6"><i class="fas fa-clock text-primary me-1"></i> ${hora}</div>
                     </div>
                     <div class="d-flex gap-2 flex-wrap border-top pt-2">
-                        ${!est ? `<button class="btn btn-sm btn-success" onclick="confirmarReserva(${r.id})"><i class="fas fa-check"></i> Confirmar y Notificar</button>` : `<span class="text-success small fw-bold"><i class="fas fa-check-circle"></i> Confirmada</span>`}
-                        <button class="btn btn-sm btn-outline-danger" onclick="eliminarReserva(${r.id})"><i class="fas fa-trash"></i></button>
+                        ${!est ? `<button class="btn btn-sm btn-success" onclick="confirmarReserva(${id})"><i class="fas fa-check"></i> Confirmar y Notificar</button>` : `<span class="text-success small fw-bold"><i class="fas fa-check-circle"></i> Confirmada</span>`}
+                        <button class="btn btn-sm btn-outline-danger" onclick="eliminarReserva(${id})"><i class="fas fa-trash"></i></button>
                     </div>
                 </div>
             </div>`;
@@ -1236,29 +1264,42 @@
         if (!orders.length) { c.innerHTML = '<div class="alert alert-info text-center py-4">No se encontraron.</div>'; return; }
         c.innerHTML = orders.map(o => {
             const bc = o.estado === 'pendiente' ? 'warning' : (o.estado === 'entregado' ? 'success' : 'primary');
-            const items = (o.items || []).map(i => `<div class="d-flex align-items-center gap-2 mb-2"><img src="${i.imagen || 'https://via.placeholder.com/50'}" class="order-img"><div><div class="fw-bold" style="font-size:0.85rem;">${i.qty}x ${i.nombre}</div><div class="text-muted" style="font-size:0.75rem;">$${(i.precio * i.qty).toFixed(2)}</div></div></div>`).join('');
-            const contactoBadge = o.contacto_nombre ? `<span class="badge bg-info text-dark ms-1" style="font-size:0.7rem;"><i class="fas fa-user-tie"></i> ${o.contacto_nombre}</span>` : '';
+            const id = Number.isSafeInteger(Number(o.id)) ? Number(o.id) : 0;
+            const items = (o.items || []).map(i => {
+                const image = escapeHtml(safeImageUrl(i.imagen, 'https://via.placeholder.com/50'));
+                const name = escapeHtml(i.nombre || 'Producto');
+                const qty = Math.max(1, Number.parseInt(i.qty, 10) || 1);
+                const price = Number(i.precio || 0);
+                return `<div class="d-flex align-items-center gap-2 mb-2"><img src="${image}" class="order-img"><div><div class="fw-bold" style="font-size:0.85rem;">${qty}x ${name}</div><div class="text-muted" style="font-size:0.75rem;">$${(price * qty).toFixed(2)}</div></div></div>`;
+            }).join('');
+            const contactoBadge = o.contacto_nombre ? `<span class="badge bg-info text-dark ms-1" style="font-size:0.7rem;"><i class="fas fa-user-tie"></i> ${escapeHtml(o.contacto_nombre)}</span>` : '';
+            const estado = escapeHtml(o.estado || 'pendiente');
+            const nombre = escapeHtml(o.nombre || '');
+            const telefono = escapeHtml(o.telefono || '');
+            const direccion = escapeHtml(o.direccion || '');
+            const carnet = escapeHtml(o.carnet || '');
+            const total = Number(o.total || 0);
             return `
             <div class="order-card">
                 <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
-                    <div><h5 class="fw-bold m-0">Pedido #${o.id} ${contactoBadge}</h5><small class="text-muted">${new Date(o.created_at).toLocaleString('es-ES')}</small></div>
-                    <div class="d-flex gap-2"><span class="badge bg-${bc} text-dark text-uppercase">${o.estado}</span><button class="btn btn-sm btn-outline-danger" onclick="eliminarPedidoIndividual(${o.id})"><i class="fas fa-trash"></i></button></div>
+                    <div><h5 class="fw-bold m-0">Pedido #${id} ${contactoBadge}</h5><small class="text-muted">${new Date(o.created_at).toLocaleString('es-ES')}</small></div>
+                    <div class="d-flex gap-2"><span class="badge bg-${bc} text-dark text-uppercase">${estado}</span><button class="btn btn-sm btn-outline-danger" onclick="eliminarPedidoIndividual(${id})"><i class="fas fa-trash"></i></button></div>
                 </div>
                 <div class="row g-3 mb-3">
                     <div class="col-md-6"><div class="p-3 bg-light rounded-3">${items}</div></div>
                     <div class="col-md-6">
                         <div class="small">
-                            <div class="mb-1"><i class="fas fa-user text-primary me-1"></i> <strong>${o.nombre}</strong></div>
-                            <div class="mb-1"><i class="fas fa-phone text-primary me-1"></i> ${o.telefono}</div>
-                            <div class="mb-1"><i class="fas fa-map-marker-alt text-primary me-1"></i> ${o.direccion}</div>
-                            ${o.carnet ? `<div class="mb-1"><i class="fas fa-id-card text-primary me-1"></i> Carnet: ${o.carnet}</div>` : ''}
-                            <div class="mt-2 fw-bold" style="color:var(--primary); font-size:1.1rem;">Total: $${parseFloat(o.total).toFixed(2)}</div>
+                            <div class="mb-1"><i class="fas fa-user text-primary me-1"></i> <strong>${nombre}</strong></div>
+                            <div class="mb-1"><i class="fas fa-phone text-primary me-1"></i> ${telefono}</div>
+                            <div class="mb-1"><i class="fas fa-map-marker-alt text-primary me-1"></i> ${direccion}</div>
+                            ${carnet ? `<div class="mb-1"><i class="fas fa-id-card text-primary me-1"></i> Carnet: ${carnet}</div>` : ''}
+                            <div class="mt-2 fw-bold" style="color:var(--primary); font-size:1.1rem;">Total: $${total.toFixed(2)}</div>
                         </div>
                     </div>
                 </div>
                 <div class="d-flex gap-2 flex-wrap border-top pt-3">
-                    <button class="btn btn-sm" style="background:#FFF3E0;color:#B45309;border:1.5px solid #FEE0B0;font-weight:700;" onclick="enviarWhatsAppProveedor(${o.id})"><i class="fab fa-whatsapp"></i> Avisar Proveedor</button>
-                    <button class="btn btn-sm btn-success" style="font-weight:700;" onclick="enviarWhatsAppCliente(${o.id})"><i class="fab fa-whatsapp"></i> Confirmar Cliente</button>
+                    <button class="btn btn-sm" style="background:#FFF3E0;color:#B45309;border:1.5px solid #FEE0B0;font-weight:700;" onclick="enviarWhatsAppProveedor(${id})"><i class="fab fa-whatsapp"></i> Avisar Proveedor</button>
+                    <button class="btn btn-sm btn-success" style="font-weight:700;" onclick="enviarWhatsAppCliente(${id})"><i class="fab fa-whatsapp"></i> Confirmar Cliente</button>
                 </div>
             </div>`;
         }).join('');
