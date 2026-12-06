@@ -3,6 +3,7 @@
 // ============================================================
 
 import express from 'express';
+import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -187,33 +188,75 @@ app.get('/api/payment-methods', async (req, res) => {
 
 // ============ SISTEMA DE PAGOS (TICKETS) ============
 // Genera un ticket de pago cuando el cliente elige un plan de pago.
+const paymentAttempts = new Map();
+const paymentCheckAttempts = new Map();
+
+function allowRequest(map, ip, limit, windowMs) {
+    const now = Date.now();
+    let attempt = map.get(ip);
+    if (!attempt || attempt.resetAt <= now) {
+        attempt = { count: 0, resetAt: now + windowMs };
+        map.set(ip, attempt);
+    }
+    if (attempt.count >= limit) return false;
+    attempt.count++;
+    map.set(ip, attempt);
+    return true;
+}
+
 app.post('/api/pagos/generar', async (req, res) => {
     try {
-        const { nombre, telefono, plan, meses } = req.body;
-        const precios = { 'basico': 1000, 'pro': 1500, 'premium': 2500 };
-        const precioMensual = precios[plan] || 0;
-        const total = precioMensual * parseInt(meses || 1);
+        const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+        if (!allowRequest(paymentAttempts, ip, 5, 15 * 60 * 1000)) {
+            return res.status(429).json({ success: false, error: 'Demasiadas solicitudes de pago. Intenta más tarde.' });
+        }
 
-        const codigo = 'PAY-' + Math.random().toString(36).substring(2, 6).toUpperCase() + Date.now().toString(36).slice(-4).toUpperCase();
+        const nombre = String(req.body?.nombre || '').trim();
+        const telefono = String(req.body?.telefono || '').trim();
+        const plan = String(req.body?.plan || '').trim();
+        const meses = Number(req.body?.meses);
+        const precios = { basico: 1000, pro: 1500, premium: 2500 };
+        const mesesPermitidos = [1, 2, 3, 6, 12];
 
-        const { data, error } = await supabase.from('pagos_planes').insert({
-            codigo, nombre_cliente: nombre, telefono, plan, meses: parseInt(meses || 1), total, estado: 'pendiente'
-        }).select().single();
+        if (req.body?._website_url) return res.status(400).json({ success: false, error: 'Solicitud inválida' });
+        if (!nombre || nombre.length > 60 || telefono.length > 20 ||
+            telefono.replace(/\D/g, '').length < 7 || telefono.replace(/\D/g, '').length > 15) {
+            return res.status(400).json({ success: false, error: 'Nombre o teléfono inválido' });
+        }
+        if (!Object.prototype.hasOwnProperty.call(precios, plan) || !mesesPermitidos.includes(meses)) {
+            return res.status(400).json({ success: false, error: 'Plan o cantidad de meses inválidos' });
+        }
 
+        const total = precios[plan] * meses;
+        const codigo = 'PAY-' + crypto.randomBytes(8).toString('hex').toUpperCase();
+        const { error } = await supabase.from('pagos_planes').insert({
+            codigo, nombre_cliente: nombre, telefono, plan, meses, total, estado: 'pendiente'
+        });
         if (error) throw error;
         res.json({ success: true, codigo, total });
-    } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+    } catch (error) {
+        console.error('Error generando ticket de pago:', error);
+        res.status(500).json({ success: false, error: 'No se pudo generar el ticket de pago' });
+    }
 });
 
 // Verifica si un ticket sigue pendiente (lo usa el index.html al recargar la página).
 // Solo devuelve valido:true si el ticket existe y está en estado 'pendiente'.
 app.get('/api/pagos/check/:codigo', async (req, res) => {
     try {
-        const { codigo } = req.params;
-        const { data, error } = await supabase.from('pagos_planes').select('estado').eq('codigo', codigo).maybeSingle();
+        const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+        if (!allowRequest(paymentCheckAttempts, ip, 30, 5 * 60 * 1000)) {
+            return res.status(429).json({ valido: false });
+        }
+        const codigo = String(req.params.codigo || '').toUpperCase();
+        if (!/^PAY-[A-F0-9]{16}$/.test(codigo)) return res.json({ valido: false });
+        const { data, error } = await supabase.from('pagos_planes')
+            .select('estado').eq('codigo', codigo).maybeSingle();
         if (error || !data) return res.json({ valido: false });
         res.json({ valido: data.estado === 'pendiente' });
-    } catch (error) { res.json({ valido: false }); }
+    } catch (error) {
+        res.json({ valido: false });
+    }
 });
 
 // ============ VERIFICACIÓN DE DISPOSITIVO (una tienda por dispositivo) ============
