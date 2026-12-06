@@ -24,14 +24,27 @@ const upload = multer({
         parts: 21
     },
     fileFilter: (req, file, cb) => {
-        // Validar que sea una imagen
-        if (file.mimetype.startsWith('image/')) {
+        const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+        if (allowedTypes.has(file.mimetype)) {
             cb(null, true);
         } else {
-            cb(new Error('Solo se permiten archivos de imagen (JPG, PNG, WEBP, etc.)'), false);
+            cb(new Error('Formato no permitido. Usa JPG, PNG, WEBP o GIF.'), false);
         }
     }
 });
+
+function validateImageUpload(req, res, next) {
+    if (!req.file) return next();
+    const buffer = req.file.buffer;
+    const isPng = buffer?.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    const isJpeg = buffer?.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    const isGif = buffer?.length >= 6 && ['GIF87a', 'GIF89a'].includes(buffer.subarray(0, 6).toString('ascii'));
+    const isWebp = buffer?.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+    if (!(isPng || isJpeg || isGif || isWebp)) {
+        return res.status(400).json({ success: false, error: 'El archivo no contiene una imagen válida' });
+    }
+    return next();
+}
 
 // ============ AUTENTICACIÓN ============
 router.post('/login', login);
@@ -74,8 +87,8 @@ router.post('/categorias', async (req, res) => {
 // ---- Productos (CON SUBIDA DE IMAGEN) ----
 // 🚨 'upload.single('imagen')' intercepta el archivo enviado en el FormData
 router.get('/productos', getProducts);
-router.post('/productos', upload.single('imagen'), createProduct);
-router.put('/productos/:id', upload.single('imagen'), updateProduct);
+router.post('/productos', upload.single('imagen'), validateImageUpload, createProduct);
+router.put('/productos/:id', upload.single('imagen'), validateImageUpload, updateProduct);
 router.delete('/productos/:id', deleteProduct);
 
 // ---- Pedidos ----
