@@ -40,6 +40,25 @@ window.StoreUtils = {
         return { limpio: textoLimpio, ofensivo: ofensivas.length > 0, palabras: ofensivas };
     },
 
+    escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+    },
+
+    safeImageUrl(value, fallback = 'https://via.placeholder.com/400') {
+        const raw = String(value ?? '').trim();
+        if (!raw) return fallback;
+        if (/^data:image\\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\\s]+$/i.test(raw)) {
+            return raw.replace(/\\s+/g, '');
+        }
+        try {
+            const parsed = new URL(raw, window.location.origin);
+            if (parsed.protocol === 'https:' || parsed.origin === window.location.origin) return parsed.href;
+        } catch (_) {}
+        return fallback;
+    },
+
     sanitizarTexto(texto) {
         if (!texto) return '';
         return texto.replace(/<[^>]*>/g, '').replace(/[<>{}()\[\]\/\\;'"`]/g, '').trim().slice(0, 200);
