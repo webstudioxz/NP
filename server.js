@@ -1003,7 +1003,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             fecha_vencimiento: null,
             estado_pago: esPago ? 'pendiente' : 'activo',
             max_productos: maxProd,
-            activa: false, // FIX: Pendiente de liberación por el admin
+            activa: !esPago, // El plan gratuito se publica de inmediato; los planes de pago esperan aprobación.
             pausada: false,
             es_superadmin: esSuperadmin,
             created_at: new Date(),
