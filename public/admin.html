@@ -2051,7 +2051,9 @@ async function loadPedidosGlobal() {
             const storeArg = jsArg(p.tienda);
             const storeNameArg = jsArg(p._tiendaNombre || '');
             const fecha = p.created_at ? new Date(p.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-            const total = Number(p.total || 0).toFixed(2);
+            const total = Number(p.total_display ?? p.total ?? 0).toFixed(2);
+            const moneda = escapeHtml(p.total_display !== null && p.total_display !== undefined ? (p.moneda || 'CUP') : 'CUP');
+            const totalBase = Number(p.total || 0).toFixed(2);
             return `
             <div class="card mb-2" style="border-left:4px solid var(--primary);">
                 <div class="card-body py-3 px-4">
@@ -2068,7 +2070,7 @@ async function loadPedidosGlobal() {
                     <div class="row small text-muted mb-2">
                         <div class="col-md-4"><i class="fas fa-user me-1"></i> <strong>${name}</strong></div>
                         <div class="col-md-4"><i class="fas fa-phone me-1"></i> ${phone}</div>
-                        <div class="col-md-4"><i class="fas fa-money-bill me-1"></i> <strong style="color:var(--primary);">$${total} ${escapeHtml(p.moneda || 'CUP')}</strong></div>
+                        <div class="col-md-4"><i class="fas fa-money-bill me-1"></i> <strong style="color:var(--primary);">${total} ${moneda}</strong> <small class="text-muted">(base ${totalBase} CUP)</small></div>
                     </div>
                     ${carnet ? `<div class="small text-muted mb-1"><i class="fas fa-id-card me-1"></i> Carnet: <strong>${carnet}</strong></div>` : ''}
                     <div class="small text-muted mb-2"><i class="fas fa-map-marker-alt me-1"></i> ${address}</div>
