@@ -137,7 +137,7 @@ window.StoreApp = {
         const c = document.getElementById('dynamicContent');
         const skeleton = document.getElementById('skeletonLoader');
         if (skeleton) skeleton.style.display = 'none';
-        if (c) c.innerHTML = `<div class="empty-products" style="grid-column:1/-1; text-align:center; padding:40px;"><i class="fas fa-leaf" style="font-size:3rem;color:#cbd5e1;margin-bottom:15px;"></i><h3>${StoreUtils.escapeHtml(msg)}</h3></div>;
+        if (c) c.innerHTML = `<div class="empty-products" style="grid-column:1/-1; text-align:center; padding:40px;"><i class="fas fa-leaf" style="font-size:3rem;color:#cbd5e1;margin-bottom:15px;"></i><h3>${StoreUtils.escapeHtml(msg)}</h3></div>`;
     },
 
     // ============================================================
