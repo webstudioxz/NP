@@ -28,7 +28,11 @@ window.StoreAPI = {
 
     async getStatus() { try { return await this.request('/api/status?_=' + Date.now()); } catch (e) { return { online: false }; } },
     async getConfig() { try { return await this.request('/api/config?_=' + Date.now()); } catch (e) { return { moneda_base: 'CUP', tasas: { CUP: 1, USD: 0.04, EUR: 0.037 } }; } },
-    async getTiendasInfo() { try { return await this.request('/api/tiendas/info?_=' + Date.now()); } catch (e) { return []; } },
+    async getTiendasInfo() {
+        const data = await this.request('/api/tiendas/info?_=' + Date.now(), { cache: 'no-store' });
+        if (!Array.isArray(data)) throw new Error('La respuesta de tiendas no tiene un formato válido');
+        return data;
+    },
     async getTienda(id) { if (!id) throw new Error('ID de tienda requerido'); return await this.request(`/api/tiendas/${encodeURIComponent(id)}`); },
     async getStoreConfig(id) { if (!id) throw new Error('ID de tienda requerido'); try { return await this.request(`/api/tiendas/${encodeURIComponent(id)}/config`); } catch (e) { return {}; } },
     async getProductos(tienda) {
