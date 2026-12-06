@@ -1162,6 +1162,7 @@
                 
                 if (data.success) {
                     codigoPago = data.codigo;
+                    totalPago = Number(data.total);
                     
                     pagoDataTemporal = { plan: planElegido, codigo: codigoPago, total: totalPago };
                     localStorage.setItem('fg_pago_pendiente', JSON.stringify(pagoDataTemporal));
