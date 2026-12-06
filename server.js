@@ -877,6 +877,7 @@ app.get('/api/reservas', requireSupabaseAuth, async (req, res) => {
             const productIds = [...new Set(data.map(b => b.producto_id))];
             const { data: prods, error: productError } = await supabase.from('products')
                 .select('id, nombre, precio, imagen, imagenes_servicio, whatsapp_proveedor, contacto_nombre')
+                .eq('tienda', tienda)
                 .in('id', productIds);
             if (productError) throw productError;
             const prodMap = {};
