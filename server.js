@@ -87,6 +87,13 @@ async function getAccessibleStore(req, slug, columns = 'id') {
 }
 
 const reservationAttempts = new Map();
+setInterval(() => {
+    const now = Date.now();
+    for (const [ip, attempt] of reservationAttempts) {
+        if (attempt.resetAt <= now) reservationAttempts.delete(ip);
+    }
+}, 5 * 60 * 1000);
+
 const checkReservationRateLimit = (req, res, next) => {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     const now = Date.now();
