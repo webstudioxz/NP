@@ -70,7 +70,7 @@ window.StoreUI = {
 
         const escapeAttr = value => String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const escapeText = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const cards = (categorias || []).map(cat => {
+        const cards = (categorias || []).slice(0, 4).map(cat => {
             const product = products.find(p => (p.categoria || 'otros') === cat);
             if (!product) return '';
             const image = Array.isArray(product.imagen) ? product.imagen[0] : product.imagen;
