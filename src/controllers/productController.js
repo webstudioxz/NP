@@ -46,10 +46,14 @@ function buildOptionalFields(body) {
 // ============ GET ============
 export const getProducts = async (req, res) => {
     try {
+        const tienda = req.query.tienda === undefined ? 'electro' : req.query.tienda;
+        if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+            return res.status(400).json({ error: 'Identificador de tienda inválido' });
+        }
         const { data, error } = await supabase
             .from('products')
             .select('id, nombre, descripcion, precio, descuento, imagen, disponible, categoria, whatsapp_proveedor, contacto_nombre, imagenes_servicio, requiere_carnet')
-            .eq('tienda', req.query.tienda || 'electro')
+            .eq('tienda', tienda)
             .order('created_at', { ascending: false });
         if (error) throw error;
         res.json(data || []);
