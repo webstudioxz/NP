@@ -5,7 +5,7 @@
 import express from 'express';
 import { getProducts } from '../controllers/productController.js';
 import { createOrder } from '../controllers/orderController.js';
-import { getStoreConfig } from '../controllers/storeController.js';
+import { getStoreConfig, sanitizePublicConfig } from '../controllers/storeController.js';
 import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
 
@@ -25,7 +25,7 @@ router.get('/config', async (req, res) => {
 // 🚨 PÚBLICO: solo tiendas visibles (no pausadas, no canceladas, no vencidas)
 router.get('/tiendas/info', async (req, res) => {
     try {
-        const { data } = await supabase.from('stores').select('*');
+        const { data } = await supabase.from('stores').select('id, nombre, descripcion, icono, activa, pausada, estado_pago, fecha_vencimiento');
         const ahora = new Date();
         const visibles = (data || []).filter(t => {
             if (t.pausada === true) return false;
@@ -52,7 +52,7 @@ router.get('/tiendas/:id', async (req, res) => {
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
 
-        const { data } = await supabase.from('stores').select('*').eq('id', req.params.id).maybeSingle();
+        const { data } = await supabase.from('stores').select('id, nombre, descripcion, icono, categorias, configuracion, activa, pausada, estado_pago, fecha_vencimiento').eq('id', req.params.id).maybeSingle();
         if (!data) return res.status(404).json({ error: 'Tienda no encontrada' });
 
         const ahora = new Date();
@@ -90,8 +90,8 @@ router.get('/tiendas/:id', async (req, res) => {
                 whatsapp_confirmacion: data.configuracion?.datos_bancarios?.whatsapp_confirmacion || null
             });
         }
-        res.json(data);
-    } catch (error) { res.status(500).json({ error: error.message }); }
+        res.json({ ...data, configuracion: sanitizePublicConfig(data.configuracion) });
+    } catch (error) { res.status(500).json({ error: 'No se pudo cargar la tienda' }); }
 });
 
 router.get('/tiendas/:id/config', getStoreConfig);
