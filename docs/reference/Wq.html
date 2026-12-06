@@ -1,0 +1,1459 @@
+
+
+<!DOCTYPE html>  <html lang="es">  
+<head>  
+  <meta charset="UTF-8" />  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />  
+  <title>Óptica Rodny · Curaduría de Lujo</title>  
+  <!-- Tailwind CSS -->  
+  <script src="https://cdn.tailwindcss.com"></script>  
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->  
+  <link rel="preconnect" href="https://fonts.googleapis.com">  
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">  
+  <!-- Font Awesome -->  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">    <script>  
+    tailwind.config = {  
+      theme: {  
+        extend: {  
+          fontFamily: {  
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],  
+          },  
+          colors: {  
+            iceCanvas: '#F4F9FD',  
+            surfaceWhite: '#FFFFFF',  
+            borderSky: '#DCEBF7',  
+            navyDeep: '#0C2D48',  
+            ceruleanPrimary: '#0284C7',  
+            ceruleanHover: '#0369A1',  
+            skyAccent: '#38BDF8',  
+            skySoft: '#E0F2FE',  
+            amberWarm: '#D99B38',  
+            slateBlue: '#526D82',  
+          }  
+        }  
+      }  
+    }  
+  </script>    <style>  
+    /* Paleta limpia en Azul Claro y Blanco Hielo (#F4F9FD) */  
+    body {  
+      background-color: #F4F9FD;  
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;  
+      color: #0C2D48;  
+      overflow-x: hidden;  
+    }  
+  
+    /* Ocultar scrollbar horizontal manteniendo scroll táctil fluido */  
+    .no-scrollbar::-webkit-scrollbar {  
+      display: none;  
+    }  
+    .no-scrollbar {  
+      -ms-overflow-style: none;  
+      scrollbar-width: none;  
+    }  
+  
+    /* Degradado Hero elegante en azul profundo y azul cielo luminoso */  
+    .hero-bg-sky {  
+      background:  
+        radial-gradient(circle at 82% 38%, rgba(56, 189, 248, 0.28) 0%, rgba(12, 45, 72, 0.88) 54%, #092238 100%),  
+        linear-gradient(135deg, #092136 0%, #0E3A5D 52%, #026AA2 100%);  
+    }  
+  
+    /* Botón principal en azul cerúleo / cielo vibrante */  
+    .btn-sky-primary {  
+      background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%);  
+      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.24);  
+    }  
+    .btn-sky-primary:hover {  
+      background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%);  
+      transform: translateY(-1px);  
+    }  
+  
+    .pill-active-sky {  
+      background: linear-gradient(135deg, #0284C7 0%, #38BDF8 100%);  
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.36);  
+    }  
+  
+    /* Edición en vivo del Hero */  
+    .hero-editing [contenteditable="true"] {  
+      outline: 1.5px dashed rgba(56, 189, 248, 0.9);  
+      background: rgba(255, 255, 255, 0.10);  
+      border-radius: 8px;  
+      padding: 2px 8px;  
+      transition: all 0.2s ease;  
+    }  
+    .hero-editing [contenteditable="true"]:focus {  
+      outline: 2px solid #7DD3FC;  
+      background: rgba(255, 255, 255, 0.16);  
+    }  
+  
+    /* Cuadrícula de productos de 2 columnas con separación respirable y bordes redondeados */  
+    .products-spaced-grid {  
+      display: grid;  
+      grid-template-columns: repeat(2, 1fr);  
+      width: 100%;  
+      padding: 0 14px;  
+      gap: 14px;  
+    }  
+  
+    /* Tarjeta editorial separada con sombra difusa azul cielo */  
+    .product-card-sky {  
+      background-color: #FFFFFF;  
+      border: 1px solid #DCEBF7;  
+      border-radius: 18px;  
+      box-shadow: 0 6px 20px rgba(14, 116, 179, 0.06);  
+      overflow: hidden;  
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;  
+    }  
+    .product-card-sky:hover {  
+      transform: translateY(-2px);  
+      border-color: #BAE6FD;  
+      box-shadow: 0 12px 26px rgba(2, 132, 199, 0.11);  
+    }  
+  
+    /* Transiciones suaves para modales y carruseles */  
+    @keyframes fullscreenOpen {  
+      from {  
+        opacity: 0;  
+        transform: translateY(16px);  
+      }  
+      to {  
+        opacity: 1;  
+        transform: translateY(0);  
+      }  
+    }  
+    .animate-fullscreen {  
+      animation: fullscreenOpen 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;  
+    }  
+  
+    @keyframes slideCrossfade {  
+      from { opacity: 0.45; transform: scale(0.99); }  
+      to { opacity: 1; transform: scale(1); }  
+    }  
+    .animate-banner-slide {  
+      animation: slideCrossfade 0.4s ease-out forwards;  
+    }  
+  </style>  </head>  
+<body class="pb-24 antialiased selection:bg-[#38BDF8]/25 selection:text-[#0C2D48]">    <!-- ===================================================================== -->    <!-- SECCIÓN SUPERIOR: HEADER + CATEGORÍAS + HERO EDITABLE + CONFIANZA     -->    <!-- ===================================================================== -->    <div class="relative hero-bg-sky text-white overflow-hidden">  <!-- Imagen editorial suave a la derecha -->  
+<div class="absolute inset-0 pointer-events-none">  
+  <img   
+    id="heroBgImage"  
+    src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=1200&q=85"   
+    onerror="this.src='https://placehold.co/1200x800/0C2D48/E0F2FE?text=Optica+Rodny'"  
+    alt="Modelo editorial con monturas Óptica Rodny"  
+    class="w-full h-full object-cover object-[76%_22%] sm:object-[80%_20%] opacity-42 mix-blend-luminosity"  
+  />  
+  <!-- Máscaras suaves azul marino y azul cielo -->  
+  <div class="absolute inset-0 bg-gradient-to-r from-[#092136] via-[#0C2D48]/88 sm:via-[#0E3A5D]/75 to-transparent"></div>  
+  <div class="absolute inset-0 bg-gradient-to-t from-[#092238] via-transparent to-[#092136]/75"></div>  
+</div>  
+
+<!-- Contenedor Superior -->  
+<div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-9">  
+    
+  <!-- 1. NAVBAR SUPERIOR -->  
+  <header class="flex items-center justify-between gap-3">  
+    <!-- Logo ÓPTICA RODNY -->  
+    <a href="#" class="flex items-center gap-2.5 shrink-0 group">  
+      <div class="w-10 h-10 rounded-full flex items-center justify-center">  
+        <svg viewBox="0 0 44 44" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg">  
+          <circle cx="22" cy="22" r="18" stroke="url(#skyGoldRing)" stroke-width="1.8"/>  
+          <ellipse cx="22" cy="22" rx="17" ry="11" transform="rotate(-28 22 22)" stroke="#E0F2FE" stroke-width="1.3" stroke-opacity="0.9"/>  
+          <ellipse cx="22" cy="22" rx="17" ry="11" transform="rotate(28 22 22)" stroke="url(#skyGoldRing)" stroke-width="1.3"/>  
+          <circle cx="22" cy="22" r="10.5" stroke="#FFFFFF" stroke-width="1.4"/>  
+          <defs>  
+            <linearGradient id="skyGoldRing" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse">  
+              <stop stop-color="#7DD3FC"/>  
+              <stop offset="1" stop-color="#38BDF8"/>  
+            </linearGradient>  
+          </defs>  
+        </svg>  
+      </div>  
+      <div class="leading-none tracking-wider">  
+        <span class="block text-[15px] sm:text-base font-extrabold text-white">ÓPTICA</span>  
+        <span class="block text-[15px] sm:text-base font-extrabold text-[#7DD3FC] mt-0.5">RODNY</span>  
+      </div>  
+    </a>  
+
+    <!-- Buscador, Favoritos, Carrito y Menú -->  
+    <div class="flex items-center gap-2 sm:gap-3 flex-1 justify-end max-w-md">  
+      <!-- Barra de búsqueda -->  
+      <div class="relative flex-1 max-w-[175px] sm:max-w-[250px]">  
+        <input   
+          id="searchInput"  
+          type="text"   
+          placeholder="Buscar montura..."   
+          aria-label="Buscar monturas o lentes"  
+          class="w-full h-9 sm:h-10 pl-3.5 pr-9 rounded-full bg-white/[0.12] border border-white/25 text-xs sm:text-sm text-white placeholder-sky-100/65 focus:outline-none focus:border-[#7DD3FC] focus:bg-white/[0.18] transition"  
+        />  
+        <i class="fa-solid fa-magnifying-glass text-sky-100/85 text-xs sm:text-sm absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>  
+      </div>  
+
+      <!-- Botón Favoritos -->  
+      <button   
+        onclick="openFavoritesDrawer()"  
+        aria-label="Ver favoritos"  
+        class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/12 hover:bg-white/22 border border-white/20 flex items-center justify-center shrink-0 transition cursor-pointer"  
+      >  
+        <i class="fa-regular fa-heart text-white text-sm"></i>  
+        <span   
+          id="favBadge"  
+          class="hidden absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#38BDF8] text-[10px] font-extrabold text-[#0C2D48] flex items-center justify-center shadow"  
+        >0</span>  
+      </button>  
+
+      <!-- Botón Carrito con contador -->  
+      <button   
+        id="cartHeaderBtn"  
+        onclick="openCartDrawer()"  
+        aria-label="Ver carrito de compras"  
+        class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full btn-sky-primary border border-white/25 flex items-center justify-center shrink-0 transition cursor-pointer"  
+      >  
+        <i class="fa-solid fa-cart-shopping text-white text-sm"></i>  
+        <span   
+          id="cartBadge"  
+          class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FFFFFF] border border-[#0284C7] text-[10px] font-extrabold text-[#0284C7] flex items-center justify-center shadow"  
+        >0</span>  
+      </button>  
+
+      <!-- Menú Hamburguesa -->  
+      <button   
+        onclick="toggleMobileMenu()"  
+        aria-label="Abrir menú"  
+        class="w-9 h-9 rounded-full flex items-center justify-center text-white/95 hover:bg-white/12 transition shrink-0 cursor-pointer"  
+      >  
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/>  
+        </svg>  
+      </button>  
+    </div>  
+  </header>  
+
+  <!-- 2. FILA DE PILLS / CATEGORÍAS -->  
+  <nav aria-label="Categorías de productos" class="mt-5 flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">  
+    <button data-filter="all" class="category-pill pill-active-sky px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-white whitespace-nowrap transition cursor-pointer">  
+      Ver todo  
+    </button>  
+    <button data-filter="monturas" class="category-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-sky-50 bg-white/[0.11] border border-white/20 hover:bg-white/[0.20] whitespace-nowrap transition cursor-pointer">  
+      Monturas  
+    </button>  
+    <button data-filter="lentes" class="category-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-sky-50 bg-white/[0.11] border border-white/20 hover:bg-white/[0.20] whitespace-nowrap transition cursor-pointer">  
+      Lentes  
+    </button>  
+    <button data-filter="exclusivos" class="category-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-sky-50 bg-white/[0.11] border border-white/20 hover:bg-white/[0.20] whitespace-nowrap transition cursor-pointer">  
+      Exclusivos  
+    </button>  
+    <button onclick="showToast('Probador Virtual 3D: Escaneo facial activado ✨')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-[#BAE6FD] bg-[#0B2E4B]/85 border border-[#38BDF8]/55 hover:bg-[#103D63] whitespace-nowrap transition cursor-pointer">  
+      Probador Virtual 3D  
+    </button>  
+  </nav>  
+
+  <!-- 3. SECCIÓN HERO EDITABLE EN VIVO -->  
+  <section id="heroEditableSection" class="mt-7 sm:mt-11 max-w-xl relative">  
+    <div class="flex items-center justify-between mb-1.5">  
+      <p   
+        id="heroEyebrow"  
+        contenteditable="false"  
+        class="text-[#7DD3FC] text-sm sm:text-base font-semibold tracking-wide"  
+      >The Art of Vision</p>  
+
+      <button   
+        id="toggleEditHeroBtn"  
+        onclick="toggleHeroEditMode()"  
+        title="Editar textos de portada"  
+        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.14] hover:bg-white/[0.22] border border-white/25 text-[11px] font-semibold text-sky-50 transition cursor-pointer"  
+      >  
+        <i id="editHeroIcon" class="fa-solid fa-pen-to-square text-[10px] text-[#7DD3FC]"></i>  
+        <span id="editHeroLabel">Editar texto</span>  
+      </button>  
+    </div>  
+
+    <!-- Título principal editable -->  
+    <h1 class="text-[30px] sm:text-5xl font-extrabold leading-[1.14] tracking-tight text-white">  
+      <span id="heroTitleWhite" contenteditable="false" class="inline">La vida se mide<br>en detalles, </span>  
+      <span id="heroTitleGold" contenteditable="false" class="text-[#7DD3FC] inline">mírala<br>con claridad</span>  
+    </h1>  
+
+    <!-- Subtítulo editable -->  
+    <p   
+      id="heroSubtitle"  
+      contenteditable="false"  
+      class="mt-3.5 text-sm sm:text-base text-sky-100/85 font-normal tracking-wide"  
+    >Óptica Rodny · Curaduría de Lujo</p>  
+
+    <!-- Botón CTA principal editable -->  
+    <div class="mt-5 sm:mt-6 flex flex-wrap items-center gap-3">  
+      <button   
+        onclick="document.getElementById('seleccionAutorSection').scrollIntoView({ behavior: 'smooth' })"  
+        class="btn-sky-primary border border-white/25 px-6 py-3 rounded-full text-sm sm:text-base font-bold text-white inline-flex items-center gap-2 transition cursor-pointer"  
+      >  
+        <span id="heroCtaText" contenteditable="false">Explorar la Colección</span>  
+        <span aria-hidden="true">→</span>  
+      </button>  
+    </div>  
+  </section>  
+
+</div>
+
+  </div>    <!-- ===================================================================== -->    <!-- BARRA FLOTANTE DE CONFIANZA                                           -->    <!-- ===================================================================== -->    <div class="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 -mt-5">  
+    <div class="rounded-full bg-[#FFFFFF]/95 backdrop-blur-md border border-[#DCEBF7] shadow-[0_6px_20px_rgba(14,116,179,0.08)] px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-2 text-[10px] sm:text-xs text-[#0C2D48] overflow-x-auto no-scrollbar">  <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">  
+    <span class="w-5 h-5 rounded-full bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">  
+      <i class="fa-solid fa-globe text-[11px]"></i>  
+    </span>  
+    <span class="font-bold whitespace-nowrap">Envíos Globales Express</span>  
+  </div>  
+
+  <div class="h-3.5 w-[1px] bg-[#DCEBF7] shrink-0"></div>  
+
+  <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">  
+    <span class="w-5 h-5 rounded-full bg-[#E0F2FE] text-[#0369A1] flex items-center justify-center">  
+      <i class="fa-solid fa-shield-halved text-[11px]"></i>  
+    </span>  
+    <span class="font-bold whitespace-nowrap">Garantía de Óptica Certificada</span>  
+  </div>  
+
+  <div class="h-3.5 w-[1px] bg-[#DCEBF7] shrink-0"></div>  
+
+  <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">  
+    <span class="w-5 h-5 rounded-full bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">  
+      <i class="fa-solid fa-user-doctor text-[11px]"></i>  
+    </span>  
+    <span class="font-bold whitespace-nowrap">Asesoría Óptica Virtual</span>  
+  </div>  
+
+</div>
+
+  </div>    <!-- ===================================================================== -->    <!-- CONTENIDO PRINCIPAL BLANCO AZULADO HIELO (#F4F9FD)                    -->    <!-- ===================================================================== -->    <main class="pt-6 space-y-8">  <!-- =================================================================== -->  
+<!-- SECCIÓN 2: MOSAIENCIAS Y TENDENCIAS (4 TARJETAS CON 'DESCUBRIR')    -->  
+<!-- =================================================================== -->  
+<section aria-labelledby="heading-tendencias" class="max-w-6xl mx-auto px-4 sm:px-6">  
+  <div class="flex items-center justify-between mb-3.5">  
+    <div>  
+      <h2 id="heading-tendencias" class="text-xl sm:text-2xl font-extrabold text-[#0C2D48] tracking-tight">  
+        Mosaiencias y Tendencias  
+      </h2>  
+      <p class="text-xs text-[#526D82] mt-0.5">Curaduría estética y bienestar ocular</p>  
+    </div>  
+  </div>  
+
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">  
+      
+    <!-- Tendencia 1: NUEVAS TENDENCIAS -->  
+    <article   
+      onclick="filterByTrend('monturas', 'Nuevas Tendencias')"  
+      class="group relative h-44 sm:h-52 rounded-2xl overflow-hidden border border-[#DCEBF7] shadow-[0_6px_20px_rgba(14,116,179,0.06)] cursor-pointer bg-[#0C2D48]"  
+    >  
+      <img   
+        src="https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=700&q=80"   
+        onerror="this.src='https://placehold.co/600x700/0284C7/FFFFFF?text=Nuevas+Tendencias'"  
+        alt="Gafas de sol carey sobre superficie cálida"  
+        class="w-full h-full object-cover group-hover:scale-105 transition duration-500"  
+      />  
+      <div class="absolute inset-0 bg-gradient-to-t from-[#092136]/88 via-[#0C2D48]/25 to-transparent"></div>  
+      <div class="absolute inset-x-0 bottom-0 p-3 sm:p-4 flex flex-col items-start">  
+        <h3 class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-white leading-tight">  
+          NUEVAS TENDENCIAS  
+        </h3>  
+        <span class="mt-2 inline-block px-3 py-1 rounded-full bg-white/22 backdrop-blur-md border border-white/35 text-[10px] sm:text-xs font-semibold text-white group-hover:bg-[#0284C7] transition">  
+          Descubrir  
+        </span>  
+      </div>  
+    </article>  
+
+    <!-- Tendencia 2: SALUD VISUAL -->  
+    <article   
+      onclick="filterByTrend('lentes', 'Salud Visual')"  
+      class="group relative h-44 sm:h-52 rounded-2xl overflow-hidden border border-[#DCEBF7] shadow-[0_6px_20px_rgba(14,116,179,0.06)] cursor-pointer bg-[#0E4A75]"  
+    >  
+      <img   
+        src="https://images.unsplash.com/photo-1585435557343-3b092031a831?auto=format&fit=crop&w=700&q=80"   
+        onerror="this.src='https://placehold.co/600x700/38BDF8/0C2D48?text=Salud+Visual'"  
+        alt="Lentes de contacto y solución cristalina"  
+        class="w-full h-full object-cover group-hover:scale-105 transition duration-500"  
+      />  
+      <div class="absolute inset-0 bg-gradient-to-t from-[#092842]/88 via-[#0E4A75]/25 to-transparent"></div>  
+      <div class="absolute inset-x-0 bottom-0 p-3 sm:p-4 flex flex-col items-start">  
+        <h3 class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-white leading-tight">  
+          SALUD VISUAL  
+        </h3>  
+        <span class="mt-2 inline-block px-3 py-1 rounded-full bg-white/25 backdrop-blur-md border border-white/35 text-[10px] sm:text-xs font-semibold text-white group-hover:bg-[#0284C7] transition">  
+          Descubrir  
+        </span>  
+      </div>  
+    </article>  
+
+    <!-- Tendencia 3: EDICIONES EXCLUSIVAS -->  
+    <article   
+      onclick="filterByTrend('exclusivos', 'Ediciones Exclusivas')"  
+      class="group relative h-44 sm:h-52 rounded-2xl overflow-hidden border border-[#DCEBF7] shadow-[0_6px_20px_rgba(14,116,179,0.06)] cursor-pointer bg-[#0B2E4B]"  
+    >  
+      <img   
+        src="https://images.unsplash.com/photo-1577803645773-f96470509666?auto=format&fit=crop&w=700&q=80"   
+        onerror="this.src='https://placehold.co/600x700/0C2D48/7DD3FC?text=Ediciones+Exclusivas'"  
+        alt="Mano sosteniendo montura metálica fina exclusiva"  
+        class="w-full h-full object-cover group-hover:scale-105 transition duration-500"  
+      />  
+      <div class="absolute inset-0 bg-gradient-to-t from-[#092136]/88 via-[#0C2D48]/25 to-transparent"></div>  
+      <div class="absolute inset-x-0 bottom-0 p-3 sm:p-4 flex flex-col items-start">  
+        <h3 class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-white leading-tight">  
+          EDICIONES EXCLUSIVAS  
+        </h3>  
+        <span class="mt-2 inline-block px-3 py-1 rounded-full bg-white/22 backdrop-blur-md border border-white/35 text-[10px] sm:text-xs font-semibold text-white group-hover:bg-[#0284C7] transition">  
+          Descubrir  
+        </span>  
+      </div>  
+    </article>  
+
+    <!-- Tendencia 4: CORTE CLÁSICO -->  
+    <article   
+      onclick="filterByTrend('all', 'Corte Clásico')"  
+      class="group relative h-44 sm:h-52 rounded-2xl overflow-hidden border border-[#DCEBF7] shadow-[0_6px_20px_rgba(14,116,179,0.06)] cursor-pointer bg-[#123859]"  
+    >  
+      <img   
+        src="https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=700&q=80"   
+        onerror="this.src='https://placehold.co/600x700/0369A1/FFFFFF?text=Corte+Clasico'"  
+        alt="Gafas minimalistas de corte clásico"  
+        class="w-full h-full object-cover group-hover:scale-105 transition duration-500"  
+      />  
+      <div class="absolute inset-0 bg-gradient-to-t from-[#092136]/88 via-[#0C2D48]/25 to-transparent"></div>  
+      <div class="absolute inset-x-0 bottom-0 p-3 sm:p-4 flex flex-col items-start">  
+        <h3 class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-white leading-tight">  
+          CORTE CLÁSICO  
+        </h3>  
+        <span class="mt-2 inline-block px-3 py-1 rounded-full bg-white/22 backdrop-blur-md border border-white/35 text-[10px] sm:text-xs font-semibold text-white group-hover:bg-[#0284C7] transition">  
+          Descubrir  
+        </span>  
+      </div>  
+    </article>  
+
+  </div>  
+</section>  
+
+<!-- =================================================================== -->  
+<!-- SECCIÓN 3: SELECCIÓN DE AUTOR ✨                                    -->  
+<!-- (CARRUSEL MÓVIL AUTOPLAY AL COMIENZO + CUADRÍCULA 2 COLS SEPARADA)   -->  
+<!-- =================================================================== -->  
+<section id="seleccionAutorSection" aria-labelledby="heading-seleccion" class="w-full space-y-4">  
+    
+  <!-- Encabezado de categoría -->  
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-end justify-between">  
+    <div>  
+      <h2 id="heading-seleccion" class="text-xl sm:text-2xl font-extrabold text-[#0C2D48] tracking-tight flex items-center gap-1.5">  
+        <span>Selección de Autor</span>  
+        <span class="text-[#0284C7] text-lg">✨</span>  
+      </h2>  
+      <p class="text-xs sm:text-sm text-[#526D82] font-medium mt-0.5">Monturas Exclusivas · Catálogo Directo</p>  
+    </div>  
+    <button   
+      id="resetFilterBtn"  
+      onclick="resetFilters()"  
+      class="hidden text-xs font-bold text-[#0284C7] hover:text-[#0369A1] underline cursor-pointer"  
+    >  
+      Mostrar todas  
+    </button>  
+  </div>  
+
+  <!-- 1. CARRUSEL MÓVIL (AUTOPLAY + BOTONES '<' Y '>') AL COMIENZO DE LA CATEGORÍA -->  
+  <div class="max-w-6xl mx-auto px-3.5 sm:px-6">  
+    <div   
+      id="luxuryCarouselContainer"  
+      onmouseenter="pauseLuxuryAutoplay()"  
+      onmouseleave="resumeLuxuryAutoplay()"  
+      ontouchstart="pauseLuxuryAutoplay()"  
+      ontouchend="resumeLuxuryAutoplay()"  
+      class="relative rounded-[18px] overflow-hidden bg-gradient-to-r from-[#0A2B46] via-[#0F446E] to-[#0284C7] shadow-[0_8px_24px_rgba(2,132,199,0.16)] h-32 sm:h-36 flex items-center justify-between px-3 sm:px-5 border border-[#BAE6FD]/40"  
+    >  
+      <!-- Flecha Izquierda (<) -->  
+      <button   
+        onclick="prevLuxurySlide(true)"  
+        aria-label="Modelo exclusivo anterior"  
+        class="relative z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/18 hover:bg-white/28 border border-white/25 text-white flex items-center justify-center shrink-0 transition cursor-pointer"  
+      >  
+        <i class="fa-solid fa-chevron-left text-xs"></i>  
+      </button>  
+
+      <!-- Contenido Central Autoplay -->  
+      <div id="luxurySlideContent" class="relative z-10 flex-1 flex items-center justify-between px-3 sm:px-6 overflow-hidden">  
+        <div class="shrink-0">  
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-[#BAE6FD] mb-1">  
+            <span class="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-pulse"></span>  
+            <span>Colección Destacada</span>  
+          </div>  
+          <h3 id="luxuryTitle" class="text-lg sm:text-2xl font-extrabold text-white tracking-tight leading-none">  
+            Exclusivo  
+          </h3>  
+          <p id="luxurySubtitle" class="text-sm sm:text-lg font-normal text-sky-100/95 mt-1">  
+            Luxury Touch  
+          </p>  
+          <!-- Indicadores de slide -->  
+          <div id="luxuryDots" class="flex items-center gap-1.5 mt-2">  
+            <span class="w-4 h-1 rounded-full bg-[#7DD3FC] transition-all"></span>  
+            <span class="w-1.5 h-1 rounded-full bg-white/40 transition-all"></span>  
+            <span class="w-1.5 h-1 rounded-full bg-white/40 transition-all"></span>  
+          </div>  
+        </div>  
+
+        <div class="relative w-36 sm:w-72 h-24 sm:h-32 flex items-center justify-end">  
+          <img   
+            id="luxuryImage"  
+            src="https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=85"   
+            onerror="this.src='https://placehold.co/600x300/0C2D48/7DD3FC?text=Luxury+Touch'"  
+            alt="Gafas de sol exclusivas Luxury Touch"  
+            class="w-full h-full object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,0.32)] rounded-xl"  
+          />  
+        </div>  
+      </div>  
+
+      <!-- Flecha Derecha (>) -->  
+      <button   
+        onclick="nextLuxurySlide(true)"  
+        aria-label="Siguiente modelo exclusivo"  
+        class="relative z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/18 hover:bg-white/28 border border-white/25 text-white flex items-center justify-center shrink-0 transition cursor-pointer"  
+      >  
+        <i class="fa-solid fa-chevron-right text-xs"></i>  
+      </button>  
+    </div>  
+  </div>  
+
+  <!-- 2. CUADRÍCULA DE PRODUCTOS DE 2 COLUMNAS CON SEPARACIÓN LIMPIA (padding: 14px, gap: 14px) -->  
+  <div class="max-w-6xl mx-auto">  
+    <div id="productsStaticGrid" class="products-spaced-grid">  
+      <!-- Las tarjetas separadas se renderizan dinámicamente aquí -->  
+    </div>  
+  </div>  
+
+</section>  
+
+<!-- =================================================================== -->  
+<!-- SECCIÓN 4: CARRUSEL ESTÁTICO / TÁCTIL AL FINAL DE LA PÁGINA         -->  
+<!-- (Lentes de Alta Tecnología - Solo se mueve al tocarlo/deslizarlo)   -->  
+<!-- =================================================================== -->  
+<section aria-label="Tecnología óptica" class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-1">  
+  <div   
+    id="techInteractiveBanner"  
+    class="relative rounded-[18px] overflow-hidden bg-[#0C2D48] shadow-[0_6px_20px_rgba(14,116,179,0.10)] h-32 sm:h-36 flex items-center justify-between px-4 sm:px-7 border border-[#DCEBF7] select-none cursor-grab active:cursor-grabbing"  
+  >  
+    <img   
+      id="techBannerImg"  
+      src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1200&q=80"   
+      onerror="this.src='https://placehold.co/1200x320/0284C7/FFFFFF?text=Lentes+de+Alta+Tecnologia'"  
+      alt="Lentes de contacto y tecnología óptica"  
+      class="absolute inset-0 w-full h-full object-cover object-center opacity-50 transition-all duration-500 pointer-events-none"  
+    />  
+    <div class="absolute inset-0 bg-gradient-to-r from-[#092136]/92 via-[#0E3A5D]/65 to-[#092136]/88 pointer-events-none"></div>  
+
+    <!-- Texto Izquierda -->  
+    <div id="techBannerLeft" class="relative z-10 max-w-[56%] pointer-events-none">  
+      <h3 id="techBannerTitle" class="text-base sm:text-xl font-extrabold text-white leading-tight">  
+        Lentes de Alta<br>Tecnología  
+      </h3>  
+      <!-- Indicadores interactivos estáticos -->  
+      <div id="techDots" class="flex items-center gap-1.5 mt-2 pointer-events-auto">  
+        <button type="button" onclick="event.stopPropagation(); goToTechSlide(0)" aria-label="Slide 1" class="w-4 h-1.5 rounded-full bg-[#38BDF8] transition-all cursor-pointer"></button>  
+        <button type="button" onclick="event.stopPropagation(); goToTechSlide(1)" aria-label="Slide 2" class="w-1.5 h-1.5 rounded-full bg-white/45 transition-all cursor-pointer"></button>  
+        <button type="button" onclick="event.stopPropagation(); goToTechSlide(2)" aria-label="Slide 3" class="w-1.5 h-1.5 rounded-full bg-white/45 transition-all cursor-pointer"></button>  
+      </div>  
+    </div>  
+
+    <!-- Texto y Botón Derecha -->  
+    <div class="relative z-10 text-right flex flex-col items-end">  
+      <p id="techBannerSub" class="text-xs sm:text-sm font-medium text-sky-50 leading-snug pointer-events-none">  
+        Lentes de contacto<br>&amp; Tecnología  
+      </p>  
+      <button   
+        type="button"  
+        onclick="event.stopPropagation(); advanceTechSlide()"  
+        class="mt-2 px-3.5 py-1 rounded-full bg-[#E0F2FE]/22 hover:bg-[#0284C7] backdrop-blur-md border border-white/35 text-[11px] sm:text-xs font-semibold text-white transition cursor-pointer"  
+      >  
+        Ver más  
+      </button>  
+    </div>  
+  </div>  
+</section>
+
+  </main>    <!-- ===================================================================== -->    <!-- SECCIÓN 5: BARRA DE NAVEGACIÓN INFERIOR FIJA (BOTTOM NAV AZUL CLARO)  -->    <!-- ===================================================================== -->    <nav aria-label="Navegación principal inferior" class="fixed bottom-2.5 inset-x-0 z-30 flex justify-center px-4 pointer-events-none">  
+    <div class="pointer-events-auto w-full max-w-md rounded-2xl bg-[#FFFFFF]/95 backdrop-blur-lg border border-[#DCEBF7] shadow-[0_8px_24px_rgba(14,116,179,0.12)] px-6 py-2.5 flex items-center justify-between text-xs font-semibold">  
+      <button onclick="setActiveNav(this, 'home')" class="bottom-nav-item text-[#0284C7] font-extrabold cursor-pointer transition">  
+        Home  
+      </button>  
+      <button onclick="setActiveNav(this, 'favoritos')" class="bottom-nav-item text-[#526D82] hover:text-[#0C2D48] cursor-pointer transition">  
+        Favoritos  
+      </button>  
+      <button onclick="setActiveNav(this, 'probador')" class="bottom-nav-item text-[#526D82] hover:text-[#0C2D48] cursor-pointer transition">  
+        Probador 3D  
+      </button>  
+      <button onclick="setActiveNav(this, 'perfil')" class="bottom-nav-item text-[#526D82] hover:text-[#0C2D48] cursor-pointer transition">  
+        Perfil  
+      </button>  
+    </div>  
+  </nav>    <!-- ===================================================================== -->    <!-- SECCIÓN 6: MODAL DE PRODUCTO PANTALLA COMPLETA (100vw × 100dvh)       -->    <!-- ===================================================================== -->    <div   
+    id="productModalOverlay"   
+    class="fixed inset-0 z-50 hidden w-screen h-[100dvh] bg-[#F4F9FD] text-[#0C2D48] overflow-y-auto"  
+  >  
+    <!-- Contenedor Fullscreen -->  
+    <div class="animate-fullscreen w-full min-h-[100dvh] bg-[#FFFFFF] flex flex-col justify-between">  <!-- Parte Superior: Imagen Full-Width con controles flotantes -->  
+  <div>  
+    <div class="relative w-full h-[44vh] sm:h-[50vh] bg-[#EAF4FC] overflow-hidden">  
+      <img   
+        id="modalProductImage"  
+        src="https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=1200&q=90"   
+        onerror="this.src='https://placehold.co/1200x800/E0F2FE/0C2D48?text=Espejuelos+Carey'"  
+        alt="Detalle del producto"  
+        class="w-full h-full object-cover"  
+      />  
+      <div class="absolute inset-0 bg-gradient-to-t from-[#0C2D48]/20 via-transparent to-[#0C2D48]/20 pointer-events-none"></div>  
+
+      <!-- Botón '← Atrás' arriba a la izquierda -->  
+      <button   
+        onclick="closeProductModal()"  
+        class="absolute top-4 left-4 px-4 py-2 rounded-full bg-[#FFFFFF]/95 hover:bg-white backdrop-blur-md border border-[#DCEBF7] shadow-md text-xs sm:text-sm font-bold text-[#0C2D48] inline-flex items-center gap-1.5 transition cursor-pointer"  
+      >  
+        <span>←</span>  
+        <span>Atrás</span>  
+      </button>  
+
+      <!-- Botón Favorito y Cerrar 'X' arriba a la derecha -->  
+      <div class="absolute top-4 right-4 flex items-center gap-2">  
+        <button   
+          id="modalFavBtn"  
+          onclick="toggleFavoriteCurrentModal()"  
+          aria-label="Guardar en favoritos"  
+          class="w-10 h-10 rounded-full bg-[#FFFFFF]/95 hover:bg-white backdrop-blur-md border border-[#DCEBF7] shadow-md text-[#0C2D48] flex items-center justify-center transition cursor-pointer"  
+        >  
+          <i id="modalFavIcon" class="fa-regular fa-heart text-base"></i>  
+        </button>  
+        <button   
+          onclick="closeProductModal()"  
+          aria-label="Cerrar detalle de producto"  
+          class="w-10 h-10 rounded-full bg-[#FFFFFF]/95 hover:bg-white backdrop-blur-md border border-[#DCEBF7] shadow-md text-[#0C2D48] flex items-center justify-center transition cursor-pointer"  
+        >  
+          <i class="fa-solid fa-xmark text-base"></i>  
+        </button>  
+      </div>  
+    </div>  
+
+    <!-- Cuerpo de Información Detallada -->  
+    <div class="max-w-3xl mx-auto px-5 sm:px-8 pt-5 pb-6">  
+        
+      <!-- Etiquetas superiores: Material + Calidad en Azul Cielo y Marino -->  
+      <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-extrabold uppercase tracking-wider">  
+        <span id="modalMaterialTag" class="px-2.5 py-1 rounded-md bg-[#E0F2FE] text-[#0C2D48]">SILICONA</span>  
+        <span id="modalQualityTag" class="text-[#0284C7]">MONTURA DE ALTA CALIDAD</span>  
+      </div>  
+
+      <!-- Nombre del Producto -->  
+      <h3 id="modalProductTitle" class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-[#0C2D48] leading-tight">  
+        Espejuelos Sencillos Carey  
+      </h3>  
+
+      <!-- Estrellas y Votos -->  
+      <div class="mt-2 flex items-center gap-2">  
+        <div class="flex items-center gap-1 text-[#F59E0B] text-sm">  
+          <i class="fa-solid fa-star"></i>  
+          <i class="fa-solid fa-star"></i>  
+          <i class="fa-solid fa-star"></i>  
+          <i class="fa-solid fa-star"></i>  
+          <i class="fa-solid fa-star"></i>  
+        </div>  
+        <span id="modalProductRating" class="text-xs sm:text-sm font-extrabold text-[#0C2D48]">4.8</span>  
+        <span id="modalProductVotes" class="text-xs sm:text-sm text-[#526D82]">(120 votos)</span>  
+      </div>  
+
+      <!-- Precio COP -->  
+      <div class="mt-3.5 flex items-baseline gap-2">  
+        <span id="modalProductPrice" class="text-3xl sm:text-4xl font-extrabold text-[#0C2D48] tracking-tight">$15.000</span>  
+        <span class="text-xl sm:text-2xl font-extrabold text-[#0284C7]">COP</span>  
+      </div>  
+
+      <!-- Descripción -->  
+      <p id="modalProductDescription" class="mt-3 text-sm sm:text-base text-[#526D82] leading-relaxed">  
+        Espejuelos de silicona premium con bisagras reforzadas de alta durabilidad, ideales para el uso diario y un estilo sofisticado.  
+      </p>  
+
+      <!-- Caja fresca de Envío y Garantía -->  
+      <div class="mt-5 rounded-2xl bg-[#F4F9FD] border border-[#DCEBF7] px-4 py-3.5 space-y-2.5">  
+        <div class="flex items-center gap-3 text-xs sm:text-sm">  
+          <span class="w-7 h-7 rounded-full bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center shrink-0">  
+            <i class="fa-solid fa-truck text-xs"></i>  
+          </span>  
+          <p class="text-[#0C2D48]">  
+            <strong class="font-bold">Envío:</strong> <span id="modalShippingText" class="text-[#526D82]">Sí, envío a domicilio (24-48h)</span>  
+          </p>  
+        </div>  
+
+        <div class="border-t border-dashed border-[#CBE2F4]"></div>  
+
+        <div class="flex items-center gap-3 text-xs sm:text-sm">  
+          <span class="w-7 h-7 rounded-full bg-[#E0F2FE] text-[#0369A1] flex items-center justify-center shrink-0">  
+            <i class="fa-solid fa-shield-halved text-xs"></i>  
+          </span>  
+          <p class="text-[#0C2D48]">  
+            <strong class="font-bold">Garantía:</strong> <span id="modalWarrantyText" class="text-[#526D82]">12 meses</span>  
+          </p>  
+        </div>  
+      </div>  
+
+    </div>  
+  </div>  
+
+  <!-- Barra Inferior Fija de Compra en el Modal Fullscreen -->  
+  <div class="sticky bottom-0 w-full bg-[#FFFFFF]/95 backdrop-blur-md border-t border-[#DCEBF7] px-4 sm:px-8 py-3.5">  
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2.5">  
+        
+      <!-- Selector de cantidad (- 1 +) -->  
+      <div class="flex items-center gap-2.5 bg-[#F4F9FD] border border-[#DCEBF7] rounded-full p-1">  
+        <button   
+          onclick="changeModalQty(-1)"  
+          aria-label="Disminuir cantidad"  
+          class="w-8 h-8 rounded-full bg-white hover:bg-[#E0F2FE] border border-[#DCEBF7] text-[#0C2D48] flex items-center justify-center text-sm font-bold transition cursor-pointer"  
+        >−</button>  
+        <span id="modalQtyValue" class="min-w-[20px] text-center text-sm font-extrabold text-[#0C2D48]">1</span>  
+        <button   
+          onclick="changeModalQty(1)"  
+          aria-label="Aumentar cantidad"  
+          class="w-8 h-8 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white flex items-center justify-center text-sm font-bold transition cursor-pointer"  
+        >+</button>  
+      </div>  
+
+      <!-- Botón principal 'Añadir al Carrito' -->  
+      <button   
+        onclick="addCurrentModalProductToCart()"  
+        class="flex-1 h-12 px-5 rounded-full btn-sky-primary text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer"  
+      >  
+        <i class="fa-solid fa-cart-shopping"></i>  
+        <span>Añadir al Carrito</span>  
+      </button>  
+
+      <!-- Botón circular WhatsApp -->  
+      <button   
+        onclick="orderViaWhatsApp()"  
+        aria-label="Consultar por WhatsApp"  
+        title="Pedir por WhatsApp"  
+        class="w-12 h-12 rounded-full bg-[#E9F9F0] hover:bg-[#D5F4E3] border border-[#25D366]/45 text-[#179C4A] flex items-center justify-center shrink-0 transition cursor-pointer"  
+      >  
+        <i class="fa-brands fa-whatsapp text-xl"></i>  
+      </button>  
+
+    </div>  
+  </div>  
+
+</div>
+
+  </div>    <!-- ===================================================================== -->    <!-- DRAWER LATERAL DEL CARRITO DE COMPRAS                                 -->    <!-- ===================================================================== -->    <div   
+    id="cartDrawerOverlay"   
+    class="fixed inset-0 z-50 hidden bg-[#0C2D48]/40 backdrop-blur-sm flex justify-end"  
+    onclick="if(event.target === this) closeCartDrawer()"  
+  >  
+    <div class="w-full max-w-sm bg-[#FFFFFF] border-l border-[#DCEBF7] h-full p-5 text-[#0C2D48] flex flex-col justify-between shadow-2xl">  
+      <div>  
+        <div class="flex items-center justify-between pb-4 border-b border-[#DCEBF7]">  
+          <h3 class="text-lg font-extrabold flex items-center gap-2 text-[#0C2D48]">  
+            <i class="fa-solid fa-bag-shopping text-[#0284C7]"></i>  
+            <span>Tu Selección</span>  
+          </h3>  
+          <button onclick="closeCartDrawer()" class="w-8 h-8 rounded-full bg-[#F4F9FD] hover:bg-[#E0F2FE] border border-[#DCEBF7] flex items-center justify-center cursor-pointer">  
+            <i class="fa-solid fa-xmark"></i>  
+          </button>  
+        </div>  
+        <div id="cartItemsContainer" class="mt-4 space-y-3 max-h-[65vh] overflow-y-auto pr-1">  
+          <!-- Items del carrito -->  
+        </div>  
+      </div>  <div class="pt-4 border-t border-[#DCEBF7] space-y-3">  
+    <div class="flex items-center justify-between text-sm">  
+      <span class="text-[#526D82] font-medium">Total estimado:</span>  
+      <span id="cartTotalAmount" class="text-xl font-extrabold text-[#0C2D48]">$0 COP</span>  
+    </div>  
+    <button   
+      onclick="checkoutCart()"  
+      class="w-full py-3.5 rounded-full btn-sky-primary font-bold text-sm text-white cursor-pointer"  
+    >  
+      Finalizar Compra  
+    </button>  
+  </div>  
+</div>
+
+  </div>    <!-- ===================================================================== -->    <!-- DRAWER LATERAL DE FAVORITOS                                           -->    <!-- ===================================================================== -->    <div   
+    id="favDrawerOverlay"   
+    class="fixed inset-0 z-50 hidden bg-[#0C2D48]/40 backdrop-blur-sm flex justify-end"  
+    onclick="if(event.target === this) closeFavoritesDrawer()"  
+  >  
+    <div class="w-full max-w-sm bg-[#FFFFFF] border-l border-[#DCEBF7] h-full p-5 text-[#0C2D48] flex flex-col justify-between shadow-2xl">  
+      <div>  
+        <div class="flex items-center justify-between pb-4 border-b border-[#DCEBF7]">  
+          <h3 class="text-lg font-extrabold flex items-center gap-2 text-[#0C2D48]">  
+            <i class="fa-solid fa-heart text-[#0284C7]"></i>  
+            <span>Mis Favoritos</span>  
+          </h3>  
+          <button onclick="closeFavoritesDrawer()" class="w-8 h-8 rounded-full bg-[#F4F9FD] hover:bg-[#E0F2FE] border border-[#DCEBF7] flex items-center justify-center cursor-pointer">  
+            <i class="fa-solid fa-xmark"></i>  
+          </button>  
+        </div>  
+        <div id="favItemsContainer" class="mt-4 space-y-3 max-h-[75vh] overflow-y-auto pr-1">  
+          <!-- Lista de favoritos -->  
+        </div>  
+      </div>  
+      <button onclick="closeFavoritesDrawer()" class="w-full py-3 rounded-full bg-[#F4F9FD] border border-[#DCEBF7] font-bold text-xs text-[#0C2D48] cursor-pointer">  
+        Seguir explorando  
+      </button>  
+    </div>  
+  </div>    <!-- Notificación Toast Flotante -->    <div   
+    id="toastNotification"   
+    class="fixed top-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2"  
+  >  
+    <div class="px-4 py-2.5 rounded-full bg-[#0C2D48]/95 border border-[#38BDF8]/50 text-white text-xs sm:text-sm font-medium shadow-xl flex items-center gap-2 backdrop-blur-md">  
+      <i class="fa-solid fa-circle-check text-[#38BDF8]"></i>  
+      <span id="toastMessage">Acción realizada</span>  
+    </div>  
+  </div>    <!-- ===================================================================== -->    <!-- JAVASCRIPT: CATÁLOGO SEPARADO, CARRUSELES Y MODAL FULLSCREEN          -->    <!-- ===================================================================== -->    <script>  
+    const PRODUCTS = [  
+      {  
+        id: 1,  
+        name: "Espejuelos Sencillos",  
+        modalTitle: "Espejuelos Sencillos Carey",  
+        price: 15000,  
+        priceFormatted: "$15.000",  
+        badge: "NUEVO",  
+        badgeColor: "bg-[#0284C7] text-white",  
+        buttonStyle: "detail",  
+        category: "monturas",  
+        material: "SILICONA",  
+        quality: "MONTURA DE ALTA CALIDAD",  
+        rating: "4.8",  
+        votes: 120,  
+        cardImage: "https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=800&q=85",  
+        modalImage: "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=1200&q=90",  
+        description: "Espejuelos de silicona premium con bisagras reforzadas de alta durabilidad, ideales para el uso diario y un estilo sofisticado.",  
+        shipping: "Sí, envío a domicilio (24-48h)",  
+        warranty: "12 meses"  
+      },  
+      {  
+        id: 2,  
+        name: "Espejuelos Favoritos",  
+        modalTitle: "Espejuelos Favoritos Carey",  
+        price: 18000,  
+        priceFormatted: "$18.000",  
+        badge: "FAVORITO",  
+        badgeColor: "bg-[#0C2D48] text-white",  
+        buttonStyle: "add",  
+        category: "exclusivos",  
+        material: "ACETATO ITALIANO",  
+        quality: "MONTURA DE ALTA CALIDAD",  
+        rating: "4.9",  
+        votes: 185,  
+        cardImage: "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=800&q=85",  
+        modalImage: "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=1200&q=90",  
+        description: "Diseño arquitectónico en carey pulido a mano con puente ergonómico de máximo confort y acabado de lujo.",  
+        shipping: "Sí, envío a domicilio (24-48h)",  
+        warranty: "12 meses"  
+      },  
+      {  
+        id: 3,  
+        name: "Espejuelos Clásicos",  
+        modalTitle: "Espejuelos Clásicos Titanium",  
+        price: 22000,  
+        priceFormatted: "$22.000",  
+        badge: "EXCLUSIVO",  
+        badgeColor: "bg-[#0369A1] text-white",  
+        buttonStyle: "detail",  
+        category: "exclusivos",  
+        material: "TITANIO ULTRALIGERO",  
+        quality: "EDICIÓN DE AUTOR",  
+        rating: "5.0",  
+        votes: 94,  
+        cardImage: "https://images.unsplash.com/photo-1577803645773-f96470509666?auto=format&fit=crop&w=800&q=85",  
+        modalImage: "https://images.unsplash.com/photo-1577803645773-f96470509666?auto=format&fit=crop&w=1200&q=90",  
+        description: "Estructura minimalista ultraligera en aleación de titanio dorado con plaquetas hipoalergénicas de precisión.",  
+        shipping: "Sí, envío a domicilio (24-48h)",  
+        warranty: "24 meses"  
+      },  
+      {  
+        id: 4,  
+        name: "Lentes Blue-Block Pro",  
+        modalTitle: "Lentes Filtro Luz Azul Pro",  
+        price: 16500,  
+        priceFormatted: "$16.500",  
+        badge: "NUEVO",  
+        badgeColor: "bg-[#0284C7] text-white",  
+        buttonStyle: "add",  
+        category: "lentes",  
+        material: "POLICARBONATO HD",  
+        quality: "PROTECCIÓN VISUAL CERTIFICADA",  
+        rating: "4.8",  
+        votes: 142,  
+        cardImage: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=85",  
+        modalImage: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=1200&q=90",  
+        description: "Cristales oftálmicos con tratamiento antirreflejo multicapa y bloqueo selectivo de luz azul para jornadas prolongadas sin fatiga visual.",  
+        shipping: "Sí, envío a domicilio (24-48h)",  
+        warranty: "12 meses"  
+      }  
+    ];  
+  
+    const LUXURY_SLIDES = [  
+      {  
+        title: "Exclusivo",  
+        subtitle: "Luxury Touch",  
+        image: "https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=85"  
+      },  
+      {  
+        title: "Edición Cielo",  
+        subtitle: "Carey &amp; Titanio",  
+        image: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=85"  
+      },  
+      {  
+        title: "Colección Pura",  
+        subtitle: "Confort Visual",  
+        image: "https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=800&q=85"  
+      }  
+    ];  
+  
+    const TECH_SLIDES = [  
+      {  
+        title: "Lentes de Alta<br>Tecnología",  
+        subtitle: "Lentes de contacto<br>&amp; Tecnología",  
+        image: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1200&q=80"  
+      },  
+      {  
+        title: "Descanso Visual<br>Inteligente",  
+        subtitle: "Filtro Luz Azul<br>&amp; Antirreflejo",  
+        image: "https://images.unsplash.com/photo-1585435557343-3b092031a831?auto=format&fit=crop&w=1200&q=80"  
+      },  
+      {  
+        title: "Hidratación<br>Ocular 24H",  
+        subtitle: "Lentes Tóricos<br>&amp; Multifocales",  
+        image: "https://images.unsplash.com/photo-1577803645773-f96470509666?auto=format&fit=crop&w=1200&q=80"  
+      }  
+    ];  
+  
+    let currentFilter = "all";  
+    let searchQuery = "";  
+    let selectedProduct = PRODUCTS[0];  
+    let modalQuantity = 1;  
+    let cart = [];  
+    let favorites = [2];  
+    let isHeroEditing = false;  
+  
+    let luxurySlideIndex = 0;  
+    let luxuryAutoplayTimer = null;  
+    let techSlideIndex = 0;  
+  
+    // 1. RENDERIZADO DE PRODUCTOS EN 2 COLUMNAS CON SEPARACIÓN LIMPIA (gap: 14px, padding: 14px)  
+    function renderStaticProducts() {  
+      const grid = document.getElementById("productsStaticGrid");  
+      const filtered = PRODUCTS.filter(p => {  
+        const matchesCat = currentFilter === "all" || p.category === currentFilter;  
+        const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||  
+                              p.modalTitle.toLowerCase().includes(searchQuery.toLowerCase());  
+        return matchesCat && matchesSearch;  
+      });  
+  
+      if (filtered.length === 0) {  
+        grid.innerHTML = `  
+          <div class="col-span-2 bg-white rounded-[18px] border border-[#DCEBF7] p-10 text-center shadow-[0_6px_20px_rgba(14,116,179,0.06)]">  
+            <p class="text-sm font-bold text-[#0C2D48]">No encontramos monturas con ese criterio.</p>  
+            <button onclick="resetFilters()" class="mt-3 px-5 py-2 rounded-full btn-sky-primary text-white text-xs font-bold cursor-pointer">  
+              Ver toda la colección  
+            </button>  
+          </div>  
+        `;  
+        return;  
+      }  
+  
+      grid.innerHTML = filtered.map(product => {  
+        const isFav = favorites.includes(product.id);  
+        return `  
+          <article   
+            onclick="openProductModal(${product.id})"  
+            class="product-card-sky flex flex-col justify-between cursor-pointer group"  
+          >  
+            <!-- Imagen limpia con badge superior flotante y favorito -->  
+            <div class="relative h-40 sm:h-52 w-full overflow-hidden bg-[#EAF4FC]">  
+              <img   
+                src="${product.cardImage}"   
+                onerror="this.src='https://placehold.co/600x500/E0F2FE/0C2D48?text=${encodeURIComponent(product.name)}'"  
+                alt="${product.name}"  
+                class="w-full h-full object-cover group-hover:scale-105 transition duration-500"  
+              />  
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider shadow-sm ${product.badgeColor}">  
+                ${product.badge}  
+              </span>  
+              <button   
+                type="button"  
+                onclick="event.stopPropagation(); toggleFavorite(${product.id})"  
+                aria-label="Favorito"  
+                class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/92 hover:bg-white text-[#0C2D48] flex items-center justify-center shadow-sm transition cursor-pointer"  
+              >  
+                <i class="${isFav ? 'fa-solid fa-heart text-[#0284C7]' : 'fa-regular fa-heart text-[#526D82]'} text-xs"></i>  
+              </button>  
+            </div>  
+  
+            <!-- Información y acciones bien proporcionadas -->  
+            <div class="p-3 sm:p-4 flex flex-col justify-between flex-1">  
+              <div>  
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#0284C7]">${product.material}</span>  
+                <h3 class="text-sm sm:text-base font-extrabold text-[#0C2D48] leading-snug mt-0.5 line-clamp-1">${product.name}</h3>  
+                <p class="text-xs sm:text-sm text-[#526D82] mt-1">  
+                  <span class="font-extrabold text-[#0C2D48]">${product.priceFormatted}</span> <span class="text-[10px] font-bold text-[#0284C7]">COP</span>  
+                </p>  
+              </div>  
+  
+              <!-- Fila de botones bien proporcionados ('Ver detalle' y '+') -->  
+              <div class="mt-3 pt-2.5 border-t border-[#EDF5FC] flex items-center justify-between gap-2">  
+                <button   
+                  type="button"  
+                  onclick="event.stopPropagation(); openProductModal(${product.id})"  
+                  class="flex-1 py-1.5 px-2.5 rounded-full bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#0C2D48] text-[11px] font-bold transition cursor-pointer"  
+                >  
+                  Ver detalle  
+                </button>  
+                <button   
+                  type="button"  
+                  onclick="event.stopPropagation(); quickAddToCart(${product.id})"  
+                  aria-label="Añadir ${product.name}"  
+                  class="w-7 h-7 rounded-full btn-sky-primary text-white flex items-center justify-center text-xs font-bold shrink-0 transition cursor-pointer"  
+                >  
+                  +  
+                </button>  
+              </div>  
+            </div>  
+          </article>  
+        `;  
+      }).join("");  
+    }  
+  
+    // 2. CARRUSEL MÓVIL (AUTOPLAY + BOTONES '<' Y '>') AL COMIENZO DE LA CATEGORÍA  
+    function startLuxuryAutoplay() {  
+      stopLuxuryAutoplay();  
+      luxuryAutoplayTimer = setInterval(() => {  
+        nextLuxurySlide(false);  
+      }, 3600);  
+    }  
+  
+    function stopLuxuryAutoplay() {  
+      if (luxuryAutoplayTimer) {  
+        clearInterval(luxuryAutoplayTimer);  
+        luxuryAutoplayTimer = null;  
+      }  
+    }  
+  
+    function pauseLuxuryAutoplay() {  
+      stopLuxuryAutoplay();  
+    }  
+  
+    function resumeLuxuryAutoplay() {  
+      startLuxuryAutoplay();  
+    }  
+  
+    function nextLuxurySlide(manual = false) {  
+      luxurySlideIndex = (luxurySlideIndex + 1) % LUXURY_SLIDES.length;  
+      updateLuxuryBanner();  
+      if (manual) startLuxuryAutoplay();  
+    }  
+  
+    function prevLuxurySlide(manual = false) {  
+      luxurySlideIndex = (luxurySlideIndex - 1 + LUXURY_SLIDES.length) % LUXURY_SLIDES.length;  
+      updateLuxuryBanner();  
+      if (manual) startLuxuryAutoplay();  
+    }  
+  
+    function updateLuxuryBanner() {  
+      const slide = LUXURY_SLIDES[luxurySlideIndex];  
+      const container = document.getElementById("luxurySlideContent");  
+      container.classList.remove("animate-banner-slide");  
+      void container.offsetWidth;  
+      document.getElementById("luxuryTitle").innerHTML = slide.title;  
+      document.getElementById("luxurySubtitle").innerHTML = slide.subtitle;  
+      document.getElementById("luxuryImage").src = slide.image;  
+      container.classList.add("animate-banner-slide");  
+  
+      const dots = document.getElementById("luxuryDots").children;  
+      Array.from(dots).forEach((dot, idx) => {  
+        if (idx === luxurySlideIndex) {  
+          dot.className = "w-4 h-1 rounded-full bg-[#7DD3FC] transition-all";  
+        } else {  
+          dot.className = "w-1.5 h-1 rounded-full bg-white/40 transition-all";  
+        }  
+      });  
+    }  
+  
+    // 3. CARRUSEL ESTÁTICO / INTERACTIVO AL FINAL DE LA PÁGINA (SIN AUTOPLAY)  
+    function goToTechSlide(index) {  
+      techSlideIndex = index;  
+      updateTechBanner();  
+    }  
+  
+    function advanceTechSlide() {  
+      techSlideIndex = (techSlideIndex + 1) % TECH_SLIDES.length;  
+      updateTechBanner();  
+    }  
+  
+    function prevTechSlide() {  
+      techSlideIndex = (techSlideIndex - 1 + TECH_SLIDES.length) % TECH_SLIDES.length;  
+      updateTechBanner();  
+    }  
+  
+    function updateTechBanner() {  
+      const slide = TECH_SLIDES[techSlideIndex];  
+      const leftText = document.getElementById("techBannerLeft");  
+      leftText.classList.remove("animate-banner-slide");  
+      void leftText.offsetWidth;  
+      document.getElementById("techBannerTitle").innerHTML = slide.title;  
+      document.getElementById("techBannerSub").innerHTML = slide.subtitle;  
+      document.getElementById("techBannerImg").src = slide.image;  
+      leftText.classList.add("animate-banner-slide");  
+  
+      const dots = document.getElementById("techDots").children;  
+      Array.from(dots).forEach((dot, idx) => {  
+        if (idx === techSlideIndex) {  
+          dot.className = "w-4 h-1.5 rounded-full bg-[#38BDF8] transition-all cursor-pointer";  
+        } else {  
+          dot.className = "w-1.5 h-1.5 rounded-full bg-white/45 transition-all cursor-pointer";  
+        }  
+      });  
+    }  
+  
+    function setupTechBannerTouch() {  
+      const banner = document.getElementById("techInteractiveBanner");  
+      let startX = 0;  
+      let isDragging = false;  
+  
+      banner.addEventListener("touchstart", (e) => {  
+        startX = e.touches[0].clientX;  
+      }, { passive: true });  
+  
+      banner.addEventListener("touchend", (e) => {  
+        const endX = e.changedTouches[0].clientX;  
+        const diff = startX - endX;  
+        if (Math.abs(diff) > 28) {  
+          if (diff > 0) advanceTechSlide();  
+          else prevTechSlide();  
+        } else {  
+          advanceTechSlide();  
+        }  
+      });  
+  
+      banner.addEventListener("mousedown", (e) => {  
+        startX = e.clientX;  
+        isDragging = true;  
+      });  
+  
+      banner.addEventListener("mouseup", (e) => {  
+        if (!isDragging) return;  
+        isDragging = false;  
+        const diff = startX - e.clientX;  
+        if (Math.abs(diff) > 25) {  
+          if (diff > 0) advanceTechSlide();  
+          else prevTechSlide();  
+        } else {  
+          advanceTechSlide();  
+        }  
+      });  
+    }  
+  
+    // 4. EDICIÓN EN VIVO DEL HERO  
+    function toggleHeroEditMode() {  
+      isHeroEditing = !isHeroEditing;  
+      const section = document.getElementById("heroEditableSection");  
+      const editableIds = ["heroEyebrow", "heroTitleWhite", "heroTitleGold", "heroSubtitle", "heroCtaText"];  
+      const label = document.getElementById("editHeroLabel");  
+      const icon = document.getElementById("editHeroIcon");  
+  
+      editableIds.forEach(id => {  
+        const el = document.getElementById(id);  
+        if (el) el.setAttribute("contenteditable", isHeroEditing ? "true" : "false");  
+      });  
+  
+      if (isHeroEditing) {  
+        section.classList.add("hero-editing");  
+        label.textContent = "Guardar texto";  
+        icon.className = "fa-solid fa-check text-[10px] text-[#38BDF8]";  
+        document.getElementById("heroTitleWhite").focus();  
+        showToast("Modo edición activo: toca cualquier texto del Hero para editarlo");  
+      } else {  
+        section.classList.remove("hero-editing");  
+        label.textContent = "Editar texto";  
+        icon.className = "fa-solid fa-pen-to-square text-[10px] text-[#7DD3FC]";  
+        showToast("Textos de portada guardados");  
+      }  
+    }  
+  
+    // 5. MODAL FULLSCREEN DE PRODUCTO (100vw × 100dvh)  
+    function openProductModal(productId) {  
+      const product = PRODUCTS.find(p => p.id === productId) || PRODUCTS[0];  
+      selectedProduct = product;  
+      modalQuantity = 1;  
+  
+      document.getElementById("modalProductImage").src = product.modalImage;  
+      document.getElementById("modalMaterialTag").textContent = product.material;  
+      document.getElementById("modalQualityTag").textContent = product.quality;  
+      document.getElementById("modalProductTitle").textContent = product.modalTitle;  
+      document.getElementById("modalProductRating").textContent = product.rating;  
+      document.getElementById("modalProductVotes").textContent = `(${product.votes} votos)`;  
+      document.getElementById("modalProductPrice").textContent = product.priceFormatted;  
+      document.getElementById("modalProductDescription").textContent = product.description;  
+      document.getElementById("modalShippingText").textContent = product.shipping;  
+      document.getElementById("modalWarrantyText").textContent = product.warranty;  
+      document.getElementById("modalQtyValue").textContent = modalQuantity;  
+      updateModalFavIcon();  
+  
+      const overlay = document.getElementById("productModalOverlay");  
+      overlay.classList.remove("hidden");  
+      overlay.scrollTop = 0;  
+      document.body.style.overflow = "hidden";  
+    }  
+  
+    function closeProductModal() {  
+      const overlay = document.getElementById("productModalOverlay");  
+      overlay.classList.add("hidden");  
+      document.body.style.overflow = "";  
+    }  
+  
+    function changeModalQty(delta) {  
+      modalQuantity = Math.max(1, modalQuantity + delta);  
+      document.getElementById("modalQtyValue").textContent = modalQuantity;  
+    }  
+  
+    function addCurrentModalProductToCart() {  
+      addToCart(selectedProduct, modalQuantity);  
+      closeProductModal();  
+    }  
+  
+    function quickAddToCart(productId) {  
+      const product = PRODUCTS.find(p => p.id === productId);  
+      if (product) addToCart(product, 1);  
+    }  
+  
+    function orderViaWhatsApp() {  
+      const msg = encodeURIComponent(  
+        `Hola Óptica Rodny, me interesa el modelo "${selectedProduct.modalTitle}" (${selectedProduct.priceFormatted} COP) - Cantidad: ${modalQuantity}.`  
+      );  
+      showToast("Conectando con asesor por WhatsApp...");  
+      window.open(`https://wa.me/?text=${msg}`, "_blank");  
+    }  
+  
+    // 6. FAVORITOS Y CARRITO  
+    function toggleFavorite(productId) {  
+      const idx = favorites.indexOf(productId);  
+      if (idx > -1) {  
+        favorites.splice(idx, 1);  
+        showToast("Eliminado de favoritos");  
+      } else {  
+        favorites.push(productId);  
+        showToast("Guardado en tus favoritos");  
+      }  
+      updateFavUI();  
+      renderStaticProducts();  
+    }  
+  
+    function toggleFavoriteCurrentModal() {  
+      toggleFavorite(selectedProduct.id);  
+      updateModalFavIcon();  
+    }  
+  
+    function updateModalFavIcon() {  
+      const icon = document.getElementById("modalFavIcon");  
+      if (favorites.includes(selectedProduct.id)) {  
+        icon.className = "fa-solid fa-heart text-base text-[#0284C7]";  
+      } else {  
+        icon.className = "fa-regular fa-heart text-base text-[#0C2D48]";  
+      }  
+    }  
+  
+    function updateFavUI() {  
+      const badge = document.getElementById("favBadge");  
+      badge.textContent = favorites.length;  
+      badge.classList.toggle("hidden", favorites.length === 0);  
+  
+      const container = document.getElementById("favItemsContainer");  
+      if (!container) return;  
+  
+      if (favorites.length === 0) {  
+        container.innerHTML = `<p class="text-xs text-[#526D82] text-center py-10">Aún no tienes monturas favoritas guardadas.</p>`;  
+        return;  
+      }  
+  
+      container.innerHTML = favorites.map(id => {  
+        const p = PRODUCTS.find(item => item.id === id);  
+        if (!p) return "";  
+        return `  
+          <div onclick="closeFavoritesDrawer(); openProductModal(${p.id})" class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F4F9FD] border border-[#DCEBF7] cursor-pointer hover:bg-[#E0F2FE]/60">  
+            <img src="${p.cardImage}" alt="${p.name}" class="w-14 h-14 rounded-lg object-cover shrink-0" />  
+            <div class="flex-1 min-w-0">  
+              <h4 class="text-xs font-extrabold text-[#0C2D48] truncate">${p.modalTitle}</h4>  
+              <p class="text-xs text-[#0284C7] font-bold mt-0.5">${p.priceFormatted} COP</p>  
+            </div>  
+            <button onclick="event.stopPropagation(); toggleFavorite(${p.id})" class="text-[#0284C7] p-1 cursor-pointer">  
+              <i class="fa-solid fa-heart"></i>  
+            </button>  
+          </div>  
+        `;  
+      }).join("");  
+    }  
+  
+    function openFavoritesDrawer() {  
+      updateFavUI();  
+      document.getElementById("favDrawerOverlay").classList.remove("hidden");  
+    }  
+  
+    function closeFavoritesDrawer() {  
+      document.getElementById("favDrawerOverlay").classList.add("hidden");  
+    }  
+  
+    function addToCart(product, qty) {  
+      const existing = cart.find(item => item.id === product.id);  
+      if (existing) {  
+        existing.qty += qty;  
+      } else {  
+        cart.push({ ...product, qty });  
+      }  
+      updateCartUI();  
+      showToast(`${product.name} añadido al carrito (${qty})`);  
+    }  
+  
+    function updateCartUI() {  
+      const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);  
+      document.getElementById("cartBadge").textContent = totalItems;  
+  
+      const container = document.getElementById("cartItemsContainer");  
+      const totalAmountEl = document.getElementById("cartTotalAmount");  
+  
+      if (cart.length === 0) {  
+        container.innerHTML = `<p class="text-xs text-[#526D82] text-center py-10">Tu carrito está vacío. Selecciona una montura para comenzar.</p>`;  
+        totalAmountEl.textContent = "$0 COP";  
+        return;  
+      }  
+  
+      let totalPrice = 0;  
+      container.innerHTML = cart.map(item => {  
+        totalPrice += item.price * item.qty;  
+        return `  
+          <div class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F4F9FD] border border-[#DCEBF7]">  
+            <img src="${item.cardImage}" alt="${item.name}" class="w-14 h-14 rounded-lg object-cover shrink-0" />  
+            <div class="flex-1 min-w-0">  
+              <h4 class="text-xs font-extrabold text-[#0C2D48] truncate">${item.modalTitle}</h4>  
+              <p class="text-xs text-[#0284C7] font-bold mt-0.5">${item.priceFormatted} COP × ${item.qty}</p>  
+            </div>  
+            <button onclick="removeFromCart(${item.id})" class="text-[#526D82] hover:text-red-600 text-xs p-1 cursor-pointer">  
+              <i class="fa-solid fa-trash"></i>  
+            </button>  
+          </div>  
+        `;  
+      }).join("");  
+  
+      totalAmountEl.textContent = `$${totalPrice.toLocaleString("es-CO")} COP`;  
+    }  
+  
+    function removeFromCart(id) {  
+      cart = cart.filter(item => item.id !== id);  
+      updateCartUI();  
+    }  
+  
+    function openCartDrawer() {  
+      updateCartUI();  
+      document.getElementById("cartDrawerOverlay").classList.remove("hidden");  
+    }  
+  
+    function closeCartDrawer() {  
+      document.getElementById("cartDrawerOverlay").classList.add("hidden");  
+    }  
+  
+    function checkoutCart() {  
+      if (cart.length === 0) {  
+        showToast("Añade al menos un producto primero");  
+        return;  
+      }  
+      cart = [];  
+      updateCartUI();  
+      closeCartDrawer();  
+      showToast("¡Pedido confirmado! Un asesor de Óptica Rodny te contactará.");  
+    }  
+  
+    // 7. FILTROS Y NAVEGACIÓN  
+    document.querySelectorAll(".category-pill").forEach(btn => {  
+      btn.addEventListener("click", () => {  
+        document.querySelectorAll(".category-pill").forEach(b => {  
+          b.classList.remove("pill-active-sky", "text-white", "font-bold");  
+          b.classList.add("bg-white/[0.11]", "border", "border-white/20", "text-sky-50", "font-medium");  
+        });  
+        btn.classList.add("pill-active-sky", "text-white", "font-bold");  
+        btn.classList.remove("bg-white/[0.11]", "border", "border-white/20", "text-sky-50", "font-medium");  
+  
+        currentFilter = btn.dataset.filter;  
+        document.getElementById("resetFilterBtn").classList.toggle("hidden", currentFilter === "all");  
+        renderStaticProducts();  
+      });  
+    });  
+  
+    function filterByTrend(category, label) {  
+      currentFilter = category;  
+      document.getElementById("resetFilterBtn").classList.remove("hidden");  
+      renderStaticProducts();  
+      document.getElementById("seleccionAutorSection").scrollIntoView({ behavior: "smooth" });  
+      showToast(`Explorando: ${label}`);  
+    }  
+  
+    function resetFilters() {  
+      currentFilter = "all";  
+      searchQuery = "";  
+      document.getElementById("searchInput").value = "";  
+      document.getElementById("resetFilterBtn").classList.add("hidden");  
+      document.querySelector('.category-pill[data-filter="all"]').click();  
+    }  
+  
+    document.getElementById("searchInput").addEventListener("input", (e) => {  
+      searchQuery = e.target.value;  
+      renderStaticProducts();  
+    });  
+  
+    function setActiveNav(el, tab) {  
+      document.querySelectorAll(".bottom-nav-item").forEach(item => {  
+        item.classList.remove("text-[#0284C7]", "font-extrabold");  
+        item.classList.add("text-[#526D82]");  
+      });  
+      el.classList.add("text-[#0284C7]", "font-extrabold");  
+      el.classList.remove("text-[#526D82]");  
+  
+      if (tab === "home") {  
+        window.scrollTo({ top: 0, behavior: "smooth" });  
+      } else if (tab === "favoritos") {  
+        openFavoritesDrawer();  
+      } else if (tab === "probador") {  
+        showToast("Iniciando Probador Virtual 3D...");  
+      } else if (tab === "perfil") {  
+        showToast("Perfil de Cliente · Óptica Rodny");  
+      }  
+    }  
+  
+    function toggleMobileMenu() {  
+      showToast("Óptica Rodny · Curaduría Visual");  
+    }  
+  
+    let toastTimer;  
+    function showToast(message) {  
+      const toast = document.getElementById("toastNotification");  
+      document.getElementById("toastMessage").textContent = message;  
+      toast.classList.remove("opacity-0", "-translate-y-2");  
+      toast.classList.add("opacity-100", "translate-y-0");  
+  
+      clearTimeout(toastTimer);  
+      toastTimer = setTimeout(() => {  
+        toast.classList.remove("opacity-100", "translate-y-0");  
+        toast.classList.add("opacity-0", "-translate-y-2");  
+      }, 2800);  
+    }  
+  
+    document.addEventListener("keydown", (e) => {  
+      if (e.key === "Escape") {  
+        closeProductModal();  
+        closeCartDrawer();  
+        closeFavoritesDrawer();  
+      }  
+    });  
+  
+    window.addEventListener("DOMContentLoaded", () => {  
+      renderStaticProducts();  
+      updateFavUI();  
+      startLuxuryAutoplay();  
+      setupTechBannerTouch();  
+    });  
+  </script>  </body>  
+</html>
