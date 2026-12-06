@@ -1150,7 +1150,7 @@ function showToast(msg, type = 'success') {
     toast.style.borderLeftColor = colors[type] || colors.success;
     icon.style.color = colors[type] || colors.success;
     icon.className = icons[type] || icons.success;
-    span.innerHTML = msg;
+    span.textContent = msg;
     toast.classList.add('show');
     clearTimeout(toast._t);
     toast._t = setTimeout(() => toast.classList.remove('show'), 3500);
@@ -1844,7 +1844,7 @@ async function handleImageFile(event) {
     try {
         const base64 = await resizeImage(file, 600);
         uploadedImageBase64 = base64;
-        preview.innerHTML = `<img src="${base64}" alt="Preview"><button type="button" class="remove-img" onclick="removeUploadedImage()"><i class="fas fa-times"></i></button>`;
+        preview.innerHTML = `<img src="${escapeHtml(safeImageUrl(base64))}" alt="Preview"><button type="button" class="remove-img" onclick="removeUploadedImage()"><i class="fas fa-times"></i></button>`;
     } catch (e) {
         preview.innerHTML = '';
         preview.style.display = 'none';
