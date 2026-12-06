@@ -87,12 +87,42 @@ async function getAccessibleStore(req, slug, columns = 'id') {
 }
 
 const reservationAttempts = new Map();
+const availabilityAttempts = new Map();
 setInterval(() => {
     const now = Date.now();
     for (const [ip, attempt] of reservationAttempts) {
         if (attempt.resetAt <= now) reservationAttempts.delete(ip);
     }
+    for (const [ip, attempt] of availabilityAttempts) {
+        if (attempt.resetAt <= now) availabilityAttempts.delete(ip);
+    }
 }, 5 * 60 * 1000);
+
+const checkAvailabilityRateLimit = (req, res, next) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const now = Date.now();
+    let attempt = availabilityAttempts.get(ip);
+    if (!attempt || attempt.resetAt <= now) {
+        // Evita crecimiento ilimitado si llegan muchas IP distintas.
+        if (availabilityAttempts.size >= 10000) {
+            for (const [key, value] of availabilityAttempts) {
+                if (value.resetAt <= now) availabilityAttempts.delete(key);
+            }
+            if (availabilityAttempts.size >= 10000) {
+                res.setHeader('Retry-After', '60');
+                return res.status(429).json({ success: false, error: 'Demasiadas consultas. Intenta más tarde.' });
+            }
+        }
+        attempt = { count: 0, resetAt: now + 60 * 1000 };
+    }
+    if (attempt.count >= 60) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
+        return res.status(429).json({ success: false, error: 'Demasiadas consultas de horarios. Intenta más tarde.' });
+    }
+    attempt.count++;
+    availabilityAttempts.set(ip, attempt);
+    return next();
+};
 
 const checkReservationRateLimit = (req, res, next) => {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
@@ -723,20 +753,35 @@ app.delete('/api/mis-pedidos', requireOwnerOrAdmin, async (req, res) => {
 });
 
 // ============ RESERVAS ============
-app.get('/api/reservas/disponibles', async (req, res) => {
+app.get('/api/reservas/disponibles', checkAvailabilityRateLimit, async (req, res) => {
     try {
         const { tienda, fecha } = req.query;
-        if (!tienda || !fecha) return res.status(400).json({ success: false, error: 'Faltan datos' });
+        if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+            return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+        }
+        if (typeof fecha !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha)
+            || new Date(`${fecha}T00:00:00.000Z`).toISOString().slice(0, 10) !== fecha) {
+            return res.status(400).json({ success: false, error: 'Fecha inválida. Usa el formato YYYY-MM-DD.' });
+        }
 
-        const { data: store } = await supabase.from('stores').select('configuracion').eq('id', tienda).single();
-        const cfg = store?.configuracion?.horario || {};
-        const apertura = cfg.apertura || '09:00';
-        const cierre = cfg.cierre || '18:00';
+        const { data: store, error: storeError } = await supabase
+            .from('stores').select('configuracion').eq('id', tienda).maybeSingle();
+        if (storeError) {
+            console.error('[reservas/disponibles] Error consultando tienda:', storeError.code || 'SUPABASE_ERROR');
+            return res.status(500).json({ success: false, error: 'No se pudo consultar la disponibilidad' });
+        }
+        if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+
+        const cfg = store.configuracion?.horario || {};
+        const apertura = typeof cfg.apertura === 'string' && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(cfg.apertura) ? cfg.apertura : '09:00';
+        const cierre = typeof cfg.cierre === 'string' && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(cfg.cierre) ? cfg.cierre : '18:00';
         const diasLaborables = normalizeDias(cfg.dias);
-        const intervalo = parseInt(cfg.intervalo) || 60;
+        const configuredInterval = Number.parseInt(cfg.intervalo, 10);
+        const intervalo = Number.isInteger(configuredInterval) && configuredInterval >= 5 && configuredInterval <= 240
+            ? configuredInterval : 60;
 
-        const fechaDate = new Date(fecha + 'T12:00:00');
-        const diaSemana = fechaDate.getDay();
+        const fechaDate = new Date(`${fecha}T12:00:00.000Z`);
+        const diaSemana = fechaDate.getUTCDay();
 
         if (!diasLaborables.includes(diaSemana)) {
             return res.json({ success: true, slots: [], noLaborable: true });
@@ -752,8 +797,12 @@ app.get('/api/reservas/disponibles', async (req, res) => {
         const isToday = fecha === today;
         const currentMins = now.getHours() * 60 + now.getMinutes();
 
-        const { data: ocupados } = await supabase.from('bookings')
+        const { data: ocupados, error: bookingsError } = await supabase.from('bookings')
             .select('hora').eq('tienda', tienda).eq('fecha', fecha);
+        if (bookingsError) {
+            console.error('[reservas/disponibles] Error consultando reservas:', bookingsError.code || 'SUPABASE_ERROR');
+            return res.status(500).json({ success: false, error: 'No se pudo consultar la disponibilidad' });
+        }
         const ocupadasSet = new Set((ocupados || []).map(o => o.hora));
 
         const slots = [];
@@ -767,7 +816,10 @@ app.get('/api/reservas/disponibles', async (req, res) => {
         }
 
         res.json({ success: true, slots, noLaborable: false });
-    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+    } catch (e) {
+        console.error('[reservas/disponibles] Error inesperado al consultar horarios');
+        res.status(500).json({ success: false, error: 'No se pudo consultar la disponibilidad' });
+    }
 });
 
 app.post('/api/reservas', checkReservationRateLimit, async (req, res) => {
