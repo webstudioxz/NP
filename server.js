@@ -204,6 +204,15 @@ function allowRequest(map, ip, limit, windowMs) {
     return true;
 }
 
+setInterval(() => {
+    const now = Date.now();
+    for (const map of [paymentAttempts, paymentCheckAttempts]) {
+        for (const [ip, attempt] of map) {
+            if (attempt.resetAt <= now) map.delete(ip);
+        }
+    }
+}, 5 * 60 * 1000);
+
 app.post('/api/pagos/generar', async (req, res) => {
     try {
         const ip = req.ip || req.socket?.remoteAddress || 'unknown';
@@ -249,7 +258,7 @@ app.get('/api/pagos/check/:codigo', async (req, res) => {
             return res.status(429).json({ valido: false });
         }
         const codigo = String(req.params.codigo || '').toUpperCase();
-        if (!/^PAY-[A-F0-9]{16}$/.test(codigo)) return res.json({ valido: false });
+        if (!/^PAY-(?:[A-F0-9]{16}|[A-Z0-9]{8})$/.test(codigo)) return res.json({ valido: false });
         const { data, error } = await supabase.from('pagos_planes')
             .select('estado').eq('codigo', codigo).maybeSingle();
         if (error || !data) return res.json({ valido: false });
