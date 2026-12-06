@@ -1107,6 +1107,26 @@ let currentImageMode = 'url';
 let uploadedImageBase64 = null;
 let allPlanes = [];
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+}
+function jsArg(value) {
+    const json = JSON.stringify(String(value ?? '')).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+    return escapeHtml(json);
+}
+function safeImageUrl(value, fallback = 'https://via.placeholder.com/40') {
+    const raw = String(value ?? '').trim();
+    if (!raw) return fallback;
+    if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(raw)) return raw.replace(/\s+/g, '');
+    try {
+        const parsed = new URL(raw, window.location.origin);
+        if (parsed.protocol === 'https:' || parsed.origin === window.location.origin) return parsed.href;
+    } catch (_) {}
+    return fallback;
+}
+
 function getToken() { return localStorage.getItem(TOKEN_KEY); }
 function getExpiry() { return localStorage.getItem(EXPIRY_KEY); }
 function saveSession(t, e) { localStorage.setItem(TOKEN_KEY, t); localStorage.setItem(EXPIRY_KEY, e); }
@@ -1253,7 +1273,7 @@ async function loadTiendasData() {
         const res = await api('/api/superadmin/tiendas');
         allTiendas = await res.json();
         const sel = document.getElementById('filterTiendaPedidos');
-        if (sel) sel.innerHTML = '<option value="">Todas las tiendas</option>' + allTiendas.map(t => `<option value="${t.id}">${t.nombre}</option>`).join('');
+        if (sel) sel.innerHTML = '<option value="">Todas las tiendas</option>' + allTiendas.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.nombre)}</option>`).join('');
         return allTiendas;
     } catch { allTiendas = []; return []; }
 }
@@ -1283,15 +1303,21 @@ function loadDashboard() {
     const recientes = [...allTiendas].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5);
     const tbody = document.getElementById('dashRecentTiendas');
     if (!recientes.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Sin tiendas</td></tr>'; return; }
-    tbody.innerHTML = recientes.map(t => `
+    tbody.innerHTML = recientes.map(t => {
+        const name = escapeHtml(t.nombre || '');
+        const id = escapeHtml(t.id || '');
+        const icon = escapeHtml(t.icono || '🛒');
+        const ownerEmail = escapeHtml(t.owner_email || '');
+        const plan = ['prueba', 'basico', 'pro', 'premium'].includes(String(t.plan || '').toLowerCase()) ? String(t.plan || 'prueba').toLowerCase() : 'prueba';
+        return `
         <tr>
-            <td data-label="Tienda"><div class="d-flex align-items-center gap-2"><span class="store-icon">${t.icono || '🛒'}</span><div><div class="fw-bold">${t.nombre} ${t.configuracion?.tipo === 'reserva' ? '<span class="badge bg-warning text-dark ms-1" style="font-size:0.6rem;">RESERVA</span>' : ''}</div><small class="text-muted">${t.id}</small></div></div></td>
-            <td data-label="Dueño">${t.es_mia ? '<span class="badge-mia"><i class="fas fa-crown"></i> Mía</span>' : (t.owner_email || '<span class="text-muted">Sin cuenta</span>')}</td>
-            <td data-label="Plan"><span class="badge-plan badge-${t.plan || 'prueba'}">${(t.plan || 'prueba').toUpperCase()}</span></td>
+            <td data-label="Tienda"><div class="d-flex align-items-center gap-2"><span class="store-icon">${icon}</span><div><div class="fw-bold">${name} ${t.configuracion?.tipo === 'reserva' ? '<span class="badge bg-warning text-dark ms-1" style="font-size:0.6rem;">RESERVA</span>' : ''}</div><small class="text-muted">${id}</small></div></div></td>
+            <td data-label="Dueño">${t.es_mia ? '<span class="badge-mia"><i class="fas fa-crown"></i> Mía</span>' : (ownerEmail || '<span class="text-muted">Sin cuenta</span>')}</td>
+            <td data-label="Plan"><span class="badge-plan badge-${plan}">${plan.toUpperCase()}</span></td>
             <td data-label="Vence">${formatDate(t.fecha_vencimiento)}</td>
             <td data-label="Estado">${estadoBadgeTienda(t)}</td>
-        </tr>
-    `).join('');
+        </tr>`;
+    }).join('');
 }
 
 async function loadTiendas() {
@@ -1322,6 +1348,13 @@ function renderTiendas() {
 
     tbody.innerHTML = list.map(t => {
         const modoNotif = t.configuracion?.notificaciones_modo || 'admin';
+        const storeName = escapeHtml(t.nombre || '');
+        const storeId = escapeHtml(t.id || '');
+        const storeIcon = escapeHtml(t.icono || '🛒');
+        const ownerEmail = escapeHtml(t.owner_email || '');
+        const storeIdArg = jsArg(t.id);
+        const storeNameArg = jsArg(t.nombre);
+        const plan = ['prueba', 'basico', 'pro', 'premium'].includes(String(t.plan || '').toLowerCase()) ? String(t.plan || 'prueba').toLowerCase() : 'prueba';
         const notifBadge = modoNotif === 'ambos' ? '<span class="badge bg-success" style="font-size:0.55rem;">🔔📱</span>'
             : modoNotif === 'whatsapp' ? '<span class="badge bg-success" style="font-size:0.55rem;">📱</span>'
             : '<span class="badge bg-secondary" style="font-size:0.55rem;">🔔</span>';
@@ -1334,10 +1367,10 @@ function renderTiendas() {
         <tr class="${rowClass}">
             <td data-label="Tienda">
                 <div class="d-flex align-items-center gap-2">
-                    <span class="store-icon">${t.icono || '🛒'}</span>
+                    <span class="store-icon">${storeIcon}</span>
                     <div>
-                        <div class="fw-bold">${t.nombre} ${t.configuracion?.tipo === 'reserva' ? '<span class="badge bg-warning text-dark ms-1" style="font-size:0.6rem;">RESERVA</span>' : ''}</div>
-                        <small class="text-muted">${t.id}</small>
+                        <div class="fw-bold">${storeName} ${t.configuracion?.tipo === 'reserva' ? '<span class="badge bg-warning text-dark ms-1" style="font-size:0.6rem;">RESERVA</span>' : ''}</div>
+                        <small class="text-muted">${storeId}</small>
                         <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;">
                             ${t.configuracion?.whatsapp_por_producto ? '<span class="badge bg-info text-dark" style="font-size:0.55rem;">📞 Multi</span>' : ''}
                             ${notifBadge}
@@ -1347,8 +1380,8 @@ function renderTiendas() {
                     </div>
                 </div>
             </td>
-            <td data-label="Dueño / Cuenta">${t.es_mia ? '<span class="badge-mia"><i class="fas fa-crown"></i> Mía</span>' : (t.owner_email ? `<span class="small">${t.owner_email}</span>` : '<span class="text-muted small">Sin cuenta</span>')}</td>
-            <td data-label="Plan"><span class="badge-plan badge-${t.plan || 'prueba'}">${(t.plan || 'prueba').toUpperCase()}</span></td>
+            <td data-label="Dueño / Cuenta">${t.es_mia ? '<span class="badge-mia"><i class="fas fa-crown"></i> Mía</span>' : (t.owner_email ? `<span class="small">${ownerEmail}</span>` : '<span class="text-muted small">Sin cuenta</span>')}</td>
+            <td data-label="Plan"><span class="badge-plan badge-${plan}">${plan.toUpperCase()}</span></td>
             <td data-label="Vence"><div class="small">${formatDate(t.fecha_vencimiento)}</div>${vencimientoBadge(t.fecha_vencimiento)}</td>
             <td data-label="Productos" class="text-center"><span class="fw-bold">${t.productos_count || 0}</span></td>
             <td data-label="Estado">${estadoBadgeTienda(t)}</td>
@@ -1359,25 +1392,25 @@ function renderTiendas() {
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end admin-dropdown">
                         <li><h6 class="dropdown-header">Editar</h6></li>
-                        <li><a class="dropdown-item" onclick="abrirEditarTienda('${t.id}')"><i class="fas fa-pen"></i> Editar tienda</a></li>
-                        <li><a class="dropdown-item" onclick="abrirCambiarPlanModal('${t.id}', '${t.nombre.replace(/'/g, "\\'")}', '${t.plan || 'prueba'}')"><i class="fas fa-crown"></i> Ajustar plan de pago</a></li>
+                        <li><a class="dropdown-item" onclick="abrirEditarTienda(${storeIdArg})"><i class="fas fa-pen"></i> Editar tienda</a></li>
+                        <li><a class="dropdown-item" onclick="abrirCambiarPlanModal(${storeIdArg}, ${storeNameArg}, ${jsArg(plan)})"><i class="fas fa-crown"></i> Ajustar plan de pago</a></li>
                         <li><hr class="dropdown-divider"></li>
                         ${isPendienteLiberacion(t) ? `
                         <li><h6 class="dropdown-header" style="color:#1E40AF;">🚨 Liberación</h6></li>
-                        <li><a class="dropdown-item" style="color:#1E40AF;font-weight:700;" onclick="liberarTienda('${t.id}', '${t.nombre.replace(/'/g, "\\'")}')"><i class="fas fa-unlock-alt"></i> ✅ Liberar tienda</a></li>
-                        <li><a class="dropdown-item text-danger" onclick="eliminarTienda('${t.id}', '${t.nombre.replace(/'/g, "\\'")}')"><i class="fas fa-ban"></i> Rechazar / Eliminar</a></li>
+                        <li><a class="dropdown-item" style="color:#1E40AF;font-weight:700;" onclick="liberarTienda(${storeIdArg}, ${storeNameArg})"><i class="fas fa-unlock-alt"></i> ✅ Liberar tienda</a></li>
+                        <li><a class="dropdown-item text-danger" onclick="eliminarTienda(${storeIdArg}, ${storeNameArg})"><i class="fas fa-ban"></i> Rechazar / Eliminar</a></li>
                         <li><hr class="dropdown-divider"></li>
                         ` : ''}
                         <li><h6 class="dropdown-header">Gestión</h6></li>
-                        <li><a class="dropdown-item" onclick="${t.pausada ? `togglePausar('${t.id}', false)` : `abrirPausaModal('${t.id}', '${t.nombre.replace(/'/g, "\\'")}')`}"><i class="fas fa-${t.pausada ? 'play' : 'pause'}"></i> ${t.pausada ? 'Reactivar' : 'Pausar con mensaje'}</a></li>
-                        <li><a class="dropdown-item" onclick="abrirTiempoModal('${t.id}')"><i class="fas fa-clock"></i> Ajustar tiempo de uso</a></li>
-                        <li><a class="dropdown-item" onclick="abrirUrlsModal('${t.id}')"><i class="fas fa-link"></i> Copiar URLs de acceso</a></li>
+                        <li><a class="dropdown-item" onclick="${t.pausada ? `togglePausar(${storeIdArg}, false)` : `abrirPausaModal(${storeIdArg}, ${storeNameArg})`}"><i class="fas fa-${t.pausada ? 'play' : 'pause'}"></i> ${t.pausada ? 'Reactivar' : 'Pausar con mensaje'}</a></li>
+                        <li><a class="dropdown-item" onclick="abrirTiempoModal(${storeIdArg})"><i class="fas fa-clock"></i> Ajustar tiempo de uso</a></li>
+                        <li><a class="dropdown-item" onclick="abrirUrlsModal(${storeIdArg})"><i class="fas fa-link"></i> Copiar URLs de acceso</a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li><h6 class="dropdown-header">Productos</h6></li>
-                        <li><a class="dropdown-item" onclick="abrirProductoModal('${t.id}')"><i class="fas fa-plus-circle"></i> Añadir producto</a></li>
-                        <li><a class="dropdown-item" onclick="verProductos('${t.id}')"><i class="fas fa-box"></i> Ver productos (${t.productos_count || 0})</a></li>
+                        <li><a class="dropdown-item" onclick="abrirProductoModal(${storeIdArg})"><i class="fas fa-plus-circle"></i> Añadir producto</a></li>
+                        <li><a class="dropdown-item" onclick="verProductos(${storeIdArg})"><i class="fas fa-box"></i> Ver productos (${t.productos_count || 0})</a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item text-danger" onclick="eliminarTienda('${t.id}', '${t.nombre.replace(/'/g, "\\'")}')"><i class="fas fa-trash"></i> Eliminar tienda</a></li>
+                        <li><a class="dropdown-item text-danger" onclick="eliminarTienda(${storeIdArg}, ${storeNameArg})"><i class="fas fa-trash"></i> Eliminar tienda</a></li>
                     </ul>
                 </div>
             </td>
@@ -1897,19 +1930,26 @@ async function verProductos(slug) {
         const res = await api(`/api/mis-productos?tienda=${slug}`);
         const prods = await res.json();
         if (!prods.length) { body.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-box-open fa-2x mb-2 d-block"></i> No hay productos aún</div>'; return; }
-        body.innerHTML = `<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Img</th><th>Nombre</th><th>Precio</th><th>Categoría</th><th>Contacto</th><th>WhatsApp</th><th>Carnet</th><th>Stock</th><th></th></tr></thead><tbody>${prods.map(p => `
+        body.innerHTML = `<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Img</th><th>Nombre</th><th>Precio</th><th>Categoría</th><th>Contacto</th><th>WhatsApp</th><th>Carnet</th><th>Stock</th><th></th></tr></thead><tbody>${prods.map(p => {
+            const image = escapeHtml(safeImageUrl(p.imagen));
+            const name = escapeHtml(p.nombre || 'Producto');
+            const category = escapeHtml(p.categoria || 'otros');
+            const contact = escapeHtml(p.contacto_nombre || '');
+            const whatsapp = escapeHtml(p.whatsapp_proveedor || '');
+            const id = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
+            return `
             <tr>
-                <td><img src="${p.imagen || 'https://via.placeholder.com/40'}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;" onerror="this.src='https://via.placeholder.com/40'"></td>
-                <td class="fw-semibold">${p.nombre}</td>
-                <td>$${parseFloat(p.precio).toFixed(2)}</td>
-                <td><span class="badge bg-light text-dark">${p.categoria || 'otros'}</span></td>
-                <td>${p.contacto_nombre ? `<span class="badge bg-info text-dark"><i class="fas fa-user"></i> ${p.contacto_nombre}</span>` : '<span class="text-muted small">—</span>'}</td>
-                <td>${p.whatsapp_proveedor ? `<span class="badge bg-warning text-dark"><i class="fab fa-whatsapp"></i> ${p.whatsapp_proveedor}</span>` : '<span class="text-muted small">—</span>'}</td>
+                <td><img src="${image}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;"></td>
+                <td class="fw-semibold">${name}</td>
+                <td>$${Number(p.precio || 0).toFixed(2)}</td>
+                <td><span class="badge bg-light text-dark">${category}</span></td>
+                <td>${contact ? `<span class="badge bg-info text-dark"><i class="fas fa-user"></i> ${contact}</span>` : '<span class="text-muted small">—</span>'}</td>
+                <td>${whatsapp ? `<span class="badge bg-warning text-dark"><i class="fab fa-whatsapp"></i> ${whatsapp}</span>` : '<span class="text-muted small">—</span>'}</td>
                 <td>${p.requiere_carnet ? '<span class="badge bg-info text-dark">🪪 Sí</span>' : '<span class="text-muted small">No</span>'}</td>
                 <td>${p.disponible ? '<span class="badge bg-success">OK</span>' : '<span class="badge bg-danger">Agotado</span>'}</td>
-                <td class="text-end"><button class="btn btn-sm btn-outline-danger" onclick="eliminarProductoAdmin(${p.id}, '${slug}')"><i class="fas fa-trash"></i></button></td>
-            </tr>
-        `).join('')}</tbody></table></div>`;
+                <td class="text-end"><button class="btn btn-sm btn-outline-danger" onclick="eliminarProductoAdmin(${id}, ${jsArg(slug)})"><i class="fas fa-trash"></i></button></td>
+            </tr>`;
+        }).join('')}</tbody></table></div>`;
     } catch { body.innerHTML = '<div class="text-danger text-center py-4">Error cargando productos</div>'; }
 }
 
