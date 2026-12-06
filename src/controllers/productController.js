@@ -46,6 +46,9 @@ function buildOptionalFields(body) {
 // ============ GET ============
 export const getProducts = async (req, res) => {
     try {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
         const tienda = req.query.tienda === undefined ? 'electro' : req.query.tienda;
         if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
             return res.status(400).json({ error: 'Identificador de tienda inválido' });
@@ -58,7 +61,7 @@ export const getProducts = async (req, res) => {
         if (error) throw error;
         res.json(data || []);
     } catch (error) {
-        console.error('❌ [getProducts]', error);
+        console.error('[getProducts] Error consultando productos:', error?.code || 'SUPABASE_ERROR');
         res.status(500).json({ error: 'No se pudieron cargar los productos' });
     }
 };
