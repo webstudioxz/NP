@@ -28,10 +28,32 @@ const upload = multer({
         if (allowedTypes.has(file.mimetype)) {
             cb(null, true);
         } else {
-            cb(new Error('Formato no permitido. Usa JPG, PNG, WEBP o GIF.'), false);
+            cb(new Error('UNSUPPORTED_IMAGE_TYPE'));
         }
     }
 });
+
+// Convierte errores de Multer en respuestas controladas, sin exponer trazas.
+// La imagen es opcional en productos; si se envía, debe superar todos los límites.
+function parseProductImageUpload(req, res, next) {
+    upload.single('imagen')(req, res, (error) => {
+        if (!error) return next();
+
+        if (error.code === 'LIMIT_FILE_SIZE') {
+            return res.status(413).json({ success: false, error: 'La imagen supera el límite de 5 MB.' });
+        }
+        if (error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE' ||
+            error.code === 'LIMIT_FIELD_COUNT' || error.code === 'LIMIT_PART_COUNT' ||
+            error.code === 'LIMIT_FIELD_KEY' || error.code === 'LIMIT_FIELD_VALUE') {
+            return res.status(400).json({ success: false, error: 'La solicitud de imagen no cumple los límites permitidos.' });
+        }
+        if (error.message === 'UNSUPPORTED_IMAGE_TYPE') {
+            return res.status(415).json({ success: false, error: 'Formato no permitido. Usa JPG, PNG, WEBP o GIF.' });
+        }
+
+        return res.status(400).json({ success: false, error: 'No se pudo procesar el archivo enviado.' });
+    });
+}
 
 function validateImageUpload(req, res, next) {
     if (!req.file) return next();
@@ -168,8 +190,8 @@ router.post('/categorias', async (req, res) => {
 // ---- Productos (CON SUBIDA DE IMAGEN) ----
 // 🚨 'upload.single('imagen')' intercepta el archivo enviado en el FormData
 router.get('/productos', getProducts);
-router.post('/productos', admitProductImageUpload, upload.single('imagen'), validateImageUpload, createProduct);
-router.put('/productos/:id', admitProductImageUpload, upload.single('imagen'), validateImageUpload, updateProduct);
+router.post('/productos', admitProductImageUpload, parseProductImageUpload, validateImageUpload, createProduct);
+router.put('/productos/:id', admitProductImageUpload, parseProductImageUpload, validateImageUpload, updateProduct);
 router.delete('/productos/:id', deleteProduct);
 
 // ---- Pedidos ----
