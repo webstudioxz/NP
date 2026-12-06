@@ -990,7 +990,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             _pausa_mensaje: 'Tienda en revisión. El administrador debe liberarla para que sea visible públicamente.'
         };
 
-        // FIX: activa=false para TODAS las tiendas nuevas. El admin debe liberarlas.
+        // Las tiendas gratuitas se publican de inmediato; las de pago requieren aprobación.
         const insertData = {
             id: slug,
             nombre: nombre_negocio,
