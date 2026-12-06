@@ -313,10 +313,13 @@ app.get('/api/push/public-key', (req, res) => res.json({ publicKey: process.env.
 
 app.get('/api/push/check', async (req, res) => {
     try {
-        const { tienda } = req.query;
+        const { tienda, endpoint } = req.query;
         let query = supabase.from('push_subscriptions').select('id');
         if (tienda) query = query.eq('tienda_id', tienda);
         else query = query.is('tienda_id', null);
+        if (typeof endpoint === 'string' && endpoint.length > 0 && endpoint.length <= 2048) {
+            query = query.eq('endpoint', endpoint);
+        }
         const { data } = await query.limit(1);
         res.json({ subscribed: !!(data && data.length > 0) });
     } catch (e) { res.json({ subscribed: false }); }
