@@ -229,18 +229,41 @@ app.get('/api/push/check', async (req, res) => {
     } catch (e) { res.json({ subscribed: false }); }
 });
 
-app.post('/api/push/subscribe', async (req, res) => {
+app.post('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
     try {
         const { endpoint, keys, tienda_id } = req.body;
-        if (!endpoint || !keys || !keys.p256dh || !keys.auth) return res.status(400).json({ success: false, error: 'Faltan datos' });
-        let deleteQuery = supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
-        if (tienda_id) deleteQuery = deleteQuery.eq('tienda_id', tienda_id);
-        else deleteQuery = deleteQuery.is('tienda_id', null);
-        await deleteQuery;
-        const { error } = await supabase.from('push_subscriptions').insert({ endpoint, p256dh: keys.p256dh, auth: keys.auth, tienda_id: tienda_id || null });
+        if (typeof endpoint !== 'string' || !keys || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string') {
+            return res.status(400).json({ success: false, error: 'Datos de suscripción inválidos' });
+        }
+        let endpointUrl;
+        try { endpointUrl = new URL(endpoint); } catch { return res.status(400).json({ success: false, error: 'Endpoint inválido' }); }
+        if (endpointUrl.protocol !== 'https:' || endpoint.length > 2048 || keys.p256dh.length > 512 || keys.auth.length > 256) {
+            return res.status(400).json({ success: false, error: 'Datos de suscripción inválidos' });
+        }
+
+        let targetStore = null;
+        if (req.isAdminSession) {
+            if (tienda_id) return res.status(403).json({ success: false, error: 'El administrador central solo puede registrar notificaciones centrales' });
+        } else {
+            if (!tienda_id) return res.status(400).json({ success: false, error: 'Falta la tienda del propietario' });
+            const { data: store, error: storeError } = await supabase.from('stores').select('id')
+                .eq('id', tienda_id).eq('owner_id', req.user.id).maybeSingle();
+            if (storeError) throw storeError;
+            if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+            targetStore = store.id;
+        }
+
+        const { error } = await supabase.from('push_subscriptions').upsert({
+            endpoint,
+            p256dh: keys.p256dh,
+            auth: keys.auth,
+            tienda_id: targetStore
+        }, { onConflict: 'endpoint' });
         if (error) throw error;
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+    } catch (error) {
+        res.status(500).json({ success: false, error: 'No se pudo registrar la suscripción' });
+    }
 });
 
 app.post('/api/push/test', requireAuth, async (req, res) => {
