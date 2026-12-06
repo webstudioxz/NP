@@ -648,7 +648,11 @@ window.StoreApp = {
             const { data: { user }, error } = await window.supabaseClient.auth.getUser();
             if (error) throw error;
             if (user) {
-                const res = await fetch(`/api/mi-tienda?owner_id=${user.id}`);
+                const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
+                if (sessionError || !session?.access_token) throw new Error('Sesión no válida');
+                const res = await fetch('/api/mi-tienda', {
+                    headers: { Authorization: `Bearer ${session.access_token}` }
+                });
                 const sd = await res.json();
                 let btn = '';
                 if (sd.success && sd.store) {
