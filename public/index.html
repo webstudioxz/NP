@@ -689,6 +689,13 @@
             window.supabaseClient = window.supabase.createClient(globalConfig.supabaseUrl, globalConfig.supabaseAnonKey);
         }
 
+        async function authenticatedApiFetch(url, options = {}) {
+            const { data: { session }, error } = await window.supabaseClient.auth.getSession();
+            if (error || !session?.access_token) throw new Error('Sesión no válida. Inicia sesión nuevamente.');
+            const headers = { ...(options.headers || {}), Authorization: `Bearer ${session.access_token}` };
+            return fetch(url, { ...options, headers });
+        }
+
         function openOverlay(type) { const id = 'overlay' + type.charAt(0).toUpperCase() + type.slice(1); const el = document.getElementById(id); if (el) { el.classList.add('active'); document.body.style.overflow = 'hidden'; } }
         function closeOverlay(type) { const id = 'overlay' + type.charAt(0).toUpperCase() + type.slice(1); const el = document.getElementById(id); if (el) { el.classList.remove('active'); document.body.style.overflow = ''; } }
         function closeAllOverlays() { document.querySelectorAll('.fullscreen-overlay').forEach(el => el.classList.remove('active')); document.body.style.overflow = ''; }
@@ -1243,7 +1250,7 @@
         async function abrirRegistroModal() {
             if (currentUser) {
                 try {
-                    const res = await fetch(`/api/mi-tienda?owner_id=${currentUser.id}`);
+                    const res = await authenticatedApiFetch('/api/mi-tienda');
                     const data = await res.json();
                     if (data.success && data.store) { new bootstrap.Modal(document.getElementById('limiteModal')).show(); return; }
                 } catch (e) { console.error(e); }
@@ -1281,7 +1288,7 @@
                     // FIX: Verificar si el usuario ya tiene tienda creada
                     let tieneTienda = false;
                     try {
-                        const res = await fetch(`/api/mi-tienda?owner_id=${currentUser.id}`);
+                        const res = await authenticatedApiFetch('/api/mi-tienda');
                         const data = await res.json();
                         if (data.success && data.store) {
                             tieneTienda = true;
@@ -1414,7 +1421,7 @@
             const device_id = getDeviceId();
 
             try {
-                const res = await fetch('/api/crear-tienda-cliente', {
+                const res = await authenticatedApiFetch('/api/crear-tienda-cliente', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         user_id: currentUser.id, email: currentUser.email, nombre_dueno: currentUser.user_metadata?.full_name || 'Sin nombre',
@@ -1486,7 +1493,7 @@
             // Obtener tienda actual del usuario
             let tiendaActual = null;
             try {
-                const res = await fetch(`/api/mi-tienda?owner_id=${currentUser.id}`);
+                const res = await authenticatedApiFetch('/api/mi-tienda');
                 const data = await res.json();
                 if (data.success && data.store) tiendaActual = data.store.id;
             } catch (e) {}
@@ -1514,7 +1521,7 @@
         function abrirUpgradePlanModal() {
             if (!currentUser) { alert('Inicia sesión primero.'); return; }
             // Verificar que tiene tienda
-            fetch(`/api/mi-tienda?owner_id=${currentUser.id}`).then(r => r.json()).then(data => {
+            authenticatedApiFetch('/api/mi-tienda').then(r => r.json()).then(data => {
                 if (!data.success || !data.store) {
                     alert('Necesitas tener una tienda creada para solicitar upgrade.');
                     return;
@@ -1532,7 +1539,7 @@
             // Obtener tienda slug
             let tiendaSlug = null, planActual = 'prueba';
             try {
-                const res = await fetch(`/api/mi-tienda?owner_id=${currentUser.id}`);
+                const res = await authenticatedApiFetch('/api/mi-tienda');
                 const data = await res.json();
                 if (data.success && data.store) {
                     tiendaSlug = data.store.id;
