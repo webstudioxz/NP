@@ -137,7 +137,7 @@ window.StoreApp = {
         const c = document.getElementById('dynamicContent');
         const skeleton = document.getElementById('skeletonLoader');
         if (skeleton) skeleton.style.display = 'none';
-        if (c) c.innerHTML = `<div class="empty-products" style="grid-column:1/-1; text-align:center; padding:40px;"><i class="fas fa-leaf" style="font-size:3rem;color:#cbd5e1;margin-bottom:15px;"></i><h3>${msg}</h3></div>`;
+        if (c) c.innerHTML = `<div class="empty-products" style="grid-column:1/-1; text-align:center; padding:40px;"><i class="fas fa-leaf" style="font-size:3rem;color:#cbd5e1;margin-bottom:15px;"></i><h3>${StoreUtils.escapeHtml(msg)}</h3></div>;
     },
 
     // ============================================================
@@ -159,7 +159,7 @@ window.StoreApp = {
         const subtituloDefault = esRevision
             ? 'Esta tienda está siendo verificada por el administrador. Pronto estará disponible.'
             : 'Vuelve pronto o contacta directamente con el proveedor.';
-        const msg = (info.pausada_mensaje || (esRevision ? 'Tienda en revisión. Pronto estará disponible.' : 'Volvemos pronto')).replace(/</g, '&lt;');
+        const msg = StoreUtils.escapeHtml(info.pausada_mensaje || (esRevision ? 'Tienda en revisión. Pronto estará disponible.' : 'Volvemos pronto'));
         const iconClass = esRevision ? 'fas fa-hourglass-half' : 'fas fa-pause-circle';
         const colorBg = esRevision ? '#DBEAFE' : '#FEF3C7';
         const colorText = esRevision ? '#1E40AF' : '#B45309';
@@ -848,7 +848,12 @@ window.StoreApp = {
                 url.searchParams.set('tienda', this.currentStore);
                 window.history.pushState({}, '', url);
             }
-            container.innerHTML = tiendas.map(t => `<a href="/?tienda=${t.id}" class="tienda-link ${t.id === this.currentStore ? 'active' : ''}"><i class="fas fa-store"></i><div><strong>${t.nombre}</strong><small>${t.descripcion || 'Bienvenido a ' + t.nombre}</small></div></a>`).join('');
+            container.innerHTML = tiendas.map(t => {
+                const id = String(t.id || '');
+                const name = StoreUtils.escapeHtml(t.nombre || 'Tienda');
+                const description = StoreUtils.escapeHtml(t.descripcion || 'Bienvenido a ' + (t.nombre || 'Tienda'));
+                return `<a href="/?tienda=${encodeURIComponent(id)}" class="tienda-link ${id === this.currentStore ? 'active' : ''}"><i class="fas fa-store"></i><div><strong>${name}</strong><small>${description}</small></div></a>`;
+            }).join('');
         } catch (e) { console.error(e); }
     },
 
