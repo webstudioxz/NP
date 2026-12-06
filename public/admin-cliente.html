@@ -656,6 +656,7 @@
         const res = await fetch('/api/public-config');
         const config = await res.json();
         supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+        window.supabaseClient = supabaseClient;
     }
 
     // Las operaciones privadas envían el access token de Supabase para validar
