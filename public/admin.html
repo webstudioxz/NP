@@ -2010,12 +2010,15 @@ async function loadPedidosGlobal() {
 
         if (filtro) {
             const t = tiendas[0];
+            const storeName = escapeHtml(t.nombre || '');
+            const storeIdArg = jsArg(t.id);
+            const storeNameArg = jsArg(t.nombre);
             statsBar.style.display = 'block';
             statsBar.innerHTML = `
                 <div class="card">
                     <div class="card-body py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <div><strong>${todos.length}</strong> pedido(s) en <strong>${t.nombre}</strong></div>
-                        <button class="btn btn-danger btn-sm" onclick="eliminarTodosPedidosTienda('${t.id}', '${t.nombre.replace(/'/g, "\\'")}')">
+                        <div><strong>${todos.length}</strong> pedido(s) en <strong>${storeName}</strong></div>
+                        <button class="btn btn-danger btn-sm" onclick="eliminarTodosPedidosTienda(${storeIdArg}, ${storeNameArg})">
                             <i class="fas fa-trash-alt"></i> Eliminar TODOS los pedidos de esta tienda
                         </button>
                     </div>
@@ -2527,25 +2530,36 @@ async function loadSolicitudes() {
             pendiente: 'warning', aprobado: 'success', rechazado: 'danger'
         };
         tbody.innerHTML = data.solicitudes.map(s => {
-            const t = tipoLabels[s.tipo] || { label: s.tipo, color: 'secondary', icon: 'fa-question' };
+            const tipo = ['multi_tienda', 'upgrade_plan'].includes(s.tipo) ? s.tipo : 'otro';
+            const t = tipoLabels[tipo] || { label: 'Solicitud', color: 'secondary', icon: 'fa-question' };
             const estColor = estadoLabels[s.estado] || 'secondary';
+            const estado = escapeHtml(s.estado || 'pendiente');
+            const email = escapeHtml(s.email || '—');
+            const tiendaActual = escapeHtml(s.tienda_actual || '—');
+            const tiendaSlug = escapeHtml(s.tienda_slug || '—');
+            const motivo = escapeHtml(s.motivo || '');
+            const planActual = escapeHtml((s.plan_actual || 'prueba').toUpperCase());
+            const planDeseado = escapeHtml((s.plan_deseado || '—').toUpperCase());
+            const codigoPago = escapeHtml(s.codigo_pago || '');
+            const id = Number.isSafeInteger(Number(s.id)) ? Number(s.id) : 0;
+            const meses = Math.max(1, Math.min(12, Number.parseInt(s.meses, 10) || 1));
             const fecha = s.created_at ? new Date(s.created_at).toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—';
             let detalle = '';
-            if (s.tipo === 'multi_tienda') {
-                detalle = `Tienda actual: <code>${s.tienda_actual || '—'}</code>${s.motivo ? '<br><small>' + s.motivo + '</small>' : ''}`;
-            } else if (s.tipo === 'upgrade_plan') {
-                detalle = `Tienda: <code>${s.tienda_slug || '—'}</code><br>De <strong>${(s.plan_actual || 'prueba').toUpperCase()}</strong> a <strong>${(s.plan_deseado || '—').toUpperCase()}</strong> (${s.meses || 1}m)${s.codigo_pago ? '<br><small>Ticket: ' + s.codigo_pago + '</small>' : ''}`;
+            if (tipo === 'multi_tienda') {
+                detalle = `Tienda actual: <code>${tiendaActual}</code>${motivo ? '<br><small>' + motivo + '</small>' : ''}`;
+            } else if (tipo === 'upgrade_plan') {
+                detalle = `Tienda: <code>${tiendaSlug}</code><br>De <strong>${planActual}</strong> a <strong>${planDeseado}</strong> (${meses}m)${codigoPago ? '<br><small>Ticket: ' + codigoPago + '</small>' : ''}`;
             }
             return `<tr>
                 <td><small>${fecha}</small></td>
                 <td><span class="badge bg-${t.color}"><i class="fas ${t.icon}"></i> ${t.label}</span></td>
-                <td><small>${s.email || '—'}</small></td>
+                <td><small>${email}</small></td>
                 <td>${detalle}</td>
-                <td><span class="badge bg-${estColor}">${s.estado}</span></td>
+                <td><span class="badge bg-${estColor}">${estado}</span></td>
                 <td class="text-end">
                     ${s.estado === 'pendiente' ? `
-                        <button class="btn btn-sm btn-success me-1" onclick="procesarSolicitud(${s.id}, 'aprobar')"><i class="fas fa-check"></i></button>
-                        <button class="btn btn-sm btn-danger" onclick="procesarSolicitud(${s.id}, 'rechazar')"><i class="fas fa-times"></i></button>
+                        <button class="btn btn-sm btn-success me-1" onclick="procesarSolicitud(${id}, 'aprobar')"><i class="fas fa-check"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="procesarSolicitud(${id}, 'rechazar')"><i class="fas fa-times"></i></button>
                     ` : '<small class="text-muted">—</small>'}
                 </td>
             </tr>`;
