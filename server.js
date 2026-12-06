@@ -522,7 +522,7 @@ app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
         }
         if (data.categoria !== undefined) {
             data.categoria = String(data.categoria).trim().toLowerCase();
-            const allowed = Array.isArray(store.categorias) ? store.categorias : ['otros'];
+            const allowed = [...new Set([...(Array.isArray(store.categorias) ? store.categorias : []), 'otros'])];
             if (!allowed.includes(data.categoria)) return res.status(400).json({ error: 'Categoría no válida' });
         }
         if (data.imagen !== undefined && (typeof data.imagen !== 'string' || data.imagen.length > 5 * 1024 * 1024)) {
@@ -580,7 +580,7 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
         const precio = Number(req.body.precio);
         const descuento = Number.parseInt(req.body.descuento, 10) || 0;
         const categoria = String(req.body.categoria || 'otros').trim().toLowerCase();
-        const categoriasPermitidas = Array.isArray(store.categorias) ? store.categorias : ['otros'];
+        const categoriasPermitidas = [...new Set([...(Array.isArray(store.categorias) ? store.categorias : []), 'otros'])];
         if (!nombre || nombre.length > 100 || descripcion.length > 2000 ||
             !Number.isFinite(precio) || precio < 0 || precio > 100000000 ||
             !Number.isInteger(descuento) || descuento < 0 || descuento > 100 ||
