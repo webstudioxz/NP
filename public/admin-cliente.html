@@ -627,7 +627,7 @@
         try {
             const base64 = await resizeImage(file, 800, 0.82);
             uploadedProductImageBase64 = base64;
-            preview.innerHTML = `<img src="${base64}" alt="Preview"><button type="button" class="remove-img" onclick="removeProductImage()"><i class="fas fa-times"></i></button>`;
+            preview.innerHTML = `<img src="${escapeHtml(safeImageUrl(base64))}" alt="Preview"><button type="button" class="remove-img" onclick="removeProductImage()"><i class="fas fa-times"></i></button>`;
         } catch (e) {
             preview.innerHTML = '';
             preview.style.display = 'none';
@@ -1026,7 +1026,7 @@
                 setImageMode('file');
                 const preview = document.getElementById('prodImagePreview');
                 if (preview) {
-                    preview.innerHTML = `<img src="${imgActual}" alt="Preview"><button type="button" class="remove-img" onclick="removeProductImage()"><i class="fas fa-times"></i></button>`;
+                    preview.innerHTML = `<img src="${escapeHtml(safeImageUrl(imgActual))}" alt="Preview"><button type="button" class="remove-img" onclick="removeProductImage()"><i class="fas fa-times"></i></button>`;
                     preview.style.display = 'block';
                 }
                 document.getElementById('prodImage').value = '';
