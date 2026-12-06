@@ -37,6 +37,7 @@ async function resolverContacto(tienda, items) {
         const { data: prods } = await supabase
             .from('products')
             .select('id, whatsapp_proveedor, contacto_nombre')
+            .eq('tienda', tienda)
             .in('id', ids);
 
         const map = {};
