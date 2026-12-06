@@ -1,6 +1,19 @@
 window.AdminNotifications = {
     isSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; },
 
+    async getAuthHeaders() {
+        if (window.location.pathname.includes('admin-cliente')) {
+            const client = window.supabaseClient;
+            if (!client) throw new Error('Sesión de propietario no inicializada');
+            const { data: { session }, error } = await client.auth.getSession();
+            if (error || !session?.access_token) throw new Error('Inicia sesión nuevamente');
+            return { Authorization: `Bearer ${session.access_token}` };
+        }
+        const token = localStorage.getItem('superadminToken');
+        if (!token) throw new Error('Sesión de administrador no válida');
+        return { Authorization: `Bearer ${token}` };
+    },
+
     // 🚨 Detecta la tienda actual desde la URL o desde AdminApp
     getTiendaId() {
         const isTienda = window.location.pathname.includes('admin-cliente');
@@ -40,9 +53,10 @@ window.AdminNotifications = {
             const subJSON = subscription.toJSON();
             if (!subJSON.keys || !subJSON.keys.p256dh) return false;
             
+            const authHeaders = await this.getAuthHeaders();
             const subRes = await fetch('/api/push/subscribe', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...authHeaders },
                 body: JSON.stringify({
                     endpoint: subscription.endpoint,
                     keys: { p256dh: subJSON.keys.p256dh, auth: subJSON.keys.auth },
@@ -101,9 +115,10 @@ window.AdminNotifications = {
             console.log(`🎯 [PUSH] Registrando para: ${tiendaId || 'ADMIN CENTRAL'}`);
 
             // 6. Enviar al servidor
+            const authHeaders = await this.getAuthHeaders();
             const subRes = await fetch('/api/push/subscribe', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...authHeaders },
                 body: JSON.stringify({ 
                     endpoint: subscription.endpoint,
                     keys: {
