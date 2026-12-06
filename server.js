@@ -127,11 +127,19 @@ app.use('/api/admin', (req, res, next) => {
     return requireAuth(req, res, next);
 });
 
+// Política de caché: nunca reutilizar HTML, API ni el Service Worker;
+ // los recursos estáticos deben revalidarse para evitar versiones obsoletas.
 app.use((req, res, next) => {
-    if (req.path.endsWith('.html') || req.path === '/' || req.path === '/admin' || req.path === '/admin-cliente') {
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const pathname = req.path || '/';
+    if (pathname.startsWith('/api/') || pathname === '/sw.js' ||
+        pathname === '/' || pathname.endsWith('.html') ||
+        pathname === '/admin' || pathname === '/admin-cliente') {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
+        res.setHeader('Surrogate-Control', 'no-store');
+    } else {
+        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     }
     next();
 });
