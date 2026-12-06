@@ -96,7 +96,9 @@ router.get('/tiendas/:id', async (req, res) => {
                 // Datos mínimos para que el index muestre el banner
                 nombre: data.nombre,
                 icono: data.icono,
-                contacto: data.configuracion?.contacto || null,
+                contacto: data.configuracion?.contacto?.telefono
+                    ? { telefono: data.configuracion.contacto.telefono }
+                    : null,
                 whatsapp_confirmacion: data.configuracion?.datos_bancarios?.whatsapp_confirmacion || null
             });
         }
