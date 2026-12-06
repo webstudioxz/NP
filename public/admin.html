@@ -2273,10 +2273,12 @@ async function loadSeguridad() {
         const tbody = document.getElementById('secBansList');
         if (bansData.success && bansData.bans.length) {
             tbody.innerHTML = bansData.bans.map(b => {
-                const bannedBy = b.banned_by || (b.banned_by_alt) || 'system';
+                const bannedByRaw = b.banned_by || b.banned_by_alt || 'system';
+                const bannedBy = ['system', 'admin'].includes(bannedByRaw) ? bannedByRaw : 'system';
                 const expires = b.expires_at || b.expiresAt;
-                const reason = b.reason || '—';
-                const ip = b.ip;
+                const reason = escapeHtml(b.reason || '—');
+                const ip = escapeHtml(b.ip || '—');
+                const ipArg = jsArg(b.ip || '');
                 let fechaExp;
                 if (expires) {
                     const d = new Date(expires);
@@ -2288,7 +2290,7 @@ async function loadSeguridad() {
                     <td>${reason}</td>
                     <td><span class="badge ${bannedBy === 'system' ? 'bg-warning text-dark' : 'bg-danger'}">${bannedBy}</span></td>
                     <td><small>${fechaExp}</small></td>
-                    <td class="text-end"><button class="btn btn-sm btn-outline-success" onclick="desbanearIp('${ip}')"><i class="fas fa-unlock"></i> Desbanear</button></td>
+                    <td class="text-end"><button class="btn btn-sm btn-outline-success" onclick="desbanearIp(${ipArg})"><i class="fas fa-unlock"></i> Desbanear</button></td>
                 </tr>`;
             }).join('');
         } else {
@@ -2309,19 +2311,21 @@ async function loadSeguridad() {
                 rate_limit: 'info', profanity: 'secondary'
             };
             logBody.innerHTML = events.map(e => {
-                const tipo = e.type || 'unknown';
-                const sev = e.severity || (typeColors[tipo] === 'danger' ? 'critical' : 'medium');
+                const tipoRaw = String(e.type || 'unknown');
+                const tipo = Object.prototype.hasOwnProperty.call(typeColors, tipoRaw) ? tipoRaw : 'unknown';
+                const sevRaw = String(e.severity || (typeColors[tipo] === 'danger' ? 'critical' : 'medium'));
+                const sev = ['critical', 'high', 'medium'].includes(sevRaw) ? sevRaw : 'medium';
                 const sevColor = sev === 'critical' ? 'danger' : (sev === 'high' ? 'warning' : 'info');
                 const fecha = e.timestamp ? new Date(e.timestamp).toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' }) : '—';
                 let detalles = e.details || '';
                 try { if (typeof detalles === 'string') detalles = JSON.parse(detalles).violations?.[0]?.sample || detalles; } catch {}
                 return `<tr>
                     <td><small>${fecha}</small></td>
-                    <td class="font-monospace small">${e.ip || '—'}</td>
-                    <td><span class="badge bg-${typeColors[tipo] || 'secondary'}">${tipo}</span></td>
-                    <td><small>${(e.action || '').slice(0,40)}</small></td>
+                    <td class="font-monospace small">${escapeHtml(e.ip || '—')}</td>
+                    <td><span class="badge bg-${typeColors[tipo] || 'secondary'}">${escapeHtml(tipo)}</span></td>
+                    <td><small>${escapeHtml((e.action || '').slice(0,40))}</small></td>
                     <td><span class="badge bg-${sevColor}">${sev}</span></td>
-                    <td><small class="text-muted" style="max-width:300px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${String(detalles).slice(0,150)}</small></td>
+                    <td><small class="text-muted" style="max-width:300px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(String(detalles).slice(0,150))}</small></td>
                 </tr>`;
             }).join('');
         }
@@ -2366,7 +2370,8 @@ async function loadDispositivosBloqueados() {
                 rows.push({
                     device_id: t.device_id,
                     ip: '—',
-                    motivo: `Tienda registrada: ${t.tienda_nombre} (${t.tienda_id})` + (t.allow_multi ? ' · <span class="badge bg-success">multi-tienda ON</span>' : ''),
+                    motivo: `Tienda registrada: ${t.tienda_nombre} (${t.tienda_id})`,
+                    allow_multi: t.allow_multi === true,
                     estado: t.allow_multi ? 'desbloqueado' : 'bloqueado',
                     fecha: t.created_at,
                     tipo: 'tienda',
@@ -2398,16 +2403,22 @@ async function loadDispositivosBloqueados() {
         tbody.innerHTML = rows.map(r => {
             const fecha = r.fecha ? new Date(r.fecha).toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—';
             const sc = estadoColor[r.estado] || 'secondary';
+            const deviceId = escapeHtml(r.device_id || '');
+            const deviceArg = jsArg(r.device_id || '');
+            const ip = escapeHtml(r.ip || '—');
+            const motivo = escapeHtml(r.motivo || '—');
+            const estado = escapeHtml(r.estado || 'desconocido');
+            const multiBadge = r.allow_multi ? ' · <span class="badge bg-success">multi-tienda ON</span>' : '';
             return `<tr>
-                <td class="font-monospace small">${r.device_id}</td>
-                <td><small>${r.ip}</small></td>
-                <td><small>${r.motivo}</small></td>
-                <td><span class="badge bg-${sc}">${r.estado}</span></td>
+                <td class="font-monospace small">${deviceId}</td>
+                <td><small>${ip}</small></td>
+                <td><small>${motivo}${multiBadge}</small></td>
+                <td><span class="badge bg-${sc}">${estado}</span></td>
                 <td><small>${fecha}</small></td>
                 <td class="text-end">
                     ${r.estado === 'baneado' ? '<small class="text-muted">Permanente</small>' : `
-                        <button class="btn btn-sm btn-success me-1" onclick="desbloquearDispositivo('${r.device_id}')" title="Quitar bloqueo"><i class="fas fa-unlock"></i></button>
-                        <button class="btn btn-sm btn-danger" onclick="banearDispositivoPermanente('${r.device_id}')" title="Banear permanentemente"><i class="fas fa-ban"></i></button>
+                        <button class="btn btn-sm btn-success me-1" onclick="desbloquearDispositivo(${deviceArg})" title="Quitar bloqueo"><i class="fas fa-unlock"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="banearDispositivoPermanente(${deviceArg})" title="Banear permanentemente"><i class="fas fa-ban"></i></button>
                     `}
                 </td>
             </tr>`;
@@ -2499,9 +2510,9 @@ async function verificarIp() {
         const data = await res.json();
         if (data.banned) {
             const exp = data.info?.expiresAt ? new Date(data.info.expiresAt).toLocaleString('es-ES') : '—';
-            result.innerHTML = `<div class="alert alert-danger mb-0"><i class="fas fa-ban me-1"></i> <strong>BANEADA</strong><br><small>Motivo: ${data.info?.reason || '—'}<br>Expira: ${exp}</small></div>`;
+            result.innerHTML = `<div class="alert alert-danger mb-0"><i class="fas fa-ban me-1"></i> <strong>BANEADA</strong><br><small>Motivo: ${escapeHtml(data.info?.reason || '—')}<br>Expira: ${exp}</small></div>`;
         } else {
-            result.innerHTML = `<div class="alert alert-success mb-0"><i class="fas fa-check me-1"></i> IP <strong>${ip}</strong> no está baneada</div>`;
+            result.innerHTML = `<div class="alert alert-success mb-0"><i class="fas fa-check me-1"></i> IP <strong>${escapeHtml(ip)}</strong> no está baneada</div>`;
         }
     } catch (e) {
         result.innerHTML = `<div class="alert alert-warning mb-0"><i class="fas fa-exclamation-triangle me-1"></i> Error al verificar</div>`;
