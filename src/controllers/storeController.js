@@ -51,10 +51,19 @@ export const getStoreById = async (req, res) => {
     } catch (error) { res.status(500).json({ error: error.message }); }
 };
 
+export function sanitizePublicConfig(config = {}) {
+    const safe = { ...(config || {}) };
+    delete safe._codigo_pago;
+    delete safe._device_id;
+    delete safe._pausa_mensaje;
+    delete safe._pausada_por;
+    return safe;
+}
+
 export const getStoreConfig = async (req, res) => {
     try {
         const { data } = await supabase.from('stores').select('configuracion').eq('id', req.params.id).maybeSingle();
-        res.json(data?.configuracion || {});
+        res.json(sanitizePublicConfig(data?.configuracion || {}));
     } catch (error) { res.json({}); }
 };
 
