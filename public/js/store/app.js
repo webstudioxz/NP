@@ -788,8 +788,29 @@ window.StoreApp = {
                 items: Cart.items.map(i => ({ id: i.id, nombre: i.nombre, precio: i.precio, qty: i.qty, imagen: i.imagen || '' })),
                 total: parseFloat(total.toFixed(2)), moneda: StoreUI.currentCurrency, metodoPago
             };
+
+            // La misma cesta/datos reutilizan la clave si la respuesta se pierde.
+            // Un cambio real en el pedido genera una clave nueva.
+            const fingerprint = JSON.stringify({
+                tienda: payload.tienda, nombre: payload.nombre, telefono: payload.telefono,
+                carnet: payload.carnet, direccion: payload.direccion, items: payload.items,
+                moneda: payload.moneda, metodoPago: payload.metodoPago
+            });
+            const storageKey = 'fg_pending_order_' + this.currentStore;
+            let pending = null;
+            try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch (_) {}
+            if (!pending || pending.fingerprint !== fingerprint || !/^[A-F0-9]{16}$/.test(pending.code || '')) {
+                const bytes = new Uint8Array(8);
+                window.crypto.getRandomValues(bytes);
+                const code = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+                pending = { fingerprint, code };
+                try { sessionStorage.setItem(storageKey, JSON.stringify(pending)); } catch (_) {}
+            }
+            payload.codigoCliente = pending.code;
+
             const data = await StoreAPI.crearPedido(payload);
             if (data.success) {
+                try { sessionStorage.removeItem('fg_pending_order_' + this.currentStore); } catch (_) {}
                 const totalConfirmado = Number.isFinite(Number(data.totalDisplay)) ? Number(data.totalDisplay) : total;
                 const code5 = (data.codigoCliente || 'PEDIDO').toString().substring(0, 5).toUpperCase();
                 const savedOrders = StoreUI.readLocalJSON('mis_pedidos_fg', []);
