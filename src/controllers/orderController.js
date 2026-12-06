@@ -104,17 +104,22 @@ export const createOrder = async (req, res) => {
 
         // Recuperar precios y datos oficiales desde la base de datos. Se ignoran
         // nombre, precio, imagen y total enviados por el navegador.
-        const normalized = [];
+        const requestedById = new Map();
         for (const item of incomingItems) {
             const id = item?.id;
             const qty = Number(item?.qty);
-            if (id === undefined || id === null || !Number.isInteger(qty) || qty < 1 || qty > 3) {
+            if (id === undefined || id === null || !Number.isInteger(qty) || qty < 1) {
                 return res.status(400).json({ success: false, error: 'Producto o cantidad inválidos' });
             }
-            normalized.push({ id, qty });
+            const key = String(id);
+            const totalQty = (requestedById.get(key)?.qty || 0) + qty;
+            if (totalQty > 3) {
+                return res.status(400).json({ success: false, error: 'Máximo 3 unidades por producto' });
+            }
+            requestedById.set(key, { id, qty: totalQty });
         }
-
-        const ids = [...new Set(normalized.map(item => item.id))];
+        const normalized = [...requestedById.values()];
+        const ids = normalized.map(item => item.id);
         const { data: products, error: productsError } = await supabase.from('products')
             .select('id, tienda, nombre, precio, descuento, imagen, disponible')
             .eq('tienda', tienda).in('id', ids);
