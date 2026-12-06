@@ -494,14 +494,58 @@ app.get('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
 app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
     try {
         const { id } = req.params;
-        const { tienda, ...data } = req.body;
-        const { data: store, error: storeError } = await getAccessibleStore(req, tienda);
+        const { tienda, ...data } = req.body || {};
+        if (!tienda) return res.status(400).json({ error: 'Falta tienda' });
+        const { data: store, error: storeError } = await getAccessibleStore(req, tienda, 'id, categorias');
         if (storeError) throw storeError;
         if (!store) return res.status(403).json({ error: 'No autorizado' });
         delete data.created_at;
         delete data.id;
         delete data.tienda;
         delete data.owner_id;
+
+        if (data.nombre !== undefined) {
+            data.nombre = String(data.nombre).trim();
+            if (!data.nombre || data.nombre.length > 100) return res.status(400).json({ error: 'Nombre inválido' });
+        }
+        if (data.descripcion !== undefined) {
+            data.descripcion = String(data.descripcion);
+            if (data.descripcion.length > 2000) return res.status(400).json({ error: 'Descripción demasiado larga' });
+        }
+        if (data.precio !== undefined) {
+            data.precio = Number(data.precio);
+            if (!Number.isFinite(data.precio) || data.precio < 0 || data.precio > 100000000) return res.status(400).json({ error: 'Precio inválido' });
+        }
+        if (data.descuento !== undefined) {
+            data.descuento = Number.parseInt(data.descuento, 10);
+            if (!Number.isInteger(data.descuento) || data.descuento < 0 || data.descuento > 100) return res.status(400).json({ error: 'Descuento inválido' });
+        }
+        if (data.categoria !== undefined) {
+            data.categoria = String(data.categoria).trim().toLowerCase();
+            const allowed = Array.isArray(store.categorias) ? store.categorias : ['otros'];
+            if (!allowed.includes(data.categoria)) return res.status(400).json({ error: 'Categoría no válida' });
+        }
+        if (data.imagen !== undefined && (typeof data.imagen !== 'string' || data.imagen.length > 5 * 1024 * 1024)) {
+            return res.status(400).json({ error: 'Imagen inválida o demasiado grande' });
+        }
+        if (data.disponible !== undefined) {
+            if (![true, false, 'true', 'false'].includes(data.disponible)) return res.status(400).json({ error: 'Disponibilidad inválida' });
+            data.disponible = data.disponible === true || data.disponible === 'true';
+        }
+        if (data.whatsapp_proveedor !== undefined) {
+            const phone = String(data.whatsapp_proveedor || '').replace(/\\D/g, '');
+            if (phone && (phone.length < 7 || phone.length > 15)) return res.status(400).json({ error: 'WhatsApp inválido' });
+            data.whatsapp_proveedor = phone || null;
+        }
+        if (data.contacto_nombre !== undefined) {
+            data.contacto_nombre = String(data.contacto_nombre || '').trim().slice(0, 60) || null;
+        }
+        if (data.imagenes_servicio !== undefined) {
+            if (!Array.isArray(data.imagenes_servicio) || data.imagenes_servicio.length > 5 ||
+                data.imagenes_servicio.some(image => typeof image !== 'string' || image.length > 5 * 1024 * 1024)) {
+                return res.status(400).json({ error: 'Galería de imágenes inválida' });
+            }
+        }
         data.updated_at = new Date();
         const { data: updated, error } = await supabase.from('products').update(data)
             .eq('id', id).eq('tienda', tienda).select('id').maybeSingle();
@@ -515,14 +559,29 @@ app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
 
 app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
     try {
-        const tiendaId = req.body.tienda;
-        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id, max_productos');
+        const tiendaId = String(req.body?.tienda || '').trim();
+        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id, max_productos, categorias');
         if (storeError) throw storeError;
         if (!store) return res.status(403).json({ error: 'No autorizado' });
         const nombre = String(req.body.nombre || '').trim();
+        const descripcion = String(req.body.descripcion || '');
         const precio = Number(req.body.precio);
-        if (!nombre || !Number.isFinite(precio) || precio < 0) {
-            return res.status(400).json({ error: 'Nombre o precio inválido' });
+        const descuento = Number.parseInt(req.body.descuento, 10) || 0;
+        const categoria = String(req.body.categoria || 'otros').trim().toLowerCase();
+        const categoriasPermitidas = Array.isArray(store.categorias) ? store.categorias : ['otros'];
+        if (!nombre || nombre.length > 100 || descripcion.length > 2000 ||
+            !Number.isFinite(precio) || precio < 0 || precio > 100000000 ||
+            !Number.isInteger(descuento) || descuento < 0 || descuento > 100 ||
+            !categoriasPermitidas.includes(categoria)) {
+            return res.status(400).json({ error: 'Datos del producto inválidos' });
+        }
+        if (typeof req.body.imagen === 'string' && req.body.imagen.length > 5 * 1024 * 1024) {
+            return res.status(400).json({ error: 'Imagen demasiado grande' });
+        }
+        if (req.body.imagenes_servicio !== undefined &&
+            (!Array.isArray(req.body.imagenes_servicio) || req.body.imagenes_servicio.length > 5 ||
+             req.body.imagenes_servicio.some(image => typeof image !== 'string' || image.length > 5 * 1024 * 1024))) {
+            return res.status(400).json({ error: 'Galería de imágenes inválida' });
         }
         const { count, error: countError } = await supabase.from('products')
             .select('id', { count: 'exact', head: true }).eq('tienda', tiendaId);
@@ -530,9 +589,9 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
         if (count >= (store.max_productos || 10)) return res.status(400).json({ error: 'Límite alcanzado' });
 
         const payload = {
-            tienda: tiendaId, nombre, descripcion: req.body.descripcion || '',
-            precio, descuento: parseInt(req.body.descuento) || 0,
-            categoria: req.body.categoria || 'otros', imagen: req.body.imagen || 'https://via.placeholder.com/300',
+            tienda: tiendaId, nombre, descripcion,
+            precio, descuento,
+            categoria, imagen: req.body.imagen || 'https://via.placeholder.com/300',
             disponible: req.body.disponible === true || req.body.disponible === 'true',
             tamanio: req.body.tamanio || 'pequeno', created_at: new Date()
         };
