@@ -1503,10 +1503,9 @@ async function crearTienda() {
 
 async function abrirEditarTienda(slug) {
     try {
-        const res = await api(`/api/mi-tienda?slug=${slug}`);
-        const data = await res.json();
-        if (!data.success) { showToast('❌ Tienda no encontrada', 'error'); return; }
-        const s = data.store;
+        const res = await api(`/api/admin/tiendas/${encodeURIComponent(slug)}`);
+        const s = await res.json();
+        if (!res.ok || !s?.id) { showToast('❌ ' + (s?.error || 'Tienda no encontrada'), 'error'); return; }
         const cfg = s.configuracion || {};
         
         document.getElementById('editSlug').value = s.id;
@@ -1595,35 +1594,20 @@ async function guardarEdicionTienda() {
         }
     };
 
-    const tipo = document.getElementById('editTipo').value;
-    const whatsappProd = document.getElementById('editWhatsappPorProducto').checked;
-    const notifModo = document.getElementById('editNotifModo').value;
-
     try {
-        const res = await api(`/api/admin/tiendas/${slug}`, { 
-            method: 'PUT', 
-            headers: { 'Content-Type': 'application/json' }, 
-            body: JSON.stringify(payload) 
+        const res = await api(`/api/admin/tiendas/${encodeURIComponent(slug)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
         });
-        
-        if (res.ok) {
-            // 🚨 FIX CRÍTICO: Añadir header Content-Type: application/json a esta llamada.
-            // Sin este header, Express no parsea el body como JSON, req.body queda vacío {},
-            // y tipo llega como undefined al endpoint. El endpoint entonces setea
-            // cfg.tipo = (undefined === 'reserva') ? 'reserva' : 'tienda' → siempre 'tienda'.
-            // Por eso el cambio a "reserva" nunca se guardaba.
-            await api(`/api/superadmin/tiendas/${slug}/contexto`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tipo, whatsapp_por_producto: whatsappProd, notificaciones_modo: notifModo })
-            });
+        const result = await res.json().catch(() => ({}));
 
+        if (res.ok && result.success) {
             bootstrap.Modal.getInstance(document.getElementById('editarTiendaModal')).hide();
             showToast('✅ Tienda actualizada');
             await loadTiendas();
         } else {
-            const err = await res.json().catch(() => ({}));
-            showToast('❌ ' + (err.error || 'Error al guardar'), 'error');
+            showToast('❌ ' + (result.error || 'No se pudieron guardar los cambios'), 'error');
         }
     } catch (e) { showToast('❌ ' + e.message, 'error'); }
     finally { btn.innerHTML = orig; btn.disabled = false; }
