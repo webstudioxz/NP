@@ -172,6 +172,7 @@ export const createOrder = async (req, res) => {
             direccion,
             items,
             total,
+            total_display: totalDisplay,
             moneda,
             metodo_pago: metodoPago,
             whatsapp_destino: contacto.whatsapp || null,
