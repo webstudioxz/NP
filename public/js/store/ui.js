@@ -228,6 +228,7 @@ window.StoreUI = {
             state.startX = event.clientX;
             state.pointerId = event.pointerId;
             state.pointerDown = true;
+            this.pauseCategoryCarousel(carouselId, true);
             try { viewport.setPointerCapture(event.pointerId); } catch (e) {}
         });
         viewport.addEventListener('pointerup', event => {
@@ -235,6 +236,7 @@ window.StoreUI = {
             const delta = event.clientX - state.startX;
             state.pointerDown = false;
             state.pointerId = undefined;
+            this.pauseCategoryCarousel(carouselId, false);
             if (Math.abs(delta) > 45) {
                 state.suppressClick = true;
                 this.moveCategoryCarousel(carouselId, delta < 0 ? 1 : -1);
@@ -246,7 +248,7 @@ window.StoreUI = {
             event.preventDefault();
             event.stopPropagation();
         }, true);
-        viewport.addEventListener('pointercancel', () => { state.pointerDown = false; state.pointerId = undefined; });
+        viewport.addEventListener('pointercancel', () => { state.pointerDown = false; state.pointerId = undefined; this.pauseCategoryCarousel(carouselId, false); });
         viewport.addEventListener('keydown', event => {
             if (event.key === 'ArrowRight') {
                 event.preventDefault();
@@ -292,7 +294,7 @@ window.StoreUI = {
         clearInterval(this.carouselIntervals[carouselId]);
         this.carouselIntervals[carouselId] = setInterval(() => {
             this.goToCategorySlide(carouselId, (state.index + 1) % state.total);
-        }, 5600);
+        }, 3600);
     },
 
     pauseCategoryCarousel(carouselId, paused) {
