@@ -2147,3 +2147,254 @@ body.store-optica-rodny .bottom-nav {
   body.store-optica-rodny .category-carousel-slides { transition:none !important; }
   body.store-optica-rodny .producto-card { transition:none !important; }
 }
+
+
+/* ============================================================
+   OPTICA RODNY — composición comercial compacta v4
+   Imágenes completas, carrusel visual y tarjetas de catálogo densas.
+   Solo presentación; no modifica datos ni comportamiento de compra.
+   ============================================================ */
+body.store-optica-rodny .category-carousel-container {
+  display:block !important;
+  position:relative !important;
+  width:100% !important;
+  height:clamp(270px,34vw,430px) !important;
+  min-height:0 !important;
+  max-height:none !important;
+  aspect-ratio:16/7 !important;
+  margin:0 0 22px !important;
+  overflow:hidden !important;
+  border:1px solid #e2e5e9 !important;
+  border-radius:10px !important;
+  background:#f1f2f2 !important;
+  box-shadow:0 5px 20px rgba(23,34,53,.07) !important;
+}
+body.store-optica-rodny .category-carousel-viewport {
+  position:absolute !important;
+  inset:0 0 42px 0 !important;
+  width:100% !important;
+  height:auto !important;
+  overflow:hidden !important;
+}
+body.store-optica-rodny .category-carousel-slides,
+body.store-optica-rodny .category-carousel-slide {
+  width:100% !important;
+  height:100% !important;
+}
+body.store-optica-rodny .category-carousel-slide {
+  position:relative !important;
+  display:block !important;
+  min-width:100% !important;
+  overflow:hidden !important;
+  background:#f1f2f2 !important;
+}
+body.store-optica-rodny .category-carousel-media {
+  position:absolute !important;
+  inset:0 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  background:#f1f2f2 !important;
+}
+body.store-optica-rodny .category-carousel-media img {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:100% !important;
+  max-height:100% !important;
+  padding:0 !important;
+  object-fit:contain !important;
+  object-position:center !important;
+  background:#f1f2f2 !important;
+}
+body.store-optica-rodny .category-carousel-copy {
+  position:absolute !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  z-index:2 !important;
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:12px !important;
+  min-height:54px !important;
+  padding:10px 18px !important;
+  background:linear-gradient(90deg,rgba(16,26,42,.94),rgba(16,26,42,.76)) !important;
+  text-align:left !important;
+}
+body.store-optica-rodny .category-carousel-kicker,
+body.store-optica-rodny .category-carousel-copy p,
+body.store-optica-rodny .category-carousel-count {
+  display:none !important;
+}
+body.store-optica-rodny .category-carousel-copy h4 {
+  min-width:0 !important;
+  margin:0 !important;
+  color:#fff !important;
+  font-size:clamp(.95rem,1.7vw,1.25rem) !important;
+  line-height:1.2 !important;
+  font-weight:750 !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+}
+body.store-optica-rodny .category-carousel-price-row { flex:0 0 auto !important; }
+body.store-optica-rodny .category-carousel-price-row strong {
+  color:#fff !important;
+  font-size:1rem !important;
+}
+body.store-optica-rodny .category-carousel-discount { display:none !important; }
+body.store-optica-rodny .category-carousel-footer {
+  position:absolute !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  z-index:3 !important;
+  height:42px !important;
+  min-height:42px !important;
+  padding:5px 12px !important;
+  border:0 !important;
+  background:#fff !important;
+}
+body.store-optica-rodny .category-carousel-navigation { gap:5px !important; }
+body.store-optica-rodny .category-carousel-arrow {
+  width:30px !important;
+  height:30px !important;
+  min-height:30px !important;
+}
+
+/* Tarjetas de producto: imagen amplia y completa; información sin huecos. */
+body.store-optica-rodny .grid-productos,
+body.store-optica-rodny .category-section .grid-productos {
+  gap:14px !important;
+}
+body.store-optica-rodny .producto-card {
+  height:auto !important;
+  min-height:0 !important;
+  align-self:start !important;
+  border-radius:7px !important;
+}
+body.store-optica-rodny .card-img-wrapper {
+  display:block !important;
+  width:100% !important;
+  height:auto !important;
+  aspect-ratio:1/1 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  background:#f2f2ef !important;
+}
+body.store-optica-rodny .card-img-wrapper img {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:100% !important;
+  max-height:100% !important;
+  padding:0 !important;
+  object-fit:contain !important;
+  object-position:center !important;
+  background:#f2f2ef !important;
+}
+body.store-optica-rodny .card-body {
+  display:flex !important;
+  flex-direction:column !important;
+  gap:4px !important;
+  min-width:0 !important;
+  padding:9px 10px 10px !important;
+}
+body.store-optica-rodny .card-category { display:none !important; }
+body.store-optica-rodny .card-title {
+  display:-webkit-box !important;
+  min-height:0 !important;
+  max-height:2.5em !important;
+  margin:0 !important;
+  overflow:hidden !important;
+  color:#202d40 !important;
+  font-size:.82rem !important;
+  line-height:1.25 !important;
+  font-weight:650 !important;
+  overflow-wrap:anywhere !important;
+  -webkit-box-orient:vertical !important;
+  -webkit-line-clamp:2 !important;
+}
+body.store-optica-rodny .card-rating {
+  display:flex !important;
+  align-items:center !important;
+  min-height:0 !important;
+  margin:0 !important;
+  font-size:.68rem !important;
+  line-height:1.1 !important;
+}
+body.store-optica-rodny .price-box {
+  display:flex !important;
+  align-items:baseline !important;
+  gap:6px !important;
+  margin:2px 0 3px !important;
+}
+body.store-optica-rodny .new-price {
+  font-size:1rem !important;
+  line-height:1.15 !important;
+  font-weight:800 !important;
+}
+body.store-optica-rodny .old-price { font-size:.7rem !important; }
+body.store-optica-rodny .card-footer {
+  display:flex !important;
+  align-items:center !important;
+  gap:6px !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+body.store-optica-rodny .card-footer .btn-add {
+  min-height:34px !important;
+  padding:7px 10px !important;
+  border-radius:4px !important;
+  font-size:.72rem !important;
+}
+body.store-optica-rodny .card-wishlist {
+  width:32px !important;
+  height:32px !important;
+}
+@media (max-width:700px) {
+  body.store-optica-rodny .category-carousel-container {
+    height:clamp(245px,72vw,330px) !important;
+    aspect-ratio:4/3 !important;
+    margin-bottom:17px !important;
+  }
+  body.store-optica-rodny .category-carousel-viewport { bottom:38px !important; }
+  body.store-optica-rodny .category-carousel-copy {
+    min-height:45px !important;
+    padding:8px 11px !important;
+  }
+  body.store-optica-rodny .category-carousel-copy h4 {
+    font-size:.88rem !important;
+  }
+  body.store-optica-rodny .category-carousel-price-row strong { font-size:.86rem !important; }
+  body.store-optica-rodny .category-carousel-footer {
+    height:38px !important;
+    min-height:38px !important;
+    padding:4px 9px !important;
+  }
+  body.store-optica-rodny .category-carousel-arrow {
+    width:28px !important;
+    height:28px !important;
+    min-height:28px !important;
+  }
+  body.store-optica-rodny .grid-productos,
+  body.store-optica-rodny .category-section .grid-productos {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:9px !important;
+  }
+  body.store-optica-rodny .card-img-wrapper { aspect-ratio:1/1 !important; }
+  body.store-optica-rodny .card-body { padding:8px !important; gap:4px !important; }
+  body.store-optica-rodny .card-title { font-size:.78rem !important; }
+  body.store-optica-rodny .new-price { font-size:.92rem !important; }
+  body.store-optica-rodny .card-footer .btn-add {
+    min-height:32px !important;
+    font-size:.68rem !important;
+  }
+}
