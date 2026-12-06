@@ -405,7 +405,7 @@ window.StoreApp = {
                         <i class="fas fa-check-circle"></i> Confirmar Reserva
                     </button>
                     ${contactoNombreHtml ? `<div class="modal-features-list" style="margin-top:14px;">${contactoNombreHtml}</div>` : ''}
-                    ${waLink ? `<a href="${waLink}" target="_blank" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:10px;border-radius:10px;background:#25D366;color:#fff;font-weight:700;font-size:0.85rem;text-decoration:none;"><i class="fab fa-whatsapp"></i> Preguntar por WhatsApp</a>` : ''}
+                    ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:10px;border-radius:10px;background:#25D366;color:#fff;font-weight:700;font-size:0.85rem;text-decoration:none;"><i class="fab fa-whatsapp"></i> Preguntar por WhatsApp</a>` : ''}
                     <p style="text-align:center;margin-top:10px;font-size:0.75rem;color:#94A3B8;">
                         <i class="fas fa-info-circle"></i> El proveedor recibirá tu reserva en su panel.
                     </p>
@@ -413,8 +413,8 @@ window.StoreApp = {
             `;
         } else {
             // ===================== TIENDA NORMAL =====================
-            const garantia = cfg.garantia?.disponible ? (cfg.garantia.duracion || '12 meses') : 'Sin garantía';
-            const envio = cfg.envio?.disponible ? `Sí, envío a domicilio (${cfg.envio.tiempo_estimado || '24-48h'})` : 'Solo retiro en tienda';
+            const garantia = StoreUtils.escapeHtml(cfg.garantia?.disponible ? (cfg.garantia.duracion || '12 meses') : 'Sin garantía');
+            const envio = StoreUtils.escapeHtml(cfg.envio?.disponible ? `Sí, envío a domicilio (${cfg.envio.tiempo_estimado || '24-48h'})` : 'Solo retiro en tienda');
             const msgWa = encodeURIComponent(`Hola, estoy interesado en: *${p.nombre}*.`);
             const waLink = telefono ? `https://wa.me/${String(telefono).replace(/\D/g, '')}?text=${msgWa}` : null;
 
@@ -434,7 +434,7 @@ window.StoreApp = {
                     <button class="modal-btn-add" onclick="StoreApp.addToCartFromModal(${productId})" ${!available ? 'disabled' : ''}>
                         <i class="fas fa-cart-plus"></i> Añadir
                     </button>
-                    ${waLink ? `<a href="${waLink}" target="_blank" class="modal-btn-wa"><i class="fab fa-whatsapp"></i></a>` : ''}
+                    ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="modal-btn-wa"><i class="fab fa-whatsapp"></i></a>` : ''}
                 </div>
             `;
         }
@@ -721,10 +721,19 @@ window.StoreApp = {
         const cg = document.getElementById('cliCarnetGroup');
         if (cg) cg.style.display = req ? 'block' : 'none';
         if (!req) { const el = document.getElementById('cliCarnet'); if (el) el.value = ''; }
-        const metodos = this.storeConfig?.metodos_pago || ['Efectivo'];
+        const metodosRaw = this.storeConfig?.metodos_pago;
+        const metodos = Array.isArray(metodosRaw)
+            ? [...new Set(metodosRaw.map(m => String(m).trim()).filter(m => m && m.length <= 40))]
+            : ['Efectivo'];
         const container = document.getElementById('paymentMethodsContainer');
         if (container) {
-            container.innerHTML = metodos.map(m => `<label class="payment-option" style="display:flex;align-items:center;gap:6px;margin-bottom:8px;"><input type="radio" name="paymentMethod" value="${m}" onchange="StoreApp.updatePaymentDetails('${m}')" ${m === 'Efectivo' ? 'checked' : ''}> ${m}</label>`).join('');
+            container.innerHTML = metodos.map(m => {
+                const safeMethod = StoreUtils.escapeHtml(m);
+                return `<label class="payment-option" style="display:flex;align-items:center;gap:6px;margin-bottom:8px;"><input type="radio" name="paymentMethod" value="${safeMethod}" ${m === 'Efectivo' ? 'checked' : ''}> ${safeMethod}</label>`;
+            }).join('');
+            container.querySelectorAll('input[name="paymentMethod"]').forEach(input => {
+                input.addEventListener('change', () => this.updatePaymentDetails(input.value));
+            });
             const def = metodos.includes('Efectivo') ? 'Efectivo' : metodos[0];
             if (def) this.updatePaymentDetails(def);
         }
@@ -746,7 +755,7 @@ window.StoreApp = {
             box.style.display = 'block';
             if (ci) ci.style.display = 'block';
             const el = document.getElementById('qrImage');
-            if (el) el.src = this.storeConfig?.datos_bancarios?.qr_tarjeta || 'https://via.placeholder.com/150';
+            if (el) el.src = StoreUtils.safeImageUrl(this.storeConfig?.datos_bancarios?.qr_tarjeta, 'https://via.placeholder.com/150');
         } else { box.style.display = 'none'; }
     },
 
