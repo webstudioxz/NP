@@ -6,7 +6,7 @@ window.StoreApp = {
     products: [], categorias: [], currentCategory: 'todos', currentStore: '',
     storeConfig: null, storeInfo: null, serverOnline: false,
     isBookingMode: false, selectedTime: null, currentProductName: '', selectedFecha: '',
-    tiendaPausada: false, pausadaInfo: null, motivoNoDisponible: null,
+    tiendaPausada: false, pausadaInfo: null, motivoNoDisponible: null, storeListLoadFailed: false,
 
     // ============================================================
     // INIT
@@ -31,7 +31,7 @@ window.StoreApp = {
         this.updateNotificationBadge();
         await this.loadTiendasMenu();
 
-        if (!this.currentStore) { this.showEmptyProducts('No hay tiendas disponibles'); return; }
+        if (!this.currentStore) { this.showEmptyProducts(this.storeListLoadFailed ? 'No se pudo cargar la tienda. Comprueba tu conexión e inténtalo nuevamente.' : 'No hay tiendas disponibles'); return; }
 
         await this.updateUIForStore();
         if (this.tiendaPausada || this.motivoNoDisponible) return;
@@ -857,29 +857,36 @@ window.StoreApp = {
     // CARGA DE TIENDAS Y UI
     // ============================================================
     async loadTiendasMenu() {
+        this.storeListLoadFailed = false;
         try {
             const tiendas = await StoreAPI.getTiendasInfo();
             const container = document.getElementById('tiendasList');
-            if (!container) return;
-            if (!tiendas || tiendas.length === 0) {
-                container.innerHTML = '<p style="text-align:center;">No hay tiendas disponibles</p>';
+            if (!Array.isArray(tiendas) || tiendas.length === 0) {
+                if (container) container.innerHTML = '<p style="text-align:center;">No hay tiendas disponibles</p>';
                 return;
             }
+            // Resolver la tienda predeterminada aunque el contenedor visual del menú no exista.
             if (!this.currentStore) {
                 this.currentStore = tiendas[0].id;
                 StoreAPI.init(this.currentStore);
                 Cart.init(this.currentStore);
                 const url = new URL(window.location);
                 url.searchParams.set('tienda', this.currentStore);
-                window.history.pushState({}, '', url);
+                window.history.replaceState({}, '', url);
             }
+            if (!container) return;
             container.innerHTML = tiendas.map(t => {
                 const id = String(t.id || '');
                 const name = StoreUtils.escapeHtml(t.nombre || 'Tienda');
                 const description = StoreUtils.escapeHtml(t.descripcion || 'Bienvenido a ' + (t.nombre || 'Tienda'));
                 return `<a href="/?tienda=${encodeURIComponent(id)}" class="tienda-link ${id === this.currentStore ? 'active' : ''}"><i class="fas fa-store"></i><div><strong>${name}</strong><small>${description}</small></div></a>`;
             }).join('');
-        } catch (e) { console.error(e); }
+        } catch (e) {
+            this.storeListLoadFailed = true;
+            console.error('[StoreApp] No se pudo cargar el catálogo de tiendas:', e);
+            const container = document.getElementById('tiendasList');
+            if (container) container.innerHTML = '<p style="text-align:center;">No se pudo conectar con el catálogo. Inténtalo nuevamente.</p>';
+        }
     },
 
     async updateUIForStore() {
