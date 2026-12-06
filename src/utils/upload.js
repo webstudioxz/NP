@@ -1,19 +1,99 @@
 // ============================================================
-// src/utils/upload.js — Subida y eliminación segura en Supabase Storage
+// src/utils/upload.js — Validación, reconstrucción y Storage seguro
 // ============================================================
 
 import crypto from 'crypto';
 import { URL } from 'url';
+import sharp from 'sharp';
 import { supabase } from '../config/supabase.js';
 
 const BUCKET_NAME = 'Productos';
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const EXTENSIONS_BY_MIME = Object.freeze({
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp',
-    'image/gif': 'gif'
+const MAX_OUTPUT_SIZE = 5 * 1024 * 1024;
+const MAX_DIMENSION = 6000;
+const MAX_PIXELS_PER_PAGE = 20_000_000;
+const MAX_TOTAL_PIXELS = 40_000_000;
+const MAX_ANIMATION_PAGES = 20;
+
+const ALLOWED_IMAGES = Object.freeze({
+    'image/jpeg': { format: 'jpeg', extension: 'jpg' },
+    'image/png': { format: 'png', extension: 'png' },
+    'image/webp': { format: 'webp', extension: 'webp' },
+    'image/gif': { format: 'gif', extension: 'gif' }
 });
+
+async function rebuildImage(file) {
+    if (!file || !Buffer.isBuffer(file.buffer)) {
+        throw new Error('Archivo de imagen inválido');
+    }
+
+    const declared = ALLOWED_IMAGES[file.mimetype];
+    if (!declared || file.buffer.length === 0 || file.buffer.length > MAX_FILE_SIZE) {
+        throw new Error('Formato o tamaño de imagen no permitido');
+    }
+
+    // El MIME y la firma inicial no son suficientes: el decodificador debe
+    // reconocer el formato real y poder procesar el contenido completo.
+    const metadata = await sharp(file.buffer, {
+        failOn: 'error',
+        limitInputPixels: MAX_PIXELS_PER_PAGE,
+        sequentialRead: true
+    }).metadata();
+
+    if (metadata.format !== declared.format) {
+        throw new Error('El contenido real no coincide con el formato declarado');
+    }
+
+    const width = Number(metadata.width);
+    const height = Number(metadata.pageHeight || metadata.height);
+    const pages = Math.max(1, Number(metadata.pages) || 1);
+
+    if (!Number.isInteger(width) || !Number.isInteger(height) ||
+        width < 1 || height < 1 ||
+        width > MAX_DIMENSION || height > MAX_DIMENSION ||
+        width * height > MAX_PIXELS_PER_PAGE ||
+        pages > MAX_ANIMATION_PAGES ||
+        width * height * pages > MAX_TOTAL_PIXELS) {
+        throw new Error('Dimensiones o número de fotogramas no permitidos');
+    }
+
+    // Solo se guarda una reconstrucción decodificada; no se conserva el
+    // contenido original, metadatos EXIF ni posibles cargas anexadas.
+    let pipeline = sharp(file.buffer, {
+        failOn: 'error',
+        limitInputPixels: MAX_PIXELS_PER_PAGE,
+        pages,
+        sequentialRead: true
+    }).rotate();
+
+    switch (declared.format) {
+        case 'jpeg':
+            pipeline = pipeline.jpeg({ quality: 85, mozjpeg: true });
+            break;
+        case 'png':
+            pipeline = pipeline.png({ compressionLevel: 9 });
+            break;
+        case 'webp':
+            pipeline = pipeline.webp({ quality: 85, effort: 4 });
+            break;
+        case 'gif':
+            pipeline = pipeline.gif({ effort: 5 });
+            break;
+        default:
+            throw new Error('Formato de imagen no permitido');
+    }
+
+    const rebuilt = await pipeline.toBuffer();
+    if (!rebuilt.length || rebuilt.length > MAX_OUTPUT_SIZE) {
+        throw new Error('La imagen reconstruida supera el tamaño permitido');
+    }
+
+    return {
+        buffer: rebuilt,
+        contentType: file.mimetype,
+        extension: declared.extension
+    };
+}
 
 function getTrustedStorageObjectPath(imageUrl) {
     if (typeof imageUrl !== 'string' || !imageUrl || !process.env.SUPABASE_URL) return null;
@@ -49,18 +129,14 @@ function getTrustedStorageObjectPath(imageUrl) {
 
 export async function uploadToSupabase(file) {
     try {
-        if (!file || !Buffer.isBuffer(file.buffer)) return null;
+        const safeImage = await rebuildImage(file);
+        const fileName = String(Date.now()) + '-' +
+            crypto.randomBytes(16).toString('hex') + '.' + safeImage.extension;
 
-        const extension = EXTENSIONS_BY_MIME[file.mimetype];
-        if (!extension || file.buffer.length === 0 || file.buffer.length > MAX_FILE_SIZE) {
-            return null;
-        }
-
-        const fileName = String(Date.now()) + '-' + crypto.randomBytes(16).toString('hex') + '.' + extension;
         const { error } = await supabase.storage
             .from(BUCKET_NAME)
-            .upload(fileName, file.buffer, {
-                contentType: file.mimetype,
+            .upload(fileName, safeImage.buffer, {
+                contentType: safeImage.contentType,
                 cacheControl: '3600',
                 upsert: false
             });
@@ -73,12 +149,13 @@ export async function uploadToSupabase(file) {
         const { data } = supabase.storage.from(BUCKET_NAME).getPublicUrl(fileName);
         if (!data?.publicUrl) {
             console.error('❌ [Upload] No se pudo generar la URL pública');
+            await supabase.storage.from(BUCKET_NAME).remove([fileName]);
             return null;
         }
 
         return data.publicUrl;
     } catch (error) {
-        console.error('❌ [Upload] Error crítico:', error.message);
+        console.warn('⚠️ [Upload] Imagen rechazada:', error.message);
         return null;
     }
 }
