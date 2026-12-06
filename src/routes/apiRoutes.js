@@ -15,8 +15,13 @@ router.get('/status', (req, res) => res.json({ online: true }));
 
 router.get('/config', async (req, res) => {
     try {
-        const { data } = await supabase.from('config').select('*').eq('id', 1).single();
-        res.json(data);
+        const { data, error } = await supabase.from('config')
+            .select('moneda_base, tasas').eq('id', 1).maybeSingle();
+        if (error) throw error;
+        if (!data) return res.json({ moneda_base: 'CUP', tasas: { CUP: 1, USD: 0.04, EUR: 0.037 } });
+        const tasas = { ...(data.tasas || {}) };
+        delete tasas._payment_settings;
+        res.json({ moneda_base: data.moneda_base || 'CUP', tasas });
     } catch (e) {
         res.json({ moneda_base: 'CUP', tasas: { CUP: 1, USD: 0.04, EUR: 0.037 } });
     }
