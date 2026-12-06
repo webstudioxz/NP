@@ -56,6 +56,7 @@ router.get('/tiendas/info', async (req, res) => {
 //       - cancelada      → "Tienda no disponible"
 router.get('/tiendas/:id', async (req, res) => {
     try {
+        if (typeof req.params.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(req.params.id)) return res.status(400).json({ error: 'Identificador de tienda inválido' });
         // 🚨 FIX: Marcar como no-cache para que cambios críticos (tipo venta ↔ reserva,
         // pausa, liberación) se reflejen siempre en el index sin servir versiones stale.
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
@@ -111,6 +112,7 @@ router.get('/productos', getProducts);
 
 router.get('/categorias', async (req, res) => {
     try {
+        if (typeof req.query.tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(req.query.tienda)) return res.status(400).json({ error: 'Identificador de tienda inválido' });
         const { data } = await supabase.from('stores').select('categorias').eq('id', req.query.tienda).single();
         res.json(data?.categorias || ['otros']);
     } catch (e) { res.json(['otros']); }
