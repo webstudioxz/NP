@@ -243,7 +243,7 @@ app.post('/api/push/subscribe', async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
-app.post('/api/push/test', async (req, res) => {
+app.post('/api/push/test', requireAuth, async (req, res) => {
     try {
         const { tienda } = req.body;
         const module = await import('./src/utils/pushNotifications.js');
@@ -650,10 +650,12 @@ app.delete('/api/reservas/:id', requireSupabaseAuth, async (req, res) => {
 // ============ CREAR TIENDA CLIENTE (CON PAGO + DEVICE ID) ============
 // FIX: codigo_pago y device_id se guardan DENTRO del JSON 'configuracion' (no como columnas)
 // porque la base de datos podría no tener esas columnas. 'configuracion' es JSON y seguro existe.
-app.post('/api/crear-tienda-cliente', async (req, res) => {
+app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
     try {
-        const { user_id, email, nombre_dueno, nombre_negocio, tipo, telefono, plan, fecha_vencimiento, direccion, hora_apertura, hora_cierre, tasa_usd, metodos_pago, garantia, transporte, dias_laborables, notificaciones_modo, codigo_pago, device_id } = req.body;
-        if (!user_id || !nombre_negocio) return res.status(400).json({ success: false, error: 'Faltan datos' });
+        const { nombre_dueno, nombre_negocio, tipo, telefono, plan, fecha_vencimiento, direccion, hora_apertura, hora_cierre, tasa_usd, metodos_pago, garantia, transporte, dias_laborables, notificaciones_modo, codigo_pago, device_id } = req.body;
+        const user_id = req.user.id;
+        const email = req.user.email || '';
+        if (!nombre_negocio) return res.status(400).json({ success: false, error: 'Faltan datos' });
 
         const esSuperadmin = SUPERADMIN_EMAILS.includes((email || '').toLowerCase());
 
