@@ -1,16 +1,47 @@
 import crypto from 'crypto';
 import { sessions } from '../middlewares/auth.js';
 
-export const login = (req, res) => {
-    const { password } = req.body;
-    if (password === process.env.ADMIN_PASSWORD) {
-        const token = crypto.randomBytes(32).toString('hex');
-        const expiry = Date.now() + 3600000;
-        sessions.set(token, { expiry, ip: req.ip });
-        res.json({ success: true, token, expires: expiry });
-    } else {
-        res.status(401).json({ success: false, error: 'Contraseña incorrecta' });
+const loginAttempts = new Map();
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [ip, attempt] of loginAttempts) {
+        if (attempt.resetAt <= now) loginAttempts.delete(ip);
     }
+}, 5 * 60 * 1000);
+
+export const login = (req, res) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const now = Date.now();
+    let attempt = loginAttempts.get(ip);
+    if (!attempt || attempt.resetAt <= now) {
+        attempt = { count: 0, resetAt: now + LOGIN_WINDOW_MS };
+        loginAttempts.set(ip, attempt);
+    }
+    if (attempt.count >= MAX_LOGIN_ATTEMPTS) {
+        const retryAfter = Math.max(1, Math.ceil((attempt.resetAt - now) / 1000));
+        res.setHeader('Retry-After', String(retryAfter));
+        return res.status(429).json({ success: false, error: 'Demasiados intentos. Intenta más tarde.' });
+    }
+
+    const submitted = Buffer.from(typeof req.body?.password === 'string' ? req.body.password : '');
+    const expected = Buffer.from(process.env.ADMIN_PASSWORD || '');
+    const valid = expected.length > 0 && submitted.length === expected.length &&
+        crypto.timingSafeEqual(submitted, expected);
+
+    if (valid) {
+        loginAttempts.delete(ip);
+        const token = crypto.randomBytes(32).toString('hex');
+        const expiry = now + 3600000;
+        sessions.set(token, { expiry, ip });
+        return res.json({ success: true, token, expires: expiry });
+    }
+
+    attempt.count++;
+    loginAttempts.set(ip, attempt);
+    return res.status(401).json({ success: false, error: 'Contraseña incorrecta' });
 };
 
 export const verifySession = (req, res) => {
