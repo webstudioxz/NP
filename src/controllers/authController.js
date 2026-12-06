@@ -5,7 +5,6 @@ import { supabase } from '../config/supabase.js';
 const LOGIN_ATTEMPT_ACTION = 'admin_login_failed';
 const LOGIN_ATTEMPT_RETENTION_MS = 24 * 60 * 60 * 1000;
 
-// El registro persistente conserva los límites tras reinicios del servidor.
 setInterval(async () => {
     try {
         const cutoff = new Date(Date.now() - LOGIN_ATTEMPT_RETENTION_MS).toISOString();
@@ -30,8 +29,6 @@ export const login = async (req, res) => {
         const valid = expected.length > 0 && submitted.length === expected.length &&
             crypto.timingSafeEqual(submitted, expected);
 
-        // PostgreSQL serializa el control por IP y el límite global en una sola
-        // transacción, incluso cuando hay varias instancias o peticiones simultáneas.
         const { data, error } = await supabase.rpc('record_admin_login_attempt', {
             p_ip: ip,
             p_password_valid: valid,
@@ -84,7 +81,7 @@ export const login = async (req, res) => {
 };
 
 export const verifySession = (req, res) => {
-    const token = req.headers.authorization?.replace(/^Bearer\\s+/i, '');
+    const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
     const session = token && sessions.get(token);
     if (!session || session.expiry < Date.now()) return res.status(401).json({ valid: false });
     session.expiry = Date.now() + 3600000;
@@ -92,7 +89,7 @@ export const verifySession = (req, res) => {
 };
 
 export const logout = (req, res) => {
-    const token = req.headers.authorization?.replace(/^Bearer\\s+/i, '');
+    const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
     if (token) sessions.delete(token);
     res.json({ success: true });
 };
