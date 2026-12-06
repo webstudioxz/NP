@@ -52,11 +52,46 @@ export const getStoreById = async (req, res) => {
 };
 
 export function sanitizePublicConfig(config = {}) {
-    const safe = { ...(config || {}) };
-    delete safe._codigo_pago;
-    delete safe._device_id;
-    delete safe._pausa_mensaje;
-    delete safe._pausada_por;
+    if (!config || typeof config !== 'object' || Array.isArray(config)) return {};
+
+    // Lista explícita de datos que el escaparate público necesita.
+    // Cualquier clave interna, futura o desconocida queda excluida por defecto.
+    const safe = {};
+    if (typeof config.tipo === 'string') safe.tipo = config.tipo;
+    if (typeof config.whatsapp_por_producto === 'boolean') safe.whatsapp_por_producto = config.whatsapp_por_producto;
+    if (['admin', 'whatsapp', 'ambos'].includes(config.notificaciones_modo)) {
+        safe.notificaciones_modo = config.notificaciones_modo;
+    }
+
+    const copyFields = (source, fields) => {
+        if (!source || typeof source !== 'object' || Array.isArray(source)) return undefined;
+        const result = {};
+        for (const field of fields) {
+            const value = source[field];
+            if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+                result[field] = value;
+            } else if (field === 'dias' && Array.isArray(value)) {
+                result[field] = value.filter(day => Number.isInteger(day) && day >= 0 && day <= 6);
+            }
+        }
+        return Object.keys(result).length ? result : undefined;
+    };
+
+    const nestedFields = {
+        horario: ['apertura', 'cierre', 'dias', 'intervalo'],
+        envio: ['disponible', 'costo', 'tiempo_estimado'],
+        garantia: ['disponible', 'duracion', 'descripcion'],
+        datos_bancarios: ['numero_tarjeta', 'whatsapp_confirmacion', 'qr_tarjeta'],
+        contacto: ['telefono', 'email', 'ubicacion']
+    };
+    for (const [key, fields] of Object.entries(nestedFields)) {
+        const value = copyFields(config[key], fields);
+        if (value) safe[key] = value;
+    }
+
+    if (Array.isArray(config.metodos_pago)) {
+        safe.metodos_pago = config.metodos_pago.filter(method => typeof method === 'string').slice(0, 20);
+    }
     return safe;
 }
 
