@@ -1474,1700 +1474,388 @@ body { background-image: linear-gradient(180deg,#ffffff 0%,#f6f8fc 62%,#f3f6fb 1
 .empty-products h3 { color:#26364d !important; }
 
 
-/* ============================================================
-   ÓPTICA RODNY — escaparate premium inspirado en la referencia.
-   Todo queda encapsulado en .store-optica-rodny para no alterar
-   el diseño ni la funcionalidad de las demás tiendas.
-   ============================================================ */
-body.store-optica-rodny {
-  --rodny-ink:#111827;
-  --rodny-night:#080e18;
-  --rodny-blue:#1769ee;
-  --rodny-violet:#7138e8;
-  --rodny-gold:#c7aa75;
-  background:#f5f6f8 !important;
-  background-image:none !important;
-  color:var(--rodny-ink) !important;
-}
-body.store-optica-rodny .site-header {
-  position:relative;
-  z-index:30;
-  min-height:82px;  padding:10px clamp(16px,4vw,62px);
-  background:#080e18 !important;
-  border:0 !important;
-  box-shadow:none !important;
-}
-body.store-optica-rodny .header-inner { max-width:1440px; margin:auto; gap:20px; }
-body.store-optica-rodny .logo-container { gap:12px; }
-body.store-optica-rodny .logo-img {
-  width:46px !important; height:46px !important; border-radius:50%;
-  object-fit:cover; border:1px solid rgba(199,170,117,.65);
-}
-body.store-optica-rodny .brand-name {
-  color:#f7f4ed !important; -webkit-text-fill-color:#f7f4ed !important;
-  font-size:1.08rem; font-weight:850; letter-spacing:.035em;
-}
-body.store-optica-rodny .header-search {
-  max-width:340px; min-height:42px; border-radius:999px !important;
-  color:#d7dce7 !important; background:#1b222d !important;
-  border:1px solid #343c49 !important; box-shadow:inset 0 1px 4px rgba(0,0,0,.2);
-}
-body.store-optica-rodny .header-search input { color:#fff !important; }
-body.store-optica-rodny .header-search input::placeholder { color:#a5adbb; }
-body.store-optica-rodny .icon-action,
-body.store-optica-rodny .menu-toggle {
-  color:#fff !important; background:linear-gradient(135deg,#1769ee,#7138e8) !important;
-  border:0 !important; box-shadow:0 5px 18px rgba(92,63,226,.3);
-}
-body.store-optica-rodny .sticky-nav {
-  position:relative; top:auto; z-index:20;
-  display:flex; justify-content:flex-start; gap:9px;
-  padding:12px clamp(16px,4vw,62px) 15px;
-  overflow-x:auto; scrollbar-width:none;
-  background:#080e18 !important; border:0 !important;
-}
-body.store-optica-rodny .sticky-nav::-webkit-scrollbar { display:none; }
-body.store-optica-rodny .sticky-nav > *,
-body.store-optica-rodny .cat-link {
-  flex:0 0 auto; min-height:42px; padding:10px 22px !important;
-  border:1px solid #343b48 !important; border-radius:999px !important;
-  color:#e4e7ed !important; background:#1c232d !important;
-  font-size:.88rem; font-weight:650; text-decoration:none;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
-}
-body.store-optica-rodny .sticky-nav > *.active,
-body.store-optica-rodny .cat-link.active,
-body.store-optica-rodny .sticky-nav > *:hover,
-body.store-optica-rodny .cat-link:hover {
-  color:#fff !important; border-color:transparent !important;
-  background:linear-gradient(110deg,#1769ee,#7138e8) !important;
-  box-shadow:0 5px 17px rgba(63,83,230,.25);
-}
-body.store-optica-rodny main#main-content {
-  max-width:none; margin:0; padding:0 clamp(16px,4vw,62px) 48px;
-  background:#f5f6f8;
-}
-body.store-optica-rodny .hero {
-  position:relative; isolation:isolate; display:grid !important;
-  grid-template-columns:minmax(0,1.04fr) minmax(300px,.96fr);
-  gap:clamp(18px,4vw,56px); align-items:center;
-  min-height:390px !important; margin:0 calc(clamp(16px,4vw,62px) * -1);
-  padding:clamp(34px,5vw,68px) clamp(16px,4vw,62px) !important;
-  overflow:hidden; border:0 !important; border-radius:0 !important;
-  color:#fff; background:
-    radial-gradient(ellipse at 78% 44%,rgba(184,151,99,.20),transparent 38%),
-    linear-gradient(105deg,#080e18 0%,#101720 55%,#25231f 100%) !important;
-  box-shadow:none !important;
-}
-body.store-optica-rodny .hero::before {
-  content:""; position:absolute; z-index:-1; inset:0;
-  background:linear-gradient(90deg,rgba(7,13,23,.98) 0%,rgba(7,13,23,.82) 43%,rgba(7,13,23,.08) 100%);
-  pointer-events:none;
-}
-body.store-optica-rodny .hero-content { position:relative; z-index:2; max-width:650px !important; }
-body.store-optica-rodny .hero-eyebrow {
-  margin:0 0 14px; padding:0; border:0; border-radius:0;
-  color:#c7aa75 !important; background:transparent !important;
-  font-size:.86rem; font-weight:600; letter-spacing:.04em;
-}
-body.store-optica-rodny .hero-eyebrow i { display:none; }
-body.store-optica-rodny .hero h1 {
-  max-width:620px; margin:0 0 14px; color:#fff !important;
-  font-size:clamp(2.25rem,5vw,3.65rem) !important;
-  font-weight:850; line-height:1.03; letter-spacing:-.045em;
-  text-wrap:balance;
-}
-body.store-optica-rodny .hero-highlight {
-  color:#c7aa75 !important; background:none !important;
-  -webkit-text-fill-color:#c7aa75 !important;
-}
-body.store-optica-rodny .hero p {
-  max-width:470px; color:#b6bdc9 !important;
-  font-size:1rem; line-height:1.55;
-}
-body.store-optica-rodny .btn-hero {
-  min-height:44px; padding:12px 22px !important; border:0;
-  border-radius:999px !important; color:#fff !important;
-  background:linear-gradient(105deg,#1769ee,#7138e8) !important;
-  box-shadow:0 8px 22px rgba(58,80,224,.3) !important;
-}
-body.store-optica-rodny .hero-benefits {
-  display:flex; gap:10px 20px; margin-top:26px;
-  color:#d5d9e0 !important; font-size:.75rem;
-}
-body.store-optica-rodny .hero-benefits span {
-  display:inline-flex; align-items:center; gap:7px;
-  padding:8px 11px; border:1px solid rgba(255,255,255,.14);
-  border-radius:999px; background:rgba(255,255,255,.08);
-  backdrop-filter:blur(12px);
-}
-body.store-optica-rodny .hero-benefits i { color:#c7aa75 !important; }
-body.store-optica-rodny .hero-visual {
-  min-height:310px !important; height:clamp(300px,34vw,420px) !important;
-  padding:0 !important; gap:10px !important;
-  border:0 !important; border-radius:24px !important;
-  background:transparent !important; box-shadow:none !important;
-}
-body.store-optica-rodny .hero-product {
-  overflow:hidden; border:1px solid rgba(255,255,255,.13) !important;
-  border-radius:18px !important; background:rgba(255,255,255,.08) !important;
-}
-body.store-optica-rodny .hero-product img {
-  object-fit:contain !important; padding:10px !important;
-  filter:drop-shadow(0 14px 18px rgba(0,0,0,.4));
-}
-body.store-optica-rodny .featured-categories {
-  margin:32px 0 40px; padding:0; background:transparent;
-}
-body.store-optica-rodny .featured-categories-heading h2 {
-  color:#121923 !important; font-size:clamp(1.2rem,2.4vw,1.7rem);
-}
-body.store-optica-rodny .featured-categories-heading h2 i { color:#b49a6b; }
-body.store-optica-rodny .featured-categories-all { color:#315fbd; }
-body.store-optica-rodny .featured-categories-grid {
-  display:flex; gap:14px; overflow-x:auto; padding:2px 2px 12px;
-  scroll-snap-type:x mandatory; scrollbar-width:thin;
-}
-body.store-optica-rodny .featured-category-card {
-  flex:0 0 clamp(190px,24vw,245px); min-height:220px;
-  align-items:stretch; gap:0; padding:0 !important;
-  overflow:hidden; border:1px solid #e1e4e9 !important;
-  border-radius:17px !important; color:#fff !important;
-  background:#202a37 !important; box-shadow:0 6px 18px rgba(20,30,45,.10) !important;
-  scroll-snap-align:start;
-}
-body.store-optica-rodny .featured-category-image {
-  height:174px !important; margin:0; border-radius:0 !important;
-  background:#e7edf3 !important;
-}
-body.store-optica-rodny .featured-category-image img {
-  object-fit:cover !important; padding:0 !important; filter:none !important;
-}
-body.store-optica-rodny .featured-category-name {
-  padding:13px 14px; color:#fff !important; background:#202a37;
-  font-size:.88rem; text-align:left; white-space:normal;
-}
-body.store-optica-rodny .featured-category-arrow { display:none; }
-body.store-optica-rodny #productosSection { padding:0 0 12px; }
-body.store-optica-rodny .section-head { margin:0 0 8px; }
-body.store-optica-rodny .section-title {
-  color:#111827 !important; font-size:clamp(1.35rem,2.5vw,1.8rem);
-  font-weight:850; letter-spacing:-.035em;
-}
-body.store-optica-rodny .section-icon { display:none; }
-body.store-optica-rodny .category-section > h3 {
-  color:#172033 !important; font-size:1.15rem;
-}
-body.store-optica-rodny .category-section > h3 i {
-  color:#a78a57; background:#f1ece2;
-}
-body.store-optica-rodny .grid-productos {
-  display:flex !important; gap:16px !important; overflow-x:auto;
-  padding:4px 2px 14px; scroll-snap-type:x mandatory;
-  scrollbar-width:thin;
-}
-body.store-optica-rodny .producto-card {
-  flex:0 0 clamp(230px,31vw,310px); min-width:0;
-  display:flex; flex-direction:column;
-  border:1px solid #e1e5eb !important; border-radius:17px !important;
-  background:#fff !important; box-shadow:0 5px 17px rgba(20,30,45,.08) !important;
-  scroll-snap-align:start;
-}
-body.store-optica-rodny .card-img-wrapper {
-  height:190px; aspect-ratio:auto; padding:8px !important;
-  background:#edf0f4 !important;
-}
-body.store-optica-rodny .card-img-wrapper img {
-  object-fit:contain !important; border-radius:10px !important;
-}
-body.store-optica-rodny .card-body { padding:12px 13px !important; }
-body.store-optica-rodny .card-category {
-  color:#8a7044 !important; text-transform:uppercase;
-  font-size:.65rem; letter-spacing:.08em; font-weight:800;
-}
-body.store-optica-rodny .card-title {
-  color:#182235 !important; font-size:.95rem !important;
-}
-body.store-optica-rodny .new-price { color:#182235 !important; font-weight:850; }
-body.store-optica-rodny .btn-add {
-  color:#fff !important; background:#1769ee !important;
-  border:0 !important; border-radius:999px !important;
-}
-body.store-optica-rodny .btn-add:hover:not(:disabled) { background:#124fc0 !important; }
-body.store-optica-rodny .site-footer { background:#080e18 !important; }
-body.store-optica-rodny .bottom-nav {
-  background:rgba(255,255,255,.97) !important;
-  border-color:#e3e6eb !important; box-shadow:0 -6px 22px rgba(20,30,45,.08);
-}
-body.store-optica-rodny .bottom-nav-item.active { color:#245bd6 !important; }
-@media (max-width:760px) {
-  body.store-optica-rodny .site-header { min-height:70px; padding:9px 15px; }
-  body.store-optica-rodny .header-inner { gap:9px; }
-  body.store-optica-rodny .logo-img { width:39px !important; height:39px !important; }
-  body.store-optica-rodny .brand-name { max-width:90px; font-size:.88rem; }
-  body.store-optica-rodny .header-search { max-width:none; min-width:42px; width:min(34vw,210px); }
-  body.store-optica-rodny .header-search input { min-width:0; }
-  body.store-optica-rodny .sticky-nav { padding:10px 15px 13px; }
-  body.store-optica-rodny .sticky-nav > *, body.store-optica-rodny .cat-link {
-    min-height:39px; padding:9px 16px !important; font-size:.8rem;
-  }
-  body.store-optica-rodny main#main-content { padding:0 15px 34px; }
-  body.store-optica-rodny .hero {
-    grid-template-columns:minmax(0,1fr); gap:17px;
-    min-height:0 !important; margin:0 -15px;
-    padding:29px 18px 20px !important;
-  }
-  body.store-optica-rodny .hero::before {
-    background:linear-gradient(180deg,rgba(7,13,23,.97) 0%,rgba(7,13,23,.84) 55%,rgba(7,13,23,.38) 100%);
-  }
-  body.store-optica-rodny .hero h1 { max-width:540px; font-size:clamp(2rem,8vw,3rem) !important; }
-  body.store-optica-rodny .hero p { font-size:.88rem; }
-  body.store-optica-rodny .hero-benefits { gap:7px; margin-top:17px; }
-  body.store-optica-rodny .hero-benefits span { padding:7px 9px; font-size:.65rem; }
-  body.store-optica-rodny .hero-visual {
-    height:clamp(190px,57vw,250px) !important; min-height:0 !important;
-    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
-  }
-  body.store-optica-rodny .featured-categories { margin:25px 0 30px; }
-  body.store-optica-rodny .featured-category-card { flex-basis:205px; min-height:190px; }
-  body.store-optica-rodny .featured-category-image { height:145px !important; }
-  body.store-optica-rodny .grid-productos { gap:12px !important; }
-  body.store-optica-rodny .producto-card { flex-basis:clamp(220px,76vw,290px); }
-  body.store-optica-rodny .card-img-wrapper { height:170px; }
-}
-@media (prefers-reduced-motion:reduce) {
-  body.store-optica-rodny *, body.store-optica-rodny *::before, body.store-optica-rodny *::after {
-    scroll-behavior:auto !important; animation-duration:.01ms !important;
-    transition-duration:.01ms !important;
-  }
-}
 
 /* ============================================================
-   OPTICA RODNY — rediseño premium v3
-   Corrección de composición: catálogo en cuadrícula estable,
-   escaparate editorial y carrusel limpio. Solo capa visual.
-   ============================================================ */
-body.store-optica-rodny {
-  --rodny-ink: #172235;
-  --rodny-night: #101a2a;
-  --rodny-blue: #2458a6;
-  --rodny-gold: #b69a68;
-  --rodny-paper: #f5f4f0;
-  background: var(--rodny-paper) !important;
-  color: var(--rodny-ink) !important;
-  font-family: 'Inter', sans-serif !important;
-}
-body.store-optica-rodny .site-header::before { display:none !important; content:none !important; }
-body.store-optica-rodny .site-header {
-  min-height: 76px !important;
-  padding: 0 clamp(16px,4vw,56px) !important;
-  background: #101a2a !important;
-  border-bottom: 1px solid rgba(255,255,255,.09) !important;
-  box-shadow: 0 5px 22px rgba(10,20,35,.12) !important;
-}
-body.store-optica-rodny .header-inner {
-  min-height: 76px !important;
-  max-width: 1440px !important;
-  padding: 10px 0 !important;
-  gap: 22px !important;
-}
-body.store-optica-rodny .logo-img {
-  width: 43px !important; height: 43px !important;
-  border: 1px solid rgba(182,154,104,.7) !important;
-  border-radius: 50% !important; box-shadow:none !important;
-}
-body.store-optica-rodny .brand-name {
-  color:#f7f5ef !important; -webkit-text-fill-color:#f7f5ef !important;
-  font-family:'Plus Jakarta Sans',sans-serif !important;
-  font-size:1.04rem !important; letter-spacing:.025em !important;
-}
-body.store-optica-rodny .header-search {
-  max-width:440px !important; min-height:43px !important;
-  border-radius:7px !important; background:#1c293b !important;
-  border:1px solid #344257 !important; box-shadow:none !important;
-}
-body.store-optica-rodny .header-search input { color:#fff !important; }
-body.store-optica-rodny .icon-action,
-body.store-optica-rodny .menu-toggle,
-body.store-optica-rodny .currency-btn {
-  color:#f7f5ef !important; background:#1c293b !important;
-  border:1px solid #344257 !important; border-radius:7px !important;
-  box-shadow:none !important;
-}
-body.store-optica-rodny .icon-action:hover,
-body.store-optica-rodny .menu-toggle:hover,
-body.store-optica-rodny .currency-btn:hover {
-  background:#2b3d56 !important; border-color:var(--rodny-gold) !important;
-}
-body.store-optica-rodny .sticky-nav {
-  position:relative !important; top:auto !important;
-  justify-content:center !important; gap:10px !important;
-  padding:12px 18px !important; background:#101a2a !important;
-  border:0 !important; border-bottom:1px solid #263449 !important;
-}
-body.store-optica-rodny .sticky-nav > *,
-body.store-optica-rodny .cat-link {
-  min-height:38px !important; padding:8px 17px !important;
-  color:#dce2ea !important; background:transparent !important;
-  border:1px solid transparent !important; border-radius:5px !important;
-  box-shadow:none !important; font-size:.82rem !important;
-}
-body.store-optica-rodny .sticky-nav > *.active,
-body.store-optica-rodny .cat-link.active,
-body.store-optica-rodny .sticky-nav > *:hover,
-body.store-optica-rodny .cat-link:hover {
-  color:#fff !important; background:#26364b !important;
-  border-color:#45536a !important; box-shadow:none !important;
-}
-body.store-optica-rodny main#main-content {
-  max-width:1440px !important; margin:0 auto !important;
-  padding:0 clamp(16px,4vw,56px) 64px !important;
-  background:var(--rodny-paper) !important;
-}
-body.store-optica-rodny .hero {
-  min-height:370px !important;
-  margin:0 calc(clamp(16px,4vw,56px) * -1) 42px !important;
-  padding:clamp(38px,5vw,68px) clamp(22px,6vw,84px) !important;
-  grid-template-columns:minmax(0,1.08fr) minmax(280px,.92fr) !important;
-  gap:clamp(20px,4vw,58px) !important;
-  border:0 !important; border-radius:0 !important;
-  background:linear-gradient(112deg,#101a2a 0%,#172538 64%,#263344 100%) !important;
-}
-body.store-optica-rodny .hero::before {
-  background:radial-gradient(ellipse at 80% 45%,rgba(182,154,104,.19),transparent 40%),
-    linear-gradient(90deg,rgba(10,19,32,.18),transparent 75%) !important;
-}
-body.store-optica-rodny .hero h1 {
-  max-width:620px !important; color:#fff !important;
-  font-family:'Plus Jakarta Sans',sans-serif !important;
-  font-size:clamp(2.2rem,4.4vw,3.65rem) !important;
-  line-height:1.06 !important; letter-spacing:-.045em !important;
-}
-body.store-optica-rodny .hero-highlight {
-  color:#d0b783 !important; -webkit-text-fill-color:#d0b783 !important;
-  background:none !important;
-}
-body.store-optica-rodny .hero p { color:#c3ccd8 !important; max-width:490px; }
-body.store-optica-rodny .hero-eyebrow {
-  color:#d0b783 !important; font-size:.73rem !important;
-  letter-spacing:.16em !important; text-transform:uppercase !important;
-}
-body.store-optica-rodny .btn-hero {
-  min-height:46px !important; padding:12px 24px !important;
-  color:#152033 !important; background:#d0b783 !important;
-  border-radius:5px !important; box-shadow:none !important;
-  font-weight:800 !important;
-}
-body.store-optica-rodny .btn-hero-ghost {
-  min-height:46px !important; padding:12px 22px !important;
-  color:#fff !important; border:1px solid rgba(255,255,255,.35) !important;
-  border-radius:5px !important; background:transparent !important;
-}
-body.store-optica-rodny .hero-benefits { color:#d6dce5 !important; }
-body.store-optica-rodny .hero-benefits span {
-  border:1px solid rgba(255,255,255,.15) !important;
-  border-radius:5px !important; background:rgba(255,255,255,.055) !important;
-}
-body.store-optica-rodny .hero-benefits i { color:#d0b783 !important; }
-body.store-optica-rodny .hero-visual { gap:12px !important; }
-body.store-optica-rodny .hero-product {
-  border:1px solid rgba(255,255,255,.16) !important;
-  border-radius:8px !important; background:rgba(255,255,255,.07) !important;
-}
-body.store-optica-rodny .featured-categories { margin:38px 0 48px !important; }
-body.store-optica-rodny .featured-categories-heading {
-  display:flex; align-items:end; justify-content:space-between;
-  gap:16px; margin-bottom:17px;
-}
-body.store-optica-rodny .featured-categories-heading h2 {
-  margin:0 !important; color:#172235 !important;
-  font-family:'Plus Jakarta Sans',sans-serif !important;
-  font-size:clamp(1.3rem,2.2vw,1.75rem) !important;
-  font-weight:800 !important; letter-spacing:-.035em !important;
-}
-body.store-optica-rodny .featured-categories-grid {
-  display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important;
-  gap:15px !important; overflow:visible !important; padding:0 !important;
-}
-body.store-optica-rodny .featured-category-card {
-  min-width:0 !important; min-height:0 !important; flex:initial !important;
-  border:1px solid #e2e1dc !important; border-radius:8px !important;
-  background:#fff !important; color:#172235 !important;
-  box-shadow:0 3px 12px rgba(23,34,53,.045) !important;
-}
-body.store-optica-rodny .featured-category-image {
-  height:clamp(120px,15vw,180px) !important;
-  background:#eeede8 !important;
-}
-body.store-optica-rodny .featured-category-image img { object-fit:cover !important; }
-body.store-optica-rodny .featured-category-name {
-  color:#172235 !important; background:#fff !important;
-  padding:13px 15px !important; font-weight:750 !important;
-}
-body.store-optica-rodny #productosSection { padding:0 0 20px !important; }
-body.store-optica-rodny .section-head { margin:0 0 24px !important; }
-body.store-optica-rodny .section-title {
-  color:#172235 !important; font-family:'Plus Jakarta Sans',sans-serif !important;
-  font-size:clamp(1.55rem,2.5vw,2rem) !important;
-  font-weight:850 !important; letter-spacing:-.04em !important;
-}
-body.store-optica-rodny .section-icon { display:none !important; }
-body.store-optica-rodny .category-section {
-  margin:0 0 44px !important; padding:0 !important;
-  border:0 !important; background:transparent !important;
-}
-body.store-optica-rodny .category-section > h3 {
-  display:flex !important; align-items:center !important;
-  margin:0 0 17px !important; padding:0 0 12px !important;
-  color:#243248 !important; border-bottom:1px solid #deded8 !important;
-  font-family:'Plus Jakarta Sans',sans-serif !important;
-  font-size:1.15rem !important; font-weight:800 !important;
-  letter-spacing:-.02em !important;
-}
-body.store-optica-rodny .category-section > h3 i {
-  color:#a58a5d !important; background:transparent !important;
-}
-body.store-optica-rodny .category-carousel-container {
-  display:grid !important; grid-template-columns:minmax(0,1fr) auto !important;
-  grid-template-rows:minmax(230px,290px) auto !important;
-  aspect-ratio:auto !important; min-height:0 !important; max-height:none !important;
-  margin:0 0 22px !important; overflow:hidden !important;
-  border:1px solid #e2e1dc !important; border-radius:9px !important;
-  background:#fff !important; box-shadow:0 5px 20px rgba(23,34,53,.055) !important;
-}
-body.store-optica-rodny .category-carousel-viewport {
-  grid-column:1 / -1 !important; grid-row:1 !important;
-  min-width:0 !important; overflow:hidden !important;
-  touch-action:pan-y !important;
-}
-body.store-optica-rodny .category-carousel-slides {
-  display:flex !important; width:100% !important; height:100% !important;
-  transition:transform .65s cubic-bezier(.2,.7,.2,1) !important;
-}
-body.store-optica-rodny .category-carousel-slide {
-  flex:0 0 100% !important; min-width:100% !important; height:100% !important;
-  display:grid !important; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr) !important;
-  align-items:stretch !important; justify-content:stretch !important;
-  background:#fff !important; cursor:pointer;
-}
-body.store-optica-rodny .category-carousel-media {
-  min-width:0 !important; min-height:0 !important; overflow:hidden !important;
-  display:flex !important; align-items:center !important; justify-content:center !important;
-  padding:22px !important; background:#f0efeb !important;
-}
-body.store-optica-rodny .category-carousel-media img {
-  width:100% !important; height:100% !important; max-height:245px !important;
-  object-fit:contain !important; padding:0 !important; border-radius:0 !important;
-}
-body.store-optica-rodny .category-carousel-copy {
-  display:flex !important; flex-direction:column !important;
-  align-items:flex-start !important; justify-content:center !important;
-  min-width:0 !important; padding:clamp(20px,4vw,48px) !important;
-  text-align:left !important; background:#fff !important;
-}
-body.store-optica-rodny .category-carousel-kicker {
-  margin-bottom:12px !important; color:#a18455 !important;
-  font-size:.68rem !important; font-weight:800 !important;
-  letter-spacing:.15em !important;
-}
-body.store-optica-rodny .category-carousel-copy h4 {
-  margin:0 0 10px !important; color:#172235 !important;
-  font-family:'Plus Jakarta Sans',sans-serif !important;
-  font-size:clamp(1.25rem,2.3vw,2rem) !important;
-  line-height:1.15 !important; font-weight:850 !important;
-}
-body.store-optica-rodny .category-carousel-copy p {
-  margin:0 0 18px !important; color:#687386 !important;
-  font-size:.9rem !important; line-height:1.55 !important;
-}
-body.store-optica-rodny .category-carousel-price-row {
-  display:flex !important; align-items:center !important; gap:12px !important;
-}
-body.store-optica-rodny .category-carousel-price-row strong {
-  color:#172235 !important; font-size:1.35rem !important; font-weight:850 !important;
-}
-body.store-optica-rodny .category-carousel-discount {
-  padding:5px 8px !important; color:#fff !important;
-  background:#a18455 !important; border-radius:3px !important;
-  font-size:.72rem !important; font-weight:800 !important;}
-body.store-optica-rodny .category-carousel-count {
-  margin-top:18px !important; color:#87909e !important;
-  font-size:.72rem !important; letter-spacing:.12em !important;
-}
-body.store-optica-rodny .category-carousel-footer {
-  grid-column:1 / -1 !important; grid-row:2 !important;
-  display:flex !important; align-items:center !important; justify-content:space-between !important;
-  padding:11px 16px !important; border-top:1px solid #ecebe7 !important;
-  background:#fff !important;
-}
-body.store-optica-rodny .category-carousel-pagination { display:flex !important; gap:7px !important; }
-body.store-optica-rodny .category-carousel-dot {
-  width:7px !important; height:7px !important; min-width:7px !important;
-  padding:0 !important; border:0 !important; border-radius:50% !important;
-  background:#cbd0d7 !important;
-}
-body.store-optica-rodny .category-carousel-dot.active {
-  width:22px !important; border-radius:8px !important;
-  background:#a18455 !important;
-}
-body.store-optica-rodny .category-carousel-navigation { display:flex !important; gap:7px !important; }
-body.store-optica-rodny .category-carousel-arrow {
-  width:34px !important; height:34px !important; min-height:34px !important;
-  display:grid !important; place-items:center !important;
-  color:#26364b !important; background:#f5f4f0 !important;
-  border:1px solid #e5e3dc !important; border-radius:4px !important;
-}
-body.store-optica-rodny .category-carousel-arrow:hover {
-  color:#fff !important; background:#172235 !important; border-color:#172235 !important;
-}
-body.store-optica-rodny .category-carousel-progress { display:none !important; }
-
-/* Catálogo: nunca convertir las tarjetas en una cinta horizontal. */
-body.store-optica-rodny .category-section .grid-productos,
-body.store-optica-rodny .grid-productos {
-  display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important;
-  align-items:stretch !important; gap:18px !important;
-  width:100% !important; min-width:0 !important; overflow:visible !important;
-  padding:0 !important; scroll-snap-type:none !important;
-}
-body.store-optica-rodny .producto-card {
-  flex:initial !important; width:auto !important; min-width:0 !important;
-  height:100% !important; overflow:hidden !important;
-  display:flex !important; flex-direction:column !important;
-  border:1px solid #e3e4e2 !important; border-radius:8px !important;
-  background:#fff !important; box-shadow:0 3px 12px rgba(23,34,53,.045) !important;
-  scroll-snap-align:none !important; transform:none !important;
-}
-body.store-optica-rodny .producto-card:hover {
-  transform:translateY(-2px) !important;
-  box-shadow:0 9px 22px rgba(23,34,53,.09) !important;
-}
-body.store-optica-rodny .card-img-wrapper {
-  width:100% !important; height:auto !important; aspect-ratio:1/1 !important;
-  padding:13px !important; background:#f3f3f0 !important;
-}
-body.store-optica-rodny .card-img-wrapper img {
-  width:100% !important; height:100% !important;
-  object-fit:contain !important; padding:0 !important;
-}
-body.store-optica-rodny .card-body { padding:14px !important; }
-body.store-optica-rodny .card-title {
-  min-height:2.7em !important; color:#202d40 !important;
-  font-size:.9rem !important; line-height:1.4 !important;
-}
-body.store-optica-rodny .card-category {
-  color:#9a7d4d !important; font-size:.65rem !important;
-  letter-spacing:.1em !important;
-}
-body.store-optica-rodny .new-price { color:#172235 !important; font-size:1.12rem !important; }
-body.store-optica-rodny .btn-add {
-  min-height:39px !important; color:#fff !important;
-  background:#172235 !important; border:0 !important;
-  border-radius:4px !important; box-shadow:none !important;
-}
-body.store-optica-rodny .btn-add:hover:not(:disabled) { background:#2e4564 !important; }
-body.store-optica-rodny .site-footer { background:#101a2a !important; }
-body.store-optica-rodny .bottom-nav {
-  background:rgba(255,255,255,.98) !important;
-  border-color:#e5e5e0 !important;
-}
-@media (max-width:1000px) {
-  body.store-optica-rodny .grid-productos,
-  body.store-optica-rodny .category-section .grid-productos {
-    grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:15px !important;
-  }
-  body.store-optica-rodny .featured-categories-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
-}
-@media (max-width:700px) {
-  body.store-optica-rodny .site-header { padding:0 14px !important; }
-  body.store-optica-rodny .header-inner { min-height:66px !important; gap:9px !important; }
-  body.store-optica-rodny .logo-img { width:37px !important; height:37px !important; }
-  body.store-optica-rodny .brand-name { max-width:100px; font-size:.88rem !important; }
-  body.store-optica-rodny .header-search { width:min(34vw,190px) !important; min-width:40px !important; }
-  body.store-optica-rodny .sticky-nav { justify-content:flex-start !important; padding:8px 12px !important; }
-  body.store-optica-rodny main#main-content { padding:0 14px 42px !important; }
-  body.store-optica-rodny .hero {
-    grid-template-columns:minmax(0,1fr) !important; gap:17px !important;
-    min-height:0 !important; margin:0 -14px 30px !important;
-    padding:32px 18px 22px !important;
-  }
-  body.store-optica-rodny .hero h1 { font-size:clamp(2rem,8vw,2.8rem) !important; }
-  body.store-optica-rodny .hero-visual {
-    min-height:190px !important; height:clamp(190px,55vw,250px) !important;
-    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
-  }
-  body.store-optica-rodny .featured-categories { margin:28px 0 36px !important; }
-  body.store-optica-rodny .featured-categories-grid {
-    grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important;
-  }
-  body.store-optica-rodny .featured-category-image { height:clamp(105px,34vw,145px) !important; }
-  body.store-optica-rodny .category-section { margin-bottom:34px !important; }
-  body.store-optica-rodny .category-carousel-container {
-    grid-template-columns:minmax(0,1fr) !important;
-    grid-template-rows:minmax(0,auto) auto !important;
-  }
-  body.store-optica-rodny .category-carousel-viewport { grid-column:1 !important; }
-  body.store-optica-rodny .category-carousel-slide {
-    grid-template-columns:minmax(0,1fr) !important;
-    grid-template-rows:170px auto !important;
-  }
-  body.store-optica-rodny .category-carousel-media { padding:12px !important; }
-  body.store-optica-rodny .category-carousel-media img { max-height:150px !important; }
-  body.store-optica-rodny .category-carousel-copy { padding:17px 18px 20px !important; }
-  body.store-optica-rodny .category-carousel-copy h4 { font-size:1.2rem !important; }
-  body.store-optica-rodny .category-carousel-copy p { margin-bottom:10px !important; font-size:.82rem !important; }
-  body.store-optica-rodny .category-carousel-count { margin-top:10px !important; }
-  body.store-optica-rodny .grid-productos,
-  body.store-optica-rodny .category-section .grid-productos {
-    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-    gap:11px !important; overflow:visible !important;
-  }
-  body.store-optica-rodny .producto-card { flex:initial !important; }
-  body.store-optica-rodny .card-img-wrapper { padding:9px !important; }
-  body.store-optica-rodny .card-body { padding:10px !important; }
-  body.store-optica-rodny .card-title { font-size:.82rem !important; }
-  body.store-optica-rodny .btn-add { min-height:36px !important; font-size:.74rem !important; }
-}
-@media (max-width:360px) {
-  body.store-optica-rodny .grid-productos,
-  body.store-optica-rodny .category-section .grid-productos { gap:8px !important; }
-  body.store-optica-rodny .card-body { padding:8px !important; }
-}
-@media (prefers-reduced-motion:reduce) {
-  body.store-optica-rodny .category-carousel-slides { transition:none !important; }
-  body.store-optica-rodny .producto-card { transition:none !important; }
-}
-
-
-/* ============================================================
-   OPTICA RODNY — composición comercial compacta v4
-   Imágenes completas, carrusel visual y tarjetas de catálogo densas.
-   Solo presentación; no modifica datos ni comportamiento de compra.
-   ============================================================ */
-body.store-optica-rodny .category-carousel-container {
-  display:block !important;
-  position:relative !important;
-  width:100% !important;
-  height:clamp(270px,34vw,430px) !important;
-  min-height:0 !important;
-  max-height:none !important;
-  aspect-ratio:16/7 !important;
-  margin:0 0 22px !important;
-  overflow:hidden !important;
-  border:1px solid #e2e5e9 !important;
-  border-radius:10px !important;
-  background:#f1f2f2 !important;
-  box-shadow:0 5px 20px rgba(23,34,53,.07) !important;
-}
-body.store-optica-rodny .category-carousel-viewport {
-  position:absolute !important;
-  inset:0 0 42px 0 !important;
-  width:100% !important;
-  height:auto !important;
-  overflow:hidden !important;
-}
-body.store-optica-rodny .category-carousel-slides,
-body.store-optica-rodny .category-carousel-slide {
-  width:100% !important;
-  height:100% !important;
-}
-body.store-optica-rodny .category-carousel-slide {
-  position:relative !important;
-  display:block !important;
-  min-width:100% !important;
-  overflow:hidden !important;
-  background:#f1f2f2 !important;
-}
-body.store-optica-rodny .category-carousel-media {
-  position:absolute !important;
-  inset:0 !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  width:100% !important;
-  height:100% !important;
-  min-height:0 !important;
-  padding:0 !important;
-  overflow:hidden !important;
-  background:#f1f2f2 !important;
-}
-body.store-optica-rodny .category-carousel-media img {
-  display:block !important;
-  width:100% !important;
-  height:100% !important;
-  max-width:100% !important;
-  max-height:100% !important;
-  padding:0 !important;
-  object-fit:contain !important;
-  object-position:center !important;
-  background:#f1f2f2 !important;
-}
-body.store-optica-rodny .category-carousel-copy {
-  position:absolute !important;
-  left:0 !important;
-  right:0 !important;
-  bottom:0 !important;
-  z-index:2 !important;
-  display:flex !important;
-  flex-direction:row !important;
-  align-items:center !important;
-  justify-content:space-between !important;
-  gap:12px !important;
-  min-height:54px !important;
-  padding:10px 18px !important;
-  background:linear-gradient(90deg,rgba(16,26,42,.94),rgba(16,26,42,.76)) !important;
-  text-align:left !important;
-}
-body.store-optica-rodny .category-carousel-kicker,
-body.store-optica-rodny .category-carousel-copy p,
-body.store-optica-rodny .category-carousel-count {
-  display:none !important;
-}
-body.store-optica-rodny .category-carousel-copy h4 {
-  min-width:0 !important;
-  margin:0 !important;
-  color:#fff !important;
-  font-size:clamp(.95rem,1.7vw,1.25rem) !important;
-  line-height:1.2 !important;
-  font-weight:750 !important;
-  overflow:hidden !important;
-  text-overflow:ellipsis !important;
-  white-space:nowrap !important;
-}
-body.store-optica-rodny .category-carousel-price-row { flex:0 0 auto !important; }
-body.store-optica-rodny .category-carousel-price-row strong {
-  color:#fff !important;
-  font-size:1rem !important;}
-body.store-optica-rodny .category-carousel-discount { display:none !important; }
-body.store-optica-rodny .category-carousel-footer {
-  position:absolute !important;
-  left:0 !important;
-  right:0 !important;
-  bottom:0 !important;
-  z-index:3 !important;
-  height:42px !important;
-  min-height:42px !important;
-  padding:5px 12px !important;
-  border:0 !important;
-  background:#fff !important;
-}
-body.store-optica-rodny .category-carousel-navigation { gap:5px !important; }
-body.store-optica-rodny .category-carousel-arrow {
-  width:30px !important;
-  height:30px !important;
-  min-height:30px !important;
-}
-
-/* Tarjetas de producto: imagen amplia y completa; información sin huecos. */
-body.store-optica-rodny .grid-productos,
-body.store-optica-rodny .category-section .grid-productos {
-  gap:14px !important;
-}
-body.store-optica-rodny .producto-card {
-  height:auto !important;
-  min-height:0 !important;
-  align-self:start !important;
-  border-radius:7px !important;
-}
-body.store-optica-rodny .card-img-wrapper {
-  display:block !important;
-  width:100% !important;
-  height:auto !important;
-  aspect-ratio:1/1 !important;
-  padding:0 !important;
-  overflow:hidden !important;
-  background:#f2f2ef !important;
-}
-body.store-optica-rodny .card-img-wrapper img {
-  display:block !important;
-  width:100% !important;
-  height:100% !important;
-  max-width:100% !important;
-  max-height:100% !important;
-  padding:0 !important;
-  object-fit:contain !important;
-  object-position:center !important;
-  background:#f2f2ef !important;
-}
-body.store-optica-rodny .card-body {
-  display:flex !important;
-  flex-direction:column !important;
-  gap:4px !important;
-  min-width:0 !important;
-  padding:9px 10px 10px !important;
-}
-body.store-optica-rodny .card-category { display:none !important; }
-body.store-optica-rodny .card-title {
-  display:-webkit-box !important;
-  min-height:0 !important;
-  max-height:2.5em !important;
-  margin:0 !important;
-  overflow:hidden !important;
-  color:#202d40 !important;
-  font-size:.82rem !important;
-  line-height:1.25 !important;
-  font-weight:650 !important;
-  overflow-wrap:anywhere !important;
-  -webkit-box-orient:vertical !important;
-  -webkit-line-clamp:2 !important;
-}
-body.store-optica-rodny .card-rating {
-  display:flex !important;
-  align-items:center !important;
-  min-height:0 !important;
-  margin:0 !important;
-  font-size:.68rem !important;
-  line-height:1.1 !important;
-}
-body.store-optica-rodny .price-box {
-  display:flex !important;
-  align-items:baseline !important;
-  gap:6px !important;
-  margin:2px 0 3px !important;
-}
-body.store-optica-rodny .new-price {
-  font-size:1rem !important;
-  line-height:1.15 !important;
-  font-weight:800 !important;
-}
-body.store-optica-rodny .old-price { font-size:.7rem !important; }
-body.store-optica-rodny .card-footer {
-  display:flex !important;
-  align-items:center !important;
-  gap:6px !important;
-  margin:0 !important;
-  padding:0 !important;
-}
-body.store-optica-rodny .card-footer .btn-add {
-  min-height:34px !important;
-  padding:7px 10px !important;
-  border-radius:4px !important;
-  font-size:.72rem !important;
-}
-body.store-optica-rodny .card-wishlist {
-  width:32px !important;
-  height:32px !important;
-}
-@media (max-width:700px) {
-  body.store-optica-rodny .category-carousel-container {
-    height:clamp(245px,72vw,330px) !important;
-    aspect-ratio:4/3 !important;
-    margin-bottom:17px !important;
-  }
-  body.store-optica-rodny .category-carousel-viewport { bottom:38px !important; }
-  body.store-optica-rodny .category-carousel-copy {
-    min-height:45px !important;
-    padding:8px 11px !important;
-  }
-  body.store-optica-rodny .category-carousel-copy h4 {
-    font-size:.88rem !important;
-  }
-  body.store-optica-rodny .category-carousel-price-row strong { font-size:.86rem !important; }
-  body.store-optica-rodny .category-carousel-footer {
-    height:38px !important;
-    min-height:38px !important;
-    padding:4px 9px !important;
-  }
-  body.store-optica-rodny .category-carousel-arrow {
-    width:28px !important;
-    height:28px !important;
-    min-height:28px !important;
-  }
-  body.store-optica-rodny .grid-productos,
-  body.store-optica-rodny .category-section .grid-productos {
-    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-    gap:9px !important;
-  }
-  body.store-optica-rodny .card-img-wrapper { aspect-ratio:1/1 !important; }
-  body.store-optica-rodny .card-body { padding:8px !important; gap:4px !important; }
-  body.store-optica-rodny .card-title { font-size:.78rem !important; }
-  body.store-optica-rodny .new-price { font-size:.92rem !important; }
-  body.store-optica-rodny .card-footer .btn-add {
-    min-height:32px !important;
-    font-size:.68rem !important;
-  }
-}
-
-/* ============================================================
-   Storefront refresh — paleta fresca y carrusel promocional
-   Capa visual: conserva estructura, datos y acciones existentes.
-   ============================================================ */
-:root {
-  --ink: #263f39 !important;
-  --muted: #687d75 !important;
-  --bg: #f3f7f5 !important;
-  --card: #ffffff !important;
-  --line: #e1eae5 !important;
-  --line-soft: #edf2ef !important;
-  --brand: #668b7d !important;
-  --brand-deep: #496f61 !important;
-  --brand-tint: #eaf2ed !important;
-  --store-line: #e1eae5 !important;
-  --header-h: 78px;
-}
-html, body {
-  color: #304740 !important;
-  background: #f3f7f5 !important;
-}
-body {
-  background-image: linear-gradient(180deg,#f7faf8 0%,#f1f6f3 100%) !important;
-  background-attachment: initial !important;
-}
-.site-header {
-  background: rgba(255,255,255,.96) !important;
-  border-bottom: 1px solid #e5ede8 !important;
-  box-shadow: 0 3px 18px rgba(43,75,62,.045) !important;
-  backdrop-filter: blur(14px) !important;
-}
-.site-header::before {
-  color: #60776d !important;
-  background: #edf4f0 !important;
-  border-bottom: 1px solid #e4ece7 !important;
-}
-.brand-name {
-  color: #29483e !important;
-  background: none !important;
-  -webkit-text-fill-color: #29483e !important;
-}
-.logo-img { box-shadow: 0 0 0 1px #e1eae5 !important; }
-.header-search, .icon-action, .menu-toggle, .currency-btn {
-  color: #526d62 !important;
-  background: #f1f6f3 !important;
-  border: 1px solid #e1eae5 !important;
-  box-shadow: none !important;
-}
-.header-search input { color: #304740 !important; }
-.header-search input::placeholder { color: #879990 !important; }
-.header-search:focus-within {
-  border-color: #91b2a3 !important;
-  box-shadow: 0 0 0 3px rgba(112,151,133,.12) !important;
-}
-.currency-menu, .panel-desplegable, .cart-panel {
-  color: #304740 !important;
-  background: #fff !important;
-  border-color: #e1eae5 !important;
-  box-shadow: 0 12px 34px rgba(43,75,62,.1) !important;
-}
-.currency-option, .panel-body, .cart-items { color: #526d62 !important; }
-.currency-option:hover, .currency-option.active {
-  color: #365d4e !important; background: #edf4f0 !important;
-}
-.sticky-nav {
-  background: rgba(247,250,248,.96) !important;
-  border-bottom: 1px solid #e5ede8 !important;
-  backdrop-filter: blur(12px) !important;
-}
-.sticky-nav > *, .cat-link {
-  color: #63796f !important;
-  background: #fff !important;
-  border: 1px solid #e2ebe6 !important;
-  box-shadow: none !important;
-}
-.sticky-nav > *.active, .cat-link.active,
-.sticky-nav > *:hover, .cat-link:hover {
-  color: #315b4b !important;
-  background: #eaf2ed !important;
-  border-color: #d5e4db !important;
-  box-shadow: none !important;
-}
-#main-content { color: #304740 !important; }
-.hero {
-  color: #304740 !important;
-  border: 1px solid #e1ebe5 !important;
-  background: linear-gradient(115deg,#eaf3ee 0%,#f4f8f5 58%,#e8f1ec 100%) !important;
-  box-shadow: 0 10px 30px rgba(50,83,68,.055) !important;
-}
-.hero::before, .hero::after { opacity: .14 !important; }
-.hero h1 { color: #29483e !important; }
-.hero-highlight {
-  color: #668b7d !important;
-  background: none !important;
-  -webkit-text-fill-color: #668b7d !important;
-}
-.hero p, .hero-benefits { color: #657b71 !important; }
-.hero-eyebrow {
-  color: #547467 !important;
-  background: #e1eee6 !important;
-  border-color: #d5e5db !important;
-}
-.hero-eyebrow i, .hero-benefits i { color: #789c8b !important; }
-.hero-visual {
-  border-color: #dce9e1 !important;
-  background: linear-gradient(145deg,#e4efe8,#f3f7f4) !important;
-  box-shadow: inset 0 0 28px rgba(255,255,255,.7),0 10px 26px rgba(43,75,62,.07) !important;
-  transform: none !important;
-}
-.hero-visual::before { background: rgba(150,188,166,.16) !important; }
-.hero-product {
-  border-color: #e1eae5 !important;
-  background: rgba(255,255,255,.72) !important;
-  backdrop-filter: none !important;
-}
-.featured-categories-heading h2 { color: #304940 !important; }
-.featured-categories-heading h2 i { color: #7c9d8e !important; filter: none !important; }
-.featured-categories-all { color: #5d8472 !important; }
-.featured-category-card {
-  color: #3d5b4e !important;
-  background: #fff !important;
-  border-color: #e2ebe6 !important;
-  box-shadow: 0 3px 14px rgba(43,75,62,.045) !important;
-}
-.featured-category-card:hover {
-  border-color: #c8dbcf !important;
-  box-shadow: 0 7px 20px rgba(43,75,62,.08) !important;
-}
-.featured-category-name { color: #405e51 !important; }
-.featured-category-arrow { color: #719785 !important; }
-.section-title, .category-section > h3 { color: #304940 !important; }
-.section-icon {
-  color: #527966 !important;
-  background: #e7f0ea !important;
-  box-shadow: none !important;
-}
-.category-section > h3 i { color: #7c9d8e !important; }
-.producto-card {
-  color: #304740 !important;
-  background: #fff !important;
-  border: 1px solid #e3ebe6 !important;
-  box-shadow: 0 3px 14px rgba(43,75,62,.045) !important;
-}
-.producto-card:hover {
-  border-color: #cbdcd2 !important;
-  box-shadow: 0 9px 22px rgba(43,75,62,.085) !important;
-}
-.card-img-wrapper { background: #f3f7f5 !important; }
-.card-body { color: #40594f !important; }
-.card-category { color: #769686 !important; }
-.card-title { color: #304940 !important; }
-.card-rating { color: #74877e !important; }
-.old-price { color: #91a097 !important; }
-.new-price { color: #315747 !important; }
-.card-wishlist { color: #698477 !important; background: rgba(255,255,255,.96) !important; }
-.btn-add, #productModal .modal-btn-add {
-  color: #fff !important;
-  background: #6f9583 !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-.btn-add:hover, #productModal .modal-btn-add:hover { background: #587f6d !important; }
-.category-carousel-container {
-  position: relative !important;
-  width: 100% !important;
-  height: clamp(270px, 34vw, 390px) !important;
-  min-height: 270px !important;
-  max-height: 390px !important;
-  aspect-ratio: auto !important;
-  margin: 16px 0 24px !important;
-  overflow: hidden !important;
-  isolation: isolate;
-  border: 1px solid #dfeae3 !important;
-  border-radius: 20px !important;
-  background: #e9f1ec !important;
-  box-shadow: 0 7px 22px rgba(43,75,62,.065) !important;
-}
-.category-carousel-viewport,
-.category-carousel-slides {
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 270px !important;
-}
-.category-carousel-slide {
-  position: relative !important;
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 270px !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  background: #eaf2ed !important;
-}
-.category-carousel-media {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: #e7f0ea !important;
-  box-shadow: none !important;
-}
-.category-carousel-media::after { display: none !important; }
-.category-carousel-media img {
-  position: absolute !important;
-  inset: 0 !important;
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  max-height: none !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  object-fit: cover !important;
-  object-position: center !important;
-  opacity: .32 !important;
-  filter: saturate(.78) !important;
-}
-.category-carousel-media.is-image-error::before {
-  color: #668276 !important;
-}
-.category-carousel-slide::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(90deg,rgba(242,248,244,.96) 0%,rgba(239,247,242,.84) 48%,rgba(235,244,238,.48) 100%);
-}
-.category-carousel-copy {
-  position: absolute !important;
-  z-index: 2 !important;
-  inset: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  justify-content: center !important;
-  width: min(100%,760px) !important;
-  padding: clamp(24px,5vw,64px) !important;
-  color: #29483e !important;
-}
-.category-carousel-kicker { display: none !important; }
-.category-carousel-copy h4 {
-  max-width: 720px !important;
-  margin: 0 0 12px !important;
-  color: #29483e !important;
-  font-size: clamp(1.55rem,3.1vw,2.55rem) !important;
-  font-weight: 800 !important;
-  line-height: 1.12 !important;
-  letter-spacing: -.035em !important;
-}
-.category-carousel-copy p {
-  max-width: 520px !important;
-  margin: 0 !important;
-  color: #587166 !important;
-  font-size: clamp(.92rem,1.45vw,1.08rem) !important;
-  line-height: 1.55 !important;
-}
-.category-carousel-price-row, .category-carousel-count { display: none !important; }
-.category-carousel-footer {
-  z-index: 4 !important;
-  right: 24px !important;
-  bottom: 18px !important;
-  left: 24px !important;
-}
-.category-carousel-dot { background: #b8cbc0 !important; }
-.category-carousel-dot.active {
-  width: 24px !important;
-  background: #6f9583 !important;
-  box-shadow: none !important;
-}
-.category-carousel-navigation { display: none !important; }
-#productModal { background: rgba(31,54,44,.42) !important; }
-#productModal .product-modal-content {
-  color: #304740 !important;
-  background: #fff !important;
-  border: 1px solid #e1eae5 !important;
-  box-shadow: 0 18px 50px rgba(43,75,62,.18) !important;
-}
-#productModal .modal-product-image { background: #f2f7f4 !important; }
-#productModal .modal-product-info { color: #40594f !important; }
-#productModal .modal-product-name { color: #304940 !important; }
-#productModal .modal-product-description { color: #6a7e74 !important; }
-#productModal .modal-features-list {
-  color: #526b60 !important;
-  background: #f4f8f5 !important;
-  border-color: #e2ebe6 !important;
-}
-#productModal .modal-feature-row { color: #526b60 !important; border-color: #e2ebe6 !important; }
-#productModal .modal-product-actions {
-  background: linear-gradient(to bottom,rgba(255,255,255,.9),#fff 24%) !important;
-}
-#productModal .modal-close {
-  color: #48675a !important;
-  background: rgba(255,255,255,.96) !important;
-  border: 1px solid #e1eae5 !important;
-}
-.panel-header, .cart-header { background: #fff !important; border-color: #e4ece7 !important; }
-.panel-header h3, .cart-header h3 { color: #304940 !important; }
-.tienda-link {
-  color: #40594f !important;
-  background: #f5f8f6 !important;
-  border-color: #e2ebe6 !important;
-}
-.bottom-nav {
-  color: #61796d !important;
-  background: rgba(255,255,255,.97) !important;
-  border-color: #e2ebe6 !important;
-}
-.bottom-nav-item { color: #7b8e84 !important; }
-.bottom-nav-item.active { color: #5d8973 !important; }
-.site-footer {
-  color: #6b8075 !important;
-  background: #eaf2ed !important;
-  border-radius: 20px 20px 0 0 !important;
-}
-.site-footer::before { background: #cdded3 !important; }
-.overlay-header { background: #fff !important; border-color: #e2ebe6 !important; }
-.overlay-title, .info-section h2 { color: #304940 !important; }
-.info-section, .plan-card {
-  color: #526b60 !important;
-  background: #fff !important;
-  border-color: #e2ebe6 !important;
-}
-.info-section p, .info-section ul { color: #6a7e74 !important; }
-.plan-card h4, .plan-price { color: #304940 !important; }
-@media (max-width: 768px) {
-  :root { --header-h: 82px; }
-  .category-carousel-container,
-  .category-carousel-viewport,
-  .category-carousel-slides { height: 250px !important; min-height: 250px !important; }
-  .category-carousel-slide { height: 250px !important; min-height: 250px !important; }
-  .category-carousel-copy { padding: 24px !important; }
-  .category-carousel-copy h4 { font-size: clamp(1.35rem,6vw,1.85rem) !important; max-width: 90% !important; }
-  .category-carousel-copy p { max-width: 90% !important; font-size: .88rem !important; }
-  .category-carousel-media img { opacity: .26 !important; }
-  .category-carousel-footer { left: 24px !important; bottom: 14px !important; }
-  .hero { grid-template-columns: minmax(0,1fr) !important; }
-  .hero-visual { transform: none !important; }
-  .site-footer { padding-bottom: calc(100px + env(safe-area-inset-bottom,0px)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .category-carousel-slides { transition: none !important; }
-}
-
-
-/* Storefront refresh: tonos suaves, lectura clara y carrusel a sangre. */
-:root {
-  --ink:#263f39 !important; --muted:#687d75 !important; --bg:#f3f7f5 !important;
-  --card:#fff !important; --line:#e1eae5 !important; --line-soft:#edf2ef !important;
-  --brand:#668b7d !important; --brand-deep:#496f61 !important;
-  --brand-tint:#eaf2ed !important; --store-line:#e1eae5 !important;
-}
-html,body { color:#304740 !important; background:#f3f7f5 !important; }
-body { background-image:linear-gradient(180deg,#f7faf8 0%,#f1f6f3 100%) !important; background-attachment:initial !important; }
-.site-header { background:rgba(255,255,255,.97) !important; border-bottom:1px solid #e5ede8 !important; box-shadow:0 3px 18px rgba(43,75,62,.045) !important; }
-.site-header::before { color:#60776d !important; background:#edf4f0 !important; border-color:#e4ece7 !important; }
-.brand-name { color:#29483e !important; background:none !important; -webkit-text-fill-color:#29483e !important; }
-.logo-img { box-shadow:0 0 0 1px #e1eae5 !important; }
-.header-search,.icon-action,.menu-toggle,.currency-btn { color:#526d62 !important; background:#f1f6f3 !important; border:1px solid #e1eae5 !important; box-shadow:none !important; }
-.header-search input { color:#304740 !important; }
-.header-search input::placeholder { color:#879990 !important; }
-.header-search:focus-within { border-color:#91b2a3 !important; box-shadow:0 0 0 3px rgba(112,151,133,.12) !important; }
-.currency-menu,.panel-desplegable,.cart-panel { color:#304740 !important; background:#fff !important; border-color:#e1eae5 !important; box-shadow:0 12px 34px rgba(43,75,62,.1) !important; }
-.currency-option,.panel-body,.cart-items { color:#526d62 !important; }
-.currency-option:hover,.currency-option.active { color:#365d4e !important; background:#edf4f0 !important; }
-.sticky-nav { background:rgba(247,250,248,.97) !important; border-bottom:1px solid #e5ede8 !important; }
-.sticky-nav>*,.cat-link { color:#63796f !important; background:#fff !important; border:1px solid #e2ebe6 !important; box-shadow:none !important; }
-.sticky-nav>*.active,.cat-link.active,.sticky-nav>*:hover,.cat-link:hover { color:#315b4b !important; background:#eaf2ed !important; border-color:#d5e4db !important; box-shadow:none !important; }
-#main-content { color:#304740 !important; }
-.hero { color:#304740 !important; border:1px solid #e1ebe5 !important; background:linear-gradient(115deg,#eaf3ee 0%,#f4f8f5 58%,#e8f1ec 100%) !important; box-shadow:0 10px 30px rgba(50,83,68,.055) !important; }
-.hero::before,.hero::after { opacity:.14 !important; }
-.hero h1 { color:#29483e !important; }
-.hero-highlight { color:#668b7d !important; background:none !important; -webkit-text-fill-color:#668b7d !important; }
-.hero p,.hero-benefits { color:#657b71 !important; }
-.hero-eyebrow { color:#547467 !important; background:#e1eee6 !important; border-color:#d5e5db !important; }
-.hero-eyebrow i,.hero-benefits i { color:#789c8b !important; }
-.hero-visual { border-color:#dce9e1 !important; background:linear-gradient(145deg,#e4efe8,#f3f7f4) !important; box-shadow:inset 0 0 28px rgba(255,255,255,.7),0 10px 26px rgba(43,75,62,.07) !important; transform:none !important; }
-.hero-visual::before { background:rgba(150,188,166,.16) !important; }
-.hero-product { border-color:#e1eae5 !important; background:rgba(255,255,255,.72) !important; backdrop-filter:none !important; }
-.featured-categories-heading h2,.section-title,.category-section>h3 { color:#304940 !important; }
-.featured-categories-heading h2 i,.category-section>h3 i { color:#7c9d8e !important; filter:none !important; }
-.featured-categories-all { color:#5d8472 !important; }
-.featured-category-card { color:#3d5b4e !important; background:#fff !important; border-color:#e2ebe6 !important; box-shadow:0 3px 14px rgba(43,75,62,.045) !important; }
-.featured-category-card:hover { border-color:#c8dbcf !important; box-shadow:0 7px 20px rgba(43,75,62,.08) !important; }
-.featured-category-name { color:#405e51 !important; }
-.featured-category-arrow { color:#719785 !important; }
-.section-icon { color:#527966 !important; background:#e7f0ea !important; box-shadow:none !important; }
-.producto-card { color:#304740 !important; background:#fff !important; border:1px solid #e3ebe6 !important; box-shadow:0 3px 14px rgba(43,75,62,.045) !important; }
-.producto-card:hover { border-color:#cbdcd2 !important; box-shadow:0 9px 22px rgba(43,75,62,.085) !important; }
-.card-img-wrapper { background:#f3f7f5 !important; }
-.card-body { color:#40594f !important; }
-.card-category { color:#769686 !important; }
-.card-title { color:#304940 !important; }
-.card-rating { color:#74877e !important; }
-.old-price { color:#91a097 !important; }
-.new-price { color:#315747 !important; }
-.card-wishlist { color:#698477 !important; background:rgba(255,255,255,.96) !important; }
-.btn-add,#productModal .modal-btn-add { color:#fff !important; background:#6f9583 !important; border:0 !important; box-shadow:none !important; }
-.btn-add:hover,#productModal .modal-btn-add:hover { background:#587f6d !important; }
-.category-carousel-container {
-  position:relative !important; width:100% !important; height:clamp(270px,34vw,390px) !important;
-  min-height:270px !important; max-height:390px !important; aspect-ratio:auto !important;
-  margin:16px 0 24px !important; overflow:hidden !important; isolation:isolate;
-  border:1px solid #dfeae3 !important; border-radius:20px !important;
-  background:#e9f1ec !important; box-shadow:0 7px 22px rgba(43,75,62,.065) !important;
-}
-.category-carousel-viewport,.category-carousel-slides { width:100% !important; height:100% !important; min-height:270px !important; }
-.category-carousel-slide { position:relative !important; display:block !important; width:100% !important; height:100% !important; min-height:270px !important; padding:0 !important; overflow:hidden !important; background:#eaf2ed !important; }
-.category-carousel-media { position:absolute !important; inset:0 !important; width:100% !important; height:100% !important; min-height:0 !important; border:0 !important; border-radius:0 !important; background:#e7f0ea !important; box-shadow:none !important; }
-.category-carousel-media::after { display:none !important; }
-.category-carousel-media img { position:absolute !important; inset:0 !important; display:block !important; width:100% !important; height:100% !important; max-width:none !important; max-height:none !important; padding:0 !important; border:0 !important; border-radius:0 !important; object-fit:cover !important; object-position:center !important; opacity:.32 !important; filter:saturate(.78) !important; }
-.category-carousel-slide::after { content:""; position:absolute; z-index:1; inset:0; pointer-events:none; background:linear-gradient(90deg,rgba(242,248,244,.96) 0%,rgba(239,247,242,.84) 48%,rgba(235,244,238,.48) 100%); }
-.category-carousel-copy { position:absolute !important; z-index:2 !important; inset:0 !important; display:flex !important; flex-direction:column !important; align-items:flex-start !important; justify-content:center !important; width:min(100%,760px) !important; padding:clamp(24px,5vw,64px) !important; color:#29483e !important; }
-.category-carousel-kicker { display:none !important; }
-.category-carousel-copy h4 { max-width:720px !important; margin:0 0 12px !important; color:#29483e !important; font-size:clamp(1.55rem,3.1vw,2.55rem) !important; font-weight:800 !important; line-height:1.12 !important; letter-spacing:-.035em !important; }
-.category-carousel-copy p { max-width:520px !important; margin:0 !important; color:#587166 !important; font-size:clamp(.92rem,1.45vw,1.08rem) !important; line-height:1.55 !important; }
-.category-carousel-price-row,.category-carousel-count { display:none !important; }
-.category-carousel-footer { z-index:4 !important; right:24px !important; bottom:18px !important; left:24px !important; }
-.category-carousel-dot { background:#b8cbc0 !important; }
-.category-carousel-dot.active { width:24px !important; background:#6f9583 !important; box-shadow:none !important; }
-.category-carousel-navigation { display:none !important; }
-#productModal { background:rgba(31,54,44,.42) !important; }
-#productModal .product-modal-content { color:#304740 !important; background:#fff !important; border:1px solid #e1eae5 !important; box-shadow:0 18px 50px rgba(43,75,62,.18) !important; }
-#productModal .modal-product-image { background:#f2f7f4 !important; }
-#productModal .modal-product-info { color:#40594f !important; }
-#productModal .modal-product-name { color:#304940 !important; }
-#productModal .modal-product-description { color:#6a7e74 !important; }
-#productModal .modal-features-list { color:#526b60 !important; background:#f4f8f5 !important; border-color:#e2ebe6 !important; }
-#productModal .modal-feature-row { color:#526b60 !important; border-color:#e2ebe6 !important; }
-#productModal .modal-product-actions { background:linear-gradient(to bottom,rgba(255,255,255,.9),#fff 24%) !important; }
-#productModal .modal-close { color:#48675a !important; background:rgba(255,255,255,.96) !important; border:1px solid #e1eae5 !important; }
-.panel-header,.cart-header { background:#fff !important; border-color:#e4ece7 !important; }
-.panel-header h3,.cart-header h3 { color:#304940 !important; }
-.tienda-link { color:#40594f !important; background:#f5f8f6 !important; border-color:#e2ebe6 !important; }
-.bottom-nav { color:#61796d !important; background:rgba(255,255,255,.97) !important; border-color:#e2ebe6 !important; }
-.bottom-nav-item { color:#7b8e84 !important; }
-.bottom-nav-item.active { color:#5d8973 !important; }
-.site-footer { color:#6b8075 !important; background:#eaf2ed !important; border-radius:20px 20px 0 0 !important; }
-.site-footer::before { background:#cdded3 !important; }
-.overlay-header { background:#fff !important; border-color:#e2ebe6 !important; }
-.overlay-title,.info-section h2 { color:#304940 !important; }
-.info-section,.plan-card { color:#526b60 !important; background:#fff !important; border-color:#e2ebe6 !important; }
-.info-section p,.info-section ul { color:#6a7e74 !important; }
-.plan-card h4,.plan-price { color:#304940 !important; }
-@media(max-width:768px) {
-  :root { --header-h:82px; }
-  .category-carousel-container,.category-carousel-viewport,.category-carousel-slides { height:250px !important; min-height:250px !important; }
-  .category-carousel-slide { height:250px !important; min-height:250px !important; }
-  .category-carousel-copy { padding:24px !important; }
-  .category-carousel-copy h4 { font-size:clamp(1.35rem,6vw,1.85rem) !important; max-width:90% !important; }
-  .category-carousel-copy p { max-width:90% !important; font-size:.88rem !important; }
-  .category-carousel-media img { opacity:.26 !important; }
-  .category-carousel-footer { left:24px !important; bottom:14px !important; }
-  .hero { grid-template-columns:minmax(0,1fr) !important; }
-  .hero-visual { transform:none !important; }
-  .site-footer { padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)); }
-}
-@media(prefers-reduced-motion:reduce) { .category-carousel-slides { transition:none !important; } }
-
-
-/* ============================================================
-   ÓPTICA RODNY — sistema visual de referencia 2026-12-06
-   Capa visual aislada: conserva los componentes y flujos reales
-   de StoreApp, StoreUI, Cart y la API existente.
+   ÓPTICA RODNY — SISTEMA VISUAL ÚNICO
+   Referencia: azul marino, azul cielo y blanco hielo.
+   Todo el alcance está limitado a esta tienda.
    ============================================================ */
 body.store-optica-rodny {
   --rodny-ice: #F4F9FD;
   --rodny-white: #FFFFFF;
   --rodny-line: #DCEBF7;
   --rodny-navy: #0C2D48;
+  --rodny-deep: #092238;
   --rodny-blue: #0284C7;
-  --rodny-blue-hover: #0369A1;
+  --rodny-hover: #0369A1;
   --rodny-sky: #38BDF8;
   --rodny-soft: #E0F2FE;
   --rodny-muted: #526D82;
-  --rodny-shadow: 0 6px 20px rgba(14,116,179,.07);
   background: var(--rodny-ice) !important;
+  background-image: none !important;
   color: var(--rodny-navy) !important;
-  font-family: 'Plus Jakarta Sans','Inter',sans-serif !important;
-  padding-bottom: 92px;
+  font-family: "Plus Jakarta Sans", Inter, sans-serif !important;
+  min-width: 320px;
 }
-body.store-optica-rodny,
-body.store-optica-rodny main,
-body.store-optica-rodny #main-content { background: var(--rodny-ice) !important; }
+body.store-optica-rodny *,
+body.store-optica-rodny *::before,
+body.store-optica-rodny *::after { box-sizing: border-box; }
+body.store-optica-rodny button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+body.store-optica-rodny main#main-content {
+  width: 100% !important; max-width: none !important; margin: 0 !important;
+  padding: 0 0 100px !important; background: var(--rodny-ice) !important;
+}
+
+/* Cabecera y categorías integradas visualmente en la portada */
 body.store-optica-rodny .site-header {
-  background: linear-gradient(135deg,#092136,#0C2D48 58%,#0E3A5D) !important;
-  border: 0 !important;
-  box-shadow: none !important;
+  position: absolute !important; inset: 0 0 auto !important; width: 100%;
+  height: auto !important; min-height: 0 !important; padding: 0 !important;
+  background: transparent !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; backdrop-filter: none !important; z-index: 1000;
 }
 body.store-optica-rodny .header-inner {
-  max-width: 1152px; min-height: 66px; padding: 12px 16px !important; gap: 12px;
+  width: 100%; max-width: 1152px !important; min-height: 66px !important;
+  margin: 0 auto !important; padding: 14px 16px !important;
+  display: flex !important; gap: 12px !important;
 }
+body.store-optica-rodny .logo-container { gap: 9px !important; }
 body.store-optica-rodny .logo-img {
   width: 40px !important; height: 40px !important; border-radius: 50% !important;
-  border: 1px solid rgba(125,211,252,.65); box-shadow: none !important;
+  object-fit: cover; box-shadow: none !important; border: 1px solid rgba(224,242,254,.5);
 }
 body.store-optica-rodny .brand-name {
-  color: #fff !important; font-size: .95rem !important; letter-spacing: .07em;
+  color: #fff !important; -webkit-text-fill-color: #fff !important;
+  background: none !important; font-size: .95rem !important; line-height: 1.1;
+  letter-spacing: .055em !important; white-space: nowrap;
 }
 body.store-optica-rodny .header-search {
-  max-width: 250px; background: rgba(255,255,255,.12) !important;
-  border: 1px solid rgba(255,255,255,.25) !important; border-radius: 999px !important;
-  padding: 8px 13px !important;
+  display: flex !important; flex: 1 1 150px !important; max-width: 240px !important;
+  min-width: 0; padding: 8px 12px !important; gap: 8px;
+  background: rgba(255,255,255,.12) !important; border: 1px solid rgba(255,255,255,.25) !important;
+  border-radius: 999px !important; color: #E0F2FE;
 }
-body.store-optica-rodny .header-search > i { color: #E0F2FE; }
+body.store-optica-rodny .header-search > i { color: #E0F2FE; margin: 0; }
 body.store-optica-rodny .header-search input {
-  color: #fff; font-size: .78rem; min-width: 0;
+  min-width: 0; color: #fff !important; background: transparent !important;
+  font-size: .75rem; border: 0 !important; box-shadow: none !important;
 }
 body.store-optica-rodny .header-search input::placeholder { color: rgba(224,242,254,.72); }
-body.store-optica-rodny .header-right { gap: 8px; }
+body.store-optica-rodny .header-right { gap: 7px !important; }
+body.store-optica-rodny .currency-dropdown { display: block; }
 body.store-optica-rodny .currency-btn,
 body.store-optica-rodny .icon-action,
 body.store-optica-rodny .menu-toggle {
-  width: 38px; height: 38px; padding: 0; border-radius: 50%;
-  justify-content: center; color: #fff !important;
-  background: rgba(255,255,255,.12) !important; border: 1px solid rgba(255,255,255,.22) !important;
+  width: 38px !important; height: 38px !important; padding: 0 !important;
+  display: flex !important; align-items: center; justify-content: center;
+  color: #fff !important; background: rgba(255,255,255,.12) !important;
+  border: 1px solid rgba(255,255,255,.22) !important; border-radius: 50% !important;
+  box-shadow: none !important; font-size: .82rem;
 }
 body.store-optica-rodny .currency-btn span,
 body.store-optica-rodny .currency-btn .fa-chevron-down { display: none; }
-body.store-optica-rodny .cart-badge {
-  background: #fff !important; color: var(--rodny-blue) !important;
-  box-shadow: 0 0 0 1px var(--rodny-blue);
-}
+body.store-optica-rodny .currency-menu { z-index: 1200; }
+body.store-optica-rodny .cart-badge { background: var(--rodny-sky); color: var(--rodny-navy); box-shadow: 0 0 0 2px var(--rodny-deep); }
 body.store-optica-rodny .sticky-nav {
-  top: 64px; z-index: 900; max-width: none; margin: 0; padding: 10px max(14px,calc((100vw - 1120px)/2)) 13px !important;
-  background: linear-gradient(135deg,#092136,#0C2D48 58%,#0E3A5D) !important;
-  border: 0 !important; gap: 9px; overscroll-behavior-x: contain;
+  position: absolute !important; top: 68px !important; left: 0 !important; right: 0 !important;
+  width: 100% !important; max-width: 1184px; margin: 0 auto !important;
+  padding: 8px 16px 12px !important; display: flex !important; gap: 9px !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  backdrop-filter: none !important; z-index: 990; overflow-x: auto;
 }
-body.store-optica-rodny .sticky-nav > * {
-  padding: 8px 16px !important; border-radius: 999px !important;
-  color: #E0F2FE !important; background: rgba(255,255,255,.11) !important;
-  border: 1px solid rgba(255,255,255,.22) !important; font-size: .76rem; font-weight: 600;
+body.store-optica-rodny .sticky-nav > *,
+body.store-optica-rodny .cat-link {
+  flex: 0 0 auto; padding: 8px 15px !important; color: #E0F2FE !important;
+  background: rgba(255,255,255,.11) !important; border: 1px solid rgba(255,255,255,.22) !important;
+  border-radius: 999px !important; font-size: .72rem !important; font-weight: 600 !important;
+  box-shadow: none !important; white-space: nowrap;
 }
-body.store-optica-rodny .sticky-nav > *.active {
+body.store-optica-rodny .sticky-nav > *.active,
+body.store-optica-rodny .cat-link.active {
   color: #fff !important; background: linear-gradient(135deg,#0284C7,#38BDF8) !important;
-  border-color: transparent !important; box-shadow: 0 4px 14px rgba(56,189,248,.28);
+  border-color: transparent !important; font-weight: 800 !important;
 }
-body.store-optica-rodny #main-content {
-  max-width: 1152px; padding: 0 16px !important;
-}
+
+/* Hero: imagen de producto en segundo plano y texto legible */
 body.store-optica-rodny .hero {
-  position: relative; isolation: isolate; overflow: hidden;
-  margin: 0 -16px 0 !important; padding: 40px max(22px,calc((100vw - 1120px)/2)) 48px !important;
-  min-height: 340px; border-radius: 0 !important; text-align: left;
-  background: radial-gradient(circle at 82% 38%,rgba(56,189,248,.28),rgba(12,45,72,.88) 54%,#092238 100%),
-              linear-gradient(135deg,#092136,#0E3A5D 52%,#026AA2) !important;
+  position: relative !important; isolation: isolate; overflow: hidden;
+  width: 100% !important; min-height: 390px; margin: 0 !important;
+  padding: 150px max(20px,calc((100vw - 1120px)/2)) 58px !important;
+  display: block !important; border: 0 !important; border-radius: 0 !important;
+  color: #fff !important; text-align: left !important; box-shadow: none !important;
+  background:
+    radial-gradient(circle at 82% 38%,rgba(56,189,248,.28) 0%,rgba(12,45,72,.88) 54%,#092238 100%),
+    linear-gradient(135deg,#092136 0%,#0E3A5D 52%,#026AA2 100%) !important;
 }
-body.store-optica-rodny .hero::after {
-  content: ''; position: absolute; inset: 0 0 0 auto; width: 68%; z-index: -1;
-  background: linear-gradient(90deg,#092136 0%,rgba(12,45,72,.58) 40%,rgba(12,45,72,.18) 100%);
+body.store-optica-rodny .hero::before,
+body.store-optica-rodny .hero::after { content: none !important; display: none !important; }
+body.store-optica-rodny .hero-content {
+  position: relative !important; z-index: 3; width: 100%; max-width: 560px !important;
 }
-body.store-optica-rodny .hero-content { max-width: 560px; z-index: 2; }
 body.store-optica-rodny .hero-eyebrow {
-  color: #7DD3FC !important; font-size: .88rem; font-weight: 700; letter-spacing: .04em;
+  display: inline-flex; margin: 0 0 8px !important; padding: 0 !important;
+  color: #7DD3FC !important; background: none !important; border: 0 !important;
+  font-size: .82rem !important; font-weight: 700; letter-spacing: .04em;
+  text-transform: none;
 }
+body.store-optica-rodny .hero-eyebrow i { display: none !important; }
 body.store-optica-rodny .hero h1 {
-  color: #fff !important; font-size: clamp(2rem,5vw,3.2rem) !important;
-  line-height: 1.12 !important; letter-spacing: -.04em; margin: 10px 0 12px !important;
+  max-width: 570px; margin: 0 0 12px !important; color: #fff !important;
+  font-size: clamp(2rem,5vw,3.25rem) !important; font-weight: 800 !important;
+  line-height: 1.12 !important; letter-spacing: -.04em !important;
 }
-body.store-optica-rodny .hero-highlight { color: #7DD3FC !important; }
-body.store-optica-rodny .hero p { color: rgba(224,242,254,.88) !important; font-size: .94rem !important; margin-bottom: 18px !important; }
+body.store-optica-rodny .hero-highlight {
+  color: #7DD3FC !important; background: none !important;
+  -webkit-text-fill-color: #7DD3FC !important;
+}
+body.store-optica-rodny .hero p {
+  max-width: 520px; margin: 0 0 20px !important;
+  color: rgba(224,242,254,.88) !important; font-size: .9rem !important;
+}
+body.store-optica-rodny .hero-actions { margin: 0 !important; gap: 10px; }
 body.store-optica-rodny .btn-hero {
+  padding: 11px 21px !important; color: #fff !important;
   background: linear-gradient(135deg,#0284C7,#0EA5E9) !important;
-  border: 1px solid rgba(255,255,255,.3) !important; border-radius: 999px !important;
-  padding: 12px 22px !important; box-shadow: 0 8px 22px rgba(2,132,199,.24);
+  border: 1px solid rgba(255,255,255,.25) !important; border-radius: 999px !important;
+  box-shadow: 0 8px 22px rgba(2,132,199,.24) !important; font-size: .82rem;
 }
-body.store-optica-rodny .hero-visual {
-  position: absolute; inset: 0 0 0 auto; width: min(54%,650px); height: 100%;
-  display: block; z-index: 0; pointer-events: none; opacity: .52;
-  -webkit-mask-image: linear-gradient(90deg,transparent 0%,#000 42%);
-  mask-image: linear-gradient(90deg,transparent 0%,#000 42%);
-}
-body.store-optica-rodny .hero-product { position: absolute; inset: 0; }
-body.store-optica-rodny .hero-product img {
-  width: 100%; height: 100%; object-fit: cover; object-position: 76% 28%;
-  filter: saturate(.72); mix-blend-mode: luminosity;
-}
-body.store-optica-rodny .hero-product:not(.hero-product-1) { display: none; }
 body.store-optica-rodny .hero-benefits {
-  position: relative; z-index: 4; display: flex; flex-wrap: nowrap; gap: 16px;
-  width: max-content; max-width: calc(100vw - 32px); overflow-x: auto;
-  margin: 28px 0 -66px; padding: 11px 16px; border-radius: 999px;
-  background: rgba(255,255,255,.96); color: var(--rodny-navy);
-  border: 1px solid var(--rodny-line); box-shadow: var(--rodny-shadow);
-  font-size: .68rem; font-weight: 800;
+  position: relative; z-index: 5; display: flex !important; flex-wrap: nowrap;
+  justify-content: space-between; gap: 10px; width: min(100%,900px);
+  margin: 34px auto -76px !important; padding: 12px 16px !important;
+  color: var(--rodny-navy) !important; background: rgba(255,255,255,.96) !important;
+  border: 1px solid var(--rodny-line); border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(14,116,179,.08); font-size: .68rem;
 }
-body.store-optica-rodny .hero-benefits span { white-space: nowrap; }
-body.store-optica-rodny .hero-benefits i { color: var(--rodny-blue); margin-right: 5px; }
+body.store-optica-rodny .hero-benefits span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+body.store-optica-rodny .hero-benefits i { color: var(--rodny-blue) !important; }
+
+/* Imágenes destacadas del Hero: composición suave, sin tarjetas superpuestas */
+body.store-optica-rodny .hero-visual {
+  position: absolute !important; z-index: 1; top: 88px; right: max(12px,calc((100vw - 1120px)/2));
+  width: min(43%,480px) !important; height: 290px !important; min-height: 0 !important;
+  padding: 0 !important; display: grid !important; grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr; gap: 8px !important; opacity: .52;
+  pointer-events: none; background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+body.store-optica-rodny .hero-product {
+  min-width: 0; min-height: 0; padding: 0 !important; overflow: hidden;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+body.store-optica-rodny .hero-product img {
+  width: 100%; height: 100%; max-height: none !important; object-fit: cover !important;
+  border-radius: 14px; opacity: .72; mix-blend-mode: luminosity;
+}
+
+/* Mosaico de tendencias */
 body.store-optica-rodny .featured-categories {
-  padding: 88px 0 12px; margin: 0 auto; max-width: 1152px;
+  width: min(100% - 28px,1152px); margin: 42px auto 30px !important;
+  padding: 0 !important;
 }
-body.store-optica-rodny .featured-categories-heading { margin-bottom: 13px; }
+body.store-optica-rodny .featured-categories-heading {
+  display: flex; align-items: center; justify-content: space-between; margin: 0 0 13px;
+}
 body.store-optica-rodny .featured-categories-heading h2 {
-  color: var(--rodny-navy); font-size: 1.25rem; font-weight: 800; letter-spacing: -.03em;
+  margin: 0; color: var(--rodny-navy) !important; font-size: 1.2rem;
+  font-weight: 800; letter-spacing: -.03em;
 }
 body.store-optica-rodny .featured-categories-heading h2 i { color: var(--rodny-blue); }
-body.store-optica-rodny .featured-categories-all { color: var(--rodny-blue); }
+body.store-optica-rodny .featured-categories-all { color: var(--rodny-blue) !important; font-size: .72rem; font-weight: 700; }
 body.store-optica-rodny .featured-categories-grid {
-  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px;
+  display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px !important;
 }
 body.store-optica-rodny .featured-category-card {
-  position: relative; min-width: 0; min-height: 174px; padding: 0;
-  border: 1px solid var(--rodny-line); border-radius: 17px; overflow: hidden;
-  background: var(--rodny-navy); box-shadow: var(--rodny-shadow); text-align: left;
+  position: relative; display: block; min-width: 0; min-height: 174px;
+  padding: 0 !important; overflow: hidden; border: 1px solid var(--rodny-line) !important;
+  border-radius: 17px !important; background: var(--rodny-navy) !important;
+  box-shadow: 0 6px 20px rgba(14,116,179,.06) !important; text-align: left;
 }
-body.store-optica-rodny .featured-category-image { position: absolute; inset: 0; }
+body.store-optica-rodny .featured-category-image { position: absolute; inset: 0; height: 100% !important; }
 body.store-optica-rodny .featured-category-image img {
-  width: 100%; height: 100%; object-fit: cover; opacity: .78; transition: transform .45s ease;
+  width: 100%; height: 100%; object-fit: cover !important; opacity: .88;
+  transition: transform .45s ease;
 }
-body.store-optica-rodny .featured-category-card:hover img { transform: scale(1.05); }
+body.store-optica-rodny .featured-category-card:hover img { transform: scale(1.04); }
 body.store-optica-rodny .featured-category-card::after {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(0deg,rgba(9,33,54,.9),rgba(12,45,72,.04) 75%);
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to top,rgba(9,33,54,.9),rgba(12,45,72,.18) 72%,transparent);
 }
 body.store-optica-rodny .featured-category-name {
-  position: absolute; z-index: 2; left: 12px; right: 10px; bottom: 14px;
-  color: #fff; font-size: .72rem; font-weight: 800; letter-spacing: .04em;
+  position: absolute; z-index: 2; left: 13px; right: 12px; bottom: 14px;
+  color: #fff !important; font-size: .72rem; font-weight: 800;
+  letter-spacing: .07em; text-transform: uppercase;
 }
-body.store-optica-rodny .featured-category-arrow { display: none; }
-body.store-optica-rodny #productosSection { padding: 20px 0 34px; }
-body.store-optica-rodny .section-head { margin: 12px 0 14px !important; }
+body.store-optica-rodny .featured-category-arrow { display: none !important; }
+
+/* Selección de autor: carrusel destacado y catálogo en dos columnas */
+body.store-optica-rodny #productosSection {
+  width: min(100% - 28px,1152px); margin: 0 auto !important;
+  padding: 0 !important;
+}
+body.store-optica-rodny .section-head { margin: 0 0 14px !important; }
 body.store-optica-rodny .section-title {
-  color: var(--rodny-navy) !important; font-size: 1.45rem !important; gap: 0 !important;
+  display: flex !important; gap: 8px; color: var(--rodny-navy) !important;
+  font-size: 1.25rem !important; font-weight: 800 !important;
 }
 body.store-optica-rodny .section-icon { display: none !important; }
-body.store-optica-rodny #dynamicContent { display: block; }
-body.store-optica-rodny .category-section { margin: 18px 0 26px !important; }
+body.store-optica-rodny #categoryTitle { color: var(--rodny-navy); }
+body.store-optica-rodny .category-section {
+  min-width: 0; margin: 0 0 30px !important; padding: 0 !important;
+}
 body.store-optica-rodny .category-section > h3 {
-  color: var(--rodny-navy); font-size: 1.12rem !important; font-weight: 800;
-  letter-spacing: -.02em; margin: 18px 0 12px !important;
+  margin: 0 0 12px !important; color: var(--rodny-navy) !important;
+  font-size: 1rem !important; font-weight: 800 !important;
 }
 body.store-optica-rodny .category-section > h3 i { color: var(--rodny-blue); }
 body.store-optica-rodny .category-carousel-container {
-  position: relative; width: 100%; height: 140px; min-height: 140px; max-height: 140px;
-  aspect-ratio: auto !important; margin: 0 0 14px !important;
-  border-radius: 18px !important; border: 1px solid rgba(186,230,253,.55);
-  background: linear-gradient(100deg,#0A2B46,#0F446E 55%,#0284C7) !important;
-  box-shadow: 0 8px 24px rgba(2,132,199,.16) !important;
+  position: relative; width: 100%; height: 136px; min-height: 136px;
+  margin: 0 0 14px !important; overflow: hidden; border-radius: 18px !important;
+  border: 1px solid rgba(186,230,253,.5) !important;
+  background: linear-gradient(105deg,#0A2B46,#0F446E 62%,#0284C7) !important;
+  box-shadow: 0 8px 24px rgba(2,132,199,.16) !important; aspect-ratio: auto !important;
 }
 body.store-optica-rodny .category-carousel-viewport,
-body.store-optica-rodny .category-carousel-slides,
-body.store-optica-rodny .category-carousel-slide { height: 100%; }
+body.store-optica-rodny .category-carousel-slides { width: 100%; height: 100%; }
 body.store-optica-rodny .category-carousel-slide {
-  position: relative; display: flex; align-items: center; justify-content: flex-start;
+  min-width: 100%; height: 100%; display: flex; align-items: center;
+  justify-content: space-between; cursor: pointer;
 }
 body.store-optica-rodny .category-carousel-media {
-  position: absolute; inset: 0 0 0 42%; width: 58%; height: 100%;
-  overflow: hidden; opacity: .5;
+  position: absolute !important; top: 8px; right: 10px; bottom: 8px; left: 56%;
+  width: auto !important; height: auto !important; padding: 0 !important;
+  background: transparent !important; opacity: .9;
 }
 body.store-optica-rodny .category-carousel-media img {
-  width: 100%; height: 100%; object-fit: cover !important; object-position: center;
-  padding: 0 !important; border-radius: 0 !important; filter: saturate(.72);
+  width: 100%; height: 100%; max-height: none !important;
+  object-fit: contain !important; filter: drop-shadow(0 10px 16px rgba(0,0,0,.32));
 }
 body.store-optica-rodny .category-carousel-copy {
-  position: relative; z-index: 2; width: 62%; padding: 12px 18px;
-  color: #fff; text-align: left;
+  position: relative; z-index: 2; width: 60%; padding: 15px 18px !important;
+  color: #fff !important; background: transparent !important;
 }
 body.store-optica-rodny .category-carousel-kicker {
-  color: #BAE6FD; font-size: .56rem; font-weight: 800; letter-spacing: .08em;
+  color: #BAE6FD !important; font-size: .56rem; font-weight: 800; letter-spacing: .08em;
 }
 body.store-optica-rodny .category-carousel-copy h4 {
-  color: #fff; font-size: 1.1rem; line-height: 1.1; font-weight: 800; margin: 4px 0;
+  margin: 4px 0 2px !important; color: #fff !important;
+  font-size: 1.1rem !important; line-height: 1.08; font-weight: 800;
 }
 body.store-optica-rodny .category-carousel-copy p {
-  color: rgba(224,242,254,.88); font-size: .7rem; line-height: 1.3; margin: 0;
+  margin: 0 !important; color: rgba(224,242,254,.92) !important; font-size: .7rem;
 }
-body.store-optica-rodny .category-carousel-price-row,
-body.store-optica-rodny .category-carousel-count { display: none; }
+body.store-optica-rodny .category-carousel-price-row { margin-top: 4px; color: #fff; font-size: .7rem; }
+body.store-optica-rodny .category-carousel-count { display: none !important; }
 body.store-optica-rodny .category-carousel-footer {
-  position: absolute; z-index: 5; left: 18px; right: 18px; bottom: 10px;
+  position: absolute; z-index: 4; left: 18px; right: 16px; bottom: 9px;
   display: flex; align-items: center; justify-content: space-between; pointer-events: none;
 }
 body.store-optica-rodny .category-carousel-pagination,
-body.store-optica-rodny .category-carousel-navigation { pointer-events: auto; }
+body.store-optica-rodny .category-carousel-navigation { display: flex !important; gap: 6px; pointer-events: auto; }
 body.store-optica-rodny .category-carousel-dot {
-  width: 6px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.4);
+  width: 6px; height: 4px; padding: 0; border: 0; border-radius: 99px;
+  background: rgba(255,255,255,.4);
 }
 body.store-optica-rodny .category-carousel-dot.active { width: 16px; background: #7DD3FC; }
-body.store-optica-rodny .category-carousel-navigation { gap: 5px; }
 body.store-optica-rodny .category-carousel-arrow {
-  width: 25px; height: 25px; border-radius: 50%; color: #fff;
-  background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28);
+  width: 25px; height: 25px; padding: 0; border-radius: 50%;
+  color: #fff; background: rgba(255,255,255,.18);
+  border: 1px solid rgba(255,255,255,.28);
 }
-body.store-optica-rodny .grid-productos,
-body.store-optica-rodny .category-section .grid-productos {
+body.store-optica-rodny .category-carousel-progress { display: none !important; }
+body.store-optica-rodny .grid-productos {
   display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important;
-  gap: 14px !important; width: 100%; align-items: stretch;
+  gap: 14px !important; width: 100%; align-items: stretch; margin: 0 !important;
 }
 body.store-optica-rodny .producto-card {
   min-width: 0; border: 1px solid var(--rodny-line) !important;
   border-radius: 18px !important; background: #fff !important;
-  box-shadow: 0 6px 20px rgba(14,116,179,.06) !important; overflow: hidden;
+  box-shadow: 0 6px 20px rgba(14,116,179,.06) !important;
+  overflow: hidden; animation: none !important; transform: none;
 }
 body.store-optica-rodny .producto-card:hover {
   transform: translateY(-2px) !important; border-color: #BAE6FD !important;
   box-shadow: 0 12px 26px rgba(2,132,199,.11) !important;
 }
 body.store-optica-rodny .card-img-wrapper {
-  height: 160px; aspect-ratio: auto; padding: 8px !important; background: #EAF4FC !important;
+  height: clamp(138px,20vw,205px); aspect-ratio: auto !important;
+  padding: 0 !important; background: #EAF4FC !important;
 }
 body.store-optica-rodny .card-img-wrapper img {
-  object-fit: contain !important; width: 100%; height: 100%; padding: 0 !important;
+  width: 100%; height: 100%; object-fit: cover !important; padding: 0 !important;
 }
-body.store-optica-rodny .card-body { padding: 11px !important; gap: 3px; }
-body.store-optica-rodny .card-category { color: var(--rodny-blue); font-size: .58rem; }
+body.store-optica-rodny .card-body { padding: 12px !important; gap: 3px; }
+body.store-optica-rodny .card-category { color: var(--rodny-blue) !important; font-size: .62rem; }
 body.store-optica-rodny .card-title {
-  color: var(--rodny-navy) !important; font-size: .82rem !important;
-  min-height: 2.45em; line-height: 1.3 !important;
+  color: var(--rodny-navy) !important; font-size: .85rem !important;
+  line-height: 1.3 !important; min-height: 2.4em;
 }
-body.store-optica-rodny .card-rating { display: none; }
-body.store-optica-rodny .new-price { color: var(--rodny-navy) !important; font-size: .98rem !important; }
-body.store-optica-rodny .old-price { font-size: .68rem; }
-body.store-optica-rodny .card-footer { border-top: 1px solid #EDF5FC; padding-top: 9px; gap: 7px; }
-body.store-optica-rodny .qty-control { display: none !important; }
+body.store-optica-rodny .new-price { color: var(--rodny-navy) !important; font-size: 1rem !important; }
+body.store-optica-rodny .card-footer {
+  border-top: 1px solid #EDF5FC; padding-top: 9px; gap: 7px;
+}
 body.store-optica-rodny .btn-add {
-  min-height: 34px; padding: 7px 9px; border-radius: 999px;
-  color: var(--rodny-navy); background: var(--rodny-soft); font-size: .68rem;
-  box-shadow: none;
+  min-height: 34px; padding: 7px 10px; border-radius: 999px;
+  color: var(--rodny-navy) !important; background: var(--rodny-soft) !important;
+  border: 0 !important; box-shadow: none !important; font-size: .7rem;
 }
-body.store-optica-rodny .btn-add:hover { color: #fff; background: var(--rodny-blue); }
+body.store-optica-rodny .btn-add:hover:not(:disabled) { color: #fff !important; background: var(--rodny-blue) !important; }
 body.store-optica-rodny .card-wishlist {
-  width: 29px; height: 29px; background: rgba(255,255,255,.94);
+  width: 30px; height: 30px; background: rgba(255,255,255,.94);
   color: var(--rodny-muted); box-shadow: 0 2px 8px rgba(12,45,72,.1);
 }
 body.store-optica-rodny .card-wishlist.active { background: var(--rodny-blue) !important; color: #fff !important; }
-body.store-optica-rodny .rodny-tech-section { max-width: 1152px; margin: 4px auto 28px; }
+
+/* Banner tecnológico y navegación inferior */
+body.store-optica-rodny .rodny-tech-section { width: min(100% - 28px,1152px); margin: 24px auto 30px; }
 body.store-optica-rodny .rodny-tech-banner {
-  height: 140px; position: relative; overflow: hidden; border-radius: 18px;
-  background: var(--rodny-navy); border: 1px solid var(--rodny-line);
-  box-shadow: var(--rodny-shadow); display: flex; align-items: center;
-  justify-content: space-between; padding: 18px 22px; isolation: isolate;
+  position: relative; height: 136px; padding: 16px 20px; overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between;
+  border: 1px solid var(--rodny-line); border-radius: 18px;
+  background: var(--rodny-navy); box-shadow: 0 6px 20px rgba(14,116,179,.1);
 }
 body.store-optica-rodny .rodny-tech-banner > img {
-  position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%;
-  object-fit: cover; opacity: .48; pointer-events: none;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: .5; pointer-events: none;
 }
 body.store-optica-rodny .rodny-tech-shade {
-  position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(90deg,rgba(9,33,54,.94),rgba(14,58,93,.62),rgba(9,33,54,.86));
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg,rgba(9,33,54,.92),rgba(14,58,93,.65),rgba(9,33,54,.88));
 }
-body.store-optica-rodny .rodny-tech-copy { max-width: 62%; color: #fff; }
+body.store-optica-rodny .rodny-tech-copy { position: relative; z-index: 2; max-width: 58%; }
 body.store-optica-rodny .rodny-tech-kicker { color: #BAE6FD; font-size: .58rem; font-weight: 800; letter-spacing: .1em; }
-body.store-optica-rodny .rodny-tech-copy h2 { color: #fff; font-size: 1.1rem; line-height: 1.1; font-weight: 800; margin: 5px 0; }
+body.store-optica-rodny .rodny-tech-copy h2 { color: #fff; font-size: 1.08rem; line-height: 1.1; font-weight: 800; margin: 5px 0; }
 body.store-optica-rodny .rodny-tech-copy p { color: #E0F2FE; font-size: .72rem; margin: 0; }
-body.store-optica-rodny .rodny-tech-dots { display: flex; gap: 6px; margin-top: 9px; }
+body.store-optica-rodny .rodny-tech-dots { display: flex; gap: 6px; margin-top: 8px; }
 body.store-optica-rodny .rodny-tech-dots button { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 9px; background: rgba(255,255,255,.42); }
 body.store-optica-rodny .rodny-tech-dots button.active { width: 17px; background: #38BDF8; }
 body.store-optica-rodny .rodny-tech-next {
-  z-index: 2; padding: 7px 12px; border-radius: 999px; color: #fff;
-  background: rgba(224,242,254,.2); border: 1px solid rgba(255,255,255,.35);
-  font-size: .68rem; font-weight: 700;
+  position: relative; z-index: 2; padding: 7px 12px; border-radius: 999px;
+  color: #fff; background: rgba(224,242,254,.2);
+  border: 1px solid rgba(255,255,255,.35); font-size: .68rem; font-weight: 700;
 }
 body.store-optica-rodny .bottom-nav {
-  left: 50%; right: auto; bottom: 10px; transform: translateX(-50%);
-  width: min(calc(100% - 32px),420px); border: 1px solid var(--rodny-line);
-  border-radius: 17px; background: rgba(255,255,255,.96);
-  box-shadow: 0 8px 24px rgba(14,116,179,.12);
-  padding: 7px 10px calc(7px + env(safe-area-inset-bottom,0px)); z-index: 1200;
+  position: fixed !important; left: 50% !important; right: auto !important;
+  bottom: 10px !important; transform: translateX(-50%);
+  width: min(calc(100% - 32px),420px); padding: 8px 12px !important;
+  display: flex !important; justify-content: space-between; align-items: center;
+  border: 1px solid var(--rodny-line); border-radius: 17px;
+  background: rgba(255,255,255,.96) !important;
+  box-shadow: 0 8px 24px rgba(14,116,179,.12); z-index: 1200;
 }
-body.store-optica-rodny .bottom-nav-item { color: var(--rodny-muted); border-radius: 12px; }
-body.store-optica-rodny .bottom-nav-item.active { color: var(--rodny-blue); }
+body.store-optica-rodny .bottom-nav-item { color: var(--rodny-muted) !important; border-radius: 12px; }
+body.store-optica-rodny .bottom-nav-item.active { color: var(--rodny-blue) !important; }
+
+/* Modal, carrito, menú y avisos: mismo lenguaje visual, misma lógica */
 body.store-optica-rodny .product-modal {
   z-index: 3000; align-items: stretch; padding: 0;
-  background: var(--rodny-ice); backdrop-filter: none;
+  background: var(--rodny-ice) !important; backdrop-filter: none;
 }
 body.store-optica-rodny .product-modal-content {
   width: 100%; height: 100dvh; max-width: none; max-height: none;
   border-radius: 0; display: flex; flex-direction: column;
   background: #fff; box-shadow: none; animation: rodnyModalIn .28s ease-out;
 }
-body.store-optica-rodny #modalBody {
-  flex-direction: column !important; overflow-y: auto !important;
-  overscroll-behavior: contain;
-}
+body.store-optica-rodny #modalBody { flex-direction: column !important; overflow-y: auto !important; overscroll-behavior: contain; }
 body.store-optica-rodny .modal-product-image {
   width: 100% !important; height: 44dvh; max-height: 50dvh; min-height: 220px;
   background: #EAF4FC; padding: 14px;
@@ -3176,55 +1864,66 @@ body.store-optica-rodny .modal-product-image img {
   width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain;
 }
 body.store-optica-rodny .modal-product-info { width: 100% !important; padding: 20px 20px 26px; }
-body.store-optica-rodny .modal-product-name { color: var(--rodny-navy); font-size: 1.5rem; }
-body.store-optica-rodny .modal-price-value { color: var(--rodny-navy); }
-body.store-optica-rodny .modal-product-category { color: var(--rodny-blue); }
+body.store-optica-rodny .modal-product-name,
+body.store-optica-rodny .modal-price-value { color: var(--rodny-navy) !important; }
+body.store-optica-rodny .modal-product-category,
+body.store-optica-rodny .modal-feature-row i { color: var(--rodny-blue) !important; }
 body.store-optica-rodny .modal-features-list { background: var(--rodny-ice); border: 1px solid var(--rodny-line); border-radius: 16px; }
-body.store-optica-rodny .modal-feature-row i { color: var(--rodny-blue); }
 body.store-optica-rodny .modal-product-actions {
   position: sticky; bottom: 0; background: rgba(255,255,255,.96);
   border-top: 1px solid var(--rodny-line); padding: 12px 0 calc(10px + env(safe-area-inset-bottom,0px));
 }
 body.store-optica-rodny .modal-btn-add {
-  background: linear-gradient(135deg,#0284C7,#0EA5E9); border-radius: 999px;
+  background: linear-gradient(135deg,#0284C7,#0EA5E9) !important; border-radius: 999px !important;
 }
 body.store-optica-rodny .cart-panel,
 body.store-optica-rodny .panel-desplegable {
-  background: #fff; border-left: 1px solid var(--rodny-line);
+  color: var(--rodny-navy); background: #fff; border-left: 1px solid var(--rodny-line);
 }
 body.store-optica-rodny .panel-header,
 body.store-optica-rodny .cart-header { border-color: var(--rodny-line); }
 body.store-optica-rodny .panel-header h3,
 body.store-optica-rodny .cart-header h3 { color: var(--rodny-navy); }
 body.store-optica-rodny .toast-notification { background: rgba(12,45,72,.96); border: 1px solid rgba(56,189,248,.45); }
-body.store-optica-rodny .site-footer { background: var(--rodny-navy) !important; }
+body.store-optica-rodny .site-footer { background: var(--rodny-navy) !important; color: #E0F2FE !important; }
 @keyframes rodnyModalIn { from { opacity: .5; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
+/* Adaptación móvil */
 @media (max-width: 768px) {
-  body.store-optica-rodny .header-inner { min-height: 58px; padding: 8px 12px !important; gap: 8px; }
-  body.store-optica-rodny .header-search { display: flex !important; flex: 1; max-width: 170px; padding: 7px 10px !important; }
+  body.store-optica-rodny .header-inner { min-height: 62px !important; padding: 10px 13px !important; gap: 7px !important; }
+  body.store-optica-rodny .logo-img { width: 36px !important; height: 36px !important; }
+  body.store-optica-rodny .brand-name { max-width: 82px; font-size: .78rem !important; }
+  body.store-optica-rodny .header-search { max-width: 170px !important; flex: 1 1 95px !important; padding: 7px 9px !important; }
   body.store-optica-rodny .header-search input { font-size: .68rem; }
-  body.store-optica-rodny .header-right { gap: 5px; }
+  body.store-optica-rodny .header-right { gap: 5px !important; }
   body.store-optica-rodny .currency-dropdown { display: none; }
-  body.store-optica-rodny .icon-action, body.store-optica-rodny .menu-toggle { width: 34px; height: 34px; }
-  body.store-optica-rodny .sticky-nav { top: 58px; padding: 9px 12px 11px !important; }
-  body.store-optica-rodny .hero { min-height: 300px; padding: 34px 20px 54px !important; }
-  body.store-optica-rodny .hero-visual { width: 74%; opacity: .38; }
-  body.store-optica-rodny .hero-benefits { margin-top: 20px; margin-bottom: -66px; gap: 12px; max-width: calc(100vw - 24px); padding: 10px 13px; font-size: .59rem; }
-  body.store-optica-rodny .featured-categories { padding: 86px 0 8px; }
-  body.store-optica-rodny .featured-categories-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-  body.store-optica-rodny .featured-category-card { min-height: 150px; border-radius: 15px; }
-  body.store-optica-rodny .featured-category-name { font-size: .65rem; }
-  body.store-optica-rodny .section-title { font-size: 1.2rem !important; }
-  body.store-optica-rodny .category-carousel-container { height: 128px; min-height: 128px; max-height: 128px; }
-  body.store-optica-rodny .category-carousel-copy { width: 70%; padding: 10px 13px; }
-  body.store-optica-rodny .category-carousel-copy h4 { font-size: .95rem; }
+  body.store-optica-rodny .icon-action,
+  body.store-optica-rodny .menu-toggle { width: 34px !important; height: 34px !important; }
+  body.store-optica-rodny .sticky-nav { top: 59px !important; padding: 8px 13px 10px !important; }
+  body.store-optica-rodny .sticky-nav > *,
+  body.store-optica-rodny .cat-link { padding: 7px 12px !important; font-size: .67rem !important; }
+  body.store-optica-rodny .hero { min-height: 390px; padding: 145px 20px 54px !important; }
+  body.store-optica-rodny .hero h1 { font-size: clamp(1.9rem,8vw,2.65rem) !important; }
+  body.store-optica-rodny .hero p { font-size: .82rem !important; }
+  body.store-optica-rodny .hero-visual { top: 112px; right: 0; width: 70% !important; height: 235px !important; opacity: .3; }
+  body.store-optica-rodny .hero-benefits {
+    margin: 25px auto -73px !important; padding: 10px 12px !important;
+    gap: 10px; overflow-x: auto; font-size: .58rem;
+  }
+  body.store-optica-rodny .featured-categories { margin-top: 38px !important; }
+  body.store-optica-rodny .featured-category-card { min-height: 150px; border-radius: 15px !important; }
+  body.store-optica-rodny .featured-category-name { left: 10px; bottom: 11px; font-size: .62rem; }
+  body.store-optica-rodny #productosSection { width: calc(100% - 28px); }
+  body.store-optica-rodny .section-title { font-size: 1.12rem !important; }
+  body.store-optica-rodny .category-carousel-container { height: 128px; min-height: 128px; }
+  body.store-optica-rodny .category-carousel-copy { width: 67%; padding: 12px 14px !important; }
+  body.store-optica-rodny .category-carousel-copy h4 { font-size: .98rem !important; }
   body.store-optica-rodny .category-carousel-copy p { max-width: 180px; font-size: .64rem; }
-  body.store-optica-rodny .category-carousel-media { left: 38%; width: 62%; opacity: .42; }
-  body.store-optica-rodny .category-carousel-footer { left: 13px; right: 13px; bottom: 8px; }
+  body.store-optica-rodny .category-carousel-media { left: 39%; }
   body.store-optica-rodny .grid-productos { gap: 14px !important; }
   body.store-optica-rodny .card-img-wrapper { height: clamp(126px,39vw,170px); }
   body.store-optica-rodny .card-body { padding: 10px !important; }
+  body.store-optica-rodny .card-title { font-size: .8rem !important; }
   body.store-optica-rodny .rodny-tech-banner { height: 128px; padding: 14px; }
   body.store-optica-rodny .rodny-tech-copy h2 { font-size: .98rem; }
   body.store-optica-rodny .rodny-tech-next { padding: 6px 9px; font-size: .62rem; }
@@ -3232,16 +1931,21 @@ body.store-optica-rodny .site-footer { background: var(--rodny-navy) !important;
   body.store-optica-rodny .site-footer { margin-top: 32px; }
 }
 @media (max-width: 370px) {
-  body.store-optica-rodny .brand-name { font-size: .78rem !important; }
-  body.store-optica-rodny .header-search { max-width: 125px; }
+  body.store-optica-rodny .brand-name { font-size: .72rem !important; }
+  body.store-optica-rodny .header-search { max-width: 125px !important; }
   body.store-optica-rodny .header-search input { font-size: .62rem; }
   body.store-optica-rodny .grid-productos { gap: 10px !important; }
-  body.store-optica-rodny .card-title { font-size: .76rem !important; }
+  body.store-optica-rodny .card-title { font-size: .74rem !important; }
 }
 @media (min-width: 769px) {
   body.store-optica-rodny .grid-productos { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
-  body.store-optica-rodny .hero { min-height: 360px; }
-  body.store-optica-rodny .hero-visual { width: 58%; }
+  body.store-optica-rodny .hero { min-height: 390px; }
+  body.store-optica-rodny .featured-categories-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
   body.store-optica-rodny .featured-category-card { min-height: 205px; }
   body.store-optica-rodny .bottom-nav { display: flex !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.store-optica-rodny *,
+  body.store-optica-rodny *::before,
+  body.store-optica-rodny *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
