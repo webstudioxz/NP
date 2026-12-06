@@ -48,7 +48,8 @@ export const getProducts = async (req, res) => {
     try {
         const { data } = await supabase
             .from('products')
-            .select('*')
+            // El escaparate solo recibe los campos que utiliza; no exponer columnas internas.
+            .select('id, nombre, descripcion, precio, descuento, imagen, disponible, categoria, whatsapp_proveedor, contacto_nombre, imagenes_servicio, requiere_carnet')
             .eq('tienda', req.query.tienda || 'electro')
             .order('created_at', { ascending: false });
         res.json(data || []);
