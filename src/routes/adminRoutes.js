@@ -40,8 +40,14 @@ function validateImageUpload(req, res, next) {
     const isJpeg = buffer?.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
     const isGif = buffer?.length >= 6 && ['GIF87a', 'GIF89a'].includes(buffer.subarray(0, 6).toString('ascii'));
     const isWebp = buffer?.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP';
-    if (!(isPng || isJpeg || isGif || isWebp)) {
-        return res.status(400).json({ success: false, error: 'El archivo no contiene una imagen válida' });
+    const validSignatureByMime = {
+        'image/png': isPng,
+        'image/jpeg': isJpeg,
+        'image/gif': isGif,
+        'image/webp': isWebp
+    };
+    if (!validSignatureByMime[req.file.mimetype]) {
+        return res.status(400).json({ success: false, error: 'El contenido no coincide con el formato declarado' });
     }
     return next();
 }
