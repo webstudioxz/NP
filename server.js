@@ -14,6 +14,7 @@ import apiRoutes from './src/routes/apiRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth, sessions } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
+import { uploadToSupabase, deleteFromSupabase } from './src/utils/upload.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -78,6 +79,26 @@ const requireOwnerOrAdmin = async (req, res, next) => {
     req.isAdminSession = false;
     return requireSupabaseAuth(req, res, next);
 };
+
+
+
+// Convierte imágenes Base64 de los paneles a archivos validados por Sharp
+// y las almacena en Supabase Storage. Las URLs existentes se conservan.
+async function storeProductImage(image) {
+    if (typeof image !== 'string') throw new Error('Imagen inválida');
+    const value = image.trim();
+    if (!value.startsWith('data:')) return value;
+    const match = value.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/i);
+    if (!match) throw new Error('Formato de imagen inválido');
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024 ||
+        buffer.toString('base64').replace(/=+$/, '') !== match[2].replace(/=+$/, '')) {
+        throw new Error('Imagen inválida o demasiado grande');
+    }
+    const publicUrl = await uploadToSupabase({ buffer, mimetype: match[1].toLowerCase() });
+    if (!publicUrl) throw new Error('La imagen no superó la validación o no pudo guardarse');
+    return publicUrl;
+}
 
 async function getAccessibleStore(req, slug, columns = 'id') {
     if (!slug) return { data: null, error: null };
@@ -610,6 +631,10 @@ app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
                 return res.status(400).json({ error: 'Galería de imágenes inválida' });
             }
         }
+        if (data.imagen !== undefined) {
+            try { data.imagen = await storeProductImage(data.imagen); }
+            catch (imageError) { return res.status(400).json({ error: imageError.message }); }
+        }
         data.updated_at = new Date();
         const { data: updated, error } = await supabase.from('products').update(data)
             .eq('id', id).eq('tienda', tienda).select('id').maybeSingle();
@@ -671,7 +696,7 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
         const payload = {
             tienda: tiendaId, nombre, descripcion,
             precio, descuento,
-            categoria, imagen: req.body.imagen || 'https://via.placeholder.com/300',
+            categoria, imagen: req.body.imagen ? await storeProductImage(req.body.imagen) : 'https://via.placeholder.com/300',
             disponible: req.body.disponible === true || req.body.disponible === 'true',
             tamanio: req.body.tamanio || 'pequeno', created_at: new Date()
         };
@@ -1281,9 +1306,10 @@ app.post('/api/superadmin/crear-producto', async (req, res) => {
             if (garantia) descFinal += `🛡️ Garantía: ${garantia}\n`;
             if (transporte) descFinal += `🚚 Transporte: ${transporte}\n`;
         }
+        const imagenFinal = imagen ? await storeProductImage(imagen) : 'https://via.placeholder.com/300';
         const { data, error } = await supabase.from('products').insert({
             tienda, nombre, descripcion: descFinal.trim(), precio: parseFloat(precio), descuento: parseInt(descuento) || 0,
-            categoria: categoria || 'otros', imagen: imagen || 'https://via.placeholder.com/300',
+            categoria: categoria || 'otros', imagen: imagenFinal,
             disponible: disponible === true || disponible === 'true', tamanio: 'pequeno',
             whatsapp_proveedor: (whatsapp_proveedor || '').trim() || null,
             contacto_nombre: (contacto_nombre || '').trim() || null,
