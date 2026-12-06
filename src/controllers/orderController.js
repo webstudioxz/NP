@@ -63,19 +63,31 @@ async function resolverContacto(tienda, items) {
 
 export const createOrder = async (req, res) => {
     try {
-        const tienda = String(req.body.tienda || '').trim();
+        const tiendaRaw = req.body?.tienda;
+        if (typeof tiendaRaw !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaRaw)) {
+            return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+        }
+        const tienda = tiendaRaw.trim();
+        const codigoSolicitado = req.body?.codigoCliente;
+        if (codigoSolicitado !== undefined && (typeof codigoSolicitado !== 'string' || !/^[A-F0-9]{16}$/i.test(codigoSolicitado))) {
+            return res.status(400).json({ success: false, error: 'Identificador de solicitud inválido' });
+        }
         const nombre = String(req.body.nombre || '').trim();
         const telefono = String(req.body.telefono || '').trim();
         const direccion = String(req.body.direccion || '').trim();
         const carnet = String(req.body.carnet || '').trim();
-        const metodoPago = String(req.body.metodoPago || 'Efectivo').trim();
-        const moneda = ['CUP', 'USD', 'EUR'].includes(req.body.moneda) ? req.body.moneda : 'CUP';
+        const metodoPago = typeof req.body?.metodoPago === 'string' ? req.body.metodoPago.trim() : 'Efectivo';
+        if (!metodoPago || metodoPago.length > 40) return res.status(400).json({ success: false, error: 'Método de pago inválido' });
+        if (req.body?.moneda !== undefined && !['CUP', 'USD', 'EUR'].includes(req.body.moneda)) {
+            return res.status(400).json({ success: false, error: 'Moneda no válida' });
+        }
+        const moneda = req.body?.moneda || 'CUP';
         const incomingItems = Array.isArray(req.body.items) ? req.body.items : [];
 
-        if (!tienda || !nombre || !telefono || !direccion || !incomingItems.length || incomingItems.length > 30) {
+        if (!nombre || !telefono || !direccion || !incomingItems.length || incomingItems.length > 30) {
             return res.status(400).json({ success: false, error: 'Datos del pedido incompletos o inválidos' });
         }
-        if (nombre.length > 60 || telefono.length > 20 || direccion.length > 200 || carnet.length > 30) {
+        if (nombre.length > 60 || telefono.length > 20 || direccion.length > 200 || carnet.length > 30 || /[\u0000-\u001F]/.test(nombre + telefono + direccion + carnet)) {
             return res.status(400).json({ success: false, error: 'Uno de los datos supera el límite permitido' });
         }
 
@@ -106,9 +118,9 @@ export const createOrder = async (req, res) => {
         // nombre, precio, imagen y total enviados por el navegador.
         const requestedById = new Map();
         for (const item of incomingItems) {
-            const id = item?.id;
+            const id = Number(item?.id);
             const qty = Number(item?.qty);
-            if (id === undefined || id === null || !Number.isInteger(qty) || qty < 1) {
+            if (!Number.isSafeInteger(id) || id < 1 || !Number.isInteger(qty) || qty < 1 || qty > 3) {
                 return res.status(400).json({ success: false, error: 'Producto o cantidad inválidos' });
             }
             const key = String(id);
@@ -159,7 +171,7 @@ export const createOrder = async (req, res) => {
         const totalDisplay = Math.round(total * (Number.isFinite(configuredRate) && configuredRate > 0 ? configuredRate : 1) * 100) / 100;
 
         const contacto = await resolverContacto(tienda, items);
-        const codigoCliente = generarCodigoUnico();
+        const codigoCliente = (codigoSolicitado || generarCodigoUnico()).toUpperCase();
         const orderDataToInsert = {
             codigo_cliente: codigoCliente,
             tienda,
@@ -179,31 +191,48 @@ export const createOrder = async (req, res) => {
             updated_at: new Date()
         };
 
-        // Mantener compatibilidad con instalaciones donde alguna columna opcional no exista.
-        let insertError = null;
-        let orderData = null;
-        let intentos = 0;
-        const maxIntentos = 4;
-        while (intentos < maxIntentos) {
-            const { data, error } = await supabase.from('orders').insert(orderDataToInsert).select().single();
-            if (error) {
-                if (error.message.includes('Could not find the') && error.message.includes('column')) {
-                    const match = error.message.match(/the '([^']+)' column/);
-                    if (match?.[1] && Object.prototype.hasOwnProperty.call(orderDataToInsert, match[1])) {
-                        delete orderDataToInsert[match[1]];
-                        intentos++;
-                        continue;
-                    }
-                }
-                insertError = error;
-                break;
+        // codigo_cliente tiene una restricción UNIQUE. PostgreSQL arbitra las
+        // solicitudes simultáneas con la misma clave: solo una inserta el pedido.
+        const { data: insertedOrder, error: insertError } = await supabase
+            .from('orders').insert(orderDataToInsert).select().single();
+
+        let orderData = insertedOrder;
+        let replayed = false;
+        if (insertError?.code === '23505') {
+            const { data: existingOrder, error: lookupError } = await supabase
+                .from('orders').select('*').eq('codigo_cliente', codigoCliente).maybeSingle();
+            if (lookupError) throw lookupError;
+            if (!existingOrder) throw insertError;
+
+            const sameRequest = existingOrder.tienda === tienda &&
+                existingOrder.nombre === nombre && existingOrder.telefono === telefono &&
+                existingOrder.direccion === direccion &&
+                (existingOrder.carnet || '') === (carnet || '') &&
+                existingOrder.metodo_pago === metodoPago && existingOrder.moneda === moneda &&
+                JSON.stringify(existingOrder.items) === JSON.stringify(items);
+            if (!sameRequest) {
+                return res.status(409).json({ success: false, error: 'Esta solicitud ya fue utilizada con otros datos. Verifica el pedido anterior antes de intentar nuevamente.' });
             }
-            orderData = data;
-            insertError = null;
-            break;
+            orderData = existingOrder;
+            replayed = true;
+        } else if (insertError) {
+            throw insertError;
         }
-        if (insertError) throw insertError;
         if (!orderData) throw new Error('No se pudo guardar el pedido');
+
+        if (replayed) {
+            return res.json({
+                success: true,
+                orderId: orderData.id,
+                codigoCliente,
+                total: Number(orderData.total),
+                totalDisplay: Number(orderData.total_display ?? orderData.total),
+                moneda: orderData.moneda || moneda,
+                whatsapp_destino: orderData.whatsapp_destino || null,
+                contacto_nombre: orderData.contacto_nombre || null,
+                replayed: true
+            });
+        }
 
         sendPushToAll({
             title: `🛒 ¡Nuevo Pedido en ${tienda.toUpperCase()}!`,
@@ -239,7 +268,9 @@ export const getOrders = async (req, res) => {
 
 export const searchOrder = async (req, res) => {
     try {
-        let q = supabase.from('orders').select('*').eq('codigo_cliente', req.query.codigo);
+        const codigo = typeof req.query.codigo === 'string' ? req.query.codigo.trim().toUpperCase() : '';
+        if (!/^[A-Z0-9]{4,20}$/.test(codigo)) return res.status(400).json({ success: false, error: 'Código de pedido inválido' });
+        let q = supabase.from('orders').select('*').eq('codigo_cliente', codigo);
         if (req.query.tienda) q = q.eq('tienda', req.query.tienda);
         const { data } = await q;
         res.json({ success: true, data: data || [] });
