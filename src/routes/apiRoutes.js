@@ -38,9 +38,14 @@ router.get('/tiendas/info', async (req, res) => {
             if (t.estado_pago === 'cancelado') return false;
             if (t.fecha_vencimiento && !String(t.fecha_vencimiento).startsWith('9999') && new Date(t.fecha_vencimiento) < ahora) return false;
             return true;
-        });
+        }).map(t => ({
+            id: t.id,
+            nombre: t.nombre,
+            descripcion: t.descripcion,
+            icono: t.icono
+        }));
         res.json(visibles);
-    } catch (error) { res.status(500).json({ error: error.message }); }
+    } catch (error) { res.status(500).json({ error: 'No se pudieron cargar las tiendas' }); }
 });
 
 // 🚨 PÚBLICO: devuelve la tienda, o 403 si no está disponible.
@@ -95,7 +100,7 @@ router.get('/tiendas/:id', async (req, res) => {
                 whatsapp_confirmacion: data.configuracion?.datos_bancarios?.whatsapp_confirmacion || null
             });
         }
-        res.json({ ...data, configuracion: sanitizePublicConfig(data.configuracion) });
+        res.json({ id: data.id, nombre: data.nombre, descripcion: data.descripcion, icono: data.icono, categorias: data.categorias, configuracion: sanitizePublicConfig(data.configuracion) });
     } catch (error) { res.status(500).json({ error: 'No se pudo cargar la tienda' }); }
 });
 
