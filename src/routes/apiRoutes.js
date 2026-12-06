@@ -76,7 +76,14 @@ router.get('/tiendas/:id', async (req, res) => {
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
 
-        const { data } = await supabase.from('stores').select('id, nombre, descripcion, icono, categorias, configuracion, activa, pausada, estado_pago, fecha_vencimiento').eq('id', req.params.id).maybeSingle();
+        const { data, error } = await supabase.from('stores')
+            .select('id, nombre, descripcion, icono, categorias, configuracion, activa, pausada, estado_pago, fecha_vencimiento')
+            .eq('id', req.params.id)
+            .maybeSingle();
+        if (error) {
+            console.error('[GET /api/tiendas/:id] Error consultando tienda:', error.code || 'SUPABASE_ERROR');
+            return res.status(500).json({ error: 'No se pudo consultar la tienda' });
+        }
         if (!data) return res.status(404).json({ error: 'Tienda no encontrada' });
 
         const ahora = new Date();
@@ -117,7 +124,10 @@ router.get('/tiendas/:id', async (req, res) => {
             });
         }
         res.json({ id: data.id, nombre: data.nombre, descripcion: data.descripcion, icono: data.icono, categorias: data.categorias, configuracion: sanitizePublicConfig(data.configuracion) });
-    } catch (error) { res.status(500).json({ error: 'No se pudo cargar la tienda' }); }
+    } catch (error) {
+        console.error('[GET /api/tiendas/:id] Fallo inesperado al cargar tienda');
+        return res.status(500).json({ error: 'No se pudo cargar la tienda' });
+    }
 });
 
 router.get('/tiendas/:id/config', getStoreConfig);
