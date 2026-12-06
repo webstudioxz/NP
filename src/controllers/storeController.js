@@ -118,6 +118,10 @@ export const createStore = async (req, res) => {
             descripcion: req.body.descripcion,
             configuracion: cfg,
             categorias: req.body.categorias,
+            // La creación desde el panel central es una publicación autorizada por el administrador.
+            activa: true,
+            pausada: false,
+            estado_pago: 'activo',
             created_at: new Date(),
             updated_at: new Date()
         });
