@@ -118,15 +118,6 @@ router.post('/pedidos', checkRateLimit, createOrder);
 
 router.get('/push/public-key', (req, res) => res.json({ publicKey: process.env.VAPID_PUBLIC_KEY }));
 
-router.post('/push/subscribe', async (req, res) => {
-    try {
-        const { endpoint, keys, tienda_id } = req.body;
-        await supabase.from('push_subscriptions').upsert(
-            { endpoint, p256dh: keys.p256dh, auth: keys.auth, tienda_id: tienda_id || null },
-            { onConflict: 'endpoint' }
-        );
-        res.json({ success: true });
-    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
-});
+
 
 export default router;
