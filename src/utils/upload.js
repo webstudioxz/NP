@@ -1,49 +1,75 @@
 // ============================================================
-// src/utils/upload.js — Corregido y Optimizado
-// Maneja la subida y eliminación de imágenes en Supabase Storage
+// src/utils/upload.js — Subida y eliminación segura en Supabase Storage
 // ============================================================
 
+import crypto from 'crypto';
+import { URL } from 'url';
 import { supabase } from '../config/supabase.js';
 
-// 🚨 IMPORTANTE: Si tu Bucket en Supabase Storage tiene otro nombre, 
-// cámbialo aquí (ej: 'productos', 'imagenes', 'tienda-fg', etc.)
 const BUCKET_NAME = 'Productos';
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const EXTENSIONS_BY_MIME = Object.freeze({
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif'
+});
+
+function getTrustedStorageObjectPath(imageUrl) {
+    if (typeof imageUrl !== 'string' || !imageUrl || !process.env.SUPABASE_URL) return null;
+
+    try {
+        const trustedOrigin = new URL(process.env.SUPABASE_URL).origin;
+        const parsed = new URL(imageUrl);
+
+        // Solo aceptar URLs públicas del proyecto Supabase configurado.
+        if (parsed.origin !== trustedOrigin || parsed.username || parsed.password) return null;
+        if (parsed.search || parsed.hash) return null;
+
+        const prefix = `/storage/v1/object/public/${BUCKET_NAME}/`;
+        if (!parsed.pathname.startsWith(prefix)) return null;
+
+        const encodedPath = parsed.pathname.slice(prefix.length);
+        if (!encodedPath || encodedPath.length > 1024) return null;
+
+        const objectPath = decodeURIComponent(encodedPath);
+        const segments = objectPath.split('/');
+        if (!segments.length || segments.some(segment =>
+            !segment || segment === '.' || segment === '..' ||
+            segment.includes('\\\\') || /[\\u0000-\\u001f\\u007f]/.test(segment)
+        )) return null;
+
+        // El uploader actual guarda los archivos en la raíz del bucket.
+        if (segments.length !== 1) return null;
+        if (!/^[A-Za-z0-9_-]+\\.(?:jpg|jpeg|png|webp|gif)$/i.test(objectPath)) return null;
+
+        return objectPath;
+    } catch {
+        return null;
+    }
+}
 
 /**
- * Sube un archivo a Supabase Storage
- * @param {Object} file - El archivo recibido por Multer (req.file)
- * @param {String} folder - Carpeta opcional dentro del bucket
- * @returns {String|null} - URL pública de la imagen o null si falla
+ * Sube un archivo recibido por Multer al bucket privado de escritura/publico de lectura.
+ * Devuelve la URL pública o null si el archivo no puede guardarse.
  */
-export async function uploadToSupabase(file, folder = BUCKET_NAME) {
+export async function uploadToSupabase(file) {
     try {
-        if (!file) {
-            console.warn('⚠️ [Upload] No se recibió ningún archivo.');
+        if (!file || !Buffer.isBuffer(file.buffer)) return null;
+
+        const extension = EXTENSIONS_BY_MIME[file.mimetype];
+        if (!extension || file.buffer.length === 0 || file.buffer.length > MAX_FILE_SIZE) {
             return null;
         }
 
-        // La extensión se deriva del MIME ya validado, nunca del nombre enviado por el usuario.
-        const extensionsByMime = {
-            'image/jpeg': 'jpg',
-            'image/png': 'png',
-            'image/webp': 'webp',
-            'image/gif': 'gif'
-        };
-        const fileExt = extensionsByMime[file.mimetype];
-        if (!fileExt || !Buffer.isBuffer(file.buffer) || file.buffer.length > 5 * 1024 * 1024) {
-            return null;
-        }
-        
-        // 2. Generar un nombre único usando el tiempo y un número aleatorio
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
-
-        // 3. Subir a Supabase Storage
-        const { data, error } = await supabase.storage
-            .from(folder)
+        // Nombre impredecible: evita colisiones y enumeración sencilla de objetos.
+        const fileName = `${Date.now()}-${crypto.randomBytes(16).toString('hex')}.${extension}`;
+        const { error } = await supabase.storage
+            .from(BUCKET_NAME)
             .upload(fileName, file.buffer, {
                 contentType: file.mimetype,
                 cacheControl: '3600',
-                upsert: false // Evita sobreescribir archivos con el mismo nombre
+                upsert: false
             });
 
         if (error) {
@@ -51,19 +77,15 @@ export async function uploadToSupabase(file, folder = BUCKET_NAME) {
             return null;
         }
 
-        // 4. Obtener la URL pública
-        const { data: urlData } = supabase.storage
-            .from(folder)
-            .getPublicUrl(fileName);
-
-        if (!urlData || !urlData.publicUrl) {
+        const { data } = supabase.storage.from(BUCKET_NAME).getPublicUrl(fileName);
+        if (!data?.publicUrl) {
+            // No se borra el objeto aquí: la URL solo puede faltar por una anomalía
+            // del SDK/configuración y borrar a ciegas podría afectar otro objeto.
             console.error('❌ [Upload] No se pudo generar la URL pública');
             return null;
         }
 
-        console.log('✅ [Upload] Imagen subida exitosamente:', urlData.publicUrl);
-        return urlData.publicUrl;
-
+        return data.publicUrl;
     } catch (error) {
         console.error('❌ [Upload] Error crítico:', error.message);
         return null;
@@ -71,41 +93,20 @@ export async function uploadToSupabase(file, folder = BUCKET_NAME) {
 }
 
 /**
- * Elimina una imagen de Supabase Storage basándose en su URL pública
- * @param {String} imageUrl - La URL completa de la imagen guardada en la BD
- * @returns {Boolean} - true si se eliminó, false si falló o no era válida
+ * Solo elimina objetos del bucket Productos del proyecto configurado.
+ * Rechaza URLs externas, otros buckets, rutas manipuladas y query strings.
  */
 export async function deleteFromSupabase(imageUrl) {
+    const objectPath = getTrustedStorageObjectPath(imageUrl);
+    if (!objectPath) return false;
+
     try {
-        if (!imageUrl) return false;
-        
-        // Si la URL no pertenece a nuestro bucket, no intentamos borrarla 
-        // (ej: es un placeholder de internet)
-        if (!imageUrl.includes(`/${BUCKET_NAME}/`)) {
-            return false;
-        }
-
-        // Extraer solo el nombre del archivo de la URL
-        // Ejemplo: https://xxx.supabase.co/storage/v1/object/public/Productos/12345-abc.jpg
-        // Resultado: 12345-abc.jpg
-        const urlParts = imageUrl.split(`/${BUCKET_NAME}/`);
-        if (urlParts.length < 2) return false;
-        
-        const fileName = urlParts[1];
-
-        // Eliminar de Supabase Storage
-        const { error } = await supabase.storage
-            .from(BUCKET_NAME)
-            .remove([fileName]);
-
+        const { error } = await supabase.storage.from(BUCKET_NAME).remove([objectPath]);
         if (error) {
             console.error('❌ [Upload] Error al eliminar imagen:', error.message);
             return false;
         }
-
-        console.log('✅ [Upload] Imagen eliminada:', fileName);
         return true;
-
     } catch (error) {
         console.error('❌ [Upload] Error crítico al eliminar:', error.message);
         return false;
