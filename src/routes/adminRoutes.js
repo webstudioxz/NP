@@ -52,6 +52,64 @@ function validateImageUpload(req, res, next) {
     return next();
 }
 
+// Control local de recursos para impedir ráfagas de procesamiento de imágenes.
+// Es por worker: la siguiente fase lo moverá a un contador compartido.
+const uploadAttempts = new Map();
+const UPLOAD_WINDOW_MS = 15 * 60 * 1000;
+const MAX_UPLOADS_PER_IP = 20;
+const MAX_CONCURRENT_UPLOADS = 2;
+let activeUploads = 0;
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [ip, attempt] of uploadAttempts) {
+        if (attempt.resetAt <= now) uploadAttempts.delete(ip);
+    }
+}, 60_000).unref?.();
+
+function admitProductImageUpload(req, res, next) {
+    const now = Date.now();
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    let attempt = uploadAttempts.get(ip);
+
+    if (!attempt || attempt.resetAt <= now) {
+        if (uploadAttempts.size >= 5000) {
+            for (const [key, value] of uploadAttempts) {
+                if (value.resetAt <= now) uploadAttempts.delete(key);
+            }
+        }
+        if (uploadAttempts.size >= 5000) {
+            res.setHeader('Retry-After', '60');
+            return res.status(429).json({ success: false, error: 'Servicio de imágenes ocupado. Intenta más tarde.' });
+        }
+        attempt = { count: 0, resetAt: now + UPLOAD_WINDOW_MS };
+    }
+
+    if (attempt.count >= MAX_UPLOADS_PER_IP) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
+        return res.status(429).json({ success: false, error: 'Demasiadas cargas de imágenes. Intenta más tarde.' });
+    }
+
+    if (activeUploads >= MAX_CONCURRENT_UPLOADS) {
+        res.setHeader('Retry-After', '10');
+        return res.status(503).json({ success: false, error: 'El servicio de imágenes está procesando otras cargas. Intenta nuevamente.' });
+    }
+
+    attempt.count += 1;
+    uploadAttempts.set(ip, attempt);
+    activeUploads += 1;
+
+    let released = false;
+    const release = () => {
+        if (released) return;
+        released = true;
+        activeUploads = Math.max(0, activeUploads - 1);
+    };
+    res.once('finish', release);
+    res.once('close', release);
+    return next();
+}
+
 // ============ AUTENTICACIÓN ============
 router.post('/login', login);
 router.get('/verify-session', verifySession);
@@ -93,8 +151,8 @@ router.post('/categorias', async (req, res) => {
 // ---- Productos (CON SUBIDA DE IMAGEN) ----
 // 🚨 'upload.single('imagen')' intercepta el archivo enviado en el FormData
 router.get('/productos', getProducts);
-router.post('/productos', upload.single('imagen'), validateImageUpload, createProduct);
-router.put('/productos/:id', upload.single('imagen'), validateImageUpload, updateProduct);
+router.post('/productos', admitProductImageUpload, upload.single('imagen'), validateImageUpload, createProduct);
+router.put('/productos/:id', admitProductImageUpload, upload.single('imagen'), validateImageUpload, updateProduct);
 router.delete('/productos/:id', deleteProduct);
 
 // ---- Pedidos ----
