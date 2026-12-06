@@ -1270,7 +1270,7 @@
                 const name = escapeHtml(i.nombre || 'Producto');
                 const qty = Math.max(1, Number.parseInt(i.qty, 10) || 1);
                 const price = Number(i.precio || 0);
-                return `<div class="d-flex align-items-center gap-2 mb-2"><img src="${image}" class="order-img"><div><div class="fw-bold" style="font-size:0.85rem;">${qty}x ${name}</div><div class="text-muted" style="font-size:0.75rem;">$${(price * qty).toFixed(2)}</div></div></div>`;
+                return `<div class="d-flex align-items-center gap-2 mb-2"><img src="${image}" class="order-img"><div><div class="fw-bold" style="font-size:0.85rem;">${qty}x ${name}</div><div class="text-muted" style="font-size:0.75rem;">${(price * qty).toFixed(2)} CUP</div></div></div>`;
             }).join('');
             const contactoBadge = o.contacto_nombre ? `<span class="badge bg-info text-dark ms-1" style="font-size:0.7rem;"><i class="fas fa-user-tie"></i> ${escapeHtml(o.contacto_nombre)}</span>` : '';
             const estado = escapeHtml(o.estado || 'pendiente');
@@ -1355,7 +1355,11 @@
         const o = (window._pedidosCache || []).find(x => x.id == id);
         if (!o) return;
         const tn = myStore.nombre || myStore.id;
-        const it = (o.items || []).map(i => `• ${i.qty}x ${i.nombre} — $${(i.precio * i.qty).toFixed(2)}`).join('\n');
+        const baseTotal = Number(o.total || 0);
+        const displayTotal = Number(o.total_display ?? baseTotal);
+        const displayRate = baseTotal > 0 ? displayTotal / baseTotal : 1;
+        const displayCurrency = o.total_display !== null && o.total_display !== undefined ? (o.moneda || 'CUP') : 'CUP';
+        const it = (o.items || []).map(i => `• ${i.qty}x ${i.nombre} — $${(i.precio * i.qty * displayRate).toFixed(2)} ${displayCurrency}`).join('\\n');
         const extra = o.contacto_nombre ? `\n*Contacto:* ${o.contacto_nombre}\n` : '';
         const msg = `¡Hola ${o.nombre}! 👋\n\nLe saludamos de *${tn}*.\n\n*🛒 Pedido:*\n${it}\n${extra}\n*💰 Total:* ${Number(o.total_display ?? o.total).toFixed(2)} ${o.total_display !== null && o.total_display !== undefined ? (o.moneda || 'CUP') : 'CUP'}\n\n*📦 Envío:* ${o.direccion}\n\n*¿Confirma?* Responda *SÍ*.\n\n¡Gracias! 🙌`;
         const n = normalizePhone(o.telefono);
