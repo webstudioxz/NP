@@ -759,7 +759,7 @@ app.get('/api/reservas/disponibles', checkAvailabilityRateLimit, async (req, res
         if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
             return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
         }
-        if (typeof fecha !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha)
+        if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)
             || new Date(`${fecha}T00:00:00.000Z`).toISOString().slice(0, 10) !== fecha) {
             return res.status(400).json({ success: false, error: 'Fecha inválida. Usa el formato YYYY-MM-DD.' });
         }
@@ -773,8 +773,8 @@ app.get('/api/reservas/disponibles', checkAvailabilityRateLimit, async (req, res
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
 
         const cfg = store.configuracion?.horario || {};
-        const apertura = typeof cfg.apertura === 'string' && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(cfg.apertura) ? cfg.apertura : '09:00';
-        const cierre = typeof cfg.cierre === 'string' && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(cfg.cierre) ? cfg.cierre : '18:00';
+        const apertura = typeof cfg.apertura === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(cfg.apertura) ? cfg.apertura : '09:00';
+        const cierre = typeof cfg.cierre === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(cfg.cierre) ? cfg.cierre : '18:00';
         const diasLaborables = normalizeDias(cfg.dias);
         const configuredInterval = Number.parseInt(cfg.intervalo, 10);
         const intervalo = Number.isInteger(configuredInterval) && configuredInterval >= 5 && configuredInterval <= 240
