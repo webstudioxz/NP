@@ -63,28 +63,107 @@ async function resolverContacto(tienda, items) {
 
 export const createOrder = async (req, res) => {
     try {
-        const tienda = req.body.tienda || 'electro';
+        const tienda = String(req.body.tienda || '').trim();
+        const nombre = String(req.body.nombre || '').trim();
+        const telefono = String(req.body.telefono || '').trim();
+        const direccion = String(req.body.direccion || '').trim();
+        const carnet = String(req.body.carnet || '').trim();
+        const metodoPago = String(req.body.metodoPago || 'Efectivo').trim();
+        const moneda = ['CUP', 'USD', 'EUR'].includes(req.body.moneda) ? req.body.moneda : 'CUP';
+        const incomingItems = Array.isArray(req.body.items) ? req.body.items : [];
+
+        if (!tienda || !nombre || !telefono || !direccion || !incomingItems.length || incomingItems.length > 30) {
+            return res.status(400).json({ success: false, error: 'Datos del pedido incompletos o inválidos' });
+        }
+        if (nombre.length > 60 || telefono.length > 20 || direccion.length > 200 || carnet.length > 30) {
+            return res.status(400).json({ success: false, error: 'Uno de los datos supera el límite permitido' });
+        }
+
+        // La tienda debe existir y estar disponible. No se confía en el estado del navegador.
+        const { data: store, error: storeError } = await supabase.from('stores')
+            .select('id, configuracion, activa, pausada, estado_pago, fecha_vencimiento')
+            .eq('id', tienda).maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+        const vencida = store.fecha_vencimiento &&
+            !String(store.fecha_vencimiento).startsWith('9999') &&
+            new Date(store.fecha_vencimiento) < new Date();
+        if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || vencida) {
+            return res.status(403).json({ success: false, error: 'La tienda no está disponible para recibir pedidos' });
+        }
+        if (store.configuracion?.tipo === 'reserva') {
+            return res.status(400).json({ success: false, error: 'Esta tienda gestiona reservas, no pedidos' });
+        }
+
+        const allowedMethods = Array.isArray(store.configuracion?.metodos_pago) && store.configuracion.metodos_pago.length
+            ? store.configuracion.metodos_pago
+            : ['Efectivo'];
+        if (!allowedMethods.includes(metodoPago)) {
+            return res.status(400).json({ success: false, error: 'Método de pago no válido' });
+        }
+
+        // Recuperar precios y datos oficiales desde la base de datos. Se ignoran
+        // nombre, precio, imagen y total enviados por el navegador.
+        const normalized = [];
+        for (const item of incomingItems) {
+            const id = item?.id;
+            const qty = Number(item?.qty);
+            if (id === undefined || id === null || !Number.isInteger(qty) || qty < 1 || qty > 3) {
+                return res.status(400).json({ success: false, error: 'Producto o cantidad inválidos' });
+            }
+            normalized.push({ id, qty });
+        }
+
+        const ids = [...new Set(normalized.map(item => item.id))];
+        const { data: products, error: productsError } = await supabase.from('products')
+            .select('id, tienda, nombre, precio, descuento, imagen, disponible')
+            .eq('tienda', tienda).in('id', ids);
+        if (productsError) throw productsError;
+        const productMap = new Map((products || []).map(product => [String(product.id), product]));
+        if (productMap.size !== ids.length) {
+            return res.status(400).json({ success: false, error: 'Uno o más productos no pertenecen a esta tienda' });
+        }
+
+        const items = [];
+        let total = 0;
+        for (const requested of normalized) {
+            const product = productMap.get(String(requested.id));
+            if (!product || !(product.disponible === true || product.disponible === 'true')) {
+                return res.status(400).json({ success: false, error: 'Uno o más productos no están disponibles' });
+            }
+            const price = Number(product.precio);
+            const discount = Number(product.descuento || 0);
+            if (!Number.isFinite(price) || price < 0 || !Number.isFinite(discount) || discount < 0 || discount > 100) {
+                return res.status(400).json({ success: false, error: 'El precio de un producto no es válido' });
+            }
+            const finalPrice = Math.round(price * (1 - discount / 100) * 100) / 100;
+            total += finalPrice * requested.qty;
+            items.push({
+                id: product.id,
+                nombre: product.nombre,
+                precio: finalPrice,
+                qty: requested.qty,
+                imagen: product.imagen || ''
+            });
+        }
+        total = Math.round(total * 100) / 100;
+
+        const contacto = await resolverContacto(tienda, items);
         const codigoCliente = generarCodigoUnico();
         const ip = req.ip || req.connection.remoteAddress;
         const record = req.rateLimitRecord;
 
-        const items = req.body.items || [];
-
-        // 🚨 Resolver contacto (multi-contacto o tienda)
-        const contacto = await resolverContacto(tienda, items);
-
-        // 1. Preparamos los datos base
         const orderDataToInsert = {
             codigo_cliente: codigoCliente,
             tienda,
-            nombre: req.body.nombre?.slice(0, 60),
-            telefono: req.body.telefono?.slice(0, 20),
-            carnet: req.body.carnet?.slice(0, 30) || null,
-            direccion: req.body.direccion?.slice(0, 200),
-            items: items,
-            total: req.body.total || 0,
-            moneda: req.body.moneda || 'CUP',
-            metodo_pago: req.body.metodoPago || 'Efectivo',
+            nombre,
+            telefono,
+            carnet: carnet || null,
+            direccion,
+            items,
+            total,
+            moneda,
+            metodo_pago: metodoPago,
             whatsapp_destino: contacto.whatsapp || null,
             contacto_nombre: contacto.contacto_nombre || null,
             estado: 'pendiente',
@@ -92,70 +171,56 @@ export const createOrder = async (req, res) => {
             updated_at: new Date()
         };
 
-        // 2. Intentamos insertar. Si falla porque falta una columna, la borramos y reintentamos.
+        // Mantener compatibilidad con instalaciones donde alguna columna opcional no exista.
         let insertError = null;
         let orderData = null;
         let intentos = 0;
-        const maxIntentos = 4; // Evita un bucle infinito
-
+        const maxIntentos = 4;
         while (intentos < maxIntentos) {
             const { data, error } = await supabase.from('orders').insert(orderDataToInsert).select().single();
-            
             if (error) {
-                // Detectamos si el error es por falta de columna
                 if (error.message.includes('Could not find the') && error.message.includes('column')) {
                     const match = error.message.match(/the '([^']+)' column/);
-                    if (match && match[1]) {
-                        const missingColumn = match[1];
-                        console.warn(`⚠️ [Supabase] Falta la columna "${missingColumn}". Eliminándola y reintentando...`);
-                        delete orderDataToInsert[missingColumn];
+                    if (match?.[1] && Object.prototype.hasOwnProperty.call(orderDataToInsert, match[1])) {
+                        delete orderDataToInsert[match[1]];
                         intentos++;
-                        continue; // Reintentamos el bucle sin esa columna
+                        continue;
                     }
                 }
-                // Si es otro tipo de error, guardamos y salimos
                 insertError = error;
                 break;
-            } else {
-                // ¡Éxito!
-                orderData = data;
-                insertError = null;
-                break;
             }
+            orderData = data;
+            insertError = null;
+            break;
         }
-
-        if (insertError) {
-            console.error('❌ [Supabase Insert Error Fatal]:', insertError);
-            throw insertError;
-        }
-
-        if (!orderData) {
-            throw new Error("No se pudo guardar el pedido después de varios intentos.");
-        }
+        if (insertError) throw insertError;
+        if (!orderData) throw new Error('No se pudo guardar el pedido');
 
         if (record) {
             record.count++;
             rateLimitStore.set(ip, record);
         }
 
-        // Push SOLO al admin de la tienda
         sendPushToAll({
             title: `🛒 ¡Nuevo Pedido en ${tienda.toUpperCase()}!`,
-            body: `${req.body.nombre} - Total: $${parseFloat(req.body.total).toFixed(2)}`,
+            body: `${nombre} - Total: $${total.toFixed(2)} ${moneda}`,
             url: `/admin-cliente?tienda=${tienda}`,
-            tienda: tienda
+            tienda
         }).catch(console.error);
 
         res.json({
             success: true,
             orderId: orderData.id,
             codigoCliente,
+            total,
+            moneda,
             whatsapp_destino: contacto.whatsapp || null,
             contacto_nombre: contacto.contacto_nombre || null
         });
     } catch (error) {
         console.error('❌ Error creando pedido:', error);
-        res.status(500).json({ success: false, error: error.message });
+        res.status(500).json({ success: false, error: 'No se pudo procesar el pedido' });
     }
 };
 
