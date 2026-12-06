@@ -412,6 +412,24 @@
             <div id="skeletonLoader" class="skeleton-grid"></div>
             <div id="dynamicContent"></div>
         </section>
+
+        <section class="rodny-tech-section" aria-label="Tecnología óptica">
+            <div class="rodny-tech-banner" id="rodnyTechBanner">
+                <img id="rodnyTechImage" src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1200&q=80" alt="Tecnología óptica y lentes de contacto" loading="lazy">
+                <div class="rodny-tech-shade"></div>
+                <div class="rodny-tech-copy">
+                    <span class="rodny-tech-kicker">ÓPTICA RODNY · INNOVACIÓN</span>
+                    <h2 id="rodnyTechTitle">Lentes de Alta<br>Tecnología</h2>
+                    <p id="rodnyTechSubtitle">Confort visual para cada momento.</p>
+                    <div class="rodny-tech-dots" aria-label="Seleccionar promoción">
+                        <button type="button" class="active" data-tech-index="0" aria-label="Promoción 1"></button>
+                        <button type="button" data-tech-index="1" aria-label="Promoción 2"></button>
+                        <button type="button" data-tech-index="2" aria-label="Promoción 3"></button>
+                    </div>
+                </div>
+                <button class="rodny-tech-next" id="rodnyTechNext" type="button">Ver más <span aria-hidden="true">→</span></button>
+            </div>
+        </section>
     </main>
 
     <nav class="bottom-nav" aria-label="Navegación principal">
@@ -1598,5 +1616,34 @@
     });
 })();
 </script>
+
+    <script>
+      (function () {
+        const banner = document.getElementById('rodnyTechBanner');
+        if (!banner) return;
+        const slides = [
+          { title: 'Lentes de Alta<br>Tecnología', subtitle: 'Confort visual para cada momento.', image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1200&q=80' },
+          { title: 'Descanso Visual<br>Inteligente', subtitle: 'Protección y claridad en tu rutina.', image: 'https://images.unsplash.com/photo-1585435557343-3b092031a831?auto=format&fit=crop&w=1200&q=80' },
+          { title: 'Diseño que<br>Define tu Estilo', subtitle: 'Detalles que hacen la diferencia.', image: 'https://images.unsplash.com/photo-1577803645773-f96470509666?auto=format&fit=crop&w=1200&q=80' }
+        ];
+        let active = 0, startX = 0;
+        const show = (index) => {
+          active = (index + slides.length) % slides.length;
+          const slide = slides[active];
+          document.getElementById('rodnyTechTitle').innerHTML = slide.title;
+          document.getElementById('rodnyTechSubtitle').textContent = slide.subtitle;
+          document.getElementById('rodnyTechImage').src = slide.image;
+          banner.querySelectorAll('[data-tech-index]').forEach((dot, i) => dot.classList.toggle('active', i === active));
+        };
+        banner.querySelectorAll('[data-tech-index]').forEach(dot => dot.addEventListener('click', () => show(Number(dot.dataset.techIndex))));
+        document.getElementById('rodnyTechNext')?.addEventListener('click', () => show(active + 1));
+        banner.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+        banner.addEventListener('touchend', e => {
+          const delta = startX - e.changedTouches[0].clientX;
+          if (Math.abs(delta) > 32) show(active + (delta > 0 ? 1 : -1));
+        }, { passive: true });
+      })();
+    </script>
+
 </body>
 </html>
