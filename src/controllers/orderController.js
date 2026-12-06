@@ -152,7 +152,10 @@ export const createOrder = async (req, res) => {
             });
         }
         total = Math.round(total * 100) / 100;
-        const configuredRate = moneda === 'CUP' ? 1 : Number(store.configuracion?.tasas?.[moneda]);
+        const { data: currencyConfig, error: currencyError } = await supabase.from('config')
+            .select('tasas').eq('id', 1).maybeSingle();
+        if (currencyError) throw currencyError;
+        const configuredRate = moneda === 'CUP' ? 1 : Number(currencyConfig?.tasas?.[moneda]);
         const totalDisplay = Math.round(total * (Number.isFinite(configuredRate) && configuredRate > 0 ? configuredRate : 1) * 100) / 100;
 
         const contacto = await resolverContacto(tienda, items);
