@@ -38,14 +38,16 @@ function normalizarDias(dias) {
 
 export const getStoresInfo = async (req, res) => {
     try {
-        const { data } = await supabase.from('stores').select('*');
+        const { data, error } = await supabase.from('stores').select('*');
+        if (error) throw error;
         res.json(data || []);
     } catch (error) { res.status(500).json({ error: error.message }); }
 };
 
 export const getStoreById = async (req, res) => {
     try {
-        const { data } = await supabase.from('stores').select('*').eq('id', req.params.id).maybeSingle();
+        const { data, error } = await supabase.from('stores').select('*').eq('id', req.params.id).maybeSingle();
+        if (error) throw error;
         if (!data) return res.status(404).json({ error: 'No encontrada' });
         res.json(data);
     } catch (error) { res.status(500).json({ error: error.message }); }
