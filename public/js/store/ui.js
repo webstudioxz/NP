@@ -32,7 +32,7 @@ window.StoreUI = {
         toast.style.borderLeftColor = type === 'success' ? 'var(--success)' : (type === 'warning' ? '#F59E0B' : 'var(--danger)');
         icon.style.color = type === 'success' ? 'var(--success)' : (type === 'warning' ? '#F59E0B' : 'var(--danger)');
         icon.className = type === 'success' ? 'fas fa-check-circle' : (type === 'warning' ? 'fas fa-exclamation-triangle' : 'fas fa-exclamation-circle');
-        msg.innerHTML = message;
+        msg.textContent = message;
 
         toast.classList.add('mostrar');
         clearTimeout(toast._timeout);
@@ -43,11 +43,17 @@ window.StoreUI = {
         const nav = document.getElementById('categoryNav');
         if (!nav) return;
         
-        let html = `<a class="cat-link active" data-cat="todos" onclick="StoreApp.filterByCategory('todos')"><i class="fas fa-th-large"></i> Todos</a>`;
+        let html = `<a class="cat-link active" data-cat="todos"><i class="fas fa-th-large"></i> Todos</a>`;
         categorias.forEach(c => {
-            html += `<a class="cat-link" data-cat="${c}" onclick="StoreApp.filterByCategory('${c}')"><i class="fas fa-tag"></i> ${c.charAt(0).toUpperCase() + c.slice(1)}</a>`;
+            const category = String(c || '').trim().slice(0, 40);
+            if (!category) return;
+            const safeCategory = StoreUtils.escapeHtml(category);
+            html += `<a class="cat-link" data-cat="${safeCategory}"><i class="fas fa-tag"></i> ${safeCategory.charAt(0).toUpperCase() + safeCategory.slice(1)}</a>`;
         });
         nav.innerHTML = html;
+        nav.querySelectorAll('[data-cat]').forEach(link => {
+            link.addEventListener('click', () => StoreApp.filterByCategory(link.dataset.cat));
+        });
     },
 
     renderFeaturedCategories(products, categorias, currentCategory) {
