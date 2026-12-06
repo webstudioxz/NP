@@ -73,6 +73,24 @@ async function getAccessibleStore(req, slug, columns = 'id') {
     return query.maybeSingle();
 }
 
+const reservationAttempts = new Map();
+const checkReservationRateLimit = (req, res, next) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const now = Date.now();
+    let attempt = reservationAttempts.get(ip);
+    if (!attempt || attempt.resetAt <= now) {
+        attempt = { count: 0, resetAt: now + 15 * 60 * 1000 };
+        reservationAttempts.set(ip, attempt);
+    }
+    if (attempt.count >= 5) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
+        return res.status(429).json({ success: false, error: 'Demasiadas reservas. Intenta más tarde.' });
+    }
+    attempt.count++;
+    reservationAttempts.set(ip, attempt);
+    return next();
+};
+
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
@@ -579,31 +597,110 @@ app.get('/api/reservas/disponibles', async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
-app.post('/api/reservas', async (req, res) => {
+app.post('/api/reservas', checkReservationRateLimit, async (req, res) => {
     try {
-        const { tienda, producto_id, cliente_nombre, cliente_telefono, fecha, hora } = req.body;
-        if (!tienda || !producto_id || !cliente_nombre || !cliente_telefono || !fecha || !hora) {
+        const tienda = String(req.body?.tienda || '').trim();
+        const productoId = req.body?.producto_id;
+        const clienteNombre = String(req.body?.cliente_nombre || '').trim();
+        const clienteTelefono = String(req.body?.cliente_telefono || '').trim();
+        const fecha = String(req.body?.fecha || '').trim();
+        const hora = String(req.body?.hora || '').trim();
+
+        if (!tienda || productoId === undefined || !clienteNombre || !clienteTelefono || !fecha || !hora) {
             return res.status(400).json({ success: false, error: 'Faltan datos' });
         }
-        const { data: existente } = await supabase.from('bookings').select('id').eq('tienda', tienda).eq('fecha', fecha).eq('hora', hora).maybeSingle();
-        if (existente) return res.status(400).json({ success: false, error: 'Turno ya ocupado' });
+        if (clienteNombre.length > 60 || clienteTelefono.length > 20 ||
+            clienteTelefono.replace(/\D/g, '').length < 7 || clienteTelefono.replace(/\D/g, '').length > 15) {
+            return res.status(400).json({ success: false, error: 'Datos del cliente inválidos' });
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) {
+            return res.status(400).json({ success: false, error: 'Fecha u hora inválida' });
+        }
+        const dateCheck = new Date(`${fecha}T12:00:00Z`);
+        if (Number.isNaN(dateCheck.getTime()) || dateCheck.toISOString().slice(0, 10) !== fecha) {
+            return res.status(400).json({ success: false, error: 'Fecha inválida' });
+        }
 
-        const ahora = new Date();
-        if (new Date(`${fecha}T${hora}:00`) < ahora) {
+        const { data: store, error: storeError } = await supabase.from('stores')
+            .select('id, configuracion, activa, pausada, estado_pago, fecha_vencimiento')
+            .eq('id', tienda).maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+        const vencida = store.fecha_vencimiento &&
+            !String(store.fecha_vencimiento).startsWith('9999') &&
+            new Date(store.fecha_vencimiento) < new Date();
+        if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || vencida) {
+            return res.status(403).json({ success: false, error: 'La tienda no está disponible' });
+        }
+        const cfg = store.configuracion || {};
+        if (cfg.tipo !== 'reserva') {
+            return res.status(400).json({ success: false, error: 'Esta tienda no acepta reservas' });
+        }
+
+        const { data: product, error: productError } = await supabase.from('products')
+            .select('id, tienda, disponible').eq('id', productoId).eq('tienda', tienda).maybeSingle();
+        if (productError) throw productError;
+        if (!product) return res.status(404).json({ success: false, error: 'Servicio no encontrado en esta tienda' });
+        if (!(product.disponible === true || product.disponible === 'true')) {
+            return res.status(400).json({ success: false, error: 'Este servicio no está disponible' });
+        }
+
+        const horario = cfg.horario || {};
+        const apertura = horario.apertura || '09:00';
+        const cierre = horario.cierre || '18:00';
+        const intervalo = Number.parseInt(horario.intervalo, 10) || 60;
+        const diasLaborables = normalizeDias(horario.dias);
+        const diaSemana = new Date(`${fecha}T12:00:00Z`).getUTCDay();
+        if (!diasLaborables.includes(diaSemana)) {
+            return res.status(400).json({ success: false, error: 'La tienda no trabaja ese día' });
+        }
+        const toMinutes = value => {
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
+            const [h, m] = value.split(':').map(Number);
+            return h * 60 + m;
+        };
+        const startMinutes = toMinutes(apertura);
+        const endMinutes = toMinutes(cierre);
+        const requestedMinutes = toMinutes(hora);
+        if (startMinutes === null || endMinutes === null || requestedMinutes === null ||
+            intervalo < 5 || intervalo > 480 || requestedMinutes < startMinutes ||
+            requestedMinutes >= endMinutes || (requestedMinutes - startMinutes) % intervalo !== 0) {
+            return res.status(400).json({ success: false, error: 'El horario seleccionado no está disponible' });
+        }
+
+        const requestedDateTime = new Date(`${fecha}T${hora}:00`);
+        if (Number.isNaN(requestedDateTime.getTime()) || requestedDateTime < new Date()) {
             return res.status(400).json({ success: false, error: 'No puedes reservar un turno pasado' });
         }
 
+        const { data: existente, error: existingError } = await supabase.from('bookings')
+            .select('id').eq('tienda', tienda).eq('fecha', fecha).eq('hora', hora).maybeSingle();
+        if (existingError) throw existingError;
+        if (existente) return res.status(409).json({ success: false, error: 'Turno ya ocupado' });
+
         const { error } = await supabase.from('bookings').insert({
-            tienda, producto_id, cliente_nombre, cliente_telefono, fecha, hora, estado: 'pendiente', created_at: new Date()
+            tienda, producto_id: product.id, cliente_nombre: clienteNombre,
+            cliente_telefono: clienteTelefono, fecha, hora, estado: 'pendiente', created_at: new Date()
         });
+        if (error?.code === '23505') {
+            return res.status(409).json({ success: false, error: 'Turno ya ocupado' });
+        }
         if (error) throw error;
 
         import('./src/utils/pushNotifications.js').then(m => {
-            m.sendPushToAll({ title: `📅 Nueva Reserva`, body: `${cliente_nombre} - ${fecha} ${hora}`, url: `${APP_URL}/admin-cliente?tienda=${tienda}`, tienda }).catch(console.error);
+            m.sendPushToAll({
+                title: '📅 Nueva Reserva',
+                body: `${clienteNombre} - ${fecha} ${hora}`,
+                url: `${APP_URL}/admin-cliente?tienda=${tienda}`,
+                tienda
+            }).catch(console.error);
         }).catch(console.error);
 
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+    } catch (error) {
+        console.error('Error creando reserva:', error);
+        res.status(500).json({ success: false, error: 'No se pudo crear la reserva' });
+    }
 });
 
 app.get('/api/reservas', requireSupabaseAuth, async (req, res) => {
