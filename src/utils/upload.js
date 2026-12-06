@@ -25,7 +25,7 @@ function getTrustedStorageObjectPath(imageUrl) {
         if (parsed.origin !== trustedOrigin || parsed.username || parsed.password) return null;
         if (parsed.search || parsed.hash) return null;
 
-        const prefix = \`/storage/v1/object/public/\${BUCKET_NAME}/\`;
+        const prefix = '/storage/v1/object/public/' + BUCKET_NAME + '/';
         if (!parsed.pathname.startsWith(prefix)) return null;
 
         const encodedPath = parsed.pathname.slice(prefix.length);
@@ -56,7 +56,7 @@ export async function uploadToSupabase(file) {
             return null;
         }
 
-        const fileName = \`\${Date.now()}-\${crypto.randomBytes(16).toString('hex')}.\${extension}\`;
+        const fileName = String(Date.now()) + '-' + crypto.randomBytes(16).toString('hex') + '.' + extension;
         const { error } = await supabase.storage
             .from(BUCKET_NAME)
             .upload(fileName, file.buffer, {
