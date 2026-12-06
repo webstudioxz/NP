@@ -97,6 +97,7 @@ export function sanitizePublicConfig(config = {}) {
 
 export const getStoreConfig = async (req, res) => {
     try {
+        if (typeof req.params.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(req.params.id)) return res.status(400).json({ error: 'Identificador de tienda inválido' });
         const { data } = await supabase.from('stores').select('configuracion').eq('id', req.params.id).maybeSingle();
         res.json(sanitizePublicConfig(data?.configuracion || {}));
     } catch (error) { res.json({}); }
