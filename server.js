@@ -11,7 +11,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import apiRoutes from './src/routes/apiRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
-import { requireAuth } from './src/middlewares/auth.js';
+import { requireAuth, sessions } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -50,6 +50,28 @@ const supabase = createClient(
 );
 
 const SUPERADMIN_EMAILS = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+
+// Autenticación para operaciones de tienda: conserva el acceso del admin central
+// y valida con Supabase la identidad de los propietarios.
+const requireOwnerOrAdmin = async (req, res, next) => {
+    const token = req.headers.authorization?.replace(/^Bearer\\s+/i, '');
+    const adminSession = token && sessions.get(token);
+    if (adminSession && adminSession.expiry > Date.now()) {
+        adminSession.expiry = Date.now() + 3600000;
+        sessions.set(token, adminSession);
+        req.isAdminSession = true;
+        return next();
+    }
+    req.isAdminSession = false;
+    return requireSupabaseAuth(req, res, next);
+};
+
+async function getAccessibleStore(req, slug, columns = 'id') {
+    if (!slug) return { data: null, error: null };
+    let query = supabase.from('stores').select(columns).eq('id', slug);
+    if (!req.isAdminSession) query = query.eq('owner_id', req.user.id);
+    return query.maybeSingle();
+}
 
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
@@ -231,73 +253,64 @@ app.post('/api/push/test', async (req, res) => {
 });
 
 // ============ MI-TIENDA ============
-app.get('/api/mi-tienda', async (req, res) => {
+app.get('/api/mi-tienda', requireSupabaseAuth, async (req, res) => {
     try {
-        const { owner_id, slug } = req.query;
-        if (!owner_id && !slug) return res.status(400).json({ success: false, error: 'Falta owner_id o slug' });
-        
-        let query = supabase.from('stores').select('*');
-        if (slug) {
-            query = query.eq('id', slug);
-        } else if (owner_id) {
-            query = query.eq('owner_id', owner_id);
-        }
-        
+        const { slug } = req.query;
+        let query = supabase.from('stores').select('*').eq('owner_id', req.user.id);
+        if (slug) query = query.eq('id', slug);
         const { data, error } = await query.maybeSingle();
         if (error) throw error;
         if (!data) return res.status(404).json({ success: false, error: 'No encontrada' });
-        
         res.json({ success: true, store: data });
-    } catch (error) { 
-        res.status(500).json({ success: false, error: error.message }); 
+    } catch (error) {
+        res.status(500).json({ success: false, error: 'No se pudo cargar la tienda' });
     }
 });
 
-app.post('/api/mi-tienda/pausar', async (req, res) => {
+app.post('/api/mi-tienda/pausar', requireSupabaseAuth, async (req, res) => {
     try {
-        const { owner_id, slug, pausar, mensaje } = req.body;
-        const { data: tienda } = await supabase.from('stores').select('id, configuracion').eq('id', slug).eq('owner_id', owner_id).maybeSingle();
-        if (!tienda) return res.status(404).json({ success: false, error: 'No autorizado' });
+        const { slug, pausar, mensaje } = req.body;
+        if (!slug || typeof pausar !== 'boolean') return res.status(400).json({ success: false, error: 'Datos inválidos' });
+        const { data: tienda, error: lookupError } = await supabase.from('stores')
+            .select('id, configuracion').eq('id', slug).eq('owner_id', req.user.id).maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!tienda) return res.status(403).json({ success: false, error: 'No autorizado' });
 
-        // FIX: Guardar info de pausa DENTRO de configuracion (JSON) para no requerir columnas nuevas
         const cfg = tienda.configuracion || {};
-        if (pausar === true) {
-            cfg._pausada_por = 'owner';
-            cfg._pausa_mensaje = (mensaje || 'Volvemos mañana').toString().slice(0, 200);
-        } else {
-            cfg._pausada_por = null;
-            cfg._pausa_mensaje = null;
-        }
+        cfg._pausada_por = pausar ? 'owner' : null;
+        cfg._pausa_mensaje = pausar ? (mensaje || 'Volvemos mañana').toString().slice(0, 200) : null;
+        const updateBase = { pausada: pausar, updated_at: new Date(), configuracion: cfg };
 
-        const updateBase = { pausada: pausar === true, updated_at: new Date(), configuracion: cfg };
-
-        // Intentar con pausada_por y pausada_mensaje (pueden no existir como columnas)
         let { error } = await supabase.from('stores').update({
             ...updateBase,
-            pausada_por: pausar === true ? 'owner' : null,
-            pausada_mensaje: pausar === true ? (mensaje || 'Volvemos mañana').toString().slice(0, 200) : null
-        }).eq('id', slug);
+            pausada_por: pausar ? 'owner' : null,
+            pausada_mensaje: pausar ? (mensaje || 'Volvemos mañana').toString().slice(0, 200) : null
+        }).eq('id', slug).eq('owner_id', req.user.id);
 
-        if (error && (error.message.includes('pausada_por') || error.message.includes('pausada_mensaje') || error.message.includes('column'))) {
-            // Reintentar sin esas columnas
-            const retry = await supabase.from('stores').update(updateBase).eq('id', slug);
+        if (error && /pausada_por|pausada_mensaje|column/i.test(error.message || '')) {
+            const retry = await supabase.from('stores').update(updateBase).eq('id', slug).eq('owner_id', req.user.id);
             error = retry.error;
         }
         if (error) throw error;
-
         res.json({ success: true });
-    } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+    } catch (error) {
+        res.status(500).json({ success: false, error: 'No se pudo actualizar el estado de la tienda' });
+    }
 });
 
-app.delete('/api/mi-tienda/:slug', async (req, res) => {
+app.delete('/api/mi-tienda/:slug', requireSupabaseAuth, async (req, res) => {
     try {
-        const { owner_id } = req.query;
         const { slug } = req.params;
-        const { data: tienda } = await supabase.from('stores').select('id').eq('id', slug).eq('owner_id', owner_id).maybeSingle();
-        if (!tienda) return res.status(404).json({ success: false, error: 'No autorizado' });
-        await borrarTodoDeTienda(slug);
+        const { data: tienda, error } = await supabase.from('stores').select('id')
+            .eq('id', slug).eq('owner_id', req.user.id).maybeSingle();
+        if (error) throw error;
+        if (!tienda) return res.status(403).json({ success: false, error: 'No autorizado' });
+        const deleted = await borrarTodoDeTienda(slug);
+        if (!deleted) return res.status(500).json({ success: false, error: 'No se pudo eliminar la tienda completamente' });
         res.json({ success: true });
-    } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+    } catch (error) {
+        res.status(500).json({ success: false, error: 'No se pudo eliminar la tienda' });
+    }
 });
 
 app.put('/api/mi-tienda/config', requireSupabaseAuth, async (req, res) => {
@@ -329,47 +342,82 @@ app.put('/api/mi-tienda/config', requireSupabaseAuth, async (req, res) => {
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
 });
 
-app.put('/api/mi-tienda/categorias', async (req, res) => {
+app.put('/api/mi-tienda/categorias', requireSupabaseAuth, async (req, res) => {
     try {
-        const { owner_id, slug, categorias } = req.body;
-        const { data: tienda } = await supabase.from('stores').select('id').eq('id', slug).eq('owner_id', owner_id).maybeSingle();
-        if (!tienda) return res.status(404).json({ success: false, error: 'No autorizado' });
-        await supabase.from('stores').update({ categorias }).eq('id', slug);
-        res.json({ success: true });
-    } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+        const { slug, categorias } = req.body;
+        if (!slug || !Array.isArray(categorias)) return res.status(400).json({ success: false, error: 'Datos inválidos' });
+        const { data: tienda, error: lookupError } = await supabase.from('stores').select('id')
+            .eq('id', slug).eq('owner_id', req.user.id).maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!tienda) return res.status(403).json({ success: false, error: 'No autorizado' });
+        const cleanCategories = [...new Set(categorias.map(c => String(c).trim().toLowerCase()).filter(Boolean))];
+        if (!cleanCategories.includes('otros')) cleanCategories.push('otros');
+        const { error } = await supabase.from('stores').update({ categorias: cleanCategories })
+            .eq('id', slug).eq('owner_id', req.user.id);
+        if (error) throw error;
+        res.json({ success: true, categorias: cleanCategories });
+    } catch (error) {
+        res.status(500).json({ success: false, error: 'No se pudieron actualizar las categorías' });
+    }
 });
 
 // ============ PRODUCTOS ============
-app.get('/api/mis-productos', async (req, res) => {
+app.get('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
     try {
-        const { data, error } = await supabase.from('products').select('*').eq('tienda', req.query.tienda).order('created_at', { ascending: false });
+        const tiendaId = req.query.tienda;
+        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId);
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ error: 'No autorizado' });
+        const { data, error } = await supabase.from('products').select('*')
+            .eq('tienda', tiendaId).order('created_at', { ascending: false });
         if (error) throw error;
         res.json(data || []);
-    } catch (error) { res.status(500).json({ error: error.message }); }
+    } catch (error) {
+        res.status(500).json({ error: 'No se pudieron cargar los productos' });
+    }
 });
 
-app.put('/api/mis-productos/:id', async (req, res) => {
+app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
     try {
         const { id } = req.params;
-        const { tienda, owner_id, ...data } = req.body;
-        const { data: store } = await supabase.from('stores').select('id').eq('id', tienda).eq('owner_id', owner_id).maybeSingle();
+        const { tienda, ...data } = req.body;
+        const { data: store, error: storeError } = await getAccessibleStore(req, tienda);
+        if (storeError) throw storeError;
         if (!store) return res.status(403).json({ error: 'No autorizado' });
-        delete data.created_at; delete data.id;
+        delete data.created_at;
+        delete data.id;
+        delete data.tienda;
+        delete data.owner_id;
         data.updated_at = new Date();
-        const { error } = await supabase.from('products').update(data).eq('id', id).eq('tienda', tienda);
+        const { data: updated, error } = await supabase.from('products').update(data)
+            .eq('id', id).eq('tienda', tienda).select('id').maybeSingle();
         if (error) throw error;
+        if (!updated) return res.status(404).json({ error: 'Producto no encontrado' });
         res.json({ success: true });
-    } catch (error) { res.status(500).json({ error: error.message }); }
+    } catch (error) {
+        res.status(500).json({ error: 'No se pudo actualizar el producto' });
+    }
 });
 
-app.post('/api/mis-productos', async (req, res) => {
+app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
     try {
-        const { data: tienda } = await supabase.from('stores').select('max_productos').eq('id', req.body.tienda).single();
-        const { count } = await supabase.from('products').select('*', { count: 'exact', head: true }).eq('tienda', req.body.tienda);
-        if (tienda && count >= (tienda.max_productos || 10)) return res.status(400).json({ error: 'Límite alcanzado' });
+        const tiendaId = req.body.tienda;
+        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id, max_productos');
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ error: 'No autorizado' });
+        const nombre = String(req.body.nombre || '').trim();
+        const precio = Number(req.body.precio);
+        if (!nombre || !Number.isFinite(precio) || precio < 0) {
+            return res.status(400).json({ error: 'Nombre o precio inválido' });
+        }
+        const { count, error: countError } = await supabase.from('products')
+            .select('id', { count: 'exact', head: true }).eq('tienda', tiendaId);
+        if (countError) throw countError;
+        if (count >= (store.max_productos || 10)) return res.status(400).json({ error: 'Límite alcanzado' });
+
         const payload = {
-            tienda: req.body.tienda, nombre: req.body.nombre, descripcion: req.body.descripcion || '',
-            precio: parseFloat(req.body.precio), descuento: parseInt(req.body.descuento) || 0,
+            tienda: tiendaId, nombre, descripcion: req.body.descripcion || '',
+            precio, descuento: parseInt(req.body.descuento) || 0,
             categoria: req.body.categoria || 'otros', imagen: req.body.imagen || 'https://via.placeholder.com/300',
             disponible: req.body.disponible === true || req.body.disponible === 'true',
             tamanio: req.body.tamanio || 'pequeno', created_at: new Date()
@@ -382,22 +430,73 @@ app.post('/api/mis-productos', async (req, res) => {
         const { error } = await supabase.from('products').insert(payload);
         if (error) throw error;
         res.json({ success: true });
-    } catch (error) { res.status(500).json({ error: error.message }); }
+    } catch (error) {
+        res.status(500).json({ error: 'No se pudo crear el producto' });
+    }
 });
 
-app.delete('/api/mis-productos/:id', async (req, res) => {
+app.delete('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
     try {
-        await supabase.from('products').delete().eq('id', req.params.id);
+        const { data: product, error: productError } = await supabase.from('products')
+            .select('id, tienda').eq('id', req.params.id).maybeSingle();
+        if (productError) throw productError;
+        if (!product) return res.status(404).json({ error: 'Producto no encontrado' });
+        const { data: store, error: storeError } = await getAccessibleStore(req, product.tienda);
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ error: 'No autorizado' });
+        const { error } = await supabase.from('products').delete()
+            .eq('id', product.id).eq('tienda', product.tienda);
+        if (error) throw error;
         res.json({ success: true });
-    } catch (error) { res.status(500).json({ error: error.message }); }
+    } catch (error) {
+        res.status(500).json({ error: 'No se pudo eliminar el producto' });
+    }
 });
 
-app.get('/api/mis-pedidos', async (req, res) => {
+app.get('/api/mis-pedidos', requireOwnerOrAdmin, async (req, res) => {
     try {
-        const { data, error } = await supabase.from('orders').select('*').eq('tienda', req.query.tienda).order('created_at', { ascending: false });
+        const tiendaId = req.query.tienda;
+        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId);
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ error: 'No autorizado' });
+        const { data, error } = await supabase.from('orders').select('*')
+            .eq('tienda', tiendaId).order('created_at', { ascending: false });
         if (error) throw error;
         res.json(data || []);
-    } catch (error) { res.status(500).json({ error: error.message }); }
+    } catch (error) {
+        res.status(500).json({ error: 'No se pudieron cargar los pedidos' });
+    }
+});
+
+app.delete('/api/mis-pedidos/:id', requireOwnerOrAdmin, async (req, res) => {
+    try {
+        const { data: order, error: orderError } = await supabase.from('orders')
+            .select('id, tienda').eq('id', req.params.id).maybeSingle();
+        if (orderError) throw orderError;
+        if (!order) return res.status(404).json({ error: 'Pedido no encontrado' });
+        const { data: store, error: storeError } = await getAccessibleStore(req, order.tienda);
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ error: 'No autorizado' });
+        const { error } = await supabase.from('orders').delete().eq('id', order.id).eq('tienda', order.tienda);
+        if (error) throw error;
+        res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ error: 'No se pudo eliminar el pedido' });
+    }
+});
+
+app.delete('/api/mis-pedidos', requireOwnerOrAdmin, async (req, res) => {
+    try {
+        const tiendaId = req.query.tienda;
+        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId);
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ error: 'No autorizado' });
+        const { error } = await supabase.from('orders').delete().eq('tienda', tiendaId);
+        if (error) throw error;
+        res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ error: 'No se pudieron eliminar los pedidos' });
+    }
 });
 
 // ============ RESERVAS ============
@@ -475,35 +574,68 @@ app.post('/api/reservas', async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
-app.get('/api/reservas', async (req, res) => {
+app.get('/api/reservas', requireSupabaseAuth, async (req, res) => {
     try {
         const { tienda } = req.query;
-        let q = supabase.from('bookings').select('*').order('fecha', { ascending: false });
-        if (tienda) q = q.eq('tienda', tienda);
-        const { data } = await q;
-        if (data && data.length > 0) {
+        if (!tienda) return res.status(400).json({ success: false, error: 'Falta tienda' });
+        const { data: store, error: storeError } = await supabase.from('stores').select('id')
+            .eq('id', tienda).eq('owner_id', req.user.id).maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ success: false, error: 'No autorizado' });
+
+        const { data, error } = await supabase.from('bookings').select('*')
+            .eq('tienda', tienda).order('fecha', { ascending: false });
+        if (error) throw error;
+        if (data?.length) {
             const productIds = [...new Set(data.map(b => b.producto_id))];
-            const { data: prods } = await supabase.from('products').select('id, nombre, precio, imagen, imagenes_servicio, whatsapp_proveedor, contacto_nombre').in('id', productIds);
+            const { data: prods, error: productError } = await supabase.from('products')
+                .select('id, nombre, precio, imagen, imagenes_servicio, whatsapp_proveedor, contacto_nombre')
+                .in('id', productIds);
+            if (productError) throw productError;
             const prodMap = {};
             (prods || []).forEach(p => prodMap[p.id] = p);
             data.forEach(b => { b.producto = prodMap[b.producto_id] || null; });
         }
         res.json(data || []);
-    } catch (e) { res.json([]); }
+    } catch (error) {
+        res.status(500).json({ success: false, error: 'No se pudieron cargar las reservas' });
+    }
 });
 
-app.put('/api/reservas/:id/confirmar', async (req, res) => {
+app.put('/api/reservas/:id/confirmar', requireSupabaseAuth, async (req, res) => {
     try {
-        await supabase.from('bookings').update({ estado: 'confirmado' }).eq('id', req.params.id);
+        const { data: booking, error: bookingError } = await supabase.from('bookings')
+            .select('id, tienda').eq('id', req.params.id).maybeSingle();
+        if (bookingError) throw bookingError;
+        if (!booking) return res.status(404).json({ success: false, error: 'Reserva no encontrada' });
+        const { data: store } = await supabase.from('stores').select('id')
+            .eq('id', booking.tienda).eq('owner_id', req.user.id).maybeSingle();
+        if (!store) return res.status(403).json({ success: false, error: 'No autorizado' });
+        const { error } = await supabase.from('bookings').update({ estado: 'confirmado' })
+            .eq('id', booking.id).eq('tienda', booking.tienda);
+        if (error) throw error;
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (error) {
+        res.status(500).json({ success: false, error: 'No se pudo confirmar la reserva' });
+    }
 });
 
-app.delete('/api/reservas/:id', async (req, res) => {
+app.delete('/api/reservas/:id', requireSupabaseAuth, async (req, res) => {
     try {
-        await supabase.from('bookings').delete().eq('id', req.params.id);
+        const { data: booking, error: bookingError } = await supabase.from('bookings')
+            .select('id, tienda').eq('id', req.params.id).maybeSingle();
+        if (bookingError) throw bookingError;
+        if (!booking) return res.status(404).json({ success: false, error: 'Reserva no encontrada' });
+        const { data: store } = await supabase.from('stores').select('id')
+            .eq('id', booking.tienda).eq('owner_id', req.user.id).maybeSingle();
+        if (!store) return res.status(403).json({ success: false, error: 'No autorizado' });
+        const { error } = await supabase.from('bookings').delete()
+            .eq('id', booking.id).eq('tienda', booking.tienda);
+        if (error) throw error;
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (error) {
+        res.status(500).json({ success: false, error: 'No se pudo eliminar la reserva' });
+    }
 });
 
 // ============ CREAR TIENDA CLIENTE (CON PAGO + DEVICE ID) ============
