@@ -1134,14 +1134,16 @@ app.post('/api/superadmin/tiendas/:id/cancelar', async (req, res) => {
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
 });
 
-app.post('/api/superadmin/crear-tienda', async (req, res) => {
+app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
     try {
         const { email, nombre_negocio, nombre, icono, descripcion, categorias, telefono, email_contacto, ubicacion, apertura, cierre, tasaUSD, tasaEUR, tarjeta, whatsapp, tipo, plan, permanente, dias_laborables, notificaciones_modo } = req.body;
         const finalNombre = (nombre || nombre_negocio || '').trim();
         if (!email || !finalNombre) return res.status(400).json({ success: false, error: 'Email y nombre obligatorios' });
-        const { data: userList } = await supabase.auth.admin.listUsers();
-        const user = userList?.users?.find(u => u.email?.toLowerCase() === email.toLowerCase());
-        if (!user) return res.status(404).json({ success: false, error: 'Usuario no encontrado' });
+        const { data: userList, error: usersError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        if (usersError) throw usersError;
+        const normalizedEmail = email.trim().toLowerCase();
+        const user = userList?.users?.find(u => u.email?.toLowerCase() === normalizedEmail);
+        if (!user) return res.status(404).json({ success: false, error: 'Usuario no encontrado. Comprueba que el dueño tenga una cuenta registrada.' });
         let slug = finalNombre.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '');
         if (!slug) slug = 'tienda-' + Date.now();
         const { data: dup } = await supabase.from('stores').select('id').eq('id', slug).maybeSingle();
@@ -1156,11 +1158,11 @@ app.post('/api/superadmin/crear-tienda', async (req, res) => {
         const diasFinales = dias_laborables !== undefined ? normalizeDias(dias_laborables) : [1,2,3,4,5,6];
         const modoNotif = ['admin', 'whatsapp', 'ambos'].includes(notificaciones_modo) ? notificaciones_modo : 'admin';
 
-        await supabase.from('stores').insert({
+        const { data: createdStore, error: createError } = await supabase.from('stores').insert({
             id: slug, nombre: finalNombre, descripcion: (descripcion || '').trim() || ('Bienvenido a ' + finalNombre),
             icono: (icono || '🛒').slice(0, 4), categorias: cats,
             configuracion: {
-                tipo: tipo || 'tienda',
+                tipo: tipo === 'reserva' ? 'reserva' : 'tienda',
                 whatsapp_por_producto: false,
                 notificaciones_modo: modoNotif,
                 contacto: { telefono: telefono || '', email: email_contacto || email, ubicacion: ubicacion || '' },
@@ -1173,8 +1175,10 @@ app.post('/api/superadmin/crear-tienda', async (req, res) => {
             },
             owner_id: user.id, plan: plan || 'basico', fecha_vencimiento: permanente ? '9999-12-31T23:59:59.000Z' : fv.toISOString(),
             estado_pago: 'activo', max_productos: maxProd, activa: true, pausada: false, es_superadmin: true, created_at: new Date(), updated_at: new Date()
-        });
-        res.json({ success: true, slug });
+        }).select('id').single();
+        if (createError) throw createError;
+        if (!createdStore) throw new Error('Supabase no confirmó la creación de la tienda.');
+        res.json({ success: true, slug: createdStore.id });
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
 });
 
@@ -1202,7 +1206,7 @@ app.post('/api/superadmin/crear-producto', async (req, res) => {
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
 });
 
-app.put('/api/superadmin/tiendas/:id/contexto', async (req, res) => {
+app.put('/api/superadmin/tiendas/:id/contexto', requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
         const { tipo, whatsapp_por_producto, notificaciones_modo } = req.body;
