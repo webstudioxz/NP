@@ -137,14 +137,31 @@ router.get('/categorias', async (req, res) => {
 
 router.post('/categorias', async (req, res) => {
     try {
-        const { data: s } = await supabase.from('stores').select('categorias').eq('id', req.body.tienda).maybeSingle();
-        let cats = Array.isArray(s?.categorias) ? [...s.categorias] : [];
+        const { data: s, error: readError } = await supabase
+            .from('stores')
+            .select('categorias')
+            .eq('id', req.body.tienda)
+            .maybeSingle();
+        if (readError) throw readError;
+        if (!s) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+
+        const cats = Array.isArray(s.categorias) ? [...s.categorias] : [];
         const nueva = (req.body.categoria || '').toString().trim().toLowerCase();
         if (nueva && !cats.includes(nueva)) cats.push(nueva);
-        await supabase.from('stores').update({ categorias: cats }).eq('id', req.body.tienda);
-        res.json({ success: true, categorias: cats });
+
+        const { data: updated, error: updateError } = await supabase
+            .from('stores')
+            .update({ categorias: cats })
+            .eq('id', req.body.tienda)
+            .select('categorias')
+            .maybeSingle();
+        if (updateError) throw updateError;
+        if (!updated) return res.status(404).json({ success: false, error: 'No se pudo actualizar la tienda' });
+
+        res.json({ success: true, categorias: updated.categorias || [] });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        console.error('[admin:categorias] Error al guardar categorías:', e);
+        res.status(500).json({ success: false, error: 'No se pudieron guardar las categorías' });
     }
 });
 
