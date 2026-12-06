@@ -4,7 +4,6 @@
 
 import { supabase } from '../config/supabase.js';
 import { generarCodigoUnico } from '../utils/helpers.js';
-import { rateLimitStore } from '../middlewares/rateLimit.js';
 import { sendPushToAll } from '../utils/pushNotifications.js';
 
 // 🚨 Resuelve el WhatsApp al que debe ir el pedido.
@@ -161,9 +160,6 @@ export const createOrder = async (req, res) => {
 
         const contacto = await resolverContacto(tienda, items);
         const codigoCliente = generarCodigoUnico();
-        const ip = req.ip || req.connection.remoteAddress;
-        const record = req.rateLimitRecord;
-
         const orderDataToInsert = {
             codigo_cliente: codigoCliente,
             tienda,
@@ -208,11 +204,6 @@ export const createOrder = async (req, res) => {
         }
         if (insertError) throw insertError;
         if (!orderData) throw new Error('No se pudo guardar el pedido');
-
-        if (record) {
-            record.count++;
-            rateLimitStore.set(ip, record);
-        }
 
         sendPushToAll({
             title: `🛒 ¡Nuevo Pedido en ${tienda.toUpperCase()}!`,
