@@ -13,6 +13,7 @@ window.StoreApp = {
     // ============================================================
     async init() {
         this.currentStore = new URLSearchParams(window.location.search).get('tienda') || '';
+        document.body.classList.toggle('store-optica-rodny', this.currentStore === 'optica-rodny');
         let lastStore = '';
         try {
             lastStore = localStorage.getItem('tienda-fg_last_store') || '';
@@ -970,8 +971,24 @@ window.StoreApp = {
             const ht = document.getElementById('heroTitle');
             const hd = document.getElementById('heroDescription');
             if (hn) hn.innerText = this.storeInfo.nombre || 'Tienda-fg';
-            if (ht) ht.innerText = `${this.storeInfo.nombre || 'Tienda-fg'}`;
-            if (hd) hd.innerText = this.storeInfo.descripcion || 'Encuentra los mejores productos.';
+            const esOpticaRodny = this.currentStore === 'optica-rodny';
+            if (ht) ht.innerText = esOpticaRodny ? 'mí­rala con claridad' : (this.storeInfo.nombre || 'Tienda-fg');
+            if (hd) hd.innerText = esOpticaRodny
+                ? 'Óptica Rodny · Curaduría de lujo. Encuentra monturas y lentes seleccionados para tu estilo.'
+                : (this.storeInfo.descripcion || 'Encuentra los mejores productos.');
+            if (esOpticaRodny) {
+                const hero = document.querySelector('.hero');
+                const eyebrow = hero?.querySelector('.hero-eyebrow');
+                const heading = hero?.querySelector('h1');
+                const action = hero?.querySelector('.btn-hero');
+                const categoryHeading = document.getElementById('featuredCategoriesTitle');
+                const productsHeading = document.getElementById('categoryTitle');
+                if (eyebrow) eyebrow.textContent = 'THE ART OF VISION';
+                if (heading?.firstChild) heading.firstChild.textContent = 'La vida se mide en detalles, ';
+                if (action) action.innerHTML = 'Explorar la colección <i class="fas fa-arrow-right" aria-hidden="true"></i>';
+                if (categoryHeading) categoryHeading.textContent = 'Mosaicos y Tendencias';
+                if (productsHeading) productsHeading.textContent = 'Selección de Autor';
+            }
             const fn = document.getElementById('footerStoreName');
             const fu = document.getElementById('footerUbicacion');
             const ft = document.getElementById('footerTelefono');
