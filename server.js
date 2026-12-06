@@ -1057,7 +1057,7 @@ app.get('/api/superadmin/tiendas', async (req, res) => {
             const { count } = await supabase.from('products').select('*', { count: 'exact', head: true }).eq('tienda', t.id);
             let ownerEmail = null;
             if (t.owner_id) { try { const { data: u } = await supabase.auth.admin.getUserById(t.owner_id); if (u?.user) ownerEmail = u.user.email; } catch (e) {} }
-            const esMia = t.es_superadmin === true || !t.owner_id || (ownerEmail && SUPERADMIN_EMAILS.includes(ownerEmail.toLowerCase()));
+            const esMia = t.es_superadmin === true || (!!ownerEmail && SUPERADMIN_EMAILS.includes(ownerEmail.toLowerCase()));
             return { ...t, productos_count: count || 0, owner_email: ownerEmail, es_mia: !!esMia };
         }));
         res.json(tiendas);
@@ -1136,14 +1136,31 @@ app.post('/api/superadmin/tiendas/:id/cancelar', async (req, res) => {
 
 app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
     try {
-        const { email, nombre_negocio, nombre, icono, descripcion, categorias, telefono, email_contacto, ubicacion, apertura, cierre, tasaUSD, tasaEUR, tarjeta, whatsapp, tipo, plan, permanente, dias_laborables, notificaciones_modo } = req.body;
-        const finalNombre = (nombre || nombre_negocio || '').trim();
-        if (!email || !finalNombre) return res.status(400).json({ success: false, error: 'Email y nombre obligatorios' });
-        const { data: userList, error: usersError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
-        if (usersError) throw usersError;
-        const normalizedEmail = email.trim().toLowerCase();
-        const user = userList?.users?.find(u => u.email?.toLowerCase() === normalizedEmail);
-        if (!user) return res.status(404).json({ success: false, error: 'Usuario no encontrado. Comprueba que el dueño tenga una cuenta registrada.' });
+        const { email, nombre_negocio, nombre, icono, descripcion, categorias, telefono, email_contacto, ubicacion, apertura, cierre, tasaUSD, tasaEUR, tarjeta, whatsapp, tipo, plan, permanente, dias_laborables, notificaciones_modo } = req.body || {};
+        const finalNombre = typeof (nombre || nombre_negocio) === 'string' ? (nombre || nombre_negocio).trim() : '';
+        if (!finalNombre) return res.status(400).json({ success: false, error: 'El nombre del negocio es obligatorio' });
+
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({ success: false, error: 'El correo del propietario no es válido' });
+        }
+        if (tipo !== undefined && !['tienda', 'reserva'].includes(tipo)) {
+            return res.status(400).json({ success: false, error: 'Tipo de negocio no válido' });
+        }
+
+        let owner = null;
+        if (normalizedEmail) {
+            // Buscar por páginas para no asumir que el usuario está entre los primeros 1.000.
+            for (let page = 1; ; page++) {
+                const { data: userList, error: usersError } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+                if (usersError) throw usersError;
+                const users = userList?.users || [];
+                owner = users.find(u => (u.email || '').toLowerCase() === normalizedEmail) || null;
+                if (owner || users.length < 1000) break;
+            }
+            if (!owner) return res.status(404).json({ success: false, error: 'Usuario no encontrado. Comprueba que el propietario tenga una cuenta registrada.' });
+        }
+
         let slug = finalNombre.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '');
         if (!slug) slug = 'tienda-' + Date.now();
         const { data: dup } = await supabase.from('stores').select('id').eq('id', slug).maybeSingle();
@@ -1162,10 +1179,10 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
             id: slug, nombre: finalNombre, descripcion: (descripcion || '').trim() || ('Bienvenido a ' + finalNombre),
             icono: (icono || '🛒').slice(0, 4), categorias: cats,
             configuracion: {
-                tipo: tipo === 'reserva' ? 'reserva' : 'tienda',
+                tipo: tipo || 'tienda',
                 whatsapp_por_producto: false,
                 notificaciones_modo: modoNotif,
-                contacto: { telefono: telefono || '', email: email_contacto || email, ubicacion: ubicacion || '' },
+                contacto: { telefono: telefono || '', email: email_contacto || '', ubicacion: ubicacion || '' },
                 horario: { apertura: apertura || '09:00', cierre: cierre || '18:00', dias: diasFinales, intervalo: 60 },
                 envio: { disponible: true, costo: 0, tiempo_estimado: '24-48h' },
                 garantia: { disponible: true, duracion: '12 meses', descripcion: 'Garantía del vendedor' },
@@ -1173,15 +1190,19 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
                 datos_bancarios: { numero_tarjeta: tarjeta || '', whatsapp_confirmacion: whatsapp || telefono || '' },
                 tasas: { CUP: 1, USD: 1 / usd, EUR: 1 / eur }
             },
-            owner_id: user.id, plan: plan || 'basico', fecha_vencimiento: permanente ? '9999-12-31T23:59:59.000Z' : fv.toISOString(),
-            estado_pago: 'activo', max_productos: maxProd, activa: true, pausada: false, es_superadmin: true, created_at: new Date(), updated_at: new Date()
+            owner_id: owner?.id || null, plan: plan || 'basico', fecha_vencimiento: permanente ? '9999-12-31T23:59:59.000Z' : fv.toISOString(),
+            estado_pago: 'activo', max_productos: maxProd, activa: true, pausada: false,
+            es_superadmin: owner ? SUPERADMIN_EMAILS.includes((owner.email || '').toLowerCase()) : false,
+            created_at: new Date(), updated_at: new Date()
         }).select('id').single();
         if (createError) throw createError;
         if (!createdStore) throw new Error('Supabase no confirmó la creación de la tienda.');
-        res.json({ success: true, slug: createdStore.id });
-    } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+        res.json({ success: true, slug: createdStore.id, owner_assigned: !!owner });
+    } catch (error) {
+        console.error('[Superadmin] Error creando tienda:', error.message);
+        res.status(500).json({ success: false, error: 'No se pudo crear la tienda. Revisa los datos e inténtalo nuevamente.' });
+    }
 });
-
 app.post('/api/superadmin/crear-producto', async (req, res) => {
     try {
         const { tienda, nombre, descripcion, precio, descuento, categoria, imagen, disponible, garantia, transporte, whatsapp_proveedor, contacto_nombre, requiere_carnet } = req.body;
