@@ -111,6 +111,10 @@ const checkReservationRateLimit = (req, res, next) => {
     return next();
 };
 
+// El endpoint público de pedidos solo necesita un JSON pequeño.
+// Aplicar este límite antes del parser global evita cuerpos enormes contra la API.
+app.use('/api/pedidos', express.json({ limit: '128kb' }), express.urlencoded({ extended: true, limit: '128kb' }));
+
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
