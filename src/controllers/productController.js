@@ -46,15 +46,37 @@ function buildOptionalFields(body) {
 // ============ GET ============
 export const getProducts = async (req, res) => {
     try {
-        const { data } = await supabase
+        const tienda = String(req.query.tienda || '').trim();
+        if (!tienda) {
+            return res.status(400).json({
+                success: false,
+                error: 'Se requiere el identificador de la tienda'
+            });
+        }
+
+        // Los productos cambian desde el panel del vendedor; evitar respuestas
+        // almacenadas que oculten altas, ediciones o eliminaciones recientes.
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+
+        const { data, error } = await supabase
             .from('products')
             .select('*')
-            .eq('tienda', req.query.tienda || 'electro')
+            .eq('tienda', tienda)
             .order('created_at', { ascending: false });
-        res.json(data || []);
+
+        // Supabase devuelve errores como propiedad "error"; no los convierte
+        // automáticamente en excepciones. Nunca responder [] ante un fallo SQL.
+        if (error) throw error;
+
+        res.json(Array.isArray(data) ? data : []);
     } catch (error) {
         console.error('❌ [getProducts]', error);
-        res.status(500).json({ error: 'No se pudieron cargar los productos' });
+        res.status(500).json({
+            success: false,
+            error: 'No se pudieron cargar los productos'
+        });
     }
 };
 
