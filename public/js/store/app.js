@@ -457,7 +457,7 @@ window.StoreApp = {
         }
 
         modalBody.innerHTML = `
-            <div class="modal-product-image"><img src="${StoreUtils.escapeHtml(img)}" alt="${safeName}"></div>
+            <div class="modal-product-image"><img src="${StoreUtils.escapeHtml(img)}" alt="${safeName}" decoding="async" fetchpriority="high"></div>
             <div class="modal-product-info">
                 <span class="modal-product-category">${safeCategory}</span>
                 <h2 class="modal-product-name">${safeName}</h2>
