@@ -1571,5 +1571,32 @@
             } catch (e) { alert('❌ Error de conexión'); }
         }
     </script>
+
+<script>
+// Registro global del Service Worker y comprobación de nuevas versiones.
+(() => {
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+    let refreshing = false;
+    let registration = null;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        location.reload();
+    });
+    const checkForUpdate = async () => {
+        try {
+            registration = registration || await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+            await registration.update();
+            if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+        } catch (error) {
+            console.warn('[App Update] No se pudo comprobar la actualización:', error);
+        }
+    };
+    window.addEventListener('load', checkForUpdate, { once: true });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkForUpdate();
+    });
+})();
+</script>
 </body>
 </html>
