@@ -67,9 +67,7 @@ window.StoreUI = {
             const product = products.find(p => (p.categoria || 'otros') === cat);
             if (!product) return '';
             const image = Array.isArray(product.imagen) ? product.imagen[0] : product.imagen;
-            const safeImage = image && !image.includes('placeholder')
-                ? escapeAttr(image)
-                : 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop';
+            const safeImage = escapeAttr(StoreUtils.safeImageUrl(image, 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop'));
             return '<button class="featured-category-card" type="button" data-category="' + escapeAttr(cat) + '" onclick="StoreApp.filterByCategory(this.dataset.category)" aria-label="Ver categoría ' + escapeAttr(cat) + '">' +
                 '<span class="featured-category-image"><img src="' + safeImage + '" alt="" loading="lazy" decoding="async"></span>' +
                 '<span class="featured-category-name">' + escapeText(cat.charAt(0).toUpperCase() + cat.slice(1)) + '</span>' +
@@ -97,8 +95,8 @@ window.StoreUI = {
         visual.hidden = false;
         visual.innerHTML = featured.map((product, index) => {
             const image = Array.isArray(product.imagen) ? product.imagen[0] : product.imagen;
-            const name = String(product.nombre || 'Producto destacado').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            const safeImage = String(image).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const name = StoreUtils.escapeHtml(product.nombre || 'Producto destacado');
+            const safeImage = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(image));
             const priority = index === 0 ? ' fetchpriority="high"' : '';
             return '<div class="hero-product hero-product-' + (index + 1) + '">' +
                 '<img src="' + safeImage + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async"' + priority + ' onerror="this.hidden=true"></div>';
@@ -143,7 +141,7 @@ window.StoreUI = {
             if (carouselProds.length > 0) {
                 const slidesHtml = carouselProds.map((p, index) => {
                     const rawImage = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
-                    const image = escapeHtml(rawImage);
+                    const image = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(rawImage));
                     const name = escapeHtml(p.nombre || 'Producto destacado');
                     const productId = escapeHtml(p.id);
                     const price = Number(p.precio || 0) * (1 - Number(p.descuento || 0) / 100);
@@ -342,51 +340,48 @@ window.StoreUI = {
         if (!state.paused && this.carouselIntervals[carouselId]) this.scheduleCategoryCarousel(carouselId);
     },
     renderProductCard(p) {
-        const d = p.precio * (1 - (p.descuento || 0) / 100);
+        const d = Number(p.precio || 0) * (1 - (Number(p.descuento || 0) / 100));
         const available = p.disponible === true || p.disponible === 'true';
-        let img = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
-        
-        if (!img || img.includes('placeholder')) {
-            img = 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=400&auto=format&fit=crop';
-        }
+        const rawImg = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
+        const img = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(rawImg, 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=400&auto=format&fit=crop'));
+        const safeName = StoreUtils.escapeHtml(p.nombre || 'Producto');
+        const safeCategory = StoreUtils.escapeHtml(p.categoria || 'otros');
+        const productId = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
 
         const likes = this.readLocalJSON('tienda-fg_likes');
-        const isLiked = !!likes[p.id];
-        
+        const isLiked = !!likes[productId];
         const ratings = this.readLocalJSON('tienda-fg_ratings');
-        const pRating = ratings[p.id] || { sum: 0, count: 0 };
+        const pRating = ratings[productId] || { sum: 0, count: 0 };
         const avg = pRating.count > 0 ? (pRating.sum / pRating.count).toFixed(1) : '0.0';
         const count = pRating.count;
         const starsHtml = '★'.repeat(Math.round(avg)) + '☆'.repeat(5 - Math.round(avg));
-
         const heartStyle = isLiked ? 'background: var(--danger); color: #fff;' : '';
         const heartClass = isLiked ? 'active' : '';
 
-        // 🚨 BOTÓN RESERVAR PARA TIENDAS DE RESERVA
         let footerHtml = '';
         if (this.isBookingMode) {
-            footerHtml = `<button class="btn-add" onclick="StoreApp.openProductModal(${p.id})" style="background:var(--brand);color:#fff;width:100%;justify-content:center;padding:10px;"><i class="fas fa-calendar-check"></i><span>Reservar</span></button>`;
+            footerHtml = `<button class="btn-add" onclick="StoreApp.openProductModal(${productId})" style="background:var(--brand);color:#fff;width:100%;justify-content:center;padding:10px;"><i class="fas fa-calendar-check"></i><span>Reservar</span></button>`;
         } else {
             footerHtml = `<div class="qty-control">
                             <button class="qty-btn" onclick="StoreUI.updateCardQty(this,-1)" ${!available ? 'disabled' : ''}>−</button>
                             <span class="qty-val">1</span>
                             <button class="qty-btn" onclick="StoreUI.updateCardQty(this,1)" ${!available ? 'disabled' : ''}>+</button>
                           </div>
-                          <button class="btn-add" onclick="StoreApp.addToCartFromCard(${p.id},this)" ${!available ? 'disabled' : ''}>
+                          <button class="btn-add" onclick="StoreApp.addToCartFromCard(${productId},this)" ${!available ? 'disabled' : ''}>
                             <i class="fas fa-plus"></i><span>Añadir</span>
                           </button>`;
         }
 
         return `
-            <article class="producto-card" tabindex="0" aria-label="Ver detalles del producto" aria-haspopup="dialog" onclick="if (!event.target.closest('button, a, input, select, textarea')) StoreApp.openProductModal(${p.id})" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); StoreApp.openProductModal(${p.id}); }">
+            <article class="producto-card" tabindex="0" aria-label="Ver detalles del producto" aria-haspopup="dialog" onclick="if (!event.target.closest('button, a, input, select, textarea')) StoreApp.openProductModal(${productId})" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); StoreApp.openProductModal(${productId}); }">
                 <div class="card-img-wrapper">
-                    <img src="${img}" alt="${p.nombre}" loading="lazy" decoding="async">
+                    <img src="${img}" alt="${safeName}" loading="lazy" decoding="async">
                     ${p.descuento > 0 ? `<span class="availability-badge badge-offer">Oferta</span>` : (available ? `<span class="availability-badge badge-available">Disponible</span>` : `<span class="availability-badge badge-soldout">Agotado</span>`)}
-                    <button class="card-wishlist ${heartClass}" style="${heartStyle}" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${p.id})"><i class="fas fa-heart"></i></button>
+                    <button class="card-wishlist ${heartClass}" style="${heartStyle}" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${productId})"><i class="fas fa-heart"></i></button>
                 </div>
                 <div class="card-body">
-                    <span class="card-category">${p.categoria || 'otros'}</span>
-                    <h3 class="card-title">${p.nombre}</h3>
+                    <span class="card-category">${safeCategory}</span>
+                    <h3 class="card-title">${safeName}</h3>
                     <div class="card-rating">
                         <span class="stars" style="color:${avg > 0 ? '#FFB800' : '#E2E8F0'}">${starsHtml}</span>
                         <span>${avg} · ${count}</span>
@@ -463,21 +458,26 @@ window.StoreUI = {
             return;
         }
 
-        cont.innerHTML = Cart.items.map((i, idx) => `
+        cont.innerHTML = Cart.items.map((i, idx) => {
+            const image = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(i.imagen));
+            const name = StoreUtils.escapeHtml(i.nombre || 'Producto');
+            const qty = Math.max(1, Math.min(3, Number.parseInt(i.qty, 10) || 1));
+            return `
             <div class="cart-item" style="display:flex; gap:14px; margin-bottom:12px; align-items:center; background:#fff; padding:12px; border-radius:12px; border:1px solid var(--line-soft);">
-                <img src="${i.imagen}" alt="${i.nombre}" style="width:64px; height:64px; border-radius:8px; object-fit:cover;">
+                <img src="${image}" alt="${name}" style="width:64px; height:64px; border-radius:8px; object-fit:cover;">
                 <div style="flex:1;">
-                    <div style="font-family:var(--font-display); font-weight:700; font-size:0.9rem; margin-bottom:4px;">${i.nombre}</div>
-                    <div style="color:var(--brand); font-weight:800; font-size:1rem;">${this.formatPrice(i.precio * i.qty)}</div>
+                    <div style="font-family:var(--font-display); font-weight:700; font-size:0.9rem; margin-bottom:4px;">${name}</div>
+                    <div style="color:var(--brand); font-weight:800; font-size:1rem;">${this.formatPrice(i.precio * qty)}</div>
                     <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
                         <button style="width:24px;height:24px;border-radius:50%;border:none;background:#EEF2F7;font-weight:800;cursor:pointer;" onclick="StoreApp.modifyCartQty(${idx},-1)">−</button>
-                        <span style="font-weight:700;font-size:0.85rem;">${i.qty}</span>
+                        <span style="font-weight:700;font-size:0.85rem;">${qty}</span>
                         <button style="width:24px;height:24px;border-radius:50%;border:none;background:#EEF2F7;font-weight:800;cursor:pointer;" onclick="StoreApp.modifyCartQty(${idx},1)">+</button>
                         <button style="margin-left:auto;background:none;border:none;color:var(--danger);cursor:pointer;" onclick="StoreApp.removeFromCart(${idx})"><i class="fas fa-trash-can"></i></button>
                     </div>
                 </div>
             </div>
-        `).join('');
+            `;
+        }).join('');
 
         totalSpan.innerText = this.formatPrice(total);
     },
