@@ -601,9 +601,14 @@ app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
         if (data.imagen !== undefined && (typeof data.imagen !== 'string' || data.imagen.length > 5 * 1024 * 1024)) {
             return res.status(400).json({ error: 'Imagen inválida o demasiado grande' });
         }
-        if (data.imagen_proveedor !== undefined &&
-            (typeof data.imagen_proveedor !== 'string' || data.imagen_proveedor.length > 5 * 1024 * 1024)) {
-            return res.status(400).json({ error: 'Imagen de proveedor inválida' });
+        if (data.imagen_proveedor !== undefined) {
+            if (data.imagen_proveedor !== null &&
+                (typeof data.imagen_proveedor !== 'string' || data.imagen_proveedor.length > 5 * 1024 * 1024)) {
+                return res.status(400).json({ error: 'Imagen de proveedor inválida' });
+            }
+            data.imagen_proveedor = typeof data.imagen_proveedor === 'string'
+                ? data.imagen_proveedor.trim() || null
+                : null;
         }
         if (data.requiere_carnet !== undefined) {
             if (![true, false, 'true', 'false'].includes(data.requiere_carnet)) return res.status(400).json({ error: 'Valor de carnet inválido' });
@@ -669,6 +674,7 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
             return res.status(400).json({ error: 'Imagen inválida o demasiado grande' });
         }
         if (req.body.imagen_proveedor !== undefined &&
+            req.body.imagen_proveedor !== null &&
             (typeof req.body.imagen_proveedor !== 'string' || req.body.imagen_proveedor.length > 5 * 1024 * 1024)) {
             return res.status(400).json({ error: 'Imagen de proveedor inválida' });
         }
