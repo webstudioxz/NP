@@ -17,8 +17,11 @@ const router = express.Router();
 // Guarda el archivo temporalmente en memoria RAM antes de enviarlo a Supabase Storage
 const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { 
-        fileSize: 5 * 1024 * 1024 // Límite de 5MB por imagen
+    limits: {
+        fileSize: 5 * 1024 * 1024,
+        files: 1,
+        fields: 20,
+        parts: 21
     },
     fileFilter: (req, file, cb) => {
         // Validar que sea una imagen
