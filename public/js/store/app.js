@@ -6,7 +6,7 @@ window.StoreApp = {
     products: [], categorias: [], currentCategory: 'todos', currentStore: '',
     storeConfig: null, storeInfo: null, serverOnline: false,
     isBookingMode: false, selectedTime: null, currentProductName: '', selectedFecha: '',
-    tiendaPausada: false, pausadaInfo: null, motivoNoDisponible: null, storeListLoadFailed: false,
+    tiendaPausada: false, pausadaInfo: null, motivoNoDisponible: null, storeListLoadFailed: false, storeReadOnly: false,
 
     // ============================================================
     // INIT
@@ -202,6 +202,20 @@ window.StoreApp = {
         const main = document.querySelector('main'); if (main) main.style.paddingTop = '80px';
     },
 
+    showRevisionNotice() {
+        const main = document.querySelector('main');
+        if (!main) return;
+        let banner = document.getElementById('revisionBanner');
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'revisionBanner';
+            banner.style.cssText = 'margin:16px auto;padding:14px 18px;max-width:1200px;border:1px solid #FDE68A;border-radius:12px;background:#FFFBEB;color:#92400E;font-weight:700;text-align:center;';
+            banner.textContent = 'TIENDA EN REVISIÓN · El catálogo y los productos son visibles. Los pedidos y las reservas se habilitarán cuando el administrador apruebe la tienda.';
+        }
+        const target = document.getElementById('productosSection') || main;
+        if (banner.parentElement !== target) target.insertBefore(banner, target.firstChild);
+    },
+
     _buildContactoPausadaHTML(info, esRevision = false) {
         if (!info) return '';
         const tel = info.whatsapp_confirmacion || info.contacto?.telefono || '';
@@ -264,7 +278,7 @@ window.StoreApp = {
     },
 
     toggleCart(force) {
-        if (this.isBookingMode || this.tiendaPausada || this.motivoNoDisponible) return;
+        if (this.isBookingMode || this.tiendaPausada || this.motivoNoDisponible || this.storeReadOnly) return;
         const cart = document.getElementById('cartPanel');
         const overlay = document.getElementById('overlay');
         if (!cart || !overlay) return;
@@ -325,7 +339,9 @@ window.StoreApp = {
 
         let actionHTML = '';
 
-        if (this.isBookingMode) {
+        if (this.storeReadOnly) {
+            actionHTML = '<div style="padding:16px;border:1px solid #FDE68A;background:#FFFBEB;border-radius:12px;color:#92400E;font-weight:700;text-align:center;">Catálogo visible. Pedidos y reservas estarán disponibles cuando el administrador apruebe la tienda.</div>';
+        } else if (this.isBookingMode) {
             // ===================== RESERVA =====================
             const imagenesServicio = Array.isArray(p.imagenes_servicio) && p.imagenes_servicio.length > 0 ? p.imagenes_servicio : [img];
             const galeriaHtml = imagenesServicio.length > 1 ? `
@@ -599,7 +615,8 @@ window.StoreApp = {
     // NOTIFICACIONES / PEDIDOS LOCALES
     // ============================================================
     updateNotificationBadge() {
-        const hasNew = localStorage.getItem('fg_new_order') === 'true';
+        let hasNew = false;
+        try { hasNew = localStorage.getItem('fg_new_order') === 'true'; } catch (error) {}
         const mb = document.getElementById('menuBadge');
         const ob = document.getElementById('ordersBadge');
         if (mb) mb.style.display = hasNew ? 'block' : 'none';
@@ -681,6 +698,7 @@ window.StoreApp = {
     },
 
     addToCartFromCard(id, btn) {
+        if (this.storeReadOnly) return;
         const card = btn.closest('.producto-card');
         const qty = parseInt(card.querySelector('.qty-val')?.innerText || 1);
         this.addToCart(id, qty);
@@ -692,6 +710,7 @@ window.StoreApp = {
     },
 
     addToCart(id, qty) {
+        if (this.storeReadOnly) return;
         const p = this.products.find(x => x.id == id);
         if (!p) return;
         const r = Cart.add(p, qty);
@@ -715,6 +734,7 @@ window.StoreApp = {
     // CHECKOUT
     // ============================================================
     showCheckoutForm() {
+        if (this.storeReadOnly) return;
         if (!Cart.items.length) { StoreUI.showToast('Agrega productos', 'error'); return; }
         document.getElementById('cartItemsView').style.display = 'none';
         document.getElementById('checkoutFormView').style.display = 'block';
@@ -879,7 +899,8 @@ window.StoreApp = {
                 const id = String(t.id || '');
                 const name = StoreUtils.escapeHtml(t.nombre || 'Tienda');
                 const description = StoreUtils.escapeHtml(t.descripcion || 'Bienvenido a ' + (t.nombre || 'Tienda'));
-                return `<a href="/?tienda=${encodeURIComponent(id)}" class="tienda-link ${id === this.currentStore ? 'active' : ''}"><i class="fas fa-store"></i><div><strong>${name}</strong><small>${description}</small></div></a>`;
+                const reviewLabel = t.en_revision ? '<small style="display:block;color:#B45309;font-weight:700;">En revisión · Catálogo visible</small>' : '';
+                return `<a href="/?tienda=${encodeURIComponent(id)}" class="tienda-link ${id === this.currentStore ? 'active' : ''}"><i class="fas fa-store"></i><div><strong>${name}</strong><small>${description}</small>${reviewLabel}</div></a>`;
             }).join('');
         } catch (e) {
             this.storeListLoadFailed = true;
@@ -924,6 +945,15 @@ window.StoreApp = {
             } catch (e) { throw e; }
 
             this.storeInfo = tiendaResp;
+            this.storeReadOnly = tiendaResp.en_revision === true || tiendaResp.publicada === false;
+            StoreUI.storeReadOnly = this.storeReadOnly;
+            const oldReviewBanner = document.getElementById('revisionBanner');
+            if (this.storeReadOnly) this.showRevisionNotice();
+            else oldReviewBanner?.remove();
+            const cartButton = document.getElementById('cartBtn');
+            const desktopCartButton = document.getElementById('cartBtnDesktop');
+            if (cartButton) cartButton.style.display = this.storeReadOnly ? 'none' : '';
+            if (desktopCartButton) desktopCartButton.style.display = this.storeReadOnly ? 'none' : '';
             // 🚨 FIX CRÍTICO: Usar la configuración que YA viene en la respuesta de /api/tiendas/:id
             // (tiendaResp.configuracion) en vez de hacer una segunda llamada a StoreAPI.getStoreConfig
             // que podía devolver datos stale o no actualizados tras un cambio de tipo.
@@ -960,4 +990,16 @@ window.StoreApp = {
 };
 
 window.showToast = (msg, type) => StoreUI.showToast(msg, type);
-document.addEventListener('DOMContentLoaded', () => StoreApp.init());
+const iniciarEscaparate = () => {
+    if (window.__storefrontInitialized) return;
+    window.__storefrontInitialized = true;
+    StoreApp.init().catch(error => {
+        console.error('[StoreApp] Error crítico al iniciar el escaparate:', error);
+        StoreApp.showEmptyProducts('No se pudo iniciar la tienda. Recarga la página e inténtalo nuevamente.');
+    });
+};
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciarEscaparate, { once: true });
+} else {
+    iniciarEscaparate();
+}

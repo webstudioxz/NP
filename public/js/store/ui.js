@@ -6,6 +6,7 @@ window.StoreUI = {
     carouselStates: {},
     carouselVisibilityObserver: null,
     isBookingMode: false,
+    storeReadOnly: false,
 
     readLocalJSON(key, fallback = {}) {
         try {
@@ -365,7 +366,9 @@ window.StoreUI = {
         const heartClass = isLiked ? 'active' : '';
 
         let footerHtml = '';
-        if (this.isBookingMode) {
+        if (this.storeReadOnly) {
+            footerHtml = '<button class="btn-add" type="button" disabled style="width:100%;justify-content:center;">En revisión</button>';
+        } else if (this.isBookingMode) {
             footerHtml = `<button class="btn-add" onclick="StoreApp.openProductModal(${productId})" style="background:var(--brand);color:#fff;width:100%;justify-content:center;padding:10px;"><i class="fas fa-calendar-check"></i><span>Reservar</span></button>`;
         } else {
             footerHtml = `<div class="qty-control">

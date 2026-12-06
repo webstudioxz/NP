@@ -43,7 +43,7 @@ router.get('/tiendas/info', async (req, res) => {
         const ahora = Date.now();
         const visibles = (data || []).filter(t => {
             if (!t || typeof t.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(t.id)) return false;
-            if (t.pausada === true || t.activa !== true || t.estado_pago === 'cancelado') return false;
+            if (t.pausada === true || t.estado_pago === 'cancelado') return false;
             if (t.fecha_vencimiento && !String(t.fecha_vencimiento).startsWith('9999')) {
                 const vencimiento = Date.parse(t.fecha_vencimiento);
                 if (!Number.isFinite(vencimiento) || vencimiento < ahora) return false;
@@ -53,7 +53,8 @@ router.get('/tiendas/info', async (req, res) => {
             id: t.id,
             nombre: t.nombre || 'Tienda',
             descripcion: t.descripcion || '',
-            icono: t.icono || '🛒'
+            icono: t.icono || '🛒',
+            en_revision: t.activa === false
         }));
         return res.status(200).json(visibles);
     } catch (error) {
@@ -91,15 +92,13 @@ router.get('/tiendas/:id', async (req, res) => {
             !String(data.fecha_vencimiento).startsWith('9999') &&
             new Date(data.fecha_vencimiento) < ahora;
 
-        if (data.pausada === true || data.activa === false || data.estado_pago === 'cancelado' || vencida) {
+        if (data.pausada === true || data.estado_pago === 'cancelado' || vencida) {
             // 🚨 FIX: Calcular pausada_mensaje según el motivo real de indisponibilidad.
             // Cuando activa===false la tienda está pendiente de liberación por el admin,
             // NO está "pausada" por el dueño. El mensaje debe reflejar eso para que el
             // storefront no muestre "Volvemos pronto" cuando en realidad está "en revisión".
             let pausada_mensaje = null;
-            if (data.activa === false && !data.pausada) {
-                pausada_mensaje = 'Tienda en revisión. Pronto estará disponible.';
-            } else if (data.pausada === true) {
+            if (data.pausada === true) {
                 // Mensaje de pausa guardado en configuracion._pausa_mensaje o en pausada_mensaje
                 pausada_mensaje = data.configuracion?._pausa_mensaje || data.pausada_mensaje || 'Volvemos pronto';
             } else if (vencida) {
@@ -110,7 +109,7 @@ router.get('/tiendas/:id', async (req, res) => {
             return res.status(403).json({
                 error: 'Tienda no disponible temporalmente',
                 pausada: data.pausada === true,
-                inactiva: data.activa === false,
+                inactiva: false,
                 cancelada: data.estado_pago === 'cancelado',
                 vencida,
                 pausada_mensaje,
@@ -123,7 +122,8 @@ router.get('/tiendas/:id', async (req, res) => {
                 whatsapp_confirmacion: data.configuracion?.datos_bancarios?.whatsapp_confirmacion || null
             });
         }
-        res.json({ id: data.id, nombre: data.nombre, descripcion: data.descripcion, icono: data.icono, categorias: data.categorias, configuracion: sanitizePublicConfig(data.configuracion) });
+        const enRevision = data.activa === false;
+        res.json({ id: data.id, nombre: data.nombre, descripcion: data.descripcion, icono: data.icono, categorias: data.categorias, configuracion: sanitizePublicConfig(data.configuracion), en_revision: enRevision, publicada: !enRevision });
     } catch (error) {
         console.error('[GET /api/tiendas/:id] Fallo inesperado al cargar tienda');
         return res.status(500).json({ error: 'No se pudo cargar la tienda' });
