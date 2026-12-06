@@ -53,9 +53,28 @@ export const getProducts = async (req, res) => {
         if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
             return res.status(400).json({ error: 'Identificador de tienda inválido' });
         }
+        // El WhatsApp del proveedor solo se publica cuando el dueño activa
+        // explícitamente la función de contacto por producto. El panel admin
+        // conserva acceso a todos los campos para gestionar sus productos.
+        const isAdminRoute = req.baseUrl === '/api/admin';
+        let includeProviderWhatsapp = isAdminRoute;
+        if (!isAdminRoute) {
+            const { data: store } = await supabase
+                .from('stores')
+                .select('configuracion')
+                .eq('id', tienda)
+                .maybeSingle();
+            includeProviderWhatsapp = store?.configuracion?.whatsapp_por_producto === true;
+        }
+
+        const publicFields = 'id, nombre, descripcion, precio, descuento, imagen, disponible, categoria, contacto_nombre, imagenes_servicio, requiere_carnet';
+        const fields = includeProviderWhatsapp
+            ? `${publicFields}, whatsapp_proveedor`
+            : publicFields;
+
         const { data, error } = await supabase
             .from('products')
-            .select('id, nombre, descripcion, precio, descuento, imagen, disponible, categoria, whatsapp_proveedor, contacto_nombre, imagenes_servicio, requiere_carnet')
+            .select(fields)
             .eq('tienda', tienda)
             .order('created_at', { ascending: false });
         if (error) throw error;
