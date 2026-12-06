@@ -158,7 +158,7 @@ window.StoreUI = {
                         '<div class="category-carousel-copy">' +
                         '<span class="category-carousel-kicker">SELECCIÓN DESTACADA</span>' +
                         '<h4>' + name + '</h4>' +
-                        '<p>Descubre este producto y conoce todos sus detalles.</p>' +
+                        '<p>Una elección pensada para acompañarte cada día.</p>' +
                         '<div class="category-carousel-price-row"><strong>' + this.formatPrice(price) + '</strong>' +
                         (discount > 0 ? '<span class="category-carousel-discount">-' + discount + '%</span>' : '') + '</div>' +
                         '<span class="category-carousel-count">' + String(index + 1).padStart(2, '0') + ' <i>/</i> ' +
