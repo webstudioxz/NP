@@ -36,7 +36,14 @@ window.AdminNotifications = {
     // 🚨 Pregunta al servidor si hay suscripción para esta tienda
     async isRegisteredForTienda(tiendaId) {
         try {
-            const res = await fetch(`/api/push/check?tienda=${encodeURIComponent(tiendaId || '')}`);
+            const reg = await navigator.serviceWorker.getRegistration();
+            const subscription = await reg?.pushManager.getSubscription();
+            if (!subscription?.endpoint) return false;
+            const params = new URLSearchParams({
+                tienda: tiendaId || '',
+                endpoint: subscription.endpoint
+            });
+            const res = await fetch(`/api/push/check?${params.toString()}`);
             const data = await res.json();
             return !!data.subscribed;
         } catch (e) { return false; }
