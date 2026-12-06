@@ -54,7 +54,7 @@ const SUPERADMIN_EMAILS = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e
 // Autenticación para operaciones de tienda: conserva el acceso del admin central
 // y valida con Supabase la identidad de los propietarios.
 const requireOwnerOrAdmin = async (req, res, next) => {
-    const token = req.headers.authorization?.replace(/^Bearer\\s+/i, '');
+    const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
     const adminSession = token && sessions.get(token);
     if (adminSession && adminSession.expiry > Date.now()) {
         adminSession.expiry = Date.now() + 3600000;
@@ -346,12 +346,21 @@ app.put('/api/mi-tienda/categorias', requireSupabaseAuth, async (req, res) => {
     try {
         const { slug, categorias } = req.body;
         if (!slug || !Array.isArray(categorias)) return res.status(400).json({ success: false, error: 'Datos inválidos' });
-        const { data: tienda, error: lookupError } = await supabase.from('stores').select('id')
+        const { data: tienda, error: lookupError } = await supabase.from('stores').select('id, categorias')
             .eq('id', slug).eq('owner_id', req.user.id).maybeSingle();
         if (lookupError) throw lookupError;
         if (!tienda) return res.status(403).json({ success: false, error: 'No autorizado' });
         const cleanCategories = [...new Set(categorias.map(c => String(c).trim().toLowerCase()).filter(Boolean))];
         if (!cleanCategories.includes('otros')) cleanCategories.push('otros');
+
+        // Al retirar una categoría, reasignar sus productos a "otros" desde el servidor.
+        const removedCategories = (tienda.categorias || []).filter(category => !cleanCategories.includes(category));
+        for (const category of removedCategories) {
+            const { error: productsError } = await supabase.from('products').update({ categoria: 'otros' })
+                .eq('tienda', slug).eq('categoria', category);
+            if (productsError) throw productsError;
+        }
+
         const { error } = await supabase.from('stores').update({ categorias: cleanCategories })
             .eq('id', slug).eq('owner_id', req.user.id);
         if (error) throw error;
