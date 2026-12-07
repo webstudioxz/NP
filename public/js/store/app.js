@@ -44,8 +44,11 @@ window.StoreApp = {
 
     setupEventListeners() {
         document.getElementById('menuToggle')?.addEventListener('click', () => this.toggleMenu());
-        document.getElementById('menuToggleBottom')?.addEventListener('click', () => this.toggleMenu());
+        document.getElementById('profileToggleBottom')?.addEventListener('click', () => this.abrirMiPerfil());
+        document.getElementById('profileToggleDesktop')?.addEventListener('click', () => this.abrirMiPerfil());
         document.getElementById('closeMenu')?.addEventListener('click', () => this.toggleMenu(false));
+        document.getElementById('profileToggleBottom')?.setAttribute('aria-label', 'Abrir mi perfil');
+        document.getElementById('profileToggleDesktop')?.setAttribute('aria-label', 'Abrir mi perfil');
         document.getElementById('overlay')?.addEventListener('click', () => { this.toggleMenu(false); this.toggleCart(false); });
         document.getElementById('cartBtn')?.addEventListener('click', () => this.toggleCart());
         document.getElementById('cartBtnDesktop')?.addEventListener('click', () => this.toggleCart());
@@ -289,6 +292,8 @@ window.StoreApp = {
         if (!menu || !overlay) return;
         const show = typeof force === 'boolean' ? force : !menu.classList.contains('mostrar');
         menu.classList.toggle('mostrar', show);
+        menu.setAttribute('aria-hidden', String(!show));
+        document.querySelectorAll('[aria-controls="sideMenu"]').forEach(button => button.setAttribute('aria-expanded', String(show)));
         const cartActive = document.getElementById('cartPanel')?.classList.contains('active');
         overlay.classList.toggle('mostrar', show || cartActive);
         document.body.style.overflow = (show || cartActive) ? 'hidden' : '';
@@ -678,40 +683,66 @@ window.StoreApp = {
 
     async abrirMiPerfil() {
         this.toggleMenu(false);
+        const modal = document.getElementById('productModal');
         const modalBody = document.getElementById('modalBody');
-        modalBody.innerHTML = `<div style="padding:40px;text-align:center;"><i class="fas fa-spinner fa-spin fa-2x" style="color:var(--brand);"></i></div>`;
-        document.getElementById('productModal').classList.add('active');
+        if (!modal || !modalBody) return;
+        modalBody.innerHTML = '<div class="profile-loading"><span></span><p>Comprobando tu cuenta…</p></div>';
+        modal.classList.add('active');
         document.body.style.overflow = 'hidden';
+
         try {
             if (!window.supabaseClient) {
-                const res = await fetch('/api/public-config');
-                const config = await res.json();
+                const response = await fetch('/api/public-config');
+                if (!response.ok) throw new Error('No se pudo iniciar la conexión segura.');
+                const config = await response.json();
                 window.supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
             }
+
             const { data: { user }, error } = await window.supabaseClient.auth.getUser();
             if (error) throw error;
+            try { currentUser = user || null; } catch (_) {}
+
             if (user) {
                 const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
-                if (sessionError || !session?.access_token) throw new Error('Sesión no válida');
-                const res = await fetch('/api/mi-tienda', {
-                    headers: { Authorization: `Bearer ${session.access_token}` }
-                });
-                const sd = await res.json();
-                let btn = '';
-                if (sd.success && sd.store) {
-                    let pausadaAviso = '';
-                    if (sd.store.pausada && sd.store.pausada_por === 'admin') {
-                        pausadaAviso = `<div style="margin:16px 0;padding:12px;border-radius:12px;background:#FEE2E2;border:1px solid #FECACA;color:#991B1B;font-size:0.85rem;font-weight:600;"><i class="fas fa-exclamation-triangle"></i> Tu tienda está pausada por el administrador. Contacta a soporte.</div>`;
-                    }
-                    btn = `${pausadaAviso}<a href="/admin-cliente?tienda=${sd.store.id}" class="btn btn-primary w-100 mt-3" style="padding:12px;border-radius:12px;font-weight:700;">Ir a mi Panel</a>`;
-                } else {
-                    btn = `<button class="btn btn-outline-primary w-100 mt-3" onclick="document.getElementById('productModal').classList.remove('active'); openOverlay('plans')" style="padding:12px;border-radius:12px;font-weight:700;">Crear mi Tienda</button>`;
+                if (sessionError || !session?.access_token) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
+                const response = await fetch('/api/mi-tienda', { headers: { Authorization: `Bearer ${session.access_token}` } });
+                const storeData = await response.json();
+                if (!response.ok && response.status !== 404) throw new Error(storeData.error || 'No se pudo consultar tu negocio.');
+
+                if (storeData.success && storeData.store?.id) {
+                    window.location.assign(`/admin-cliente?tienda=${encodeURIComponent(storeData.store.id)}`);
+                    return;
                 }
-                modalBody.innerHTML = `<div style="padding:32px 24px;text-align:center;display:flex;flex-direction:column;justify-content:center;height:100%;"><div style="width:80px;height:80px;border-radius:50%;background:var(--brand-tint);color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 16px;"><i class="fas fa-user"></i></div><h2 style="font-family:var(--font-display);font-weight:800;margin-bottom:4px;color:var(--ink);">${user.email.split('@')[0]}</h2><p style="color:var(--muted);margin-bottom:24px;">${user.email}</p>${btn}</div>`;
-            } else {
-                modalBody.innerHTML = `<div style="padding:32px 24px;text-align:center;display:flex;flex-direction:column;justify-content:center;height:100%;"><div style="width:80px;height:80px;border-radius:50%;background:#EEF2F7;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 16px;"><i class="fas fa-user-lock"></i></div><h2 style="font-family:var(--font-display);font-weight:800;margin-bottom:16px;color:var(--ink);">Inicia sesión</h2><button onclick="loginConGoogle()" class="btn btn-primary" style="padding:14px;border-radius:12px;width:100%;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;"><img src="https://www.google.com/favicon.ico" style="width:20px;"> Entrar con Google</button></div>`;
             }
-        } catch (e) { modalBody.innerHTML = `<div style="padding:32px;text-align:center;color:var(--danger);">Error al cargar</div>`; }
+
+            const accountLine = user
+                ? `<p class="profile-account-line"><i class="fas fa-circle-check"></i> Sesión iniciada como ${StoreUtils.escapeHtml(user.email || 'usuario registrado')}</p>`
+                : '<p class="profile-account-line">Crea tu cuenta de forma segura con Google durante el registro.</p>' ;
+
+            modalBody.innerHTML = `
+                <section class="profile-entry">
+                    <div class="profile-entry-mark"><i class="fas fa-store"></i></div>
+                    <span class="profile-entry-kicker">TU ESPACIO DE NEGOCIO</span>
+                    <h2>${user ? 'Completa tu negocio' : 'Crea tu propio negocio'}</h2>
+                    <p class="profile-entry-description">Selecciona cómo deseas comenzar. Después podrás registrarte y configurar tu tienda o sistema de reservas.</p>
+                    ${accountLine}
+                    <div class="profile-entry-options">
+                        <button type="button" class="profile-plan-option profile-plan-free" onclick="document.getElementById('productModal').classList.remove('active');document.body.style.overflow='';elegirPlan('prueba')">
+                            <span class="profile-plan-icon"><i class="fas fa-gift"></i></span>
+                            <span class="profile-plan-copy"><strong>Comenzar gratis</strong><small>Prueba gratuita por 1 mes</small></span>
+                            <i class="fas fa-arrow-right profile-plan-arrow"></i>
+                        </button>
+                        <button type="button" class="profile-plan-option profile-plan-paid" onclick="document.getElementById('productModal').classList.remove('active');document.body.style.overflow='';openOverlay('plans')">
+                            <span class="profile-plan-icon"><i class="fas fa-crown"></i></span>
+                            <span class="profile-plan-copy"><strong>Elegir un plan de pago</strong><small>Básico, Pro o Premium</small></span>
+                            <i class="fas fa-arrow-right profile-plan-arrow"></i>
+                        </button>
+                    </div>
+                    <p class="profile-entry-footnote"><i class="fas fa-shield-halved"></i> Tu cuenta y los datos de tu negocio permanecen protegidos.</p>
+                </section>`;
+        } catch (error) {
+            modalBody.innerHTML = `<div class="profile-error"><i class="fas fa-triangle-exclamation"></i><h2>No pudimos abrir tu perfil</h2><p>${StoreUtils.escapeHtml(error.message || 'Inténtalo nuevamente.')}</p><button type="button" onclick="StoreApp.abrirMiPerfil()">Reintentar</button></div>`;
+        }
     },
 
     // ============================================================
@@ -1024,9 +1055,12 @@ window.StoreApp = {
             const logo = branding.logo_url ? StoreUtils.safeImageUrl(branding.logo_url, '') : '';
             if (headerLogo) { headerLogo.hidden = !logo; if (logo) headerLogo.src = logo; }
             if (footerLogo) { footerLogo.hidden = !logo; if (logo) footerLogo.src = logo; }
-            const ownerPortrait = document.getElementById('ownerPortrait');
             const ownerImage = branding.owner_image_url ? StoreUtils.safeImageUrl(branding.owner_image_url, '') : '';
-            if (ownerPortrait && ownerImage) { ownerPortrait.src = ownerImage; ownerPortrait.hidden = false; }
+            const salesHero = document.querySelector('.hero');
+            if (salesHero) {
+                if (ownerImage) salesHero.style.setProperty('--store-owner-image', `url("${ownerImage}")`);
+                else salesHero.style.removeProperty('--store-owner-image');
+            }
             const fn = document.getElementById('footerStoreName');
             const fu = document.getElementById('footerUbicacion');
             const ft = document.getElementById('footerTelefono');

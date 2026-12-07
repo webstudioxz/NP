@@ -85,16 +85,6 @@ window.StoreUI = {
         section.hidden = cards.length === 0;
     },
 
-    renderHeroShowcase(products) {
-        const visual = document.getElementById('heroVisual');
-        if (!visual) return;
-        const ownerImage = StoreApp.storeConfig?.branding?.owner_image_url;
-        if (!ownerImage) { visual.innerHTML = ''; visual.hidden = true; return; }
-        const safeImage = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(ownerImage, ''));
-        visual.hidden = false;
-        visual.innerHTML = '<img id="ownerPortrait" class="owner-portrait" src="' + safeImage + '" alt="Propietario de la tienda" loading="eager" decoding="async">';
-    },
-
 
     renderBookingStorefront(products, categorias, currentCategory = 'todos') {
         const old = document.getElementById('bookingStorefront');
@@ -108,18 +98,16 @@ window.StoreUI = {
         const priceOf = p => this.formatPrice(Number(p.precio || 0));
         const heroProduct = list[0];
         const configuredHero = StoreApp.storeConfig?.branding?.booking_hero_image;
-        const heroImage = configuredHero
-            ? escape(StoreUtils.safeImageUrl(configuredHero, ''))
-            : (heroProduct ? imageOf(heroProduct) : '');
+        const ownerImageRaw = StoreApp.storeConfig?.branding?.owner_image_url;
+        const heroImage = ownerImageRaw
+            ? escape(StoreUtils.safeImageUrl(ownerImageRaw, ''))
+            : (configuredHero ? escape(StoreUtils.safeImageUrl(configuredHero, '')) : (heroProduct ? imageOf(heroProduct) : ''));
         const trends = list.filter(p => imageOf(p)).slice(0, 6);
         const featured = list;
         const storeName = escape(StoreApp.storeInfo?.nombre || 'Mi negocio');
         const storeMark = escape((StoreApp.storeInfo?.nombre || 'Mi negocio').trim().charAt(0).toUpperCase() || 'M');
         const logoUrl = StoreApp.storeConfig?.branding?.logo_url
             ? escape(StoreUtils.safeImageUrl(StoreApp.storeConfig.branding.logo_url, ''))
-            : '';
-        const ownerImage = StoreApp.storeConfig?.branding?.owner_image_url
-            ? escape(StoreUtils.safeImageUrl(StoreApp.storeConfig.branding.owner_image_url, ''))
             : '';
         const brandMarkHtml = logoUrl
             ? '<img class="booking-brand-logo" src="' + logoUrl + '" alt="' + storeName + '" loading="eager">'
@@ -142,12 +130,11 @@ window.StoreUI = {
         shell.innerHTML = `
           <header class="booking-header">
             <a class="booking-brand" href="#bookingHome">${brandMarkHtml}<span><strong>${storeName}</strong><small>${tagline}</small></span></a>
-            <div class="booking-header-actions"><button type="button" aria-label="Buscar" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-search"></i></button><button type="button" aria-label="Notificaciones" onclick="StoreApp.updateNotificationBadge()"><i class="far fa-bell"></i><b></b></button><button type="button" aria-label="Perfil" onclick="StoreApp.toggleMenu(true)"><i class="far fa-user"></i></button></div>
+            <div class="booking-header-actions"><button type="button" aria-label="Buscar" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-search"></i></button><button type="button" aria-label="Notificaciones" onclick="StoreApp.updateNotificationBadge()"><i class="far fa-bell"></i><b></b></button><button type="button" aria-label="Abrir menú" aria-controls="sideMenu" onclick="StoreApp.toggleMenu(true)"><i class="fas fa-bars"></i></button></div>
           </header>
           <nav class="booking-categories" aria-label="Especialidades">${categoryHTML}</nav>
           <main id="bookingHome" class="booking-main">
             <section class="booking-hero" style="${heroImage?'--booking-hero-image:url(\''+heroImage+'\')':''}">
-              ${ownerImage ? '<img class="booking-owner-portrait" src="'+ownerImage+'" alt="Propietario de '+storeName+'" loading="eager">' : ''}
               <div class="booking-hero-copy"><h1>${heroTitle}</h1><p>${description}</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Explorar Especialidades <i class="fas fa-arrow-right"></i></button></div>
             </section>
             <div class="booking-trust"><span><i class="far fa-calendar-check"></i> Agenda organizada</span><span><i class="fas fa-shield-alt"></i> Atención personalizada</span><span><i class="far fa-clock"></i> Horarios disponibles</span></div>
@@ -155,7 +142,7 @@ window.StoreUI = {
             <section id="bookingServices" class="booking-section booking-services"><h2><i class="far fa-calendar-check"></i> Servicios disponibles</h2><h3>Especialidades Destacadas</h3><div class="booking-service-grid">${serviceHTML || '<p class="booking-empty">No hay servicios disponibles en este momento.</p>'}</div></section>
             <section class="booking-cta" style="${bannerImage?'--booking-cta-image:url(\''+bannerImage+'\')':''}"><div><small>${tagline}</small><h2>Reserva tu cita</h2><p>Selecciona el servicio y el horario que mejor se adapte a ti.</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Reservar Consulta o Servicio</button></div></section>
           </main>
-          <nav class="booking-bottom-nav" aria-label="Navegación"><button class="active" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-heart"></i><span>Servicios</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-calendar-days"></i><span>Reservas</span></button><button onclick="StoreApp.toggleMenu(true)"><i class="fas fa-user"></i><span>Perfil</span></button><button onclick="openOverlay('plans')"><i class="fas fa-crown"></i><span>Planes</span></button><button onclick="openOverlay('about')"><i class="fas fa-shield-halved"></i><span>Privacidad</span></button></nav>`;
+          <nav class="booking-bottom-nav" aria-label="Navegación"><button class="active" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-heart"></i><span>Servicios</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-calendar-days"></i><span>Reservas</span></button><button onclick="StoreApp.abrirMiPerfil()"><i class="fas fa-user-circle"></i><span>Perfil</span></button><button onclick="openOverlay('plans')"><i class="fas fa-crown"></i><span>Planes</span></button><button onclick="openOverlay('about')"><i class="fas fa-shield-halved"></i><span>Privacidad</span></button></nav>`;
         document.body.appendChild(shell);
         shell.querySelectorAll('.booking-chip[data-category]').forEach(chip=>{ if(chip.dataset.category==='todos') return; });
         if (!list.length) shell.querySelector('.booking-trends')?.setAttribute('hidden','');
@@ -170,7 +157,6 @@ window.StoreUI = {
         }
         document.getElementById('bookingStorefront')?.remove();
         this.renderFeaturedCategories(products, categorias, currentCategory);
-        this.renderHeroShowcase(products);
         this.destroyCategoryCarousels();
         const container = document.getElementById('dynamicContent');
         const skeleton = document.getElementById('skeletonLoader');
