@@ -145,13 +145,30 @@ export const updateStore = async (req, res) => {
         if (!current) return res.status(404).json({ error: 'Tienda no encontrada' });
 
         // 2. Preparar incoming
-        const incoming = req.body.configuracion || {};
-        if (incoming.horario && incoming.horario.dias !== undefined) {
-            incoming.horario.dias = normalizarDias(incoming.horario.dias);
+        const incomingRaw = req.body.configuracion;
+        if (!incomingRaw || typeof incomingRaw !== 'object' || Array.isArray(incomingRaw)) {
+            return res.status(400).json({ success: false, error: 'Configuración de tienda inválida' });
         }
 
-        // 3. Merge profundo
+        // El tipo es un campo crítico: solo se aceptan las dos modalidades soportadas.
+        if (incomingRaw.tipo !== undefined &&
+            !['tienda', 'reserva'].includes(incomingRaw.tipo)) {
+            return res.status(400).json({ success: false, error: 'Tipo de tienda inválido' });
+        }
+
+        // Copiar antes de normalizar para no mutar req.body.
+        const incoming = { ...incomingRaw };
+        if (incomingRaw.horario && typeof incomingRaw.horario === 'object' &&
+            !Array.isArray(incomingRaw.horario)) {
+            incoming.horario = { ...incomingRaw.horario };
+            if (incoming.horario.dias !== undefined) {
+                incoming.horario.dias = normalizarDias(incoming.horario.dias);
+            }
+        }
+
+        // 3. Merge profundo; el tipo seleccionado prevalece explícitamente.
         const merged = mergeProfundo(current.configuracion || {}, incoming);
+        if (incomingRaw.tipo !== undefined) merged.tipo = incomingRaw.tipo;
 
         // 4. Garantizar estructura mínima
         if (!merged.horario) merged.horario = {};
@@ -174,10 +191,25 @@ export const updateStore = async (req, res) => {
         if (req.body.plan !== undefined) payload.plan = req.body.plan;
         if (req.body.fecha_vencimiento !== undefined) payload.fecha_vencimiento = req.body.fecha_vencimiento;
 
-        const { error } = await supabase.from('stores').update(payload).eq('id', slug);
+        const { data: updated, error } = await supabase
+            .from('stores')
+            .update(payload)
+            .eq('id', slug)
+            .select('id, configuracion')
+            .maybeSingle();
         if (error) throw error;
+        if (!updated) {
+            return res.status(404).json({ success: false, error: 'La tienda no fue actualizada' });
+        }
 
-        res.json({ success: true, configuracion: merged });
+        // No confirmar al panel un cambio de modalidad que no quedó persistido.
+        if (incomingRaw.tipo !== undefined && updated.configuracion?.tipo !== incomingRaw.tipo) {
+            console.error('[updateStore] El tipo persistido no coincide con el solicitado');
+            return res.status(409).json({ success: false, error: 'No se pudo confirmar el cambio de tipo de tienda' });
+        }
+
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        res.json({ success: true, id: updated.id, configuracion: updated.configuracion || merged });
     } catch (error) {
         console.error('❌ [updateStore]', error);
         res.status(500).json({ error: error.message });

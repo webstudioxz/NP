@@ -1603,12 +1603,16 @@ async function guardarEdicionTienda() {
         });
         const result = await res.json().catch(() => ({}));
 
-        if (res.ok && result.success) {
+        const tipoSolicitado = payload.configuracion.tipo;
+        const tipoGuardado = result.configuracion?.tipo;
+        if (res.ok && result.success && tipoGuardado === tipoSolicitado) {
             bootstrap.Modal.getInstance(document.getElementById('editarTiendaModal')).hide();
-            showToast('✅ Tienda actualizada');
             await loadTiendas();
+            showToast(tipoGuardado === 'reserva'
+                ? '✅ Tienda actualizada al modo reservas'
+                : '✅ Tienda actualizada al modo ventas');
         } else {
-            showToast('❌ ' + (result.error || 'No se pudieron guardar los cambios'), 'error');
+            showToast('❌ ' + (result.error || 'No se pudo confirmar el tipo de tienda guardado'), 'error');
         }
     } catch (e) { showToast('❌ ' + e.message, 'error'); }
     finally { btn.innerHTML = orig; btn.disabled = false; }
