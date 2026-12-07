@@ -349,7 +349,7 @@ window.StoreApp = {
                 <div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:20px;padding:4px 0;">
                     ${imagenesServicio.map((im, i) => {
                         const safeImage = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(im, img));
-                        return `<img src="${safeImage}" data-image="${safeImage}" style="width:70px;height:70px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid ${i === 0 ? '#1E64FF' : 'transparent'};flex-shrink:0;" onclick="document.querySelector('.modal-product-image img').src=this.dataset.image; this.parentElement.querySelectorAll('img').forEach(x=>x.style.border='2px solid transparent'); this.style.border='2px solid #1E64FF';">`;
+                        return `<img src="${safeImage}" data-image="${safeImage}" style="width:70px;height:70px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid ${i === 0 ? '#1E64FF' : 'transparent'};flex-shrink:0;" onclick="document.querySelector('.booking-modal-service img, .modal-product-image img').src=this.dataset.image; this.parentElement.querySelectorAll('img').forEach(x=>x.style.border='2px solid transparent'); this.style.border='2px solid #1E64FF';">`;
                     }).join('')}
                 </div>` : '';
 
