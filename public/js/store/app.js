@@ -390,9 +390,6 @@ window.StoreApp = {
             actionHTML = `
                 ${galeriaHtml}
                 <div style="background:#F8FAFC;padding:20px;border-radius:16px;border:1.5px solid #E2E8F0;">
-                    <h4 style="font-family:var(--font-display);font-weight:800;margin-bottom:16px;font-size:1.15rem;color:var(--ink);display:flex;align-items:center;gap:8px;">
-                        <i class="fas fa-calendar-check" style="color:var(--brand);"></i> Agenda tu Cita
-                    </h4>
                     <div style="margin-bottom:16px;">
                         <div style="font-size:0.8rem;font-weight:700;color:var(--ink);margin-bottom:10px;">
                             <i class="fas fa-calendar-day" style="color:var(--brand);margin-right:4px;"></i> Selecciona el día
