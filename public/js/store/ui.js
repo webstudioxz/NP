@@ -110,6 +110,50 @@ window.StoreUI = {
         }).join('');
     },
 
+
+    renderBookingStorefront(products, categorias) {
+        const old = document.getElementById('bookingStorefront');
+        if (old) old.remove();
+        const list = Array.isArray(products) ? products : [];
+        const escape = value => StoreUtils.escapeHtml(String(value ?? ''));
+        const imageOf = p => StoreUtils.escapeHtml(StoreUtils.safeImageUrl(Array.isArray(p.imagen) ? p.imagen[0] : p.imagen, ''));
+        const priceOf = p => this.formatPrice(Number(p.precio || 0) * (1 - Number(p.descuento || 0) / 100));
+        const heroProduct = list[0];
+        const heroImage = heroProduct ? imageOf(heroProduct) : '';
+        const trends = list.filter(p => imageOf(p)).slice(0, 6);
+        const featured = list.slice(0, 4);
+        const storeName = escape(StoreApp.storeInfo?.nombre || 'VELVET');
+        const description = escape(StoreApp.storeInfo?.descripcion || 'Salón, Barbería & Experiencias de Élite');
+        const categoryIcons = ['fa-cut','fa-scissors','fa-spa','fa-hand-sparkles','fa-wand-magic-sparkles','fa-star'];
+        const categories = (categorias || []).slice(0, 8);
+        const categoryHTML = '<button class="booking-chip active" type="button" data-category="todos" onclick="StoreApp.filterBookingCategory(\'todos\',this)">Ver todo</button>' +
+            categories.map((cat,i)=>'<button class="booking-chip" type="button" data-category="'+escape(cat)+'" onclick="StoreApp.filterBookingCategory(this.dataset.category,this)"><i class="fas '+categoryIcons[i%categoryIcons.length]+'"></i>'+escape(cat.charAt(0).toUpperCase()+cat.slice(1))+'</button>').join('');
+        const trendHTML = trends.map((p,i)=>'<button class="booking-trend-card" type="button" onclick="StoreApp.openProductModal('+Number(p.id)+')"><img src="'+imageOf(p)+'" alt="'+escape(p.nombre)+'" loading="'+(i<2?'eager':'lazy')+'" decoding="async"><span class="booking-trend-copy"><strong>'+escape(p.nombre)+'</strong><small>'+(i===2?'Explorar':'Ver más')+'</small></span></button>').join('');
+        const serviceHTML = featured.map((p,i)=>'<article class="booking-service-card"><img src="'+imageOf(p)+'" alt="'+escape(p.nombre)+'" loading="'+(i<2?'eager':'lazy')+'" decoding="async"><div class="booking-service-info"><span class="booking-service-tag">'+(i===0?'RECOMENDADO':'TENDENCIA')+'</span><h3>'+escape(p.nombre)+'</h3><div class="booking-service-bottom"><strong>'+priceOf(p)+'</strong><button type="button" onclick="StoreApp.openProductModal('+Number(p.id)+')"><i class="fas fa-calendar-check"></i> Reservar cita</button></div></div></article>').join('');
+        const bannerImage = list[1] ? imageOf(list[1]) : heroImage;
+        const shell = document.createElement('div');
+        shell.id = 'bookingStorefront';
+        shell.innerHTML = `
+          <header class="booking-header">
+            <a class="booking-brand" href="#bookingHome"><span class="booking-brand-mark">V</span><span><strong>${storeName}</strong><small>Luxury Salon & Spa</small></span></a>
+            <div class="booking-header-actions"><button type="button" aria-label="Buscar" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-search"></i></button><button type="button" aria-label="Notificaciones" onclick="StoreApp.updateNotificationBadge()"><i class="far fa-bell"></i><b></b></button><button type="button" aria-label="Perfil" onclick="StoreApp.toggleMenu(true)"><i class="far fa-user"></i></button></div>
+          </header>
+          <nav class="booking-categories" aria-label="Especialidades">${categoryHTML}</nav>
+          <main id="bookingHome" class="booking-main">
+            <section class="booking-hero" style="${heroImage?'--booking-hero-image:url(\''+heroImage+'\')':''}">
+              <div class="booking-hero-copy"><h1>El arte del cuidado personal, <em>diseñado para ti</em></h1><p>${description}</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Explorar Especialidades <i class="fas fa-arrow-right"></i></button></div>
+            </section>
+            <div class="booking-trust"><span><i class="far fa-user"></i> Especialistas de Élite</span><span><i class="fas fa-shield-alt"></i> Garantía de Bioseguridad</span><span><i class="far fa-gem"></i> Experiencia Personalizada</span></div>
+            <section class="booking-section booking-trends"><h2>Inspiración & Tendencias</h2><div class="booking-trend-track">${trendHTML}</div></section>
+            <section id="bookingServices" class="booking-section booking-services"><h2><i class="far fa-glasses"></i> Reserva tu Experiencia</h2><h3>Especialidades Destacadas</h3><div class="booking-service-grid">${serviceHTML || '<p class="booking-empty">No hay servicios disponibles en este momento.</p>'}</div></section>
+            <section class="booking-cta" style="${bannerImage?'--booking-cta-image:url(\''+bannerImage+'\')':''}"><div><small>Tu experiencia de liderazgo</small><h2>Reserva tu Cita</h2><p>Agenda un servicio de nivel exclusivo con nuestros especialistas principales.</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Reservar Consulta o Servicio</button></div></section>
+          </main>
+          <nav class="booking-bottom-nav" aria-label="Navegación"><button class="active" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Home</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-heart"></i><span>Servicios</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-calendar-days"></i><span>Reservas</span></button><button onclick="StoreApp.toggleMenu(true)"><i class="fas fa-user"></i><span>Perfil</span></button></nav>`;
+        document.body.appendChild(shell);
+        shell.querySelectorAll('.booking-chip[data-category]').forEach(chip=>{ if(chip.dataset.category==='todos') return; });
+        if (!list.length) shell.querySelector('.booking-trends')?.setAttribute('hidden','');
+    },
+
     renderContent(products, categorias, currentCategory) {
         this.renderFeaturedCategories(products, categorias, currentCategory);
         this.renderHeroShowcase(products);
