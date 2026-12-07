@@ -14,7 +14,7 @@ import apiRoutes from './src/routes/apiRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth, sessions } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
-import { uploadToSupabase, deleteFromSupabase } from './src/utils/upload.js';
+import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -84,20 +84,37 @@ const requireOwnerOrAdmin = async (req, res, next) => {
 
 // Convierte imágenes Base64 de los paneles a archivos validados por Sharp
 // y las almacena en Supabase Storage. Las URLs existentes se conservan.
-async function storeProductImage(image) {
+async function storeProductImage(image, uploadedImages = []) {
     if (typeof image !== 'string') throw new Error('Imagen inválida');
     const value = image.trim();
     if (!value.startsWith('data:')) return value;
-    const match = value.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/i);
-    if (!match) throw new Error('Formato de imagen inválido');
-    const buffer = Buffer.from(match[2], 'base64');
-    if (!buffer.length || buffer.length > 5 * 1024 * 1024 ||
-        buffer.toString('base64').replace(/=+$/, '') !== match[2].replace(/=+$/, '')) {
-        throw new Error('Imagen inválida o demasiado grande');
-    }
-    const publicUrl = await uploadToSupabase({ buffer, mimetype: match[1].toLowerCase() });
-    if (!publicUrl) throw new Error('La imagen no superó la validación o no pudo guardarse');
+    const publicUrl = await uploadDataImage(value);
+    uploadedImages.push(publicUrl);
     return publicUrl;
+}
+
+async function storeOptionalImage(image, uploadedImages = []) {
+    if (image === undefined || image === null || image === '') return image ?? null;
+    return storeProductImage(String(image), uploadedImages);
+}
+
+async function storeServiceImages(images, uploadedImages = []) {
+    if (images === undefined || images === null) return images;
+    if (!Array.isArray(images) || images.length > 6 ||
+        images.some(image => typeof image !== 'string' || image.length > 5 * 1024 * 1024)) {
+        throw new Error('Galería de imágenes inválida');
+    }
+    const normalized = [];
+    for (const image of images) {
+        const value = image.trim();
+        if (!value) continue;
+        normalized.push(await storeProductImage(value, uploadedImages));
+    }
+    return normalized;
+}
+
+async function cleanupUploadedImages(images = []) {
+    await Promise.allSettled(images.map(image => deleteFromSupabase(image)));
 }
 
 async function getAccessibleStore(req, slug, columns = 'id') {
@@ -211,6 +228,7 @@ function sendHtml(res, filename) {
 function deepMerge(target = {}, source = {}) {
     const output = { ...target };
     Object.keys(source || {}).forEach(key => {
+        if (key === '__proto__' || key === 'prototype' || key === 'constructor') return;
         const sv = source[key];
         const tv = target[key];
         if (sv && typeof sv === 'object' && !Array.isArray(sv) &&
@@ -503,6 +521,9 @@ app.put('/api/mi-tienda/config', requireSupabaseAuth, async (req, res) => {
         if (!current) return res.status(403).json({ success: false, error: 'No autorizado' });
 
         const incoming = { ...(configuracion || {}) };
+        // Solo Admin Central puede cambiar la modalidad de la tienda.
+        // El propietario puede editar sus ajustes, pero no convertir ventas/reservas.
+        delete incoming.tipo;
         if (incoming.horario && incoming.horario.dias !== undefined) {
             incoming.horario.dias = normalizeDias(incoming.horario.dias);
         }
@@ -565,6 +586,7 @@ app.get('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
 });
 
 app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
+    const uploadedImages = [];
     try {
         const { id } = req.params;
         const { tienda, ...data } = req.body || {};
@@ -631,27 +653,40 @@ app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
             data.contacto_nombre = String(data.contacto_nombre || '').trim().slice(0, 60) || null;
         }
         if (data.imagenes_servicio !== undefined) {
-            if (!Array.isArray(data.imagenes_servicio) || data.imagenes_servicio.length > 5 ||
+            if (!Array.isArray(data.imagenes_servicio) || data.imagenes_servicio.length > 6 ||
                 data.imagenes_servicio.some(image => typeof image !== 'string' || image.length > 5 * 1024 * 1024)) {
                 return res.status(400).json({ error: 'Galería de imágenes inválida' });
             }
         }
         if (data.imagen !== undefined) {
-            try { data.imagen = await storeProductImage(data.imagen); }
+            try { data.imagen = await storeProductImage(data.imagen, uploadedImages); }
             catch (imageError) { return res.status(400).json({ error: imageError.message }); }
+        }
+        if (data.imagen_proveedor !== undefined) {
+            try { data.imagen_proveedor = await storeOptionalImage(data.imagen_proveedor, uploadedImages); }
+            catch (imageError) { await cleanupUploadedImages(uploadedImages); return res.status(400).json({ error: imageError.message }); }
+        }
+        if (data.imagenes_servicio !== undefined) {
+            try { data.imagenes_servicio = await storeServiceImages(data.imagenes_servicio, uploadedImages); }
+            catch (imageError) { await cleanupUploadedImages(uploadedImages); return res.status(400).json({ error: imageError.message }); }
         }
         data.updated_at = new Date();
         const { data: updated, error } = await supabase.from('products').update(data)
             .eq('id', id).eq('tienda', tienda).select('id').maybeSingle();
         if (error) throw error;
-        if (!updated) return res.status(404).json({ error: 'Producto no encontrado' });
+        if (!updated) {
+            await cleanupUploadedImages(uploadedImages);
+            return res.status(404).json({ error: 'Producto no encontrado' });
+        }
         res.json({ success: true });
     } catch (error) {
+        await cleanupUploadedImages(uploadedImages);
         res.status(500).json({ error: 'No se pudo actualizar el producto' });
     }
 });
 
 app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
+    const uploadedImages = [];
     try {
         const tiendaId = String(req.body?.tienda || '').trim();
         const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id, max_productos, categorias');
@@ -690,7 +725,7 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
         }
 
         if (req.body.imagenes_servicio !== undefined &&
-            (!Array.isArray(req.body.imagenes_servicio) || req.body.imagenes_servicio.length > 5 ||
+            (!Array.isArray(req.body.imagenes_servicio) || req.body.imagenes_servicio.length > 6 ||
              req.body.imagenes_servicio.some(image => typeof image !== 'string' || image.length > 5 * 1024 * 1024))) {
             return res.status(400).json({ error: 'Galería de imágenes inválida' });
         }
@@ -702,19 +737,20 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
         const payload = {
             tienda: tiendaId, nombre, descripcion,
             precio, descuento,
-            categoria, imagen: req.body.imagen ? await storeProductImage(req.body.imagen) : 'https://via.placeholder.com/300',
+            categoria, imagen: req.body.imagen ? await storeProductImage(req.body.imagen, uploadedImages) : 'https://via.placeholder.com/300',
             disponible: req.body.disponible === true || req.body.disponible === 'true',
             tamanio: req.body.tamanio || 'pequeno', created_at: new Date()
         };
-        if (req.body.imagen_proveedor !== undefined) payload.imagen_proveedor = req.body.imagen_proveedor;
+        if (req.body.imagen_proveedor !== undefined) payload.imagen_proveedor = await storeOptionalImage(req.body.imagen_proveedor, uploadedImages);
         if (req.body.whatsapp_proveedor !== undefined) payload.whatsapp_proveedor = String(req.body.whatsapp_proveedor || '').replace(/\D/g, '') || null;
         if (req.body.contacto_nombre !== undefined) payload.contacto_nombre = (req.body.contacto_nombre || '').toString().trim() || null;
         if (req.body.requiere_carnet !== undefined) payload.requiere_carnet = req.body.requiere_carnet === true || req.body.requiere_carnet === 'true';
-        if (req.body.imagenes_servicio !== undefined) payload.imagenes_servicio = req.body.imagenes_servicio;
+        if (req.body.imagenes_servicio !== undefined) payload.imagenes_servicio = await storeServiceImages(req.body.imagenes_servicio, uploadedImages);
         const { error } = await supabase.from('products').insert(payload);
         if (error) throw error;
         res.json({ success: true });
     } catch (error) {
+        await cleanupUploadedImages(uploadedImages);
         res.status(500).json({ error: 'No se pudo crear el producto' });
     }
 });
@@ -973,10 +1009,11 @@ app.get('/api/reservas', requireSupabaseAuth, async (req, res) => {
     try {
         const { tienda } = req.query;
         if (!tienda) return res.status(400).json({ success: false, error: 'Falta tienda' });
-        const { data: store, error: storeError } = await supabase.from('stores').select('id')
+        const { data: store, error: storeError } = await supabase.from('stores').select('id, configuracion')
             .eq('id', tienda).eq('owner_id', req.user.id).maybeSingle();
         if (storeError) throw storeError;
         if (!store) return res.status(403).json({ success: false, error: 'No autorizado' });
+        if (store.configuracion?.tipo !== 'reserva') return res.status(409).json({ success: false, error: 'Esta tienda no está en modo reservas' });
 
         const { data, error } = await supabase.from('bookings').select('*')
             .eq('tienda', tienda).order('fecha', { ascending: false });
@@ -1004,9 +1041,10 @@ app.put('/api/reservas/:id/confirmar', requireSupabaseAuth, async (req, res) => 
             .select('id, tienda').eq('id', req.params.id).maybeSingle();
         if (bookingError) throw bookingError;
         if (!booking) return res.status(404).json({ success: false, error: 'Reserva no encontrada' });
-        const { data: store } = await supabase.from('stores').select('id')
+        const { data: store } = await supabase.from('stores').select('id, configuracion')
             .eq('id', booking.tienda).eq('owner_id', req.user.id).maybeSingle();
         if (!store) return res.status(403).json({ success: false, error: 'No autorizado' });
+        if (store.configuracion?.tipo !== 'reserva') return res.status(409).json({ success: false, error: 'Esta tienda no está en modo reservas' });
         const { error } = await supabase.from('bookings').update({ estado: 'confirmado' })
             .eq('id', booking.id).eq('tienda', booking.tienda);
         if (error) throw error;
@@ -1022,9 +1060,10 @@ app.delete('/api/reservas/:id', requireSupabaseAuth, async (req, res) => {
             .select('id, tienda').eq('id', req.params.id).maybeSingle();
         if (bookingError) throw bookingError;
         if (!booking) return res.status(404).json({ success: false, error: 'Reserva no encontrada' });
-        const { data: store } = await supabase.from('stores').select('id')
+        const { data: store } = await supabase.from('stores').select('id, configuracion')
             .eq('id', booking.tienda).eq('owner_id', req.user.id).maybeSingle();
         if (!store) return res.status(403).json({ success: false, error: 'No autorizado' });
+        if (store.configuracion?.tipo !== 'reserva') return res.status(409).json({ success: false, error: 'Esta tienda no está en modo reservas' });
         const { error } = await supabase.from('bookings').delete()
             .eq('id', booking.id).eq('tienda', booking.tienda);
         if (error) throw error;
@@ -1313,6 +1352,7 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
     }
 });
 app.post('/api/superadmin/crear-producto', async (req, res) => {
+    const uploadedImages = [];
     try {
         const { tienda, nombre, descripcion, precio, descuento, categoria, imagen, disponible, garantia, transporte, whatsapp_proveedor, contacto_nombre, requiere_carnet } = req.body;
         if (!tienda || !nombre || !precio) return res.status(400).json({ success: false, error: 'Faltan datos' });
@@ -1322,7 +1362,7 @@ app.post('/api/superadmin/crear-producto', async (req, res) => {
             if (garantia) descFinal += `🛡️ Garantía: ${garantia}\n`;
             if (transporte) descFinal += `🚚 Transporte: ${transporte}\n`;
         }
-        const imagenFinal = imagen ? await storeProductImage(imagen) : 'https://via.placeholder.com/300';
+        const imagenFinal = imagen ? await storeProductImage(imagen, uploadedImages) : 'https://via.placeholder.com/300';
         const { data, error } = await supabase.from('products').insert({
             tienda, nombre, descripcion: descFinal.trim(), precio: parseFloat(precio), descuento: parseInt(descuento) || 0,
             categoria: categoria || 'otros', imagen: imagenFinal,
@@ -1334,13 +1374,19 @@ app.post('/api/superadmin/crear-producto', async (req, res) => {
         }).select();
         if (error) throw error;
         res.json({ success: true, product: data[0] });
-    } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+    } catch (error) {
+        await cleanupUploadedImages(uploadedImages);
+        res.status(500).json({ success: false, error: error.message });
+    }
 });
 
 app.put('/api/superadmin/tiendas/:id/contexto', requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
         const { tipo, whatsapp_por_producto, notificaciones_modo } = req.body;
+        if (!['tienda', 'reserva'].includes(tipo)) {
+            return res.status(400).json({ success: false, error: 'Modalidad de tienda inválida' });
+        }
 
         const { data: tienda } = await supabase.from('stores').select('configuracion').eq('id', id).single();
         if (!tienda) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });

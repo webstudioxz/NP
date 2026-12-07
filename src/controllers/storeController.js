@@ -8,6 +8,8 @@ import { supabase } from '../config/supabase.js';
 function mergeProfundo(target = {}, source = {}) {
     const output = { ...target };
     Object.keys(source || {}).forEach(key => {
+        // No permitir claves capaces de alterar prototipos al editar la configuración completa.
+        if (key === '__proto__' || key === 'prototype' || key === 'constructor') return;
         const sv = source[key];
         const tv = target[key];
         if (sv && typeof sv === 'object' && !Array.isArray(sv) &&
@@ -91,8 +93,43 @@ export function sanitizePublicConfig(config = {}) {
         if (value) safe[key] = value;
     }
 
+    if (config.branding && typeof config.branding === 'object' && !Array.isArray(config.branding)) {
+        const branding = {};
+        for (const [field, maxLength] of [
+            ['tagline', 80], ['booking_title', 120], ['booking_description', 300]
+        ]) {
+            const value = config.branding[field];
+            if (typeof value === 'string' && value.trim().length <= maxLength) {
+                branding[field] = value.trim();
+            }
+        }
+        for (const field of ['logo_url', 'booking_hero_image', 'booking_banner_image']) {
+            const value = config.branding[field];
+            if (typeof value !== 'string' || value.length > 2048) continue;
+            try {
+                const url = new URL(value);
+                if (url.protocol === 'https:' && !url.username && !url.password) branding[field] = url.href;
+            } catch { /* No publicar URLs de imagen no válidas */ }
+        }
+        if (Object.keys(branding).length) safe.branding = branding;
+    }
+
     if (Array.isArray(config.metodos_pago)) {
-        safe.metodos_pago = config.metodos_pago.filter(method => typeof method === 'string').slice(0, 20);
+        safe.metodos_pago = [...new Set(config.metodos_pago
+            .filter(method => typeof method === 'string')
+            .map(method => method.trim())
+            .filter(method => method.length > 0 && method.length <= 40))].slice(0, 20);
+    }
+
+    // Las tasas y métodos de pago pertenecen a la configuración comercial
+    // pública: el checkout necesita recibir exactamente lo que Admin Central guarda.
+    if (config.tasas && typeof config.tasas === 'object' && !Array.isArray(config.tasas)) {
+        const rates = {};
+        for (const currency of ['CUP', 'USD', 'EUR']) {
+            const value = Number(config.tasas[currency]);
+            if (Number.isFinite(value) && value > 0 && value <= 100000000) rates[currency] = value;
+        }
+        if (Object.keys(rates).length) safe.tasas = rates;
     }
     return safe;
 }

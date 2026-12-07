@@ -128,7 +128,28 @@ function getTrustedStorageObjectPath(imageUrl) {
     }
 }
 
+export async function uploadDataImage(dataUrl) {
+    if (typeof dataUrl !== 'string') throw new Error('Imagen inválida');
+    const value = dataUrl.trim();
+    const match = value.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/i);
+    if (!match) throw new Error('Formato de imagen inválido');
+
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length || buffer.length > MAX_FILE_SIZE ||
+        buffer.toString('base64').replace(/=+$/, '') !== match[2].replace(/=+$/, '')) {
+        throw new Error('Imagen inválida o demasiado grande');
+    }
+
+    const publicUrl = await uploadToSupabase({
+        buffer,
+        mimetype: match[1].toLowerCase()
+    });
+    if (!publicUrl) throw new Error('La imagen no superó la validación o no pudo guardarse');
+    return publicUrl;
+}
+
 export async function uploadToSupabase(file) {
+    let uploadedPath = null;
     try {
         const safeImage = await rebuildImage(file);
         const fileName = String(Date.now()) + '-' +
@@ -147,16 +168,36 @@ export async function uploadToSupabase(file) {
             return null;
         }
 
+        uploadedPath = fileName;
         const { data } = supabase.storage.from(BUCKET_NAME).getPublicUrl(fileName);
-        if (!data?.publicUrl) {
-            console.error('❌ [Upload] No se pudo generar la URL pública');
+        if (!data?.publicUrl || getTrustedStorageObjectPath(data.publicUrl) !== fileName) {
+            console.error('❌ [Upload] No se pudo generar una URL pública válida');
             await supabase.storage.from(BUCKET_NAME).remove([fileName]);
+            uploadedPath = null;
             return null;
         }
 
+        // getPublicUrl no garantiza que el bucket sea público. Verificar que el
+        // archivo realmente pueda leerse desde el mismo enlace que usará la tienda.
+        const publicCheck = await fetch(data.publicUrl, {
+            method: 'HEAD',
+            signal: AbortSignal.timeout(5000)
+        });
+        const publicContentType = publicCheck.headers.get('content-type') || '';
+        if (!publicCheck.ok || !publicContentType.toLowerCase().startsWith('image/')) {
+            console.error('❌ [Upload] El archivo se subió, pero su URL pública no es accesible');
+            await supabase.storage.from(BUCKET_NAME).remove([fileName]);
+            uploadedPath = null;
+            return null;
+        }
+
+        uploadedPath = null;
         return data.publicUrl;
     } catch (error) {
-        console.warn('⚠️ [Upload] Imagen rechazada:', error.message);
+        if (uploadedPath) {
+            await supabase.storage.from(BUCKET_NAME).remove([uploadedPath]).catch(() => {});
+        }
+        console.warn('⚠️ [Upload] Imagen rechazada o no verificable:', error.message);
         return null;
     }
 }

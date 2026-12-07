@@ -3,7 +3,7 @@
 // ============================================================
 
 import { supabase } from '../config/supabase.js';
-import { uploadToSupabase, deleteFromSupabase } from '../utils/upload.js';
+import { uploadToSupabase, uploadDataImage, deleteFromSupabase } from '../utils/upload.js';
 
 // Helper: parsea imagenes_servicio venga como array, JSON o string CSV
 function parseImagenesServicio(input) {
@@ -19,7 +19,7 @@ function parseImagenesServicio(input) {
 }
 
 // Helper: normaliza los campos opcionales del producto
-function buildOptionalFields(body) {
+async function buildOptionalFields(body, uploadedImages = []) {
     const out = {};
     if (body.whatsapp_proveedor !== undefined) {
         const v = String(body.whatsapp_proveedor || '').trim();
@@ -31,14 +31,33 @@ function buildOptionalFields(body) {
     }
     if (body.imagen_proveedor !== undefined) {
         const v = String(body.imagen_proveedor || '').trim();
-        out.imagen_proveedor = v || null;
+        if (v.startsWith('data:')) {
+            out.imagen_proveedor = await uploadDataImage(v);
+            uploadedImages.push(out.imagen_proveedor);
+        } else {
+            out.imagen_proveedor = v || null;
+        }
     }
     if (body.requiere_carnet !== undefined) {
         out.requiere_carnet = body.requiere_carnet === true || body.requiere_carnet === 'true';
     }
     if (body.imagenes_servicio !== undefined) {
         const arr = parseImagenesServicio(body.imagenes_servicio);
-        if (arr !== undefined) out.imagenes_servicio = arr;
+        if (arr !== undefined) {
+            if (arr.length > 6 || arr.some(image => image.length > 5 * 1024 * 1024)) {
+                throw new Error('Galería de imágenes inválida');
+            }
+            out.imagenes_servicio = [];
+            for (const image of arr) {
+                if (image.startsWith('data:')) {
+                    const publicUrl = await uploadDataImage(image);
+                    uploadedImages.push(publicUrl);
+                    out.imagenes_servicio.push(publicUrl);
+                } else {
+                    out.imagenes_servicio.push(image);
+                }
+            }
+        }
     }
     return out;
 }
@@ -88,6 +107,7 @@ export const getProducts = async (req, res) => {
 // ============ CREATE ============
 export const createProduct = async (req, res) => {
     let uploadedImageUrl = null;
+    const uploadedImages = [];
     try {
         let imagen = req.body.imagen_url || 'https://via.placeholder.com/400';
 
@@ -99,6 +119,9 @@ export const createProduct = async (req, res) => {
                     error: 'La imagen no es válida, está dañada o supera los límites permitidos'
                 });
             }
+            imagen = uploadedImageUrl;
+        } else if (typeof imagen === 'string' && imagen.trim().startsWith('data:')) {
+            uploadedImageUrl = await uploadDataImage(imagen.trim());
             imagen = uploadedImageUrl;
         }
 
@@ -114,7 +137,7 @@ export const createProduct = async (req, res) => {
             categoria: req.body.categoria,
             created_at: new Date(),
             updated_at: new Date(),
-            ...buildOptionalFields(req.body)
+            ...(await buildOptionalFields(req.body, uploadedImages))
         };
 
         const { data, error } = await supabase.from('products').insert(payload).select();
@@ -122,6 +145,7 @@ export const createProduct = async (req, res) => {
         res.json({ success: true, data });
     } catch (error) {
         if (uploadedImageUrl) await deleteFromSupabase(uploadedImageUrl);
+        await Promise.allSettled(uploadedImages.map(image => deleteFromSupabase(image)));
         console.error('❌ [createProduct]', error);
         res.status(500).json({ success: false, error: 'No se pudo crear el producto' });
     }
@@ -130,6 +154,7 @@ export const createProduct = async (req, res) => {
 // ============ UPDATE ============
 export const updateProduct = async (req, res) => {
     let uploadedImageUrl = null;
+    const uploadedImages = [];
     try {
         const { data: old, error: oldError } = await supabase
             .from('products')
@@ -164,10 +189,16 @@ export const updateProduct = async (req, res) => {
             }
             upd.imagen = uploadedImageUrl;
         } else if (req.body.imagen_url) {
-            upd.imagen = req.body.imagen_url;
+            const imageValue = String(req.body.imagen_url).trim();
+            if (imageValue.startsWith('data:')) {
+                uploadedImageUrl = await uploadDataImage(imageValue);
+                upd.imagen = uploadedImageUrl;
+            } else {
+                upd.imagen = imageValue;
+            }
         }
 
-        Object.assign(upd, buildOptionalFields(req.body));
+        Object.assign(upd, await buildOptionalFields(req.body, uploadedImages));
 
         const { error } = await supabase.from('products').update(upd).eq('id', req.params.id);
         if (error) throw error;
@@ -180,6 +211,7 @@ export const updateProduct = async (req, res) => {
         res.json({ success: true });
     } catch (error) {
         if (uploadedImageUrl) await deleteFromSupabase(uploadedImageUrl);
+        await Promise.allSettled(uploadedImages.map(image => deleteFromSupabase(image)));
         console.error('❌ [updateProduct]', error);
         res.status(500).json({ success: false, error: 'No se pudo actualizar el producto' });
     }

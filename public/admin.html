@@ -840,6 +840,12 @@
                     <div class="col-md-6"><label class="form-label">WhatsApp Confirmación</label><input type="text" id="editWhatsApp" class="form-control" placeholder="+53 5XXXXXXX"></div>
                     <div class="col-12"><label class="form-label">QR de Tarjeta (URL opcional)</label><input type="text" id="editQrTarjeta" class="form-control" placeholder="https://..."></div>
                 </div>
+
+                <details class="mt-4" id="editConfigAvanzada">
+                    <summary class="fw-bold" style="cursor:pointer;color:var(--primary);">Configuración completa de la tienda</summary>
+                    <p class="small text-muted mt-2 mb-2">Permite revisar y editar todas las claves de configuración, incluidas las específicas de ventas, reservas y futuras funciones. Los campos del formulario superior se aplican sobre esta configuración sin eliminar claves desconocidas.</p>
+                    <textarea id="editConfigCompleta" class="form-control font-monospace" rows="14" spellcheck="false" style="font-size:.78rem;"></textarea>
+                </details>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -1508,6 +1514,8 @@ async function abrirEditarTienda(slug) {
         const s = await res.json();
         if (!res.ok || !s?.id) { showToast('❌ ' + (s?.error || 'Tienda no encontrada'), 'error'); return; }
         const cfg = s.configuracion || {};
+        document.getElementById('editConfigCompleta').value = JSON.stringify(cfg, null, 2);
+        document.getElementById('editConfigAvanzada').open = false;
         
         document.getElementById('editSlug').value = s.id;
         document.getElementById('editNombre').value = s.nombre || '';
@@ -1546,6 +1554,24 @@ async function guardarEdicionTienda() {
     const slug = document.getElementById('editSlug').value;
     const nombre = document.getElementById('editNombre').value.trim();
     if (!nombre) { showToast('❌ El nombre es obligatorio', 'error'); return; }
+
+    let configuracionCompleta;
+    try {
+        configuracionCompleta = JSON.parse(document.getElementById('editConfigCompleta').value || '{}');
+    } catch {
+        document.getElementById('editConfigAvanzada').open = true;
+        showToast('❌ La configuración completa contiene JSON inválido', 'error');
+        return;
+    }
+    if (!configuracionCompleta || typeof configuracionCompleta !== 'object' || Array.isArray(configuracionCompleta)) {
+        document.getElementById('editConfigAvanzada').open = true;
+        showToast('❌ La configuración debe ser un objeto JSON', 'error');
+        return;
+    }
+    const nestedConfig = (key) => {
+        const value = configuracionCompleta[key];
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    };
     
     const btn = document.getElementById('btnGuardarTienda');
     const orig = btn.innerHTML;
@@ -1565,32 +1591,32 @@ async function guardarEdicionTienda() {
         descripcion: document.getElementById('editDescripcion').value.trim(),
         categorias: document.getElementById('editCategorias').value.split(',').map(c => c.trim()).filter(Boolean),
         configuracion: {
-            // 🚨 FIX CRÍTICO: Incluir tipo, whatsapp_por_producto y notificaciones_modo
-            // DIRECTAMENTE en el configuracion del primer PUT. Antes estos campos NO estaban
-            // en el payload — solo se enviaban en una segunda llamada a /contexto que fallaba
-            // porque no tenía el header Content-Type: application/json. Esto causaba que el
-            // cambio de "tienda de venta" a "tienda de reserva" NUNCA se guardara.
+            // La configuración completa es la base: ninguna clave exclusiva de ventas,
+            // reservas o futuras funciones se pierde al guardar desde el Admin Central.
+            ...configuracionCompleta,
             tipo: document.getElementById('editTipo').value,
             whatsapp_por_producto: document.getElementById('editWhatsappPorProducto').checked,
             notificaciones_modo: document.getElementById('editNotifModo').value,
             contacto: {
+                ...nestedConfig('contacto'),
                 telefono: document.getElementById('editTelefono').value.trim(),
                 email: document.getElementById('editEmail').value.trim(),
                 ubicacion: document.getElementById('editUbicacion').value.trim()
             },
             horario: {
+                ...nestedConfig('horario'),
                 apertura: document.getElementById('editApertura').value || '09:00',
                 cierre: document.getElementById('editCierre').value || '18:00',
                 dias: dias.length ? dias : [1,2,3,4,5,6],
                 intervalo: parseInt(document.getElementById('editIntervalo').value) || 60
             },
-            tasas: { CUP: 1, USD: 1 / usd, EUR: 1 / eur },
+            tasas: { ...nestedConfig('tasas'), CUP: 1, USD: 1 / usd, EUR: 1 / eur },
             datos_bancarios: {
+                ...nestedConfig('datos_bancarios'),
                 numero_tarjeta: document.getElementById('editTarjeta').value.trim(),
                 whatsapp_confirmacion: document.getElementById('editWhatsApp').value.trim(),
                 qr_tarjeta: document.getElementById('editQrTarjeta').value.trim()
             },
-            // 🆕 multi-tienda: persistir el flag del toggle
             _allow_multi_store: document.getElementById('editAllowMultiStore')?.checked === true
         }
     };

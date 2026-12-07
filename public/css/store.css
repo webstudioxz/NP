@@ -263,7 +263,7 @@ body.modo-reserva #resumePaymentBanner{display:none!important}
 body.modo-reserva #bookingStorefront{display:block!important;min-height:100dvh;padding-bottom:82px;background:#f0f3fb;color:#111827}
 body.modo-reserva .booking-header{height:82px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(18px,4.8vw,48px);background:#080d12;color:#fff}
 body.modo-reserva .booking-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;min-width:0}
-body.modo-reserva .booking-brand-mark{font-family:Georgia,serif;font-size:2.8rem;line-height:1;color:#c6a46b}
+body.modo-reserva .booking-brand-mark{font-family:Georgia,serif;font-size:2.8rem;line-height:1;color:#c6a46b}body.modo-reserva .booking-brand-logo{width:48px;height:48px;flex:0 0 48px;border-radius:12px;object-fit:cover;background:#171d24}
 body.modo-reserva .booking-brand strong{display:block;font-family:Georgia,serif;font-size:1.55rem;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
 body.modo-reserva .booking-brand small{display:block;margin-top:-3px;color:#b7b9bc;font-size:.62rem;letter-spacing:.07em}
 body.modo-reserva .booking-header-actions{display:flex;align-items:center;gap:10px}

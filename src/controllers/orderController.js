@@ -257,8 +257,28 @@ export const createOrder = async (req, res) => {
     }
 };
 
+async function requireSalesMode(tienda, res) {
+    if (!tienda) {
+        res.status(400).json({ success: false, error: 'Falta tienda' });
+        return false;
+    }
+    const { data: store, error } = await supabase.from('stores')
+        .select('id, configuracion').eq('id', tienda).maybeSingle();
+    if (error) throw error;
+    if (!store) {
+        res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+        return false;
+    }
+    if (store.configuracion?.tipo === 'reserva') {
+        res.status(409).json({ success: false, error: 'Esta tienda está en modo reservas; los pedidos están desactivados' });
+        return false;
+    }
+    return true;
+}
+
 export const getOrders = async (req, res) => {
     try {
+        if (req.query.tienda && !(await requireSalesMode(req.query.tienda, res))) return;
         let q = supabase.from('orders').select('*').order('created_at', { ascending: false });
         if (req.query.tienda) q = q.eq('tienda', req.query.tienda);
         const { data } = await q;
@@ -270,6 +290,7 @@ export const searchOrder = async (req, res) => {
     try {
         const codigo = typeof req.query.codigo === 'string' ? req.query.codigo.trim().toUpperCase() : '';
         if (!/^[A-Z0-9]{4,20}$/.test(codigo)) return res.status(400).json({ success: false, error: 'Código de pedido inválido' });
+        if (req.query.tienda && !(await requireSalesMode(req.query.tienda, res))) return;
         let q = supabase.from('orders').select('*').eq('codigo_cliente', codigo);
         if (req.query.tienda) q = q.eq('tienda', req.query.tienda);
         const { data } = await q;
@@ -279,6 +300,7 @@ export const searchOrder = async (req, res) => {
 
 export const updateOrderStatus = async (req, res) => {
     try {
+        if (!(await requireSalesMode(req.body?.tienda, res))) return;
         await supabase.from('orders')
             .update({ estado: req.body.estado, updated_at: new Date() })
             .eq('id', req.params.id)
@@ -289,6 +311,7 @@ export const updateOrderStatus = async (req, res) => {
 
 export const deleteOrder = async (req, res) => {
     try {
+        if (!(await requireSalesMode(req.query?.tienda, res))) return;
         await supabase.from('orders').delete().eq('id', req.params.id).eq('tienda', req.query.tienda);
         res.json({ success: true });
     } catch (error) { res.status(500).json({ error: error.message }); }
@@ -297,6 +320,7 @@ export const deleteOrder = async (req, res) => {
 export const deleteAllOrders = async (req, res) => {
     try {
         if (req.query.tienda) {
+            if (!(await requireSalesMode(req.query.tienda, res))) return;
             await supabase.from('orders').delete().eq('tienda', req.query.tienda);
         }
         res.json({ success: true });

@@ -84,8 +84,17 @@ window.StoreApp = {
         try {
             const [conf, prods] = await Promise.all([StoreAPI.getConfig(), StoreAPI.getProductos(this.currentStore)]);
             if (conf?.tasas) {
-                StoreUI.exchangeRates.USD = 1 / conf.tasas.USD;
-                StoreUI.exchangeRates.EUR = 1 / conf.tasas.EUR;
+                const usdRate = Number(conf.tasas.USD);
+                const eurRate = Number(conf.tasas.EUR);
+                if (Number.isFinite(usdRate) && usdRate > 0) StoreUI.exchangeRates.USD = 1 / usdRate;
+                if (Number.isFinite(eurRate) && eurRate > 0) StoreUI.exchangeRates.EUR = 1 / eurRate;
+            }
+            // La tasa particular de la tienda prevalece sobre la tasa global.
+            if (this.storeConfig?.tasas) {
+                const usdRate = Number(this.storeConfig.tasas.USD);
+                const eurRate = Number(this.storeConfig.tasas.EUR);
+                if (Number.isFinite(usdRate) && usdRate > 0) StoreUI.exchangeRates.USD = 1 / usdRate;
+                if (Number.isFinite(eurRate) && eurRate > 0) StoreUI.exchangeRates.EUR = 1 / eurRate;
             }
             this.products = Array.isArray(prods) ? prods : [];
             // La caché es opcional: un límite de almacenamiento nunca debe impedir
@@ -95,7 +104,10 @@ window.StoreApp = {
             } catch (storageError) {
                 console.warn('[StoreApp] No se pudo guardar la caché de productos; se mostrarán los datos recibidos.', storageError);
             }
-            this.categorias = [...new Set(this.products.map(p => p.categoria || 'otros'))];
+            const productosVisibles = this.isBookingMode
+                ? this.products.filter(p => p.disponible === true || p.disponible === 'true')
+                : this.products;
+            this.categorias = [...new Set(productosVisibles.map(p => p.categoria || 'otros'))];
             StoreUI.renderCategorias(this.categorias);
             this.renderContent();
             this.serverOnline = true;
@@ -120,7 +132,10 @@ window.StoreApp = {
             const parsed = JSON.parse(cached);
             if (!Array.isArray(parsed)) throw new Error('La caché de productos no es una lista válida');
             this.products = parsed;
-            this.categorias = [...new Set(this.products.map(p => p.categoria || 'otros'))];
+            const productosVisibles = this.isBookingMode
+                ? this.products.filter(p => p.disponible === true || p.disponible === 'true')
+                : this.products;
+            this.categorias = [...new Set(productosVisibles.map(p => p.categoria || 'otros'))];
             StoreUI.renderCategorias(this.categorias);
             this.renderContent();
         } catch (error) {
@@ -307,7 +322,7 @@ window.StoreApp = {
         this.selectedFecha = '';
 
         const available = p.disponible === true || p.disponible === 'true';
-        const finalPrice = p.precio * (1 - (p.descuento || 0) / 100);
+        const finalPrice = this.isBookingMode ? Number(p.precio || 0) : Number(p.precio || 0) * (1 - (p.descuento || 0) / 100);
         const img = StoreUtils.safeImageUrl(Array.isArray(p.imagen) ? p.imagen[0] : p.imagen, 'https://via.placeholder.com/500');
         const safeName = StoreUtils.escapeHtml(p.nombre || 'Producto');
         const safeCategory = StoreUtils.escapeHtml(p.categoria || 'General');
