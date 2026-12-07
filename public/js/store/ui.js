@@ -114,7 +114,8 @@ window.StoreUI = {
     renderBookingStorefront(products, categorias, currentCategory = 'todos') {
         const old = document.getElementById('bookingStorefront');
         if (old) old.remove();
-        const allProducts = Array.isArray(products) ? products : [];\n        const list = currentCategory === 'todos' ? allProducts : allProducts.filter(p => (p.categoria || 'otros') === currentCategory);
+        const allProducts = Array.isArray(products) ? products : [];
+        const list = currentCategory === 'todos' ? allProducts : allProducts.filter(p => (p.categoria || 'otros') === currentCategory);
         const escape = value => StoreUtils.escapeHtml(String(value ?? ''));
         const imageOf = p => StoreUtils.escapeHtml(StoreUtils.safeImageUrl(Array.isArray(p.imagen) ? p.imagen[0] : p.imagen, ''));
         const priceOf = p => this.formatPrice(Number(p.precio || 0) * (1 - Number(p.descuento || 0) / 100));
@@ -126,7 +127,7 @@ window.StoreUI = {
         const description = escape(StoreApp.storeInfo?.descripcion || 'Salón, Barbería & Experiencias de Élite');
         const categoryIcons = ['fa-cut','fa-scissors','fa-spa','fa-hand-sparkles','fa-wand-magic-sparkles','fa-star'];
         const categories = (categorias || []).slice(0, 8);
-        const categoryHTML = '<button class="booking-chip active" type="button" data-category="todos" onclick="StoreApp.filterBookingCategory(\'todos\',this)">Ver todo</button>' +
+        const categoryHTML = '<button class="booking-chip active" type="button" data-category="todos" onclick="StoreApp.filterByCategory(\'todos\',this)">Ver todo</button>' +
             categories.map((cat,i)=>'<button class="booking-chip" type="button" data-category="'+escape(cat)+'" onclick="StoreApp.filterByCategory(this.dataset.category)"><i class="fas '+categoryIcons[i%categoryIcons.length]+'"></i>'+escape(cat.charAt(0).toUpperCase()+cat.slice(1))+'</button>').join('');
         const trendHTML = trends.map((p,i)=>'<button class="booking-trend-card" type="button" onclick="StoreApp.openProductModal('+Number(p.id)+')"><img src="'+imageOf(p)+'" alt="'+escape(p.nombre)+'" loading="'+(i<2?'eager':'lazy')+'" decoding="async"><span class="booking-trend-copy"><strong>'+escape(p.nombre)+'</strong><small>'+(i===2?'Explorar':'Ver más')+'</small></span></button>').join('');
         const serviceHTML = featured.map((p,i)=>'<article class="booking-service-card"><img src="'+imageOf(p)+'" alt="'+escape(p.nombre)+'" loading="'+(i<2?'eager':'lazy')+'" decoding="async"><div class="booking-service-info"><span class="booking-service-tag">'+(i===0?'RECOMENDADO':'TENDENCIA')+'</span><h3>'+escape(p.nombre)+'</h3><div class="booking-service-bottom"><strong>'+priceOf(p)+'</strong><button type="button" onclick="StoreApp.openProductModal('+Number(p.id)+')"><i class="fas fa-calendar-check"></i> Reservar cita</button></div></div></article>').join('');
