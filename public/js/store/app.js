@@ -260,11 +260,11 @@ window.StoreApp = {
     filterByCategory(cat) {
         if (this.tiendaPausada || this.motivoNoDisponible) return;
         this.currentCategory = cat;
-        document.querySelectorAll('.cat-pill, .cat-link').forEach(l => l.classList.toggle('active', l.dataset.cat === cat));
+        document.querySelectorAll('.cat-pill, .cat-link, .booking-chip').forEach(l => l.classList.toggle('active', l.dataset.cat === cat || l.dataset.category === cat));
         const title = document.querySelector('#categoryTitle span');
         if (title) title.textContent = cat === 'todos' ? 'Todos los Productos' : cat.charAt(0).toUpperCase() + cat.slice(1);
         this.renderContent();
-        document.getElementById('productosSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        (this.isBookingMode ? document.getElementById('bookingServices') : document.getElementById('productosSection'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
 
     toggleMenu(force) {
@@ -456,6 +456,17 @@ window.StoreApp = {
             `;
         }
 
+        if (this.isBookingMode) {
+            modalBody.innerHTML = `
+                <div class="booking-modal-service">
+                    <img src="${StoreUtils.escapeHtml(img)}" alt="${safeName}" decoding="async" fetchpriority="high">
+                    <div><span>${safeCategory}</span><h2>${safeName}</h2><strong>${StoreUI.formatPrice(finalPrice)}</strong></div>
+                </div>
+                <div class="booking-modal-content">
+                    <div class="booking-modal-title"><span class="booking-modal-grip"></span><strong>CONFIRMA TU CITA</strong><button type="button" onclick="StoreApp.closeProductModal()" aria-label="Cerrar">×</button></div>
+                    ${actionHTML}
+                </div>`;
+        } else {
         modalBody.innerHTML = `
             <div class="modal-product-image"><img src="${StoreUtils.escapeHtml(img)}" alt="${safeName}" decoding="async" fetchpriority="high"></div>
             <div class="modal-product-info">
@@ -473,6 +484,7 @@ window.StoreApp = {
                 ${actionHTML}
             </div>
         `;
+        }
         document.getElementById('productModal').classList.add('active');
         document.body.style.overflow = 'hidden';
 
