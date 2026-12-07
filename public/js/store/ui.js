@@ -111,10 +111,10 @@ window.StoreUI = {
     },
 
 
-    renderBookingStorefront(products, categorias) {
+    renderBookingStorefront(products, categorias, currentCategory = 'todos') {
         const old = document.getElementById('bookingStorefront');
         if (old) old.remove();
-        const list = Array.isArray(products) ? products : [];
+        const allProducts = Array.isArray(products) ? products : [];\n        const list = currentCategory === 'todos' ? allProducts : allProducts.filter(p => (p.categoria || 'otros') === currentCategory);
         const escape = value => StoreUtils.escapeHtml(String(value ?? ''));
         const imageOf = p => StoreUtils.escapeHtml(StoreUtils.safeImageUrl(Array.isArray(p.imagen) ? p.imagen[0] : p.imagen, ''));
         const priceOf = p => this.formatPrice(Number(p.precio || 0) * (1 - Number(p.descuento || 0) / 100));
