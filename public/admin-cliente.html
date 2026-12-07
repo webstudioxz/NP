@@ -271,7 +271,7 @@
                             <option value="whatsapp">📱 Solo WhatsApp (sin confirmar)</option>
                             <option value="ambos">🔔📱 Admin + WhatsApp (sin confirmar)</option>
                         </select>
-                        <small class="text-muted">
+                        <small class="text-muted" id="notifHelp">
                             <strong>Admin:</strong> el pedido llega al panel y tú lo confirmas.<br>
                             <strong>WhatsApp:</strong> el cliente abre WhatsApp directo.<br>
                             <strong>Ambos:</strong> panel + WhatsApp automático.
@@ -344,13 +344,14 @@
         </div>
 
         <div class="card">
-            <div class="card-header"><i class="fas fa-coins"></i> Tasas y Pagos</div>
+            <div class="card-header"><i class="fas fa-coins"></i> <span id="paymentCardTitle">Tasas y Pagos</span></div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6"><label class="form-label">1 USD = CUP</label><input type="number" step="0.01" id="miRateUSD" class="form-control"></div>
                     <div class="col-md-6"><label class="form-label">1 EUR = CUP</label><input type="number" step="0.01" id="miRateEUR" class="form-control"></div>
                 </div>
                 <hr class="my-4">
+                <div id="paymentOptionsSettings">
                 <label class="form-label d-block mb-3">Métodos de Pago</label>
                 <div class="d-flex flex-column gap-2 mb-3">
                     <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="pagoEfectivo"><label class="form-check-label fw-bold" for="pagoEfectivo">💵 Efectivo</label></div>
@@ -367,6 +368,7 @@
                             <img id="qrPreviewImg" src="" alt="QR" style="max-height: 120px; border-radius: 8px; border: 1px solid var(--border-soft);">
                         </div>
                     </div>
+                </div>
                 </div>
                 <button class="btn btn-primary mt-4" onclick="guardarConfiguracion()"><i class="fas fa-save me-1"></i> Guardar Configuración</button>
             </div>
@@ -716,7 +718,15 @@
             document.getElementById('nombreTiendaSidebar').innerText = myStore.nombre;
             document.getElementById('btnVerTienda').href = `/?tienda=${myStore.id}`;
 
+            const paymentOptionsSettings = document.getElementById('paymentOptionsSettings');
+            const paymentCardTitle = document.getElementById('paymentCardTitle');
+            const notifHelp = document.getElementById('notifHelp');
             if (isReservaStore) {
+                // Los datos de pago se conservan en configuración, pero no forman
+                // parte del flujo operativo de una tienda de reservas.
+                if (paymentOptionsSettings) paymentOptionsSettings.style.display = 'none';
+                if (paymentCardTitle) paymentCardTitle.textContent = 'Tasas de Cambio';
+                if (notifHelp) notifHelp.innerHTML = '<strong>Admin:</strong> la reserva llega al panel para que puedas confirmarla.<br><strong>WhatsApp:</strong> notificación de la nueva reserva por WhatsApp.<br><strong>Ambos:</strong> panel + WhatsApp.';
                 document.getElementById('navIconProductos').className = 'fas fa-concierge-bell';
                 document.getElementById('navTextProductos').innerText = 'Servicios';
                 document.getElementById('titleProductos').innerText = 'Mis Servicios';
@@ -730,6 +740,10 @@
                 document.getElementById('groupDescuento').style.display = 'none';
                 document.getElementById('groupRequiereCarnet').style.display = 'none';
                 cargarHorario();
+            } else {
+                if (paymentOptionsSettings) paymentOptionsSettings.style.display = '';
+                if (paymentCardTitle) paymentCardTitle.textContent = 'Tasas y Pagos';
+                if (notifHelp) notifHelp.innerHTML = '<strong>Admin:</strong> el pedido llega al panel y tú lo confirmas.<br><strong>WhatsApp:</strong> el cliente abre WhatsApp directo.<br><strong>Ambos:</strong> panel + WhatsApp automático.';
             }
 
             // 🚨 WhatsApp multi-contacto: SOLO si el Admin Central lo activó
