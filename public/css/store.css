@@ -1,7 +1,7 @@
 /* Óptica Rodny — sistema visual único basado en Wq.html */
 :root{
   color-scheme:light;
-  --bg-body:#F4F9FD;--bg-body-2:#EAF4FB;--bg-card:#FFFFFF;--bg-tint:#F0F8FD;
+  --bg-body:#F7F2E9;--bg-body-2:#F0E8DA;--bg-card:#FFFEFB;--bg-tint:#F4EDE1;
   --primary:#0284C7;--primary-dark:#0C2D48;--primary-light:#E0F2FE;--primary-lighter:#F4F9FD;--primary-glow:rgba(2,132,199,.18);
   --brand:#0284C7;--brand-deep:#0C2D48;--brand-tint:#E0F2FE;--ink:#0C2D48;--ink-2:#164563;
   --text-main:#0C2D48;--text-secondary:#526D82;--text-muted:#7890A3;--muted:#526D82;
@@ -18,7 +18,7 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-adjust:100%;overflow-x:hidden}
-body{margin:0;min-width:320px;min-height:100vh;overflow-x:hidden;background:var(--bg-body);background-image:radial-gradient(at 0 0,rgba(56,189,248,.07),transparent 42%),radial-gradient(at 100% 0,rgba(14,116,179,.04),transparent 42%);background-attachment:fixed;color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{margin:0;min-width:320px;min-height:100vh;overflow-x:hidden;background:var(--bg-body);background-image:radial-gradient(at 0 0,rgba(194,165,120,.10),transparent 42%),radial-gradient(at 100% 0,rgba(170,145,108,.07),transparent 42%);background-attachment:fixed;color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}img{max-width:100%;display:block}ul{list-style:none;padding-left:0}
 :focus-visible{outline:3px solid rgba(56,189,248,.55)!important;outline-offset:3px}
 ::selection{background:#BAE6FD;color:#0C2D48}
@@ -47,7 +47,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit;
 .cat-link:hover,.cat-link.active,.sticky-nav>*.active{background:#7DD3FC!important;border-color:#7DD3FC!important;color:#0C2D48!important;box-shadow:0 5px 14px rgba(56,189,248,.16)}
 main,#main-content{max-width:none;margin:0 auto!important;padding:0 0 70px!important}
 .hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:390px;margin:0!important;padding:46px clamp(22px,7vw,100px) 64px!important;overflow:hidden;border:0!important;border-radius:0 0 30px 30px!important;background:#0C2D48!important;color:#fff;text-align:left!important;box-shadow:0 18px 36px rgba(12,45,72,.12)}
-.hero::before{content:"";position:absolute;z-index:-2;inset:0 0 0 auto;width:min(54%,760px);background-image:linear-gradient(90deg,#0C2D48 0%,rgba(12,45,72,.72) 23%,rgba(12,45,72,.12) 100%),url("https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=1200&q=85");background-position:center,right center;background-size:cover;background-repeat:no-repeat;opacity:.88}
+.hero::before{content:"";position:absolute;z-index:-2;inset:0 0 0 auto;width:min(54%,760px);background-image:linear-gradient(90deg,#0C2D48 0%,rgba(12,45,72,.88) 45%,rgba(12,45,72,.35) 100%);background-position:center,right center;background-size:cover;background-repeat:no-repeat;opacity:.88}
 .hero::after{content:"";position:absolute;z-index:-1;inset:auto -8% -55% auto;width:55%;height:95%;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,.2),transparent 68%);pointer-events:none}
 .hero-content{position:relative;z-index:2;width:100%;max-width:670px}.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 15px;padding:6px 12px;border:1px solid rgba(125,211,252,.25);border-radius:var(--radius-pill);background:rgba(255,255,255,.08);color:#BAE6FD;font-size:.76rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .hero-eyebrow i{color:#7DD3FC}.hero h1{max-width:650px;margin:0 0 14px!important;color:#fff!important;font-family:var(--font-display)!important;font-size:clamp(2.1rem,5.3vw,3.75rem)!important;font-weight:850!important;line-height:1.08!important;letter-spacing:-.045em}
@@ -56,7 +56,7 @@ main,#main-content{max-width:none;margin:0 auto!important;padding:0 0 70px!impor
 .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}.btn-hero,.btn-hero-ghost{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 22px!important;border:1px solid #7DD3FC!important;border-radius:var(--radius-pill)!important;background:#7DD3FC!important;color:#0C2D48!important;font-family:var(--font-display);font-weight:800!important;font-size:.86rem;box-shadow:0 8px 20px rgba(56,189,248,.16)}
 .btn-hero:hover{background:#BAE6FD!important;transform:translateY(-2px)}.btn-hero-ghost{background:rgba(255,255,255,.08)!important;color:#fff!important;border-color:rgba(255,255,255,.28)!important;box-shadow:none}
 .hero-benefits{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;width:fit-content;max-width:100%;margin-top:24px;padding:11px 17px;border:1px solid #DCEBF7;border-radius:var(--radius-pill);background:rgba(255,255,255,.97);color:#0C2D48;font-size:.72rem;font-weight:800;box-shadow:0 8px 22px rgba(3,46,74,.13)}.hero-benefits span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.hero-benefits i{color:#0284C7}
-.hero-visual{display:none!important}
+.hero-visual{position:absolute!important;right:clamp(22px,7vw,100px);top:50%;display:flex!important;align-items:center;justify-content:center;width:min(34%,390px);height:82%;transform:translateY(-50%);pointer-events:none}.owner-portrait{display:block;width:100%;height:100%;max-height:390px;object-fit:cover;object-position:center top;border:5px solid rgba(255,255,255,.72);border-radius:26px;box-shadow:0 24px 55px rgba(0,0,0,.24)}.owner-portrait[hidden]{display:none!important}
 
 /* Contenido, categorías y productos */
 .featured-categories,#productosSection,.rodny-tech-section{width:calc(100% - 32px);max-width:var(--container-max);margin:0 auto;padding:28px 0 0}
@@ -248,7 +248,7 @@ main,#main-content{max-width:none;margin:0 auto!important;padding:0 0 70px!impor
    EXPERIENCIA DE RESERVAS — tema exclusivo de tiendas tipo reserva
    Se activa únicamente cuando configuracion.tipo === "reserva".
    ========================================================= */
-body.modo-reserva{background:#f0f3fb!important;color:#111827!important;font-family:Inter,Arial,sans-serif}
+body.modo-reserva{background:#f7f2e9!important;color:#111827!important;font-family:Inter,Arial,sans-serif}
 body.modo-reserva .site-header,
 body.modo-reserva .sticky-nav,
 body.modo-reserva #main-content,
@@ -257,10 +257,8 @@ body.modo-reserva .site-footer,
 body.modo-reserva #cartBtn,
 body.modo-reserva #cartBtnDesktop,
 body.modo-reserva #cartPanel,
-body.modo-reserva #overlayPlans,
-body.modo-reserva #overlayAbout,
 body.modo-reserva #resumePaymentBanner{display:none!important}
-body.modo-reserva #bookingStorefront{display:block!important;min-height:100dvh;padding-bottom:82px;background:#f0f3fb;color:#111827}
+body.modo-reserva #bookingStorefront{display:block!important;min-height:100dvh;padding-bottom:82px;background:#f7f2e9;color:#111827}
 body.modo-reserva .booking-header{height:82px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(18px,4.8vw,48px);background:#080d12;color:#fff}
 body.modo-reserva .booking-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;min-width:0}
 body.modo-reserva .booking-brand-mark{font-family:Georgia,serif;font-size:2.8rem;line-height:1;color:#c6a46b}body.modo-reserva .booking-brand-logo{width:48px;height:48px;flex:0 0 48px;border-radius:12px;object-fit:cover;background:#171d24}
@@ -395,3 +393,22 @@ body.modo-reserva #toast{z-index:1200}
  body.modo-reserva #slotsReserva{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  body.modo-reserva .slot-btn{min-height:58px;font-size:1rem!important}
 }
+
+/* Inicio sin parpadeo: no se muestra una modalidad antes de leer la configuración real. */
+#storeInitialLoader{display:none}
+html.store-loading #storeInitialLoader{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f7f2e9;color:#5d5141;font-weight:700}
+#storeInitialLoader span{width:34px;height:34px;border:3px solid #e5d8c5;border-top-color:#a98757;border-radius:50%;animation:store-spin .8s linear infinite}
+@keyframes store-spin{to{transform:rotate(360deg)}}
+html.store-loading .site-header,html.store-loading .sticky-nav,html.store-loading #main-content,html.store-loading .site-footer,html.store-loading .bottom-nav,html.store-loading #bookingStorefront,html.store-loading #sideMenu,html.store-loading #cartPanel{visibility:hidden!important}
+body.modo-reserva .booking-main{background:#f7f2e9}
+body.modo-reserva .booking-section h2{color:#514638}
+@media(max-width:699px){.hero-visual{right:15px;width:34%;height:65%;opacity:.78}.owner-portrait{border-width:3px;border-radius:18px}.hero-content{max-width:62%}.booking-bottom-nav{overflow-x:auto;justify-content:flex-start;gap:6px}.booking-bottom-nav button{flex:0 0 auto;padding:8px 10px}}
+
+body.modo-reserva .booking-hero{justify-content:space-between;gap:22px;padding-right:clamp(20px,4.8vw,48px)}
+body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
+body.modo-reserva .booking-owner-portrait{position:absolute;right:clamp(20px,5vw,56px);top:50%;width:clamp(190px,29vw,330px);height:82%;max-height:310px;transform:translateY(-50%);object-fit:cover;object-position:center top;border:4px solid rgba(255,255,255,.75);border-radius:22px;box-shadow:0 18px 44px rgba(0,0,0,.3)}
+@media(max-width:699px){body.modo-reserva .booking-hero-copy{max-width:60%}body.modo-reserva .booking-owner-portrait{right:13px;width:34%;height:70%;border-width:2px;border-radius:15px}}
+
+.logo-img[hidden],#footerStoreLogo[hidden]{display:none!important}
+
+.hero-visual[hidden]{display:none!important}

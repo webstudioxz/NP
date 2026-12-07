@@ -302,6 +302,19 @@
             </div>
         </div>
 
+        <div class="card" id="cardStoreBranding">
+            <div class="card-header"><i class="fas fa-id-card"></i> Imagen e identidad de mi tienda</div>
+            <div class="card-body">
+                <p class="text-muted small">Personaliza la imagen del propietario que aparece a la derecha de la portada y el logotipo que identifica tu negocio.</p>
+                <div class="row g-3">
+                    <div class="col-12"><label class="form-label">Fotografía del propietario</label><input type="file" id="ownerPortraitFile" class="form-control" accept="image/png,image/jpeg,image/webp"><small class="text-muted">JPG, PNG o WebP, máximo 2 MB. Se almacena en Supabase Storage.</small><div id="ownerPortraitPreview" class="mt-2"></div><input type="url" id="ownerPortraitUrl" class="form-control mt-2" placeholder="O pega una URL HTTPS pública"></div>
+                    <div class="col-12"><label class="form-label">Logo de la tienda (URL HTTPS)</label><input type="url" id="storeLogoUrl" class="form-control" placeholder="https://..."></div>
+                    <div class="col-12"><label class="form-label">Frase o descripción corta</label><input type="text" id="storeTagline" class="form-control" maxlength="80" placeholder="Una frase que identifique tu negocio"></div>
+                </div>
+                <button class="btn btn-primary mt-3" type="button" onclick="guardarIdentidadTienda()"><i class="fas fa-save me-1"></i> Guardar identidad</button>
+            </div>
+        </div>
+
         <div class="card" id="cardHorario" style="display:none;">
             <div class="card-header"><i class="fas fa-clock"></i> Horario Laboral</div>
             <div class="card-body">
@@ -712,6 +725,11 @@
             if (!storeData) { alert('Sin acceso'); window.location.href = '/'; return; }
             myStore = storeData;
             isReservaStore = myStore.configuracion?.tipo === 'reserva';
+            const storeBranding = myStore.configuracion?.branding || {};
+            document.getElementById('ownerPortraitUrl').value = storeBranding.owner_image_url || '';
+            document.getElementById('ownerPortraitPreview').innerHTML = storeBranding.owner_image_url ? '<img src="' + escapeHtml(storeBranding.owner_image_url) + '" alt="Foto del propietario" style="width:110px;height:110px;object-fit:cover;border-radius:14px;">' : '';
+            document.getElementById('storeLogoUrl').value = storeBranding.logo_url || '';
+            document.getElementById('storeTagline').value = storeBranding.tagline || '';
             window.AdminApp.tiendaActual = myStore.id;
             window.AdminApp.tiendasDisponibles = [myStore];
 
@@ -809,6 +827,35 @@
     }
 
     function toggleDia(el) { el.classList.toggle('active'); }
+
+    async function guardarIdentidadTienda() {
+        let ownerImage = document.getElementById('ownerPortraitUrl').value.trim();
+        const file = document.getElementById('ownerPortraitFile').files?.[0];
+        const logo = document.getElementById('storeLogoUrl').value.trim();
+        const tagline = document.getElementById('storeTagline').value.trim();
+        if (logo) { try { const url = new URL(logo); if (url.protocol !== 'https:' || url.username || url.password) throw new Error(); } catch (_) { alert('Logo: introduce una URL HTTPS pública válida.'); return; } }
+        try {
+            if (file) {
+                if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) throw new Error('Selecciona JPG, PNG o WebP de máximo 2 MB.');
+                const dataUrl = await resizeImage(file, 1000, 0.84);
+                const upload = await ownerApiFetch('/api/mi-tienda/branding-image', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: myStore.id, image: dataUrl }) });
+                const uploaded = await upload.json();
+                if (!upload.ok || !uploaded.success) throw new Error(uploaded.error || 'No se pudo subir la fotografía.');
+                ownerImage = uploaded.image_url;
+                myStore.configuracion = uploaded.configuracion;
+            } else if (ownerImage) {
+                const url = new URL(ownerImage); if (url.protocol !== 'https:' || url.username || url.password) throw new Error('La foto debe ser una URL HTTPS pública.');
+            }
+            const res = await ownerApiFetch('/api/mi-tienda/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, configuracion: { branding: { owner_image_url: ownerImage, logo_url: logo, tagline } } }) });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'No se pudo guardar la identidad.');
+            myStore.configuracion = data.configuracion;
+            document.getElementById('ownerPortraitUrl').value = ownerImage;
+            document.getElementById('ownerPortraitFile').value = '';
+            document.getElementById('ownerPortraitPreview').innerHTML = ownerImage ? '<img src="' + escapeHtml(ownerImage) + '" alt="Foto del propietario" style="width:110px;height:110px;object-fit:cover;border-radius:14px;">' : '';
+            alert('Identidad de la tienda guardada correctamente.');
+        } catch (error) { alert('Error guardando la identidad: ' + error.message); }
+    }
 
     async function guardarHorario() {
         if (!currentUser || !myStore) return;

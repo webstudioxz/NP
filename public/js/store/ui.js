@@ -88,26 +88,11 @@ window.StoreUI = {
     renderHeroShowcase(products) {
         const visual = document.getElementById('heroVisual');
         if (!visual) return;
-        const featured = (Array.isArray(products) ? products : []).filter(p => {
-            const image = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
-            return image && !image.includes('placeholder');
-        }).slice(0, 4);
-
-        if (!featured.length) {
-            visual.innerHTML = '';
-            visual.hidden = true;
-            return;
-        }
-
+        const ownerImage = StoreApp.storeConfig?.branding?.owner_image_url;
+        if (!ownerImage) { visual.innerHTML = ''; visual.hidden = true; return; }
+        const safeImage = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(ownerImage, ''));
         visual.hidden = false;
-        visual.innerHTML = featured.map((product, index) => {
-            const image = Array.isArray(product.imagen) ? product.imagen[0] : product.imagen;
-            const name = StoreUtils.escapeHtml(product.nombre || 'Producto destacado');
-            const safeImage = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(image));
-            const priority = index === 0 ? ' fetchpriority="high"' : '';
-            return '<div class="hero-product hero-product-' + (index + 1) + '">' +
-                '<img src="' + safeImage + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async"' + priority + ' onerror="this.hidden=true"></div>';
-        }).join('');
+        visual.innerHTML = '<img id="ownerPortrait" class="owner-portrait" src="' + safeImage + '" alt="Propietario de la tienda" loading="eager" decoding="async">';
     },
 
 
@@ -129,9 +114,12 @@ window.StoreUI = {
         const trends = list.filter(p => imageOf(p)).slice(0, 6);
         const featured = list;
         const storeName = escape(StoreApp.storeInfo?.nombre || 'Mi negocio');
-        const storeMark = escape(StoreApp.storeInfo?.icono || (StoreApp.storeInfo?.nombre || 'R').trim().charAt(0) || 'R');
+        const storeMark = escape((StoreApp.storeInfo?.nombre || 'Mi negocio').trim().charAt(0).toUpperCase() || 'M');
         const logoUrl = StoreApp.storeConfig?.branding?.logo_url
             ? escape(StoreUtils.safeImageUrl(StoreApp.storeConfig.branding.logo_url, ''))
+            : '';
+        const ownerImage = StoreApp.storeConfig?.branding?.owner_image_url
+            ? escape(StoreUtils.safeImageUrl(StoreApp.storeConfig.branding.owner_image_url, ''))
             : '';
         const brandMarkHtml = logoUrl
             ? '<img class="booking-brand-logo" src="' + logoUrl + '" alt="' + storeName + '" loading="eager">'
@@ -159,6 +147,7 @@ window.StoreUI = {
           <nav class="booking-categories" aria-label="Especialidades">${categoryHTML}</nav>
           <main id="bookingHome" class="booking-main">
             <section class="booking-hero" style="${heroImage?'--booking-hero-image:url(\''+heroImage+'\')':''}">
+              ${ownerImage ? '<img class="booking-owner-portrait" src="'+ownerImage+'" alt="Propietario de '+storeName+'" loading="eager">' : ''}
               <div class="booking-hero-copy"><h1>${heroTitle}</h1><p>${description}</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Explorar Especialidades <i class="fas fa-arrow-right"></i></button></div>
             </section>
             <div class="booking-trust"><span><i class="far fa-calendar-check"></i> Agenda organizada</span><span><i class="fas fa-shield-alt"></i> Atención personalizada</span><span><i class="far fa-clock"></i> Horarios disponibles</span></div>
@@ -166,7 +155,7 @@ window.StoreUI = {
             <section id="bookingServices" class="booking-section booking-services"><h2><i class="far fa-calendar-check"></i> Servicios disponibles</h2><h3>Especialidades Destacadas</h3><div class="booking-service-grid">${serviceHTML || '<p class="booking-empty">No hay servicios disponibles en este momento.</p>'}</div></section>
             <section class="booking-cta" style="${bannerImage?'--booking-cta-image:url(\''+bannerImage+'\')':''}"><div><small>${tagline}</small><h2>Reserva tu cita</h2><p>Selecciona el servicio y el horario que mejor se adapte a ti.</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Reservar Consulta o Servicio</button></div></section>
           </main>
-          <nav class="booking-bottom-nav" aria-label="Navegación"><button class="active" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Home</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-heart"></i><span>Servicios</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-calendar-days"></i><span>Reservas</span></button><button onclick="StoreApp.toggleMenu(true)"><i class="fas fa-user"></i><span>Perfil</span></button></nav>`;
+          <nav class="booking-bottom-nav" aria-label="Navegación"><button class="active" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-heart"></i><span>Servicios</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-calendar-days"></i><span>Reservas</span></button><button onclick="StoreApp.toggleMenu(true)"><i class="fas fa-user"></i><span>Perfil</span></button><button onclick="openOverlay('plans')"><i class="fas fa-crown"></i><span>Planes</span></button><button onclick="openOverlay('about')"><i class="fas fa-shield-halved"></i><span>Privacidad</span></button></nav>`;
         document.body.appendChild(shell);
         shell.querySelectorAll('.booking-chip[data-category]').forEach(chip=>{ if(chip.dataset.category==='todos') return; });
         if (!list.length) shell.querySelector('.booking-trends')?.setAttribute('hidden','');

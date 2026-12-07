@@ -32,13 +32,14 @@ window.StoreApp = {
         this.updateNotificationBadge();
         await this.loadTiendasMenu();
 
-        if (!this.currentStore) { this.showEmptyProducts(this.storeListLoadFailed ? 'No se pudo cargar la tienda. Comprueba tu conexión e inténtalo nuevamente.' : 'No hay tiendas disponibles'); return; }
+        if (!this.currentStore) { document.documentElement.classList.remove('store-loading'); this.showEmptyProducts(this.storeListLoadFailed ? 'No se pudo cargar la tienda. Comprueba tu conexión e inténtalo nuevamente.' : 'No hay tiendas disponibles'); return; }
 
         await this.updateUIForStore();
-        if (this.tiendaPausada || this.motivoNoDisponible) return;
+        if (this.tiendaPausada || this.motivoNoDisponible) { document.documentElement.classList.remove('store-loading'); return; }
 
         await this.cargarDatosIniciales();
         StoreUI.updateCartUI();
+        document.documentElement.classList.remove('store-loading');
     },
 
     setupEventListeners() {
@@ -1017,6 +1018,15 @@ window.StoreApp = {
                 if (categoryHeading) categoryHeading.textContent = 'Mosaicos y Tendencias';
                 if (productsHeading) productsHeading.textContent = 'Selección de Autor';
             }
+            const branding = this.storeConfig?.branding || {};
+            const headerLogo = document.getElementById('headerStoreLogo');
+            const footerLogo = document.getElementById('footerStoreLogo');
+            const logo = branding.logo_url ? StoreUtils.safeImageUrl(branding.logo_url, '') : '';
+            if (headerLogo) { headerLogo.hidden = !logo; if (logo) headerLogo.src = logo; }
+            if (footerLogo) { footerLogo.hidden = !logo; if (logo) footerLogo.src = logo; }
+            const ownerPortrait = document.getElementById('ownerPortrait');
+            const ownerImage = branding.owner_image_url ? StoreUtils.safeImageUrl(branding.owner_image_url, '') : '';
+            if (ownerPortrait && ownerImage) { ownerPortrait.src = ownerImage; ownerPortrait.hidden = false; }
             const fn = document.getElementById('footerStoreName');
             const fu = document.getElementById('footerUbicacion');
             const ft = document.getElementById('footerTelefono');
@@ -1029,6 +1039,7 @@ window.StoreApp = {
             }
         } catch (e) {
             console.error('Error UI:', e);
+            document.documentElement.classList.remove('store-loading');
             this.showEmptyProducts('No se pudo cargar la tienda');
         }
     }

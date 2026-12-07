@@ -103,7 +103,7 @@ export function sanitizePublicConfig(config = {}) {
                 branding[field] = value.trim();
             }
         }
-        for (const field of ['logo_url', 'booking_hero_image', 'booking_banner_image']) {
+        for (const field of ['logo_url', 'owner_image_url', 'booking_hero_image', 'booking_banner_image']) {
             const value = config.branding[field];
             if (typeof value !== 'string' || value.length > 2048) continue;
             try {

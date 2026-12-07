@@ -509,6 +509,32 @@ app.delete('/api/mi-tienda/:slug', requireSupabaseAuth, async (req, res) => {
     }
 });
 
+app.put('/api/mi-tienda/branding-image', requireSupabaseAuth, async (req, res) => {
+    let uploadedUrl = null;
+    try {
+        const slug = String(req.body?.slug || '').trim();
+        const dataUrl = req.body?.image;
+        if (!slug || typeof dataUrl !== 'string' || dataUrl.length > 5 * 1024 * 1024) {
+            return res.status(400).json({ success: false, error: 'Imagen o tienda no válida.' });
+        }
+        const { data: store, error: readError } = await supabase.from('stores')
+            .select('id, configuracion').eq('id', slug).eq('owner_id', req.user.id).maybeSingle();
+        if (readError || !store) return res.status(404).json({ success: false, error: 'No se encontró tu tienda.' });
+        uploadedUrl = await uploadDataImage(dataUrl);
+        const current = store.configuracion || {};
+        const currentBranding = current.branding && typeof current.branding === 'object' ? current.branding : {};
+        const configuracion = { ...current, branding: { ...currentBranding, owner_image_url: uploadedUrl } };
+        const { error: updateError } = await supabase.from('stores').update({ configuracion, updated_at: new Date() })
+            .eq('id', slug).eq('owner_id', req.user.id);
+        if (updateError) throw updateError;
+        return res.json({ success: true, image_url: uploadedUrl, configuracion });
+    } catch (error) {
+        if (uploadedUrl) { try { await deleteFromSupabase(uploadedUrl); } catch (_) {} }
+        console.error('[Branding] Error guardando imagen del propietario:', error.message);
+        return res.status(500).json({ success: false, error: 'No se pudo guardar la imagen del propietario.' });
+    }
+});
+
 app.put('/api/mi-tienda/config', requireSupabaseAuth, async (req, res) => {
     try {
         const { slug, configuracion } = req.body;

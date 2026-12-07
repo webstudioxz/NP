@@ -689,7 +689,7 @@
                     <div class="form-section-title"><i class="fas fa-store"></i> Información del Negocio</div>
                     <div class="row g-3">
                         <div class="col-md-8"><label class="form-label">Nombre Comercial *</label><input type="text" id="newNombre" class="form-control" placeholder="Ej: Barbería Pacho"></div>
-                        <div class="col-md-4"><label class="form-label">Icono</label><input type="text" id="newIcono" class="form-control" maxlength="4" placeholder="🛒" value="🛒"></div>
+                        <div class="col-md-4"><label class="form-label">Icono</label><input type="text" id="newIcono" class="form-control" maxlength="4" placeholder="🏬" value="🛒"></div>
                         <div class="col-12"><label class="form-label">Descripción</label><textarea id="newDescripcion" class="form-control" rows="2" placeholder="Bienvenido a mi tienda..."></textarea></div>
                         <div class="col-md-8"><label class="form-label">Categorías (separadas por coma)</label><input type="text" id="newCategorias" class="form-control" placeholder="ropa, accesorios, otros"></div>
                         <div class="col-md-4"><label class="form-label">Tipo de Negocio</label><select id="newTipo" class="form-select"><option value="tienda">🛒 Tienda</option><option value="reserva">📅 Reservas</option></select></div>
@@ -828,7 +828,7 @@
 
                 <div class="row g-3">
                     <div class="col-md-8"><label class="form-label">Nombre Comercial *</label><input type="text" id="editNombre" class="form-control"></div>
-                    <div class="col-md-4"><label class="form-label">Icono</label><input type="text" id="editIcono" class="form-control" maxlength="4" placeholder="🛒"></div>
+                    <div class="col-md-4"><label class="form-label">Icono</label><input type="text" id="editIcono" class="form-control" maxlength="4" placeholder="🏬"></div>
                     <div class="col-12"><label class="form-label">Descripción</label><textarea id="editDescripcion" class="form-control" rows="2"></textarea></div>
                     <div class="col-md-6"><label class="form-label">Categorías (separadas por coma)</label><input type="text" id="editCategorias" class="form-control" placeholder="ropa, accesorios, otros"></div>
                     <div class="col-md-6"><label class="form-label">Teléfono</label><input type="text" id="editTelefono" class="form-control" placeholder="+53 5XXXXXXX"></div>
@@ -839,6 +839,9 @@
                     <div class="col-md-6"><label class="form-label">Número de Tarjeta (Transferencia)</label><input type="text" id="editTarjeta" class="form-control" placeholder="9200 XXXX XXXX XXXX"></div>
                     <div class="col-md-6"><label class="form-label">WhatsApp Confirmación</label><input type="text" id="editWhatsApp" class="form-control" placeholder="+53 5XXXXXXX"></div>
                     <div class="col-12"><label class="form-label">QR de Tarjeta (URL opcional)</label><input type="text" id="editQrTarjeta" class="form-control" placeholder="https://..."></div>
+                    <div class="col-md-6"><label class="form-label">Logo de la tienda (URL HTTPS)</label><input type="url" id="editLogoUrl" class="form-control" placeholder="https://..."></div>
+                    <div class="col-md-6"><label class="form-label">Foto del propietario (URL HTTPS)</label><input type="url" id="editOwnerImageUrl" class="form-control" placeholder="https://..."></div>
+                    <div class="col-12"><label class="form-label">Frase de identidad</label><input type="text" id="editTagline" class="form-control" maxlength="100" placeholder="Descripción corta de la tienda"></div>
                 </div>
 
                 <details class="mt-4" id="editConfigAvanzada">
@@ -1519,7 +1522,10 @@ async function abrirEditarTienda(slug) {
         
         document.getElementById('editSlug').value = s.id;
         document.getElementById('editNombre').value = s.nombre || '';
-        document.getElementById('editIcono').value = s.icono || '🛒';
+        document.getElementById('editIcono').value = s.icono || '🏬';
+        document.getElementById('editLogoUrl').value = cfg.branding?.logo_url || '';
+        document.getElementById('editOwnerImageUrl').value = cfg.branding?.owner_image_url || '';
+        document.getElementById('editTagline').value = cfg.branding?.tagline || '';
         document.getElementById('editDescripcion').value = s.descripcion || '';
         document.getElementById('editCategorias').value = (s.categorias || []).join(', ');
         document.getElementById('editTelefono').value = cfg.contacto?.telefono || '';
@@ -1587,7 +1593,7 @@ async function guardarEdicionTienda() {
 
     const payload = {
         nombre,
-        icono: document.getElementById('editIcono').value.trim() || '🛒',
+        icono: document.getElementById('editIcono').value.trim() || '🏬',
         descripcion: document.getElementById('editDescripcion').value.trim(),
         categorias: document.getElementById('editCategorias').value.split(',').map(c => c.trim()).filter(Boolean),
         configuracion: {
@@ -1595,6 +1601,7 @@ async function guardarEdicionTienda() {
             // reservas o futuras funciones se pierde al guardar desde el Admin Central.
             ...configuracionCompleta,
             tipo: document.getElementById('editTipo').value,
+            branding: { ...nestedConfig('branding'), logo_url: document.getElementById('editLogoUrl').value.trim(), owner_image_url: document.getElementById('editOwnerImageUrl').value.trim(), tagline: document.getElementById('editTagline').value.trim() },
             whatsapp_por_producto: document.getElementById('editWhatsappPorProducto').checked,
             notificaciones_modo: document.getElementById('editNotifModo').value,
             contacto: {
