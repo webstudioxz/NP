@@ -156,6 +156,13 @@ window.StoreUI = {
     },
 
     renderContent(products, categorias, currentCategory) {
+        // Cada modalidad renderiza una única experiencia. El escaparate de reservas
+        // no debe heredar el catálogo, carruseles ni controles de compra.
+        if (StoreApp.isBookingMode) {
+            this.renderBookingStorefront(products, categorias, currentCategory);
+            return;
+        }
+        document.getElementById('bookingStorefront')?.remove();
         this.renderFeaturedCategories(products, categorias, currentCategory);
         this.renderHeroShowcase(products);
         this.destroyCategoryCarousels();

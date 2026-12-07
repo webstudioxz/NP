@@ -702,13 +702,14 @@ window.StoreApp = {
     // CARRITO
     // ============================================================
     addToCartFromModal(id) {
+        if (this.isBookingMode || this.storeReadOnly) return;
         const qty = parseInt(document.getElementById('modalQty')?.innerText || 1);
         this.addToCart(id, qty);
         this.closeProductModal();
     },
 
     addToCartFromCard(id, btn) {
-        if (this.storeReadOnly) return;
+        if (this.isBookingMode || this.storeReadOnly) return;
         const card = btn.closest('.producto-card');
         const qty = parseInt(card.querySelector('.qty-val')?.innerText || 1);
         this.addToCart(id, qty);
@@ -720,7 +721,7 @@ window.StoreApp = {
     },
 
     addToCart(id, qty) {
-        if (this.storeReadOnly) return;
+        if (this.isBookingMode || this.storeReadOnly) return;
         const p = this.products.find(x => x.id == id);
         if (!p) return;
         const r = Cart.add(p, qty);
@@ -729,12 +730,14 @@ window.StoreApp = {
     },
 
     modifyCartQty(idx, delta) {
+        if (this.isBookingMode) return;
         const r = Cart.modifyQty(idx, delta);
         if (r.success) StoreUI.updateCartUI();
         else StoreUI.showToast(r.message, 'error');
     },
 
     removeFromCart(idx) {
+        if (this.isBookingMode) return;
         Cart.remove(idx);
         StoreUI.updateCartUI();
         StoreUI.showToast('Eliminado');
@@ -744,7 +747,7 @@ window.StoreApp = {
     // CHECKOUT
     // ============================================================
     showCheckoutForm() {
-        if (this.storeReadOnly) return;
+        if (this.isBookingMode || this.storeReadOnly) return;
         if (!Cart.items.length) { StoreUI.showToast('Agrega productos', 'error'); return; }
         document.getElementById('cartItemsView').style.display = 'none';
         document.getElementById('checkoutFormView').style.display = 'block';
@@ -800,6 +803,7 @@ window.StoreApp = {
     },
 
     async enviarPedido() {
+        if (this.isBookingMode || this.storeReadOnly) return;
         const nombre = document.getElementById('cliName')?.value?.trim() || '';
         const telefono = document.getElementById('cliPhone')?.value?.trim() || '';
         const direccion = document.getElementById('cliAddress')?.value?.trim() || '';

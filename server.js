@@ -785,6 +785,8 @@ app.delete('/api/mis-pedidos', requireOwnerOrAdmin, async (req, res) => {
 
 // ============ RESERVAS ============
 app.get('/api/reservas/disponibles', checkAvailabilityRateLimit, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
     try {
         const { tienda, fecha } = req.query;
         if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
@@ -796,12 +798,20 @@ app.get('/api/reservas/disponibles', checkAvailabilityRateLimit, async (req, res
         }
 
         const { data: store, error: storeError } = await supabase
-            .from('stores').select('configuracion').eq('id', tienda).maybeSingle();
+            .from('stores').select('configuracion, activa, pausada, estado_pago, fecha_vencimiento').eq('id', tienda).maybeSingle();
         if (storeError) {
             console.error('[reservas/disponibles] Error consultando tienda:', storeError.code || 'SUPABASE_ERROR');
             return res.status(500).json({ success: false, error: 'No se pudo consultar la disponibilidad' });
         }
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+        const vencida = store.fecha_vencimiento && !String(store.fecha_vencimiento).startsWith('9999') &&
+            new Date(store.fecha_vencimiento) < new Date();
+        if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || vencida) {
+            return res.status(403).json({ success: false, error: 'La tienda no está disponible' });
+        }
+        if (store.configuracion?.tipo !== 'reserva') {
+            return res.status(400).json({ success: false, error: 'Esta tienda no ofrece reservas' });
+        }
 
         const cfg = store.configuracion?.horario || {};
         const apertura = typeof cfg.apertura === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(cfg.apertura) ? cfg.apertura : '09:00';
