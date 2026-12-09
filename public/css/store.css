@@ -475,3 +475,119 @@ body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
 
 @media(min-width:700px){.profile-toggle-desktop{display:inline-flex!important;align-items:center;justify-content:center}.profile-toggle-desktop i{font-size:1.08rem}}
 @media(max-width:699px){.profile-toggle-desktop{display:none!important}}
+
+
+/* Ajustes de legibilidad, imágenes y respuesta de la tienda */
+.hero{
+  min-height:310px;
+  padding:30px clamp(20px,6vw,76px) 36px!important;
+}
+.hero-eyebrow{margin-bottom:10px;padding:5px 10px;font-size:.68rem}
+.hero h1{
+  max-width:590px;
+  margin-bottom:9px!important;
+  font-size:clamp(1.9rem,4.3vw,3.1rem)!important;
+  line-height:1.12!important;
+  letter-spacing:-.04em;
+}
+.hero p{max-width:490px;margin-bottom:14px!important;font-size:clamp(.82rem,1.25vw,.96rem)!important;line-height:1.55}
+.hero-actions{margin-bottom:10px}
+.btn-hero,.btn-hero-ghost{padding:10px 18px!important;font-size:.8rem}
+.hero-benefits{gap:8px 14px;margin-top:12px;padding:8px 13px;font-size:.66rem}
+
+.product-modal-content #modalBody .modal-product-image{
+  background:#F8FBFD;
+}
+.product-modal-content #modalBody .modal-product-image img{
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  padding:0!important;
+}
+
+.toast-notification{
+  left:auto;
+  right:18px;
+  bottom:24px;
+  width:min(420px,calc(100vw - 36px));
+  max-width:none;
+  min-height:58px;
+  padding:11px 15px;
+  gap:12px;
+  border:1px solid rgba(255,255,255,.12);
+  border-left:4px solid #34D399;
+  border-radius:16px;
+  background:rgba(12,45,72,.97);
+  color:#F8FCFF;
+  font-size:.82rem;
+  line-height:1.4;
+  box-shadow:0 16px 38px rgba(4,28,46,.24);
+  transform:translateY(14px);
+  transition:opacity .18s ease,transform .18s ease,visibility .18s ease;
+}
+.toast-notification.mostrar{transform:translateY(0)}
+.toast-notification>i{
+  width:32px;
+  height:32px;
+  flex:0 0 32px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:rgba(255,255,255,.1);
+  font-size:.82rem;
+}
+.toast--success{border-left-color:#34D399}
+.toast--success>i{color:#6EE7B7;background:rgba(52,211,153,.14)}
+.toast--warning{border-left-color:#FBBF24}
+.toast--warning>i{color:#FCD34D;background:rgba(251,191,36,.14)}
+.toast--error{border-left-color:#FB7185}
+.toast--error>i{color:#FDA4AF;background:rgba(251,113,133,.14)}
+
+.panel-desplegable,.cart-panel{
+  transition:transform .18s cubic-bezier(.2,.7,.2,1),visibility .18s ease!important;
+}
+#overlay{transition:opacity .18s ease,visibility .18s ease!important}
+
+@media(min-width:700px){
+  .hero{min-height:330px;padding-top:32px!important;padding-bottom:38px!important}
+}
+@media(max-width:699px){
+  .hero{
+    min-height:clamp(245px,34vh,285px);
+    padding:22px 17px 25px!important;
+  }
+  .hero::before{width:74%;opacity:.76}
+  .hero h1{max-width:420px;font-size:clamp(1.52rem,7.2vw,2.05rem)!important;line-height:1.14!important}
+  .hero-eyebrow{margin-bottom:8px;font-size:.58rem;letter-spacing:.06em}
+  .hero p{max-width:350px;margin-bottom:12px!important;font-size:.78rem!important;line-height:1.5}
+  .hero-actions{margin-bottom:0}
+  .btn-hero,.btn-hero-ghost{padding:9px 15px!important;font-size:.72rem}
+  .hero-benefits{display:none}
+  .featured-categories,#productosSection,.rodny-tech-section{padding-top:18px}
+  .product-modal-content #modalBody .modal-product-image{
+    width:100%;
+    flex:0 0 48dvh;
+    height:48dvh;
+    min-height:250px;
+    max-height:52dvh;
+  }
+  .product-modal-content #modalBody .modal-product-image img{
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    padding:0!important;
+  }
+  .toast-notification{
+    left:14px;
+    right:14px;
+    bottom:calc(82px + env(safe-area-inset-bottom));
+    width:auto;
+    min-height:54px;
+    transform:translateY(12px);
+  }
+  .toast-notification.mostrar{transform:translateY(0)}
+}
