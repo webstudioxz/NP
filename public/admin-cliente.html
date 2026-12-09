@@ -307,7 +307,7 @@
             <div class="card-body">
                 <p class="text-muted small">Personaliza la imagen del propietario que aparece a la derecha de la portada y el logotipo que identifica tu negocio.</p>
                 <div class="row g-3">
-                    <div class="col-12"><label class="form-label">Fotografía del propietario</label><input type="file" id="ownerPortraitFile" class="form-control" accept="image/png,image/jpeg,image/webp"><small class="text-muted">JPG, PNG o WebP, máximo 2 MB. Se almacena en Supabase Storage.</small><div id="ownerPortraitPreview" class="mt-2"></div><input type="url" id="ownerPortraitUrl" class="form-control mt-2" placeholder="O pega una URL HTTPS pública"></div>
+                    <div class="col-12"><label class="form-label">Fotografía de portada</label><input type="file" id="ownerPortraitFile" class="form-control" accept="image/png,image/jpeg,image/webp" onchange="previsualizarFotoPropietario(this)"><small class="text-muted">JPG, PNG o WebP, máximo 2 MB. Puedes reemplazarla por otra fotografía o eliminarla.</small><div id="ownerPortraitPreview" class="mt-2"></div><input type="url" id="ownerPortraitUrl" class="form-control mt-2" placeholder="O pega una URL HTTPS pública"><button class="btn btn-outline-danger btn-sm mt-2" id="removeOwnerPortrait" type="button" onclick="eliminarFotoPropietario()" style="display:none"><i class="fas fa-trash-alt me-1"></i> Eliminar fotografía actual</button></div>
                     <div class="col-12"><label class="form-label">Logo de la tienda (URL HTTPS)</label><input type="url" id="storeLogoUrl" class="form-control" placeholder="https://..."></div>
                     <div class="col-12"><label class="form-label">Frase o descripción corta</label><input type="text" id="storeTagline" class="form-control" maxlength="80" placeholder="Una frase que identifique tu negocio"></div>
                 </div>
@@ -727,7 +727,8 @@
             isReservaStore = myStore.configuracion?.tipo === 'reserva';
             const storeBranding = myStore.configuracion?.branding || {};
             document.getElementById('ownerPortraitUrl').value = storeBranding.owner_image_url || '';
-            document.getElementById('ownerPortraitPreview').innerHTML = storeBranding.owner_image_url ? '<img src="' + escapeHtml(storeBranding.owner_image_url) + '" alt="Foto del propietario" style="width:110px;height:110px;object-fit:cover;border-radius:14px;">' : '';
+            document.getElementById('ownerPortraitPreview').innerHTML = storeBranding.owner_image_url ? '<img src="' + escapeHtml(storeBranding.owner_image_url) + '" alt="Foto de portada actual" style="width:100%;max-width:260px;height:130px;object-fit:cover;border-radius:14px;border:1px solid #e5eaf1;">' : '<small class="text-muted">No hay fotografía configurada.</small>';
+            document.getElementById('removeOwnerPortrait').style.display = storeBranding.owner_image_url ? 'inline-block' : 'none';
             document.getElementById('storeLogoUrl').value = storeBranding.logo_url || '';
             document.getElementById('storeTagline').value = storeBranding.tagline || '';
             window.AdminApp.tiendaActual = myStore.id;
@@ -828,6 +829,29 @@
 
     function toggleDia(el) { el.classList.toggle('active'); }
 
+    function previsualizarFotoPropietario(input) {
+        const file = input.files?.[0];
+        if (!file) return;
+        if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+            input.value = '';
+            alert('Selecciona JPG, PNG o WebP de máximo 2 MB.');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            document.getElementById('ownerPortraitPreview').innerHTML = '<img src="' + reader.result + '" alt="Nueva fotografía" style="width:100%;max-width:260px;height:130px;object-fit:cover;border-radius:14px;border:1px solid #e5eaf1;"><small class="d-block text-success mt-1">Nueva fotografía lista para guardar.</small>';
+            document.getElementById('removeOwnerPortrait').style.display = 'inline-block';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function eliminarFotoPropietario() {
+        document.getElementById('ownerPortraitUrl').value = '';
+        document.getElementById('ownerPortraitFile').value = '';
+        document.getElementById('ownerPortraitPreview').innerHTML = '<small class="text-warning">La fotografía se eliminará al guardar los cambios.</small>';
+        document.getElementById('removeOwnerPortrait').style.display = 'none';
+    }
+
     async function guardarIdentidadTienda() {
         let ownerImage = document.getElementById('ownerPortraitUrl').value.trim();
         const file = document.getElementById('ownerPortraitFile').files?.[0];
@@ -845,6 +869,11 @@
                 myStore.configuracion = uploaded.configuracion;
             } else if (ownerImage) {
                 const url = new URL(ownerImage); if (url.protocol !== 'https:' || url.username || url.password) throw new Error('La foto debe ser una URL HTTPS pública.');
+            } else if (myStore.configuracion?.branding?.owner_image_url) {
+                const removed = await ownerApiFetch('/api/mi-tienda/branding-image', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: myStore.id }) });
+                const removedData = await removed.json();
+                if (!removed.ok || !removedData.success) throw new Error(removedData.error || 'No se pudo eliminar la fotografía.');
+                myStore.configuracion = removedData.configuracion;
             }
             const res = await ownerApiFetch('/api/mi-tienda/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, configuracion: { branding: { owner_image_url: ownerImage, logo_url: logo, tagline } } }) });
             const data = await res.json();
@@ -852,7 +881,8 @@
             myStore.configuracion = data.configuracion;
             document.getElementById('ownerPortraitUrl').value = ownerImage;
             document.getElementById('ownerPortraitFile').value = '';
-            document.getElementById('ownerPortraitPreview').innerHTML = ownerImage ? '<img src="' + escapeHtml(ownerImage) + '" alt="Foto del propietario" style="width:110px;height:110px;object-fit:cover;border-radius:14px;">' : '';
+            document.getElementById('ownerPortraitPreview').innerHTML = ownerImage ? '<img src="' + escapeHtml(ownerImage) + '" alt="Foto de portada actual" style="width:100%;max-width:260px;height:130px;object-fit:cover;border-radius:14px;border:1px solid #e5eaf1;">' : '<small class="text-muted">No hay fotografía configurada.</small>';
+            document.getElementById('removeOwnerPortrait').style.display = ownerImage ? 'inline-block' : 'none';
             alert('Identidad de la tienda guardada correctamente.');
         } catch (error) { alert('Error guardando la identidad: ' + error.message); }
     }

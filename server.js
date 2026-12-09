@@ -544,15 +544,40 @@ app.put('/api/mi-tienda/branding-image', requireSupabaseAuth, async (req, res) =
         uploadedUrl = await uploadDataImage(dataUrl);
         const current = store.configuracion || {};
         const currentBranding = current.branding && typeof current.branding === 'object' ? current.branding : {};
+        const previousUrl = currentBranding.owner_image_url || '';
         const configuracion = { ...current, branding: { ...currentBranding, owner_image_url: uploadedUrl } };
         const { error: updateError } = await supabase.from('stores').update({ configuracion, updated_at: new Date() })
             .eq('id', slug).eq('owner_id', req.user.id);
         if (updateError) throw updateError;
+        if (previousUrl && previousUrl !== uploadedUrl) await deleteFromSupabase(previousUrl);
         return res.json({ success: true, image_url: uploadedUrl, configuracion });
     } catch (error) {
         if (uploadedUrl) { try { await deleteFromSupabase(uploadedUrl); } catch (_) {} }
         console.error('[Branding] Error guardando imagen del propietario:', error.message);
         return res.status(500).json({ success: false, error: 'No se pudo guardar la imagen del propietario.' });
+    }
+});
+
+
+app.delete('/api/mi-tienda/branding-image', requireSupabaseAuth, async (req, res) => {
+    try {
+        const slug = String(req.body?.slug || '').trim();
+        if (!slug) return res.status(400).json({ success: false, error: 'Tienda no válida.' });
+        const { data: store, error: readError } = await supabase.from('stores')
+            .select('id, configuracion').eq('id', slug).eq('owner_id', req.user.id).maybeSingle();
+        if (readError || !store) return res.status(404).json({ success: false, error: 'No se encontró tu tienda.' });
+        const current = store.configuracion || {};
+        const currentBranding = current.branding && typeof current.branding === 'object' ? current.branding : {};
+        const previousUrl = currentBranding.owner_image_url || '';
+        const configuracion = { ...current, branding: { ...currentBranding, owner_image_url: '' } };
+        const { error: updateError } = await supabase.from('stores').update({ configuracion, updated_at: new Date() })
+            .eq('id', slug).eq('owner_id', req.user.id);
+        if (updateError) throw updateError;
+        if (previousUrl) await deleteFromSupabase(previousUrl);
+        return res.json({ success: true, configuracion });
+    } catch (error) {
+        console.error('[Branding] Error eliminando imagen del propietario:', error.message);
+        return res.status(500).json({ success: false, error: 'No se pudo eliminar la fotografía.' });
     }
 });
 
