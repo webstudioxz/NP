@@ -591,3 +591,62 @@ body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
   }
   .toast-notification.mostrar{transform:translateY(0)}
 }
+
+
+/* ===== MODAL DE PAGO DE SUSCRIPCIÓN · PREMIUM EMPRESARIAL ===== */
+.subscription-pay-modal{--spm-ink:#102A43;--spm-muted:#66788A;--spm-blue:#1769E8;--spm-line:#E5ECF4}
+.subscription-pay-modal .modal-dialog{max-width:510px;margin:1rem auto}
+.subscription-pay-shell{overflow:hidden;border:1px solid rgba(255,255,255,.72);border-radius:25px;background:#fff;box-shadow:0 28px 90px rgba(5,24,45,.28)}
+.subscription-pay-body{padding:0!important;text-align:left;background:#fff}
+.spm-top{position:relative;overflow:hidden;padding:29px 30px 24px;text-align:center;color:#fff;background:radial-gradient(circle at 88% 5%,rgba(77,153,255,.32),transparent 34%),linear-gradient(135deg,#0B2038 0%,#123C66 58%,#1558A2 100%)}
+.spm-top:after{position:absolute;right:-55px;bottom:-105px;width:210px;height:210px;border:1px solid rgba(255,255,255,.12);border-radius:50%;content:"";box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 48px rgba(255,255,255,.025)}
+.spm-brand-mark{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 12px;border:1px solid rgba(255,255,255,.22);border-radius:15px;background:rgba(255,255,255,.12);color:#BBD8FF;font-size:1.15rem;box-shadow:0 8px 22px rgba(0,0,0,.12)}
+.spm-eyebrow{display:block;margin-bottom:7px;color:#AFCDF2;font-size:.62rem;font-weight:800;letter-spacing:.16em}
+.spm-top h3{position:relative;z-index:1;margin:0 0 6px;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:1.48rem;font-weight:800;letter-spacing:-.035em}
+.spm-top p{position:relative;z-index:1;max-width:350px;margin:0 auto;color:#D5E4F5;font-size:.82rem;line-height:1.55}
+.spm-plan-chip{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;margin-top:15px;padding:8px 13px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-size:.76rem;font-weight:700}
+.spm-plan-chip i{color:#F6D58A}
+.spm-transfer-card{margin:20px 24px 18px;padding:16px;border:1px solid #DCE8F5;border-radius:16px;background:linear-gradient(145deg,#F7FAFE,#EFF5FC)}
+.spm-section-kicker{display:flex;align-items:center;gap:8px;margin-bottom:12px;color:#50677F;font-size:.65rem;font-weight:800;letter-spacing:.09em}
+.spm-section-kicker i{color:#1769E8;font-size:.85rem}
+.spm-bank-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;border:1px solid #E0E8F1;border-radius:12px;background:#fff}
+.spm-bank-copy{min-width:0;text-align:left}
+.spm-bank-copy span{display:block;margin-bottom:3px;color:#718398;font-size:.68rem;font-weight:600}
+.spm-bank-copy strong{display:block;overflow-wrap:anywhere;color:#142E49;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.05rem;font-weight:800;letter-spacing:.025em}
+.spm-copy-btn{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #C8DDF7;border-radius:10px;background:#EDF5FF;color:#1769E8}
+.spm-copy-btn:hover{background:#1769E8;color:#fff}
+.spm-transfer-note{display:flex;align-items:center;gap:7px;margin-top:10px;color:#6B7F93;font-size:.68rem}
+.spm-transfer-note i{color:#168A65}
+.spm-form{display:grid;gap:13px;padding:0 24px}
+.spm-field label{display:block;margin:0 0 6px;color:#263F58;font-size:.76rem;font-weight:750}
+.spm-input-wrap{position:relative}
+.spm-input-wrap>i{position:absolute;top:50%;left:13px;z-index:2;transform:translateY(-50%);color:#8195AA;font-size:.86rem;pointer-events:none}
+.spm-input-wrap .form-control,.spm-input-wrap .form-select{min-height:46px;padding:10px 12px 10px 39px;border:1px solid #DCE5EF;border-radius:11px;background-color:#fff;color:#19334D;font-size:.84rem;box-shadow:none}
+.spm-input-wrap .form-control:focus,.spm-input-wrap .form-select:focus{border-color:#5B9CF2;box-shadow:0 0 0 3px rgba(23,105,232,.1)}
+.spm-select-wrap .form-select{cursor:pointer}
+.spm-total-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 24px 16px;padding:15px 17px;border:1px solid #CFE0F5;border-radius:14px;background:linear-gradient(110deg,#F1F7FF,#E8F2FF)}
+.spm-total-card span{display:block;color:#58718A;font-size:.64rem;font-weight:850;letter-spacing:.11em}
+.spm-total-card small{display:block;margin-top:3px;color:#7A8FA5;font-size:.66rem}
+.spm-total-card strong{color:#135FC8;font-family:'Plus Jakarta Sans',sans-serif;font-size:1.45rem;font-weight:850;white-space:nowrap}
+.spm-honeypot{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden}
+.spm-submit-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 48px);min-height:51px;margin:0 24px 9px;border:0;border-radius:12px;background:linear-gradient(110deg,#1769E8,#124DB4);color:#fff;font-size:.88rem;font-weight:800;box-shadow:0 9px 22px rgba(23,105,232,.24);transition:transform .18s ease,box-shadow .18s ease}
+.spm-submit-btn:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(23,105,232,.3)}
+.spm-submit-btn:disabled{cursor:wait;opacity:.72;transform:none}
+.spm-cancel-btn{display:block;width:calc(100% - 48px);min-height:43px;margin:0 24px;border:1px solid #E1E8F0;border-radius:11px;background:#fff;color:#65788B;font-size:.8rem;font-weight:700}
+.spm-cancel-btn:hover{border-color:#C7D5E4;background:#F8FAFC;color:#30485F}
+.spm-secure-foot{display:flex;align-items:center;justify-content:center;gap:7px;padding:15px 20px 18px;color:#8191A2;font-size:.66rem;text-align:center}
+.spm-secure-foot i{color:#15966B}
+@media(max-width:575px){
+ .subscription-pay-modal .modal-dialog{margin:0;min-height:100%;align-items:flex-end}
+ .subscription-pay-shell{width:100%;border:0;border-radius:22px 22px 0 0}
+ .subscription-pay-body{max-height:calc(100dvh - 18px);overflow-y:auto;padding-bottom:calc(5px + env(safe-area-inset-bottom))!important}
+ .spm-top{padding:23px 20px 19px}
+ .spm-top h3{font-size:1.32rem}
+ .spm-transfer-card{margin:16px 16px 15px;padding:13px}
+ .spm-form{gap:11px;padding:0 16px}
+ .spm-total-card{margin:15px 16px 14px;padding:13px 14px}
+ .spm-total-card strong{font-size:1.28rem}
+ .spm-submit-btn{width:calc(100% - 32px);margin-right:16px;margin-left:16px}
+ .spm-cancel-btn{width:calc(100% - 32px);margin-right:16px;margin-left:16px}
+ .spm-secure-foot{padding:13px 16px calc(15px + env(safe-area-inset-bottom))}
+}
