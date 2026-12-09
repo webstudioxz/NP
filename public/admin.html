@@ -314,7 +314,7 @@
 
         .sentinel-live-pill{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;background:#E8F7EF;color:#167347;font-size:.72rem;font-weight:800}
         .sentinel-live-pill span{width:7px;height:7px;border-radius:50%;background:#22A06B;box-shadow:0 0 0 4px rgba(34,160,107,.12)}
-        .sentinel-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}
+        .sentinel-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin:18px 0}
         .sentinel-kpis article{background:#fff;border:1px solid #E4EBEF;border-radius:14px;padding:17px 18px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:5px}
         .sentinel-kpis span{font-size:.7rem;color:#6B808B;font-weight:700}.sentinel-kpis strong{font-size:1.65rem;color:#173B4B;font-family:var(--font-display)}.sentinel-kpis small{font-size:.66rem;color:#91A0A8}
         .sentinel-map3d{height:390px;position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 48%,#102D43 0%,#081B2B 52%,#061421 100%);border:1px solid rgba(100,190,210,.18);box-shadow:inset 0 0 55px rgba(31,126,155,.13),0 16px 34px rgba(5,24,38,.14);isolation:isolate}
@@ -794,6 +794,7 @@
             <article><span>Eventos · 24 horas</span><strong id="sentinelEvents24h">—</strong><small>Registros confirmados en Supabase</small></article>
             <article><span>Productos vistos</span><strong id="sentinelProducts">—</strong><small>Vistas y aperturas de producto</small></article>
             <article><span>Pedidos iniciados</span><strong id="sentinelOrders">—</strong><small>Inicio y envío de checkout</small></article>
+            <article class="sentinel-threat-kpi"><span>Amenazas detectadas</span><strong id="sentinelThreatCount">—</strong><small>Alertas críticas y altas</small></article>
         </div>
 
         <div class="sentinel-grid">
@@ -823,6 +824,15 @@
                 <table class="table mb-0">
                     <thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Ruta</th><th>Sesión</th></tr></thead>
                     <tbody id="sentinelActivityRows"><tr><td colspan="5" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody>
+                </table>
+            </div>
+        </article>
+        <article class="sentinel-module sentinel-activity">
+            <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><small>DETECCIÓN PASIVA · SIN BLOQUEO AUTOMÁTICO</small></div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Hora</th><th>Detección</th><th>Ruta / acción</th><th>Origen parcial</th><th>Estado</th></tr></thead>
+                    <tbody id="sentinelThreatRows"><tr><td colspan="5" class="text-center text-muted py-4">Sin amenazas críticas o altas registradas.</td></tr></tbody>
                 </table>
             </div>
         </article>
@@ -1447,6 +1457,8 @@ async function loadSentinela() {
         document.getElementById('sentinelEvents24h').textContent = Number(data.events24h || 0).toLocaleString('es-ES');
         document.getElementById('sentinelProducts').textContent = productCount.toLocaleString('es-ES');
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
+        document.getElementById('sentinelThreatCount').textContent = Number(data.threats?.length || 0).toLocaleString('es-ES');
+        window.Sentinela3D?.update(data.events || [], data.threats || []);
         document.getElementById('sentinelUpdatedAt').textContent = data.updatedAt ? 'ACTUALIZADO ' + new Date(data.updatedAt).toLocaleTimeString('es-ES') : 'SIN DATOS';
 
         const latest = data.events?.[0];
@@ -1465,6 +1477,16 @@ async function loadSentinela() {
         barHost.innerHTML = barEntries.length ? barEntries.map(([key,value]) => `<div class="sentinel-event-bar"><span>${escapeHtml(labels[key] || key)}</span><div class="sentinel-event-bar-track"><div class="sentinel-event-bar-fill" style="width:${Math.max(2,Math.round(value/max*100))}%"></div></div><b>${Number(value)}</b></div>`).join('') : '<div class="sentinel-no-data">Aún no hay eventos registrados.</div>';
 
         const eventLabels = { page_view:'Visita', category_view:'Categoría', product_view:'Producto', product_modal:'Modal producto', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout' };
+        const threatRows = document.getElementById('sentinelThreatRows');
+        if (threatRows) {
+            const threats = Array.isArray(data.threats) ? data.threats : [];
+            threatRows.innerHTML = threats.length ? threats.slice(0,40).map(item => {
+                const date = new Date(item.timestamp);
+                const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+                return `<tr><td>${time}</td><td><strong>${escapeHtml(item.type || 'alerta')}</strong><span class="badge bg-danger ms-1">${escapeHtml(item.severity || 'high')}</span></td><td>${escapeHtml(item.action || '—')}</td><td><span class="sentinel-session-tag">${escapeHtml(item.source || 'unknown')}</span></td><td>${item.blocked ? 'Bloqueado' : 'Registrado'}</td></tr>`;
+            }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Sin amenazas críticas o altas registradas.</td></tr>';
+        }
+
         rows.innerHTML = data.events?.length ? data.events.slice(0,60).map(item => {
             const date = new Date(item.timestamp);
             const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -3038,6 +3060,7 @@ window.addEventListener('load', async () => {
 });
 </script>
 
+<script src="/js/sentinela-3d.js?v=20261209-neural-1" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
 (() => {
