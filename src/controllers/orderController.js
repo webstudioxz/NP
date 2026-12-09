@@ -17,10 +17,11 @@ async function resolverContacto(tienda, items) {
 
         const cfg = store?.configuracion || {};
         const esReserva = cfg.tipo === 'reserva';
+        const esOptica = cfg.tipo_negocio === 'optica' && cfg.modulo_optica === true;
         const defaultWa = cfg.datos_bancarios?.whatsapp_confirmacion || cfg.contacto?.telefono || '';
 
         // 🔴 MODO RESERVA: nunca usa proveedor
-        if (esReserva) {
+        if (esReserva || esOptica) {
             return { whatsapp: defaultWa, contacto_nombre: null };
         }
 
