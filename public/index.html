@@ -172,24 +172,16 @@
 
     <div class="overlay" id="overlay"></div>
 
-    <aside class="panel-desplegable" id="sideMenu" aria-label="Menú de navegación" aria-hidden="true">
+    <aside class="panel-desplegable" id="sideMenu" aria-label="Tiendas disponibles" aria-hidden="true">
         <div class="panel-header menu-panel-heading">
-            <div><span class="menu-panel-kicker">NAVEGACIÓN</span><h3><i class="fas fa-bars-staggered"></i> Menú principal</h3><p>Accesos y herramientas de la tienda</p></div>
-            <button class="close-panel-btn" id="closeMenu" aria-label="Cerrar menú">&times;</button>
+            <div><span class="menu-panel-kicker">EXPLORAR</span><h3><i class="fas fa-store"></i> Tiendas</h3><p>Selecciona una tienda para continuar</p></div>
+            <button class="close-panel-btn" id="closeMenu" aria-label="Cerrar tiendas">&times;</button>
         </div>
         <div class="panel-body menu-panel-body">
-            <section class="menu-panel-section tiendas-list"><p><i class="fas fa-store"></i> Explorar tiendas</p><div id="tiendasList"></div></section>
-            <section class="menu-panel-section panel-section">
-                <p><i class="fas fa-user-tag"></i> Mi actividad</p>
-                <button class="panel-link menu-action" type="button" onclick="StoreApp.abrirMisPedidos()"><span class="menu-action-icon"><i class="fas fa-receipt"></i></span><span><strong>Mis compras</strong><small>Consulta tus pedidos recientes</small></span><i class="fas fa-chevron-right menu-action-arrow"></i><span class="nav-badge-inline" id="ordersBadge"></span></button>
-            </section>
-            <section class="menu-panel-section panel-section">
-                <p><i class="fas fa-circle-info"></i> Información</p>
-                <button class="panel-link menu-action" type="button" onclick="StoreApp.toggleMenu(false);openOverlay('plans')"><span class="menu-action-icon"><i class="fas fa-crown"></i></span><span><strong>Planes y precios</strong><small>Conoce las opciones para tu negocio</small></span><i class="fas fa-chevron-right menu-action-arrow"></i></button>
-                <button class="panel-link menu-action" type="button" onclick="StoreApp.toggleMenu(false);openOverlay('about')"><span class="menu-action-icon"><i class="fas fa-shield-halved"></i></span><span><strong>Privacidad y ayuda</strong><small>Información y condiciones del servicio</small></span><i class="fas fa-chevron-right menu-action-arrow"></i></button>
+            <section class="menu-panel-section tiendas-list" aria-label="Tiendas disponibles">
+                <div id="tiendasList"></div>
             </section>
         </div>
-        <div class="menu-panel-footer"><i class="fas fa-lock"></i><span>Conexión segura · Tienda-fg</span></div>
     </aside>
 
     <div class="cart-panel" id="cartPanel">
