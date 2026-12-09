@@ -27,10 +27,14 @@ window.StoreApp = {
         }
 
         StoreAPI.init(this.currentStore);
-        Cart.init(this.currentStore);
+        try { Cart.init(this.currentStore); }
+        catch (error) { console.error('[StoreApp] No se pudo inicializar el carrito; la tienda continuará sin bloquear el catálogo.', error); }
         this.setupEventListeners();
         this.updateNotificationBadge();
-        const tiendasMenuTask = this.loadTiendasMenu();
+        const tiendasMenuTask = this.loadTiendasMenu().catch(error => {
+            this.storeListLoadFailed = true;
+            console.error('[StoreApp] Error secundario al cargar el menú de tiendas:', error);
+        });
         if (!this.currentStore) await tiendasMenuTask;
 
         if (!this.currentStore) { document.documentElement.classList.remove('store-loading'); this.showEmptyProducts(this.storeListLoadFailed ? 'No se pudo cargar la tienda. Comprueba tu conexión e inténtalo nuevamente.' : 'No hay tiendas disponibles'); return; }
@@ -39,7 +43,8 @@ window.StoreApp = {
         if (this.tiendaPausada || this.motivoNoDisponible) { document.documentElement.classList.remove('store-loading'); return; }
 
         await this.cargarDatosIniciales();
-        StoreUI.updateCartUI();
+        try { StoreUI.updateCartUI(); }
+        catch (error) { console.error('[StoreApp] El carrito no pudo actualizarse; se mantiene visible el catálogo.', error); }
         document.documentElement.classList.remove('store-loading');
     },
 
@@ -123,7 +128,14 @@ window.StoreApp = {
             this.serverOnline = true;
         } catch (e) {
             this.serverOnline = false;
-            this.loadCachedProducts();
+            console.error('[StoreApp] Falló la carga remota del catálogo:', e);
+            try { this.loadCachedProducts(); }
+            catch (cacheError) {
+                console.error('[StoreApp] También falló el renderizado de la caché local:', cacheError);
+                this.products = [];
+                this.categorias = [];
+                this.showEmptyProducts('No se pudo mostrar el catálogo. Recarga la página.');
+            }
         }
     },
 
