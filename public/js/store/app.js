@@ -1122,18 +1122,18 @@ window.StoreApp = {
                 const modo = this.storeConfig?.notificaciones_modo || 'admin';
                 if ((modo === 'whatsapp' || modo === 'ambos') && data.whatsapp_destino) {
                     const orderItems = Array.isArray(data.items) ? data.items : payload.items;
-                    const waDigits = String(data.whatsapp_destino).replace(/\\D/g, '');
+                    const waDigits = String(data.whatsapp_destino).replace(/\D/g, '');
                     const waPhone = waDigits.length === 8 ? `53${waDigits}` : waDigits;
                     if (waPhone.length < 7 || waPhone.length > 15) throw new Error('El WhatsApp de la tienda no está configurado correctamente.');
                     const imageFiles = [];
                     const imageLinks = [];
                     orderItems.forEach((item, index) => {
                         const image = typeof item.imagen === 'string' ? item.imagen.trim() : '';
-                        if (/^https?:\\/\\//i.test(image)) imageLinks.push(`Imagen de ${item.nombre}: ${image}`);
-                        else if (/^data:image\\/(jpeg|png|webp);base64,/i.test(image) && imageFiles.length < 3) {
+                        if (/^https?:\/\//i.test(image)) imageLinks.push(`Imagen de ${item.nombre}: ${image}`);
+                        else if (/^data:image\/(jpeg|png|webp);base64,/i.test(image) && imageFiles.length < 3) {
                             try {
                                 const [meta, encoded] = image.split(',', 2);
-                                const mime = meta.match(/^data:(image\\/[a-z0-9.+-]+);base64$/i)?.[1] || 'image/jpeg';
+                                const mime = meta.match(/^data:(image\/[a-z0-9.+-]+);base64$/i)?.[1] || 'image/jpeg';
                                 const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
                                 imageFiles.push(new File([new Blob([bytes], { type: mime })], `producto-${index + 1}.${mime.split('/')[1].replace('jpeg','jpg')}`, { type: mime }));
                             } catch (_) {}
@@ -1154,7 +1154,7 @@ window.StoreApp = {
                         `Enviar al WhatsApp de la tienda: +${waPhone}`,
                         data.contacto_nombre ? `Atención: ${data.contacto_nombre}` : ''
                     ].filter(Boolean).join('\n\n');
-                    if (recetaFile && !imageFiles.some(file => file.name === 'receta-optica')) {
+                    if (recetaFile) {
                         imageFiles.push(new File([recetaFile], recetaFile.name || 'receta-optica.jpg', { type: recetaFile.type || 'image/jpeg' }));
                     }
                     if (imageFiles.length && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: imageFiles })) {
