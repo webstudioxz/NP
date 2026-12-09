@@ -382,12 +382,20 @@ export async function banIp(ip, reason, bannedBy = 'admin', durationHours = 24) 
     bannedIps.set(ip, { reason, bannedAt: Date.now(), expiresAt, bannedBy });
     if (supabaseClientRef) {
         try {
-            await supabaseClientRef.from('security_bans').upsert({
+            const values = {
                 ip, reason, banned_by: bannedBy,
                 banned_at: new Date().toISOString(),
                 expires_at: new Date(expiresAt).toISOString(),
                 active: true
-            });
+            };
+            const { data: existing } = await supabaseClientRef.from('security_bans')
+                .select('id').eq('ip', ip).eq('active', true)
+                .order('banned_at', { ascending: false }).limit(1).maybeSingle();
+            if (existing?.id) {
+                await supabaseClientRef.from('security_bans').update(values).eq('id', existing.id);
+            } else {
+                await supabaseClientRef.from('security_bans').insert(values);
+            }
         } catch (e) { /* DB no configurada, solo en memoria */ }
     }
     console.warn(`[SECURITY] 🚫 IP baneada: ${ip} - ${reason} (${durationHours}h)`);
@@ -425,7 +433,7 @@ export async function isBanned(ip) {
                 .select('reason, expires_at, banned_by')
                 .eq('ip', ip).eq('active', true)
                 .gt('expires_at', new Date().toISOString())
-                .maybeSingle();
+                .order('banned_at', { ascending: false }).limit(1).maybeSingle();
             if (data) {
                 const expiresAt = new Date(data.expires_at).getTime();
                 bannedIps.set(ip, {
