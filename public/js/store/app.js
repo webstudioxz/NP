@@ -1069,8 +1069,9 @@ window.StoreApp = {
             const total = Cart.getTotal();
             const opticalEnabled = this.storeConfig?.tipo_negocio === 'optica' && this.storeConfig?.modulo_optica === true;
             let recetaUrl = null;
+            let recipeFile = null;
             if (opticalEnabled) {
-                const recipeFile = document.getElementById('opticalRecipeFile')?.files?.[0];
+                recipeFile = document.getElementById('opticalRecipeFile')?.files?.[0];
                 if (!recipeFile) throw new Error('Adjunta la foto de la receta óptica para continuar.');
                 const recipeStatus = document.getElementById('opticalRecipeStatus');
                 if (recipeStatus) recipeStatus.textContent = 'Subiendo receta de forma privada…';
@@ -1121,6 +1122,9 @@ window.StoreApp = {
                 const modo = this.storeConfig?.notificaciones_modo || 'admin';
                 if ((modo === 'whatsapp' || modo === 'ambos') && data.whatsapp_destino) {
                     const orderItems = Array.isArray(data.items) ? data.items : payload.items;
+                    const waDigits = String(data.whatsapp_destino).replace(/\\D/g, '');
+                    const waPhone = waDigits.length === 8 ? `53${waDigits}` : waDigits;
+                    if (waPhone.length < 7 || waPhone.length > 15) throw new Error('El WhatsApp de la tienda no está configurado correctamente.');
                     const imageFiles = [];
                     const imageLinks = [];
                     orderItems.forEach((item, index) => {
@@ -1150,9 +1154,6 @@ window.StoreApp = {
                         `Enviar al WhatsApp de la tienda: +${waPhone}`,
                         data.contacto_nombre ? `Atención: ${data.contacto_nombre}` : ''
                     ].filter(Boolean).join('\n\n');
-                    const waDigits = String(data.whatsapp_destino).replace(/\\D/g, '');
-                    const waPhone = waDigits.length === 8 ? `53${waDigits}` : waDigits;
-                    if (waPhone.length < 7 || waPhone.length > 15) throw new Error('El WhatsApp de la tienda no está configurado correctamente.');
                     if (recetaFile && !imageFiles.some(file => file.name === 'receta-optica')) {
                         imageFiles.push(new File([recetaFile], recetaFile.name || 'receta-optica.jpg', { type: recetaFile.type || 'image/jpeg' }));
                     }
