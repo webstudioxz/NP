@@ -69,6 +69,96 @@ export async function recordSentinelaEvent(supabase, input) {
   return { ok: true };
 }
 
+let supabaseLogCache = { until: 0, status: 'token_required', events: [] };
+
+async function getSupabaseSecurityLogs() {
+  const now = Date.now();
+  if (supabaseLogCache.until > now) return supabaseLogCache;
+
+  const token = process.env.SUPABASE_ACCESS_TOKEN;
+  const projectUrl = process.env.SUPABASE_URL;
+  if (!token || !projectUrl) {
+    supabaseLogCache = { until: now + 30000, status: 'token_required', events: [] };
+    return supabaseLogCache;
+  }
+
+  let projectRef;
+  try { projectRef = new URL(projectUrl).hostname.split('.')[0]; }
+  catch {
+    supabaseLogCache = { until: now + 30000, status: 'configuration_error', events: [] };
+    return supabaseLogCache;
+  }
+
+  const end = new Date(now).toISOString();
+  const start = new Date(now - 10 * 60 * 1000).toISOString();
+  const sql = `SELECT id, timestamp, source, severity_text, event_message,
+      log_attributes['request.path'] AS request_path,
+      log_attributes['request.method'] AS request_method,
+      log_attributes['response.status_code'] AS status_code,
+      log_attributes['parsed.error_severity'] AS db_severity,
+      log_attributes['parsed.sql_state_code'] AS sql_state,
+      log_attributes['parsed.connection_from'] AS connection_from
+    FROM logs
+    WHERE timestamp >= now() - INTERVAL 10 MINUTE
+      AND source IN ('edge_logs','postgres_logs','postgrest_logs','auth_logs','auth_audit_logs','storage_logs','pgbouncer_logs')
+      AND (
+        severity_text IN ('ERROR','WARN','WARNING','FATAL','PANIC')
+        OR lower(event_message) LIKE '%invalid jwt%'
+        OR lower(event_message) LIKE '%invalid login%'
+        OR lower(event_message) LIKE '%password authentication failed%'
+        OR lower(event_message) LIKE '%permission denied%'
+        OR lower(event_message) LIKE '%invalid credentials%'
+        OR toInt32OrZero(log_attributes['response.status_code']) IN (401,403,429)
+        OR toInt32OrZero(log_attributes['response.status_code']) >= 500
+      )
+    ORDER BY timestamp DESC LIMIT 80`;
+
+  try {
+    const params = new URLSearchParams({ sql, iso_timestamp_start: start, iso_timestamp_end: end });
+    const response = await fetch('https://api.supabase.com/v1/projects/' + encodeURIComponent(projectRef) + '/analytics/endpoints/logs?' + params.toString(), {
+      method: 'GET',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) {
+      supabaseLogCache = { until: now + 30000, status: response.status === 401 || response.status === 403 ? 'token_invalid' : 'unavailable', events: [] };
+      return supabaseLogCache;
+    }
+    const payload = await response.json();
+    if (payload.error || !Array.isArray(payload.result)) throw new Error('SUPABASE_LOG_QUERY_FAILED');
+
+    const events = payload.result.map(row => {
+      const attrs = row.log_attributes || {};
+      const severityRaw = String(row.severity_text || attrs['parsed.error_severity'] || 'WARN').toUpperCase();
+      const status = Number(attrs['response.status_code'] || 0);
+      const source = String(row.source || 'supabase');
+      const path = typeof attrs.request_path === 'string' ? attrs.request_path : '';
+      const connection = typeof attrs.connection_from === 'string' ? attrs.connection_from : '';
+      const maskedSource = connection.includes('.')
+        ? connection.split('.').slice(0, 3).join('.') + '.x'
+        : source.toUpperCase();
+      return {
+        id: 'db-' + String(row.id || randomUUID()),
+        timestamp: row.timestamp,
+        type: 'supabase_' + source,
+        severity: ['FATAL','PANIC'].includes(severityRaw) || status >= 500 ? 'critical' : 'high',
+        action: (path || source).slice(0, 120),
+        source: maskedSource,
+        blocked: status === 401 || status === 403 || severityRaw === 'FATAL',
+        origin: 'supabase_logs',
+        sqlState: String(attrs.sql_state || '').slice(0, 8)
+      };
+    });
+
+    supabaseLogCache = { until: now + 30000, status: 'connected', events };
+    return supabaseLogCache;
+  } catch (error) {
+    supabaseLogCache = { until: now + 30000, status: 'unavailable', events: [] };
+    console.error('[Sentinela] Supabase logs unavailable:', error.code || 'LOGS_API_ERROR');
+    return supabaseLogCache;
+  }
+}
+
 function parseDetails(raw) {
   if (typeof raw !== 'string') return {};
   try {
@@ -78,6 +168,7 @@ function parseDetails(raw) {
 }
 
 export async function getSentinelaOverview(supabase) {
+  const supabaseLogsPromise = getSupabaseSecurityLogs();
   const now = Date.now();
   const since24h = new Date(now - 24 * 60 * 60 * 1000).toISOString();
   const since5m = new Date(now - 5 * 60 * 1000).toISOString();
@@ -122,6 +213,7 @@ export async function getSentinelaOverview(supabase) {
   });
 
   const activeSessions = new Set((activeResult.data || []).map(row => row.user_id).filter(Boolean));
+  const supabaseLogs = await supabaseLogsPromise;
   const eventCounts = {};
   for (const item of recent) eventCounts[item.event] = (eventCounts[item.event] || 0) + 1;
 
@@ -138,7 +230,8 @@ export async function getSentinelaOverview(supabase) {
       action: row.action,
       source: typeof row.ip === 'string' ? (row.ip.includes('.') ? row.ip.split('.').slice(0, 3).join('.') + '.x' : row.ip.slice(0, 12) + '…') : 'unknown',
       blocked: row.blocked === true
-    })),
+    })).concat(supabaseLogs.events),
+    supabaseLogStatus: supabaseLogs.status,
     eventCounts,
     updatedAt: new Date(now).toISOString()
   };
