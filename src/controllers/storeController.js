@@ -62,6 +62,8 @@ export function sanitizePublicConfig(config = {}) {
     // Cualquier clave interna, futura o desconocida queda excluida por defecto.
     const safe = {};
     if (typeof config.tipo === 'string') safe.tipo = config.tipo;
+    if (config.tipo_negocio === 'optica') safe.tipo_negocio = 'optica';
+    if (config.modulo_optica === true) safe.modulo_optica = true;
     if (typeof config.whatsapp_por_producto === 'boolean') safe.whatsapp_por_producto = config.whatsapp_por_producto;
     if (['admin', 'whatsapp', 'ambos'].includes(config.notificaciones_modo)) {
         safe.notificaciones_modo = config.notificaciones_modo;

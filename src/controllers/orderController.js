@@ -184,7 +184,6 @@ export const createOrder = async (req, res) => {
             total_display: totalDisplay,
             moneda,
             metodo_pago: metodoPago,
-            whatsapp_destino: contacto.whatsapp || null,
             contacto_nombre: contacto.contacto_nombre || null,
             estado: 'pendiente',
             created_at: new Date(),
@@ -228,8 +227,9 @@ export const createOrder = async (req, res) => {
                 total: Number(orderData.total),
                 totalDisplay: Number(orderData.total_display ?? orderData.total),
                 moneda: orderData.moneda || moneda,
-                whatsapp_destino: orderData.whatsapp_destino || null,
-                contacto_nombre: orderData.contacto_nombre || null,
+                whatsapp_destino: contacto.whatsapp || null,
+                contacto_nombre: contacto.contacto_nombre || orderData.contacto_nombre || null,
+                items: orderData.items || [],
                 replayed: true
             });
         }
@@ -249,7 +249,8 @@ export const createOrder = async (req, res) => {
             totalDisplay,
             moneda,
             whatsapp_destino: contacto.whatsapp || null,
-            contacto_nombre: contacto.contacto_nombre || null
+            contacto_nombre: contacto.contacto_nombre || null,
+            items: orderData.items || []
         });
     } catch (error) {
         console.error('❌ Error creando pedido:', error);

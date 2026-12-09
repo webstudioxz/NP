@@ -77,6 +77,16 @@ window.StoreAPI = {
         }
     },
 
+    async subirReceta(tienda, file) {
+        const form = new FormData();
+        form.append('tienda', tienda || this.storeId);
+        form.append('receta', file, file.name || 'receta');
+        const res = await fetch('/api/recetas/subir', { method: 'POST', body: form, headers: { 'Accept': 'application/json' } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !data.receta_url) throw new Error(data.error || 'No se pudo subir la receta');
+        return data;
+    },
+
     async crearPedido(payload) {
         const res = await fetch('/api/pedidos', {
             method: 'POST',

@@ -26,7 +26,7 @@ const ALLOWED_IMAGES = Object.freeze({
     'image/gif': { format: 'gif', extension: 'gif' }
 });
 
-async function rebuildImage(file) {
+export async function rebuildImage(file) {
     if (!file || !Buffer.isBuffer(file.buffer)) {
         throw new Error('Archivo de imagen inválido');
     }

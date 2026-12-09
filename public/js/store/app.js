@@ -982,6 +982,24 @@ window.StoreApp = {
         const cg = document.getElementById('cliCarnetGroup');
         if (cg) cg.style.display = req ? 'block' : 'none';
         if (!req) { const el = document.getElementById('cliCarnet'); if (el) el.value = ''; }
+        const opticalEnabled = this.storeConfig?.tipo_negocio === 'optica' && this.storeConfig?.modulo_optica === true;
+        const recipeGroup = document.getElementById('opticalRecipeGroup');
+        if (recipeGroup) recipeGroup.style.display = opticalEnabled ? 'block' : 'none';
+        const recipeInput = document.getElementById('opticalRecipeFile');
+        if (recipeInput && !opticalEnabled) recipeInput.value = '';
+        if (recipeInput && !recipeInput.dataset.previewBound) {
+            recipeInput.dataset.previewBound = 'true';
+            recipeInput.addEventListener('change', () => {
+                const file = recipeInput.files?.[0];
+                const preview = document.getElementById('opticalRecipePreview');
+                const status = document.getElementById('opticalRecipeStatus');
+                if (preview) { if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl); preview.removeAttribute('src'); preview.style.display = 'none'; }
+                if (!file) { if (status) status.textContent = 'La receta se compartirá con el dueño mediante un enlace temporal de 24 horas.'; return; }
+                if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { recipeInput.value = ''; if (status) status.textContent = 'Formato no válido o imagen superior a 5 MB.'; StoreUI.showToast('Selecciona JPG, PNG o WEBP de hasta 5 MB.', 'error'); return; }
+                if (preview) { const url = URL.createObjectURL(file); preview.src = url; preview.dataset.objectUrl = url; preview.style.display = 'block'; }
+                if (status) status.textContent = 'Receta seleccionada. El dueño recibirá un enlace temporal.';
+            });
+        }
         const metodosRaw = this.storeConfig?.metodos_pago;
         const metodos = Array.isArray(metodosRaw)
             ? [...new Set(metodosRaw.map(m => String(m).trim()).filter(m => m && m.length <= 40))]
@@ -1023,7 +1041,10 @@ window.StoreApp = {
     cancelarCheckout() {
         document.getElementById('cartItemsView').style.display = 'flex';
         document.getElementById('checkoutFormView').style.display = 'none';
-        ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress', 'opticalRecipeFile'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        const preview = document.getElementById('opticalRecipePreview');
+        if (preview?.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+        if (preview) { preview.removeAttribute('src'); preview.style.display = 'none'; delete preview.dataset.objectUrl; }
     },
 
     async enviarPedido() {
@@ -1045,6 +1066,17 @@ window.StoreApp = {
         btn.disabled = true;
         try {
             const total = Cart.getTotal();
+            const opticalEnabled = this.storeConfig?.tipo_negocio === 'optica' && this.storeConfig?.modulo_optica === true;
+            let recetaUrl = null;
+            if (opticalEnabled) {
+                const recipeFile = document.getElementById('opticalRecipeFile')?.files?.[0];
+                if (!recipeFile) throw new Error('Adjunta la foto de la receta óptica para continuar.');
+                const recipeStatus = document.getElementById('opticalRecipeStatus');
+                if (recipeStatus) recipeStatus.textContent = 'Subiendo receta de forma privada…';
+                const uploadedRecipe = await StoreAPI.subirReceta(this.currentStore, recipeFile);
+                recetaUrl = uploadedRecipe.receta_url;
+                if (recipeStatus) recipeStatus.textContent = 'Receta preparada. Enlace temporal válido por 24 horas.';
+            }
             const payload = {
                 tienda: this.currentStore, nombre, telefono, carnet: carnet || null, direccion,
                 items: Cart.items.map(i => ({ id: i.id, nombre: i.nombre, precio: i.precio, qty: i.qty, imagen: i.imagen || '' })),
@@ -1087,19 +1119,34 @@ window.StoreApp = {
                 // 🚨 notificaciones_modo
                 const modo = this.storeConfig?.notificaciones_modo || 'admin';
                 if ((modo === 'whatsapp' || modo === 'ambos') && data.whatsapp_destino) {
-                    const msg = encodeURIComponent(
-                        `Hola, acabo de hacer el pedido *#${data.orderId}* en *${this.storeInfo?.nombre || this.currentStore}* por un total de ${totalConfirmado.toFixed(2)} ${data.moneda || StoreUI.currentCurrency}.` +
-                        (data.contacto_nombre ? `\nContacto: *${data.contacto_nombre}*` : '')
-                    );
+                    const orderItems = Array.isArray(data.items) ? data.items : payload.items;
+                    const itemsText = orderItems.map(item => {
+                        const imageLine = item.imagen ? `\nImagen: ${item.imagen}` : '';
+                        return `• ${item.nombre} x${item.qty} — ${(Number(item.precio) * Number(item.qty)).toFixed(2)} ${data.moneda || StoreUI.currentCurrency}${imageLine}`;
+                    }).join('\n');
+                    const message = [
+                        `Hola, deseo confirmar el pedido *#${data.orderId}* de *${this.storeInfo?.nombre || this.currentStore}*.`,
+                        `Cliente: ${nombre}`,
+                        `Teléfono: ${telefono}`,
+                        `Dirección: ${direccion}`,
+                        `Pedido:\n${itemsText}`,
+                        `Total: ${totalConfirmado.toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`,
+                        recetaUrl ? `Foto de la receta (enlace privado temporal, 24 h): ${recetaUrl}` : '',
+                        data.contacto_nombre ? `Atención: ${data.contacto_nombre}` : ''
+                    ].filter(Boolean).join('\n\n');
+                    const msg = encodeURIComponent(message);
+                    const waDigits = String(data.whatsapp_destino).replace(/\D/g, '');
+                    const waPhone = waDigits.length === 8 ? `53${waDigits}` : waDigits;
+                    if (waPhone.length < 7 || waPhone.length > 15) throw new Error('El WhatsApp de la tienda no está configurado correctamente.');
                     setTimeout(() => {
-                        window.open(`https://wa.me/${String(data.whatsapp_destino).replace(/\D/g, '')}?text=${msg}`, '_blank');
+                        window.location.assign(`https://wa.me/${waPhone}?text=${msg}`);
                     }, 400);
                 }
 
                 Cart.clear(); Cart.items = [];
                 localStorage.removeItem(`tienda-fg_cart_${this.currentStore}`);
                 StoreUI.updateCartUI();
-                ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress', 'opticalRecipeFile'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
                 setTimeout(() => {
                     btn.style.display = 'flex'; btn.innerHTML = orig; btn.disabled = false;
                     this.cancelarCheckout(); this.toggleCart(false); StoreUI.updateCartUI();
