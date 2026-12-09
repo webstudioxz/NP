@@ -254,7 +254,64 @@
             .admin-toast, #crearTiendaModal *, #editarTiendaModal * { transition-duration:.01ms !important; animation-duration:.01ms !important; }
         }
 
-    </style>
+    
+        /* Sistema visual premium del panel central */
+        :root { --primary:#176B87; --primary-dark:#104D65; --primary-light:#E8F3F7; --primary-gradient:linear-gradient(135deg,#176B87,#104D65); --bg-body:#F3F6F8; --bg-sidebar:#102A3A; --text-main:#172D3A; --text-secondary:#607583; --border-soft:#E6EDF1; --border-strong:#D6E1E7; --shadow-sm:0 3px 12px rgba(18,48,65,.045); --shadow-md:0 12px 30px rgba(18,48,65,.075); --shadow-lg:0 22px 55px rgba(18,48,65,.16); --radius:17px; }
+        body { background:var(--bg-body); }
+        .sidebar { background:linear-gradient(180deg,#102A3A 0%,#132F40 100%); padding:24px 15px; box-shadow:8px 0 30px rgba(15,39,54,.07); }
+        .sidebar-brand { padding:10px 12px 19px; border-bottom:1px solid rgba(255,255,255,.09); margin-bottom:15px; }
+        .sidebar-brand .brand-icon { background:linear-gradient(145deg,#2C8CA6,#15566F); box-shadow:0 7px 20px rgba(24,118,145,.28); }
+        .sidebar-section-label { color:#86A4B4; letter-spacing:.13em; padding:15px 13px 8px; }
+        .nav-item { color:#B6C8D2; border-radius:11px; padding:11px 13px; margin:3px 0; font-size:.86rem; }
+        .nav-item:hover { background:rgba(112,190,207,.12); border-color:rgba(112,190,207,.15); }
+        .nav-item.active { background:linear-gradient(110deg,#176B87,#15556D); box-shadow:0 7px 18px rgba(5,25,38,.24); }
+        .main-content { padding:30px clamp(18px,3vw,42px); }
+        .view-header { margin-bottom:26px; }
+        .view-header h1 { letter-spacing:-.035em; }
+        .card { border:1px solid rgba(219,229,235,.8); box-shadow:var(--shadow-sm); }
+        .card:hover { box-shadow:var(--shadow-md); }
+        .card-header { padding:17px 22px; }
+        .stat-card { border:1px solid var(--border-soft); border-left:3px solid var(--primary); box-shadow:0 3px 14px rgba(18,48,65,.04); }
+        .stat-card:hover { transform:translateY(-2px); }
+        .btn-primary { background:var(--primary-gradient); }
+        .form-control:focus,.form-select:focus { border-color:#3A91A8; box-shadow:0 0 0 3px rgba(23,107,135,.12); }
+        .sentinel-nav-status { width:7px;height:7px;border-radius:50%;background:#D8A84E;margin-left:auto;box-shadow:0 0 0 3px rgba(216,168,78,.13); }
+        .sentinel-header { align-items:flex-end; }
+        .sentinel-eyebrow,.sentinel-kicker { display:flex;align-items:center;gap:9px;color:#64818F;font-size:.65rem;font-weight:800;letter-spacing:.14em;margin-bottom:8px; }
+        .sentinel-pulse { width:7px;height:7px;border-radius:50%;background:#D2A34D; }
+        .sentinel-access { border:1px solid #DCE7EC;background:#fff;border-radius:999px;padding:8px 13px;color:#526B78;font-size:.75rem;font-weight:700; }
+        .sentinel-hero { min-height:230px;display:flex;align-items:center;justify-content:space-between;gap:25px;padding:30px 38px;background:linear-gradient(115deg,#102F41 0%,#174E64 62%,#1D6376 100%);border-radius:20px;color:#fff;overflow:hidden;position:relative;box-shadow:0 18px 38px rgba(17,58,77,.15); }
+        .sentinel-hero:after { content:"";position:absolute;width:340px;height:340px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:8%;top:-190px; }
+        .sentinel-hero-copy { max-width:610px;position:relative;z-index:2; }
+        .sentinel-kicker { color:#A8D1D9; }
+        .sentinel-hero h2 { font-family:var(--font-display);font-size:clamp(1.35rem,2.5vw,2rem);font-weight:800;letter-spacing:-.04em;max-width:560px;margin:0 0 10px; }
+        .sentinel-hero p { color:#D1E2E8;font-size:.88rem;line-height:1.7;max-width:580px;margin:0; }
+        .sentinel-orbit { width:185px;height:185px;flex:0 0 185px;position:relative;display:grid;place-items:center;margin-right:25px; }
+        .orbit-ring { position:absolute;border:1px solid rgba(185,225,232,.28);border-radius:50%; }
+        .orbit-ring-one { inset:8px; }.orbit-ring-two { inset:30px;border-style:dashed; }
+        .orbit-core { width:70px;height:70px;border-radius:22px;background:rgba(219,244,247,.14);border:1px solid rgba(219,244,247,.32);display:grid;place-items:center;font-size:1.65rem;color:#D8F0F2;box-shadow:0 0 40px rgba(120,204,215,.14); }
+        .orbit-node { position:absolute;width:10px;height:10px;border-radius:50%;background:#8BD0D4;box-shadow:0 0 0 5px rgba(139,208,212,.12); }
+        .node-one { top:17px;left:48px; }.node-two { right:4px;top:87px; }.node-three { bottom:18px;left:44px; }
+        .sentinel-status-card { display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #E7EDEF;border-radius:15px;padding:18px 20px;margin:18px 0;box-shadow:var(--shadow-sm); }
+        .sentinel-status-icon { width:43px;height:43px;display:grid;place-items:center;border-radius:13px;background:#FFF6E7;color:#B77B25;font-size:1.05rem;flex-shrink:0; }
+        .sentinel-status-copy { flex:1; }.sentinel-status-copy strong { color:#243E4C;font-size:.9rem; }.sentinel-status-copy p { color:#71838D;font-size:.78rem;margin:3px 0 0; }
+        .sentinel-status-badge { white-space:nowrap;border-radius:999px;padding:6px 10px;background:#FFF6E7;color:#96651F;font-size:.67rem;font-weight:800; }
+        .sentinel-grid { display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.8fr);gap:18px; }
+        .sentinel-module { background:#fff;border:1px solid #E6EDF1;border-radius:16px;padding:20px;box-shadow:var(--shadow-sm);min-width:0; }
+        .sentinel-module-head { display:flex;justify-content:space-between;gap:10px;align-items:center;color:#294554;font-weight:800;font-size:.88rem;margin-bottom:22px; }
+        .sentinel-module-head i { color:#247C91;margin-right:8px; }.sentinel-module-head small { color:#8B9CA5;font-size:.58rem;letter-spacing:.1em; }
+        .sentinel-flow { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
+        .sentinel-step { min-width:82px;display:flex;flex-direction:column;gap:7px;padding:12px 10px;border:1px solid #E4EDF1;border-radius:12px;background:#FAFCFD;color:#48616E;font-size:.7rem;font-weight:700; }
+        .sentinel-step b { color:#9AAEB8;font-size:.58rem;letter-spacing:.08em; }.sentinel-step i { color:#287C91;margin-right:5px; }
+        .flow-arrow { color:#A7B8C0;font-size:.7rem; }
+        .sentinel-module-note { color:#91A0A8;font-size:.68rem;margin:15px 0 0; }
+        .sentinel-empty { min-height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:8px;color:#93A4AC;padding:10px; }
+        .sentinel-empty i { font-size:1.5rem;color:#9BB6C0; }.sentinel-empty strong { color:#526B78;font-size:.8rem; }.sentinel-empty span { max-width:260px;font-size:.72rem;line-height:1.6; }
+        .sentinel-security-note { display:flex;gap:12px;align-items:flex-start;padding:15px 17px;margin-top:18px;border-radius:13px;background:#EAF2F5;border:1px solid #DCE8ED;color:#5D7480;font-size:.75rem;line-height:1.6; }
+        .sentinel-security-note i { color:#24768C;font-size:1rem;margin-top:2px; }
+        @media(max-width:991px){.sentinel-grid{grid-template-columns:1fr}.sentinel-hero{padding:26px}.sentinel-orbit{margin-right:0}}
+        @media(max-width:575px){.sentinel-hero{padding:23px 20px;min-height:0}.sentinel-orbit{display:none}.sentinel-status-card{align-items:flex-start;flex-wrap:wrap}.sentinel-status-badge{margin-left:59px}.sentinel-flow{gap:6px}.sentinel-step{min-width:calc(50% - 20px);flex:1}.flow-arrow{display:none}.sentinel-access{font-size:.68rem}.sentinel-module{padding:16px}}
+</style>
 </head>
 <body>
 
@@ -289,6 +346,7 @@
     <button class="nav-item" data-section="privacidad" onclick="showSection('privacidad')"><span class="icon"><i class="fas fa-shield-alt"></i></span> Privacidad</button>
     <button class="nav-item" data-section="configpagos" onclick="showSection('configpagos')"><span class="icon"><i class="fas fa-credit-card"></i></span> Datos de Pago</button>
     <button class="nav-item" data-section="contacto" onclick="showSection('contacto')"><span class="icon"><i class="fas fa-address-card"></i></span> Contacto Tienda-fg</button>
+    <button class="nav-item" data-section="sentinela" onclick="showSection('sentinela')"><span class="icon"><i class="fas fa-satellite-dish"></i></span> Sentinela <span class="sentinel-nav-status" aria-label="Centro de observabilidad"></span></button>
     <div class="sidebar-divider"></div>
     <button class="nav-item" id="notifBtn" onclick="AdminNotifications.toggle()" style="color:#F59E0B;"><span class="icon"><i class="fas fa-bell-slash"></i></span> Activar Notificaciones</button>
     <a href="/" target="_blank" class="nav-item"><span class="icon"><i class="fas fa-external-link-alt"></i></span> Ver Sitio</a>
@@ -686,6 +744,61 @@
 </div>
 
 <!-- MODAL: CREAR TIENDA -->
+
+    <!-- SENTINELA: centro de observabilidad; no presenta métricas simuladas -->
+    <section id="view-sentinela" style="display:none;" aria-labelledby="sentinelaTitle">
+        <div class="view-header sentinel-header">
+            <div>
+                <div class="sentinel-eyebrow"><span class="sentinel-pulse"></span> CENTRO DE OBSERVABILIDAD</div>
+                <h1 id="sentinelaTitle"><i class="fas fa-satellite-dish"></i> Sentinela</h1>
+                <div class="subtitle">Visibilidad operativa y recorrido de actividad de las tiendas.</div>
+            </div>
+            <div class="sentinel-access"><i class="fas fa-lock"></i> Acceso de administrador</div>
+        </div>
+        <div class="sentinel-hero">
+            <div class="sentinel-hero-copy">
+                <span class="sentinel-kicker">MONITOREO DEL ECOSISTEMA</span>
+                <h2>Una vista central de lo que ocurre en tu plataforma.</h2>
+                <p>Sentinela está preparado como espacio de observabilidad. Las métricas aparecerán cuando la instrumentación de eventos esté conectada y validada.</p>
+            </div>
+            <div class="sentinel-orbit" aria-hidden="true">
+                <div class="orbit-ring orbit-ring-one"></div><div class="orbit-ring orbit-ring-two"></div>
+                <div class="orbit-core"><i class="fas fa-shield-halved"></i></div>
+                <span class="orbit-node node-one"></span><span class="orbit-node node-two"></span><span class="orbit-node node-three"></span>
+            </div>
+        </div>
+        <div class="sentinel-status-card">
+            <div class="sentinel-status-icon"><i class="fas fa-plug-circle-exclamation"></i></div>
+            <div class="sentinel-status-copy">
+                <strong>Instrumentación de eventos pendiente</strong>
+                <p>No se muestran cifras de usuarios activos, sesiones, conversiones ni recorridos hasta recibir eventos reales del frontend y del servidor.</p>
+            </div>
+            <span class="sentinel-status-badge">Sin conexión de eventos</span>
+        </div>
+        <div class="sentinel-grid">
+            <article class="sentinel-module">
+                <div class="sentinel-module-head"><span><i class="fas fa-route"></i> Recorrido de navegación</span><small>FLUJO PREVISTO</small></div>
+                <div class="sentinel-flow">
+                    <div class="sentinel-step"><b>01</b><span><i class="fas fa-user"></i> Visitante</span></div>
+                    <i class="fas fa-arrow-right flow-arrow"></i>
+                    <div class="sentinel-step"><b>02</b><span><i class="fas fa-house"></i> Inicio</span></div>
+                    <i class="fas fa-arrow-right flow-arrow"></i>
+                    <div class="sentinel-step"><b>03</b><span><i class="fas fa-layer-group"></i> Categoría</span></div>
+                    <i class="fas fa-arrow-right flow-arrow"></i>
+                    <div class="sentinel-step"><b>04</b><span><i class="fas fa-box"></i> Producto</span></div>
+                    <i class="fas fa-arrow-right flow-arrow"></i>
+                    <div class="sentinel-step"><b>05</b><span><i class="fas fa-cart-shopping"></i> Pedido</span></div>
+                </div>
+                <p class="sentinel-module-note">Esquema del recorrido; todavía no representa sesiones reales.</p>
+            </article>
+            <article class="sentinel-module">
+                <div class="sentinel-module-head"><span><i class="fas fa-wave-square"></i> Actividad reciente</span><small>EVENTOS</small></div>
+                <div class="sentinel-empty"><i class="fas fa-inbox"></i><strong>Aún no hay eventos conectados</strong><span>Cuando se active la captura segura, aquí aparecerán eventos recientes sin exponer datos sensibles.</span></div>
+            </article>
+        </div>
+        <div class="sentinel-security-note"><i class="fas fa-user-shield"></i><span><strong>Privacidad y seguridad:</strong> Sentinela deberá usar identificadores anónimos de sesión y excluir contraseñas, tokens, datos de pago y contenido privado de clientes.</span></div>
+    </section>
+
 <div class="modal fade" id="crearTiendaModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
