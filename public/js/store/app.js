@@ -372,6 +372,8 @@ window.StoreApp = {
         const available = p.disponible === true || p.disponible === 'true';
         const finalPrice = this.isBookingMode ? Number(p.precio || 0) : Number(p.precio || 0) * (1 - (p.descuento || 0) / 100);
         const img = StoreUtils.safeImageUrl(Array.isArray(p.imagen) ? p.imagen[0] : p.imagen, 'https://via.placeholder.com/500');
+        // Nunca insertar una data URI/Base64 dentro de un mensaje o enlace de WhatsApp.
+        const imageMessageLine = /^https?:\/\//i.test(img) ? `Imagen del producto: ${img}` : '';
         const galleryImages = [...new Set((Array.isArray(p.imagen) ? p.imagen : [p.imagen])
             .filter(image => typeof image === 'string' && image.trim())
             .map(image => StoreUtils.safeImageUrl(image, ''))
@@ -458,8 +460,8 @@ window.StoreApp = {
                 `;
             }
 
-            const reservaWhatsApp = `Hola, quiero reservar *${p.nombre}*.\nPrecio: ${StoreUI.formatPrice(finalPrice)}\nImagen del producto: ${img}\nTienda: ${window.location.href.split('#')[0]}`;
-            const waLink = telefono ? `https://wa.me/${String(telefono).replace(/\D/g,'')}?text=${encodeURIComponent(reservaWhatsApp)}` : null;
+            const reservaWhatsApp = [`Hola, quiero reservar *${p.nombre}*.`, `Precio: ${StoreUI.formatPrice(finalPrice)}`, imageMessageLine, `Tienda: ${window.location.href.split('#')[0]}`].filter(Boolean).join('\n');
+            const waLink = mostrarWhatsAppDirecto && telefono ? `https://wa.me/${String(telefono).replace(/\D/g,'')}?text=${encodeURIComponent(reservaWhatsApp)}` : null;
 
             actionHTML = `
                 ${galeriaHtml}
@@ -493,7 +495,7 @@ window.StoreApp = {
                         <i class="fas fa-check-circle"></i> Confirmar Reserva
                     </button>
                     ${contactoNombreHtml ? `<div class="modal-features-list" style="margin-top:14px;">${contactoNombreHtml}</div>` : ''}
-                    ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:10px;border-radius:10px;background:#25D366;color:#fff;font-weight:700;font-size:0.85rem;text-decoration:none;"><i class="fab fa-whatsapp"></i> Preguntar por WhatsApp</a>` : ''}
+                    ${mostrarWhatsAppDirecto && waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:10px;border-radius:10px;background:#25D366;color:#fff;font-weight:700;font-size:0.85rem;text-decoration:none;"><i class="fab fa-whatsapp"></i> Preguntar por WhatsApp</a>` : ''}
                     <p style="text-align:center;margin-top:10px;font-size:0.75rem;color:#94A3B8;">
                         <i class="fas fa-info-circle"></i> El proveedor recibirá tu reserva en su panel.
                     </p>
@@ -504,7 +506,7 @@ window.StoreApp = {
             const garantia = StoreUtils.escapeHtml(cfg.garantia?.disponible ? (cfg.garantia.duracion || '12 meses') : 'Sin garantía');
             const envio = StoreUtils.escapeHtml(cfg.envio?.disponible ? `Sí, envío a domicilio (${cfg.envio.tiempo_estimado || '24-48h'})` : 'Solo retiro en tienda');
             const msgWa = encodeURIComponent(
-                `Hola, estoy interesado en *${p.nombre}*.\nPrecio: ${StoreUI.formatPrice(finalPrice)}\nImagen del producto: ${img}\nTienda: ${window.location.href.split('#')[0]}`
+                [`Hola, estoy interesado en *${p.nombre}*.`, `Precio: ${StoreUI.formatPrice(finalPrice)}`, imageMessageLine, `Tienda: ${window.location.href.split('#')[0]}`].filter(Boolean).join('\n')
             );
             const waLink = telefono ? `https://wa.me/${String(telefono).replace(/\D/g, '')}?text=${msgWa}` : null;
 
