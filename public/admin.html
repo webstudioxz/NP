@@ -317,14 +317,16 @@
         .sentinel-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}
         .sentinel-kpis article{background:#fff;border:1px solid #E4EBEF;border-radius:14px;padding:17px 18px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:5px}
         .sentinel-kpis span{font-size:.7rem;color:#6B808B;font-weight:700}.sentinel-kpis strong{font-size:1.65rem;color:#173B4B;font-family:var(--font-display)}.sentinel-kpis small{font-size:.66rem;color:#91A0A8}
-        .sentinel-map3d{height:275px;display:grid;place-items:center;overflow:hidden;border-radius:13px;background:radial-gradient(ellipse at center,#F4FAFC 0%,#EAF2F5 70%,#E3EDF1 100%);perspective:850px}
-        .sentinel-map-plane{width:min(92%,590px);height:210px;position:relative;transform:rotateX(54deg) rotateZ(-8deg);transform-style:preserve-3d}
-        .sentinel-map-plane:before{content:"";position:absolute;inset:0;border:1px solid rgba(42,112,132,.12);background-image:linear-gradient(rgba(42,112,132,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(42,112,132,.08) 1px,transparent 1px);background-size:30px 30px;transform:translateZ(-22px);box-shadow:0 20px 35px rgba(31,74,90,.10)}
-        .sentinel-map-node{position:absolute;width:112px;min-height:75px;padding:9px 7px;border:1px solid #C8D9E0;border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 12px 20px rgba(25,65,82,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#55717E;transform:translateZ(24px);font-size:.67rem;font-weight:800;transition:all .25s}
-        .sentinel-map-node b{position:absolute;top:5px;left:7px;font-size:.52rem;color:#A0B3BC}.sentinel-map-node i{font-size:1.05rem;color:#4C91A4}.sentinel-map-node[data-stage=home]{left:1%;top:55%}.sentinel-map-node[data-stage=category]{left:22%;top:8%}.sentinel-map-node[data-stage=product]{left:43%;top:55%}.sentinel-map-node[data-stage=cart]{left:64%;top:8%}.sentinel-map-node[data-stage=order]{right:0;top:55%}
-        .sentinel-map-node.is-active{background:#E5F6F4;border:2px solid #258B8B;color:#155D66;box-shadow:0 0 0 8px rgba(37,139,139,.10),0 18px 30px rgba(25,89,100,.22);transform:translateZ(58px) scale(1.06)}
-        .sentinel-map-node.is-active i{color:#16827F}
-        .sentinel-map-links{position:absolute;inset:0;z-index:-1}.sentinel-map-links i{position:absolute;height:2px;background:linear-gradient(90deg,#9FC4CD,#4A9AA7);transform-origin:left center;box-shadow:0 0 8px rgba(74,154,167,.22)}.sentinel-map-links i:nth-child(1){left:13%;top:61%;width:22%;transform:rotate(-23deg)}.sentinel-map-links i:nth-child(2){left:33%;top:30%;width:22%;transform:rotate(23deg)}.sentinel-map-links i:nth-child(3){left:54%;top:61%;width:22%;transform:rotate(-23deg)}.sentinel-map-links i:nth-child(4){left:75%;top:30%;width:19%;transform:rotate(23deg)}
+        .sentinel-map3d{height:390px;position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 48%,#102D43 0%,#081B2B 52%,#061421 100%);border:1px solid rgba(100,190,210,.18);box-shadow:inset 0 0 55px rgba(31,126,155,.13),0 16px 34px rgba(5,24,38,.14);isolation:isolate}
+        #sentinelNeuralCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+        .sentinel-map-overlay{position:absolute;inset:0;pointer-events:none}
+        .sentinel-map-tag{position:absolute;padding:6px 10px;border:1px solid rgba(123,200,220,.28);border-radius:999px;background:rgba(4,22,36,.72);color:#B9DCE7;font-size:.58rem;font-weight:900;letter-spacing:.14em;box-shadow:0 0 20px rgba(50,170,195,.10)}
+        .sentinel-map-tag.tag-client{left:4%;bottom:17%}.sentinel-map-tag.tag-server{left:48%;top:7%;transform:translateX(-50%)}.sentinel-map-tag.tag-db{right:4%;bottom:17%}
+        .sentinel-map-legend{position:absolute;left:14px;bottom:12px;display:flex;gap:13px;flex-wrap:wrap;color:#A9C6D2;font-size:.58rem;letter-spacing:.04em;pointer-events:none}
+        .sentinel-map-legend span{display:flex;align-items:center;gap:5px}.sentinel-map-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}.legend-user{background:#54D7C8;box-shadow:0 0 9px #54D7C8}.legend-flow{background:#55BDEB;box-shadow:0 0 9px #55BDEB}.legend-threat{background:#FF657B;box-shadow:0 0 9px #FF657B}
+        .sentinel-map-empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#8EAFBF;font-size:.72rem;text-align:center;pointer-events:none;width:80%;text-shadow:0 1px 8px #061421}
+        .sentinel-map-empty.is-hidden{display:none}
+        @media(max-width:575px){.sentinel-map3d{height:330px}.sentinel-map-legend{gap:8px;font-size:.52rem}.sentinel-map-tag{font-size:.5rem;padding:5px 8px}}
         .sentinel-event-bars{display:flex;flex-direction:column;gap:12px;min-height:180px}.sentinel-event-bar{display:grid;grid-template-columns:105px 1fr 30px;align-items:center;gap:8px;font-size:.68rem;color:#607783}.sentinel-event-bar-track{height:8px;background:#EDF2F4;border-radius:99px;overflow:hidden}.sentinel-event-bar-fill{height:100%;background:linear-gradient(90deg,#2B8295,#70B7B9);border-radius:99px}.sentinel-event-bar b{text-align:right;color:#294C5B}.sentinel-no-data{margin:auto;color:#91A0A8;font-size:.78rem}
         .sentinel-activity{margin-top:18px}.sentinel-activity .table{font-size:.75rem}.sentinel-activity .table td{max-width:220px;overflow-wrap:anywhere}.sentinel-session-tag{font-family:monospace;color:#6B8792;font-size:.67rem}
         @media(max-width:900px){.sentinel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sentinel-map3d{height:300px}.sentinel-map-plane{transform:rotateX(48deg) rotateZ(-5deg) scale(.86)}}
@@ -797,17 +799,17 @@
         <div class="sentinel-grid">
             <article class="sentinel-module">
                 <div class="sentinel-module-head"><span><i class="fas fa-cubes"></i> Mapa de navegación 3D</span><small id="sentinelMapMeta">ESPERANDO EVENTOS</small></div>
-                <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Mapa de etapas de navegación; la etapa resaltada corresponde al evento más reciente">
-                    <div class="sentinel-map-plane">
-                        <div class="sentinel-map-links"><i></i><i></i><i></i><i></i></div>
-                        <div class="sentinel-map-node" data-stage="home"><b>01</b><i class="fas fa-house"></i><span>Inicio</span></div>
-                        <div class="sentinel-map-node" data-stage="category"><b>02</b><i class="fas fa-layer-group"></i><span>Categoría</span></div>
-                        <div class="sentinel-map-node" data-stage="product"><b>03</b><i class="fas fa-box"></i><span>Producto / Modal</span></div>
-                        <div class="sentinel-map-node" data-stage="cart"><b>04</b><i class="fas fa-cart-shopping"></i><span>Carrito</span></div>
-                        <div class="sentinel-map-node" data-stage="order"><b>05</b><i class="fas fa-receipt"></i><span>Pedido</span></div>
+                <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Red neuronal 3D con rutas de navegación y actividad del servidor">
+                    <canvas id="sentinelNeuralCanvas" aria-hidden="true"></canvas>
+                    <div class="sentinel-map-overlay">
+                        <span class="sentinel-map-tag tag-client">CLIENTE</span>
+                        <span class="sentinel-map-tag tag-server">SERVIDOR</span>
+                        <span class="sentinel-map-tag tag-db">SUPABASE</span>
                     </div>
+                    <div class="sentinel-map-legend"><span><i class="legend-user"></i> Usuario</span><span><i class="legend-flow"></i> Flujo real</span><span><i class="legend-threat"></i> Amenaza detectada</span></div>
+                    <div class="sentinel-map-empty" id="sentinelMapEmpty">Esperando señales reales de navegación y seguridad...</div>
                 </div>
-                <p class="sentinel-module-note" id="sentinelMapNote">El mapa se activará con el último recorrido registrado. No se generan movimientos simulados.</p>
+                <p class="sentinel-module-note" id="sentinelMapNote">Las señales se animan cuando llega un evento real. La supervisión directa de los registros internos de Supabase requiere conectar su flujo de auditoría.</p>
             </article>
             <article class="sentinel-module">
                 <div class="sentinel-module-head"><span><i class="fas fa-chart-line"></i> Distribución de eventos</span><small>ÚLTIMOS 250</small></div>
