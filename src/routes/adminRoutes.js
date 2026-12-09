@@ -213,16 +213,91 @@ router.get('/config', async (req, res) => {
 
 router.put('/config', async (req, res) => {
     try {
-        const { monedaBase, tasas } = req.body;
-        await supabase.from('config').upsert({
+        const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+        const monedaBase = ['CUP', 'USD', 'EUR'].includes(body.monedaBase) ? body.monedaBase : null;
+        if (!monedaBase || !body.tasas || typeof body.tasas !== 'object' || Array.isArray(body.tasas)) {
+            return res.status(400).json({ success: false, error: 'Configuración de moneda inválida' });
+        }
+        const { data: current, error: readError } = await supabase.from('config').select('tasas').eq('id', 1).maybeSingle();
+        if (readError) throw readError;
+        // Preservar metadatos internos (métodos de pago y contacto público) al actualizar las tasas.
+        const safeRates = current?.tasas && typeof current.tasas === 'object' && !Array.isArray(current.tasas)
+            ? { ...current.tasas }
+            : {};
+        for (const currency of ['CUP', 'USD', 'EUR']) {
+            const value = Number(body.tasas[currency]);
+            if (Number.isFinite(value) && value > 0 && value <= 100000000) safeRates[currency] = value;
+        }
+        const { error: writeError } = await supabase.from('config').upsert({
             id: 1,
             moneda_base: monedaBase,
-            tasas,
+            tasas: safeRates,
             updated_at: new Date().toISOString()
         });
-        res.json({ success: true });
+        if (writeError) throw writeError;
+        return res.json({ success: true });
     } catch (e) {
-        res.status(500).json({ success: false, error: e.message });
+        console.error('[admin:config] No se pudo actualizar la moneda:', e.code || 'DB_ERROR');
+        return res.status(500).json({ success: false, error: 'No se pudo actualizar la configuración de moneda' });
+    }
+});
+
+
+// Admin Central: editar únicamente los canales públicos de contacto de Tienda-fg.
+router.put('/platform-info', async (req, res) => {
+    try {
+        const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+        const clean = {};
+        const phone = String(body.phone || '').trim();
+        const email = String(body.email || '').trim().toLowerCase();
+        const whatsapp = String(body.whatsapp || '').trim();
+        if (phone.length > 30 || (phone && !/^[+0-9().\s-]{7,30}$/.test(phone))) {
+            return res.status(400).json({ success: false, error: 'Teléfono inválido' });
+        }
+        if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+            return res.status(400).json({ success: false, error: 'Correo electrónico inválido' });
+        }
+        const whatsappDigits = whatsapp.replace(/\D/g, '');
+        if (whatsapp.length > 30 || (whatsapp && (whatsappDigits.length < 7 || whatsappDigits.length > 15))) {
+            return res.status(400).json({ success: false, error: 'WhatsApp inválido' });
+        }
+        clean.phone = phone;
+        clean.email = email;
+        clean.whatsapp = whatsapp;
+
+        for (const key of ['website', 'instagram', 'facebook', 'tiktok', 'portfolio']) {
+            const value = String(body[key] || '').trim();
+            if (!value) { clean[key] = ''; continue; }
+            if (value.length > 2048) return res.status(400).json({ success: false, error: `El enlace ${key} es demasiado largo` });
+            let parsed;
+            try { parsed = new URL(value); } catch (_) {
+                return res.status(400).json({ success: false, error: `El enlace ${key} no es válido` });
+            }
+            if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
+                return res.status(400).json({ success: false, error: `El enlace ${key} debe ser HTTPS y no contener credenciales` });
+            }
+            clean[key] = parsed.href;
+        }
+
+        const { data: current, error: readError } = await supabase.from('config').select('tasas').eq('id', 1).maybeSingle();
+        if (readError) throw readError;
+        const tasas = current?.tasas && typeof current.tasas === 'object' && !Array.isArray(current.tasas)
+            ? { ...current.tasas }
+            : { CUP: 1, USD: 0.04, EUR: 0.037 };
+        tasas._platform_contact = clean;
+
+        let write;
+        if (current) {
+            write = await supabase.from('config').update({ tasas }).eq('id', 1);
+        } else {
+            write = await supabase.from('config').insert({ id: 1, moneda_base: 'CUP', tasas });
+        }
+        if (write.error) throw write.error;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, contact: clean });
+    } catch (error) {
+        console.error('[admin:platform-info] No se pudo guardar la información pública:', error.code || 'DB_ERROR');
+        return res.status(500).json({ success: false, error: 'No se pudo guardar la información de contacto' });
     }
 });
 

@@ -43,7 +43,9 @@ window.AdminNotifications = {
                 tienda: tiendaId || '',
                 endpoint: subscription.endpoint
             });
-            const res = await fetch(`/api/push/check?${params.toString()}`);
+            const authHeaders = await this.getAuthHeaders();
+            const res = await fetch(`/api/push/check?${params.toString()}`, { headers: authHeaders, cache: 'no-store' });
+            if (!res.ok) return false;
             const data = await res.json();
             return !!data.subscribed;
         } catch (e) { return false; }

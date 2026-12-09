@@ -760,18 +760,21 @@ window.StoreApp = {
     },
 
     async abrirMiPerfil() {
+        if (this._profileOpening) return;
+        this._profileOpening = true;
         this.toggleMenu(false);
+        this.toggleCart(false);
         const modal = document.getElementById('productModal');
         const modalBody = document.getElementById('modalBody');
-        if (!modal || !modalBody) return;
+        if (!modal || !modalBody) { this._profileOpening = false; return; }
 
-        modalBody.innerHTML = '<div class="profile-loading"><span></span><p>Comprobando tu cuenta…</p></div>';
+        modalBody.innerHTML = '<section class="profile-loading" role="status" aria-live="polite"><span></span><p>Comprobando tu cuenta…</p></section>';
         modal.classList.add('active');
         document.body.style.overflow = 'hidden';
 
         try {
             if (!window.supabaseClient) {
-                const response = await fetch('/api/public-config');
+                const response = await fetch('/api/public-config', { cache: 'no-store' });
                 if (!response.ok) throw new Error('No se pudo iniciar la conexión segura.');
                 const config = await response.json();
                 if (!config?.supabaseUrl || !config?.supabaseAnonKey || !window.supabase?.createClient) {
@@ -780,69 +783,103 @@ window.StoreApp = {
                 window.supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
             }
 
-            const { data: { user }, error } = await window.supabaseClient.auth.getUser();
-            if (error) throw error;
+            const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
+            if (sessionError) throw sessionError;
+            let user = null;
+            if (session?.access_token) {
+                const { data, error } = await window.supabaseClient.auth.getUser(session.access_token);
+                if (error) throw error;
+                user = data?.user || null;
+            }
             try { currentUser = user || null; } catch (_) {}
 
             let accountStore = null;
             if (user) {
-                const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
-                if (sessionError || !session?.access_token) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
-
+                if (!session?.access_token) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
                 const response = await fetch('/api/mi-tienda', {
+                    cache: 'no-store',
                     headers: { Authorization: `Bearer ${session.access_token}` }
                 });
-                const storeData = await response.json();
-                if (!response.ok && response.status !== 404) {
-                    throw new Error(storeData.error || 'No se pudo consultar tu negocio.');
+                if (response.status !== 404 && !response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || 'No se pudo consultar tu negocio.');
                 }
-                if (storeData.success && storeData.store?.id) accountStore = storeData.store;
+                if (response.ok) {
+                    const storeData = await response.json();
+                    if (storeData.success && storeData.store?.id) accountStore = storeData.store;
+                }
             }
 
+            const escape = value => StoreUtils.escapeHtml(String(value ?? ''));
             const accountName = user
-                ? StoreUtils.escapeHtml(user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Usuario registrado')
+                ? (user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Usuario registrado')
                 : 'Invitado';
+            const accountEmail = user?.email || '';
+            const avatarRaw = user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '';
+            const avatarUrl = avatarRaw ? StoreUtils.safeImageUrl(avatarRaw, '') : '';
+            const avatarHtml = avatarUrl
+                ? `<img class="profile-user-avatar" src="${escape(avatarUrl)}" alt="Foto de perfil" referrerpolicy="no-referrer">`
+                : '<span class="profile-user-avatar profile-user-avatar-fallback"><i class="fas fa-user"></i></span>';
+
+            if (accountStore) {
+                modalBody.innerHTML = `
+                    <section class="profile-entry profile-entry-authenticated">
+                        <button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button>
+                        <div class="profile-user-heading">${avatarHtml}<div><span class="profile-entry-kicker">MI CUENTA</span><h2>${escape(accountName)}</h2><p>${escape(accountEmail)}</p></div></div>
+                        <div class="profile-business-card">
+                            <span class="profile-business-label"><i class="fas fa-store"></i> NEGOCIO VINCULADO</span>
+                            <strong>${escape(accountStore.nombre || accountStore.nombre_tienda || 'Mi negocio')}</strong>
+                            ${accountStore.pausada && accountStore.pausada_por === 'admin' ? '<p class="profile-business-warning"><i class="fas fa-triangle-exclamation"></i> Tu negocio está pausado por el administrador. Contacta a soporte.</p>' : ''}
+                        </div>
+                        <button type="button" class="profile-open-dashboard" id="profileOpenDashboard">Abrir panel de mi negocio <i class="fas fa-arrow-right"></i></button>
+                        <p class="profile-entry-footnote"><i class="fas fa-shield-halved"></i> El servidor valida que el negocio pertenezca a tu cuenta.</p>
+                    </section>`;
+                document.getElementById('profileOpenDashboard')?.addEventListener('click', () => {
+                    const storeId = String(accountStore.id || '');
+                    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) {
+                        StoreUI.showToast('No se pudo validar el negocio vinculado.', 'error');
+                        return;
+                    }
+                    window.location.assign(`/admin-cliente?tienda=${encodeURIComponent(storeId)}`);
+                });
+                return;
+            }
+
             const accountLine = user
-                ? `<p class="profile-account-line"><i class="fas fa-circle-check"></i> Sesión iniciada como ${StoreUtils.escapeHtml(user.email || 'usuario registrado')}</p>`
-                : '<p class="profile-account-line">Inicia tu registro para crear y administrar tu negocio.</p>';
-
-            const storePanel = accountStore
-                ? `<section class="profile-business-card">
-                    <span class="profile-business-label"><i class="fas fa-store"></i> TU TIENDA</span>
-                    <strong>${StoreUtils.escapeHtml(accountStore.nombre || accountStore.nombre_tienda || 'Mi tienda')}</strong>
-                    ${accountStore.pausada && accountStore.pausada_por === 'admin' ? '<p class="profile-business-warning"><i class="fas fa-triangle-exclamation"></i> Tu tienda está pausada por el administrador. Contacta a soporte.</p>' : ''}
-                    <a class="profile-business-link" href="/admin-cliente?tienda=${encodeURIComponent(accountStore.id)}">Abrir panel de mi tienda <i class="fas fa-arrow-right"></i></a>
-                </section>`
-                : '';
-
-            const options = accountStore
-                ? ''
-                : `<div class="profile-entry-options">
-                    <button type="button" class="profile-plan-option profile-plan-free" onclick="document.getElementById('productModal').classList.remove('active');document.body.style.overflow='';elegirPlan('prueba')">
-                        <span class="profile-plan-icon"><i class="fas fa-gift"></i></span>
-                        <span class="profile-plan-copy"><strong>Comenzar gratis</strong><small>Prueba gratuita por 1 mes</small></span>
-                        <i class="fas fa-arrow-right profile-plan-arrow"></i>
-                    </button>
-                    <button type="button" class="profile-plan-option profile-plan-paid" onclick="document.getElementById('productModal').classList.remove('active');document.body.style.overflow='';openOverlay('plans')">
-                        <span class="profile-plan-icon"><i class="fas fa-crown"></i></span>
-                        <span class="profile-plan-copy"><strong>Elegir un plan de pago</strong><small>Básico, Pro o Premium</small></span>
-                        <i class="fas fa-arrow-right profile-plan-arrow"></i>
-                    </button>
-                </div>`;
-
+                ? `<p class="profile-account-line"><i class="fas fa-circle-check"></i> Sesión iniciada como ${escape(accountEmail || 'usuario registrado')}</p>`
+                : '<p class="profile-account-line profile-account-guest"><i class="fas fa-user-lock"></i> No has iniciado sesión. La creación del negocio requiere autenticación.</p>';
             modalBody.innerHTML = `
-                <section class="profile-entry">
-                    <div class="profile-entry-mark"><i class="fas fa-user"></i></div>
-                    <span class="profile-entry-kicker">MI CUENTA</span>
-                    <h2>Hola, ${accountName}</h2>
-                    <p class="profile-entry-description">${accountStore ? 'Consulta los datos de tu cuenta y accede al panel de tu tienda cuando lo necesites.' : 'Consulta tu cuenta o selecciona cómo deseas comenzar a crear tu negocio.'}</p>
+                <section class="profile-entry profile-entry-restricted" role="dialog" aria-labelledby="profileRestrictedTitle" aria-describedby="profileRestrictedDescription">
+                    <button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button>
+                    <div class="profile-user-heading">${avatarHtml}<div><span class="profile-entry-kicker">ACCESO AL PERFIL</span><h2>${escape(accountName)}</h2><p>${escape(accountEmail || 'Cuenta sin iniciar sesión')}</p></div></div>
+                    <div class="profile-entry-mark"><i class="fas fa-store"></i></div>
+                    <span class="profile-entry-kicker">ACCESO RESTRINGIDO</span>
+                    <h2 id="profileRestrictedTitle">Tu negocio es necesario para continuar</h2>
+                    <p class="profile-entry-description" id="profileRestrictedDescription">Este sitio está totalmente restringido exclusivamente a usuarios que tengan su negocio registrado. ¿Deseas crear tu negocio?</p>
                     ${accountLine}
-                    ${storePanel}
-                    ${options}
-                    <p class="profile-entry-footnote"><i class="fas fa-shield-halved"></i> Tu cuenta y los datos de tu negocio permanecen protegidos.</p>
+                    <div class="profile-entry-options profile-entry-confirmation">
+                        <button type="button" class="profile-plan-option profile-plan-paid" id="profileCreateBusiness">
+                            <span class="profile-plan-icon"><i class="fas fa-check"></i></span>
+                            <span class="profile-plan-copy"><strong>Sí, deseo crear mi negocio</strong><small>Ver los planes disponibles</small></span>
+                            <i class="fas fa-arrow-right profile-plan-arrow"></i>
+                        </button>
+                        <button type="button" class="profile-plan-option profile-plan-free" id="profileLeave">
+                            <span class="profile-plan-icon"><i class="fas fa-arrow-left"></i></span>
+                            <span class="profile-plan-copy"><strong>No, salir del perfil</strong><small>Volver a la tienda</small></span>
+                            <i class="fas fa-chevron-right profile-plan-arrow"></i>
+                        </button>
+                    </div>
+                    <p class="profile-entry-footnote"><i class="fas fa-shield-halved"></i> El acceso al panel del negocio se comprueba nuevamente en el servidor.</p>
                 </section>`;
+            document.getElementById('profileCreateBusiness')?.addEventListener('click', () => {
+                this.closeProductModal();
+                openOverlay('plans');
+            });
+            document.getElementById('profileLeave')?.addEventListener('click', () => this.closeProductModal());
         } catch (error) {
-            modalBody.innerHTML = `<div class="profile-error"><i class="fas fa-triangle-exclamation"></i><h2>No pudimos abrir tu perfil</h2><p>${StoreUtils.escapeHtml(error.message || 'Inténtalo nuevamente.')}</p><button type="button" onclick="StoreApp.abrirMiPerfil()">Reintentar</button></div>`;
+            modalBody.innerHTML = `<div class="profile-error"><button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button><i class="fas fa-triangle-exclamation"></i><h2>No pudimos abrir tu perfil</h2><p>${StoreUtils.escapeHtml(error.message || 'Inténtalo nuevamente.')}</p><button type="button" onclick="StoreApp.abrirMiPerfil()">Reintentar</button></div>`;
+        } finally {
+            this._profileOpening = false;
         }
     },
 
@@ -1157,10 +1194,16 @@ window.StoreApp = {
             if (headerLogo) { headerLogo.hidden = !logo; if (logo) headerLogo.src = logo; }
             if (footerLogo) { footerLogo.hidden = !logo; if (logo) footerLogo.src = logo; }
             const ownerImage = branding.owner_image_url ? StoreUtils.safeImageUrl(branding.owner_image_url, '') : '';
+            const ownerImagePositionX = Math.min(140, Math.max(100, Number(branding.owner_image_position_x ?? 100) || 100));
             const salesHero = document.querySelector('.hero');
             if (salesHero) {
-                if (ownerImage) salesHero.style.setProperty('--store-owner-image', `url("${ownerImage}")`);
-                else salesHero.style.removeProperty('--store-owner-image');
+                if (ownerImage) {
+                    salesHero.style.setProperty('--store-owner-image', `url("${ownerImage}")`);
+                    salesHero.style.setProperty('--store-owner-image-position', `${ownerImagePositionX}%`);
+                } else {
+                    salesHero.style.removeProperty('--store-owner-image');
+                    salesHero.style.removeProperty('--store-owner-image-position');
+                }
             }
             const fn = document.getElementById('footerStoreName');
             const fu = document.getElementById('footerUbicacion');

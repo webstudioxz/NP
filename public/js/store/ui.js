@@ -114,6 +114,7 @@ window.StoreUI = {
         const heroImage = ownerImageRaw
             ? escape(StoreUtils.safeImageUrl(ownerImageRaw, ''))
             : (configuredHero ? escape(StoreUtils.safeImageUrl(configuredHero, '')) : (heroProduct ? imageOf(heroProduct) : ''));
+        const ownerImagePositionX = Math.min(140, Math.max(100, Number(StoreApp.storeConfig?.branding?.owner_image_position_x ?? 100) || 100));
         const trends = list.filter(p => imageOf(p)).slice(0, 6);
         const featured = list;
         const storeName = escape(StoreApp.storeInfo?.nombre || 'Mi negocio');
@@ -146,7 +147,7 @@ window.StoreUI = {
           </header>
           <nav class="booking-categories" aria-label="Especialidades">${categoryHTML}</nav>
           <main id="bookingHome" class="booking-main">
-            <section class="booking-hero" style="${heroImage?'--booking-hero-image:url(\''+heroImage+'\')':''}">
+            <section class="booking-hero" style="${heroImage?'--booking-hero-image:url(\''+heroImage+'\');':''}--booking-owner-image-position:${ownerImagePositionX}%">
               <div class="booking-hero-copy"><h1>${heroTitle}</h1><p>${description}</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Explorar Especialidades <i class="fas fa-arrow-right"></i></button></div>
             </section>
             <div class="booking-trust"><span><i class="far fa-calendar-check"></i> Agenda organizada</span><span><i class="fas fa-shield-alt"></i> Atención personalizada</span><span><i class="far fa-clock"></i> Horarios disponibles</span></div>
@@ -154,7 +155,7 @@ window.StoreUI = {
             <section id="bookingServices" class="booking-section booking-services"><h2><i class="far fa-calendar-check"></i> Servicios disponibles</h2><h3>Especialidades Destacadas</h3><div class="booking-service-grid">${serviceHTML || '<p class="booking-empty">No hay servicios disponibles en este momento.</p>'}</div></section>
             <section class="booking-cta" style="${bannerImage?'--booking-cta-image:url(\''+bannerImage+'\')':''}"><div><small>${tagline}</small><h2>Reserva tu cita</h2><p>Selecciona el servicio y el horario que mejor se adapte a ti.</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Reservar Consulta o Servicio</button></div></section>
           </main>
-          <nav class="booking-bottom-nav" aria-label="Navegación"><button class="active" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-heart"></i><span>Servicios</span></button><button onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-calendar-days"></i><span>Reservas</span></button><button onclick="StoreApp.abrirMiPerfil()"><i class="fas fa-user-circle"></i><span>Perfil</span></button><button onclick="openOverlay('plans')"><i class="fas fa-crown"></i><span>Planes</span></button><button onclick="openOverlay('about')"><i class="fas fa-shield-halved"></i><span>Privacidad</span></button></nav>`;
+          <nav class="booking-bottom-nav" aria-label="Navegación principal"><button class="active" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button><button type="button" onclick="document.querySelector('.booking-trends')?.scrollIntoView({behavior:'smooth'})"><i class="fas fa-heart"></i><span>Servicios</span></button><button type="button" onclick="document.getElementById('bookingServices')?.scrollIntoView({behavior:'smooth'})"><i class="fas fa-calendar-days"></i><span>Reservas</span></button><button type="button" onclick="StoreApp.abrirMiPerfil()"><i class="fas fa-user-circle"></i><span>Perfil</span></button><button type="button" onclick="openOverlay('plans')"><i class="fas fa-crown"></i><span>Precios</span></button><button type="button" onclick="openOverlay('platform')"><i class="fas fa-circle-info"></i><span>Tienda-fg</span></button></nav>`;
         document.body.appendChild(shell);
         shell.querySelectorAll('.booking-chip[data-category]').forEach(chip=>{ if(chip.dataset.category==='todos') return; });
         if (!list.length) shell.querySelector('.booking-trends')?.setAttribute('hidden','');

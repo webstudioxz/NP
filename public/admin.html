@@ -288,6 +288,7 @@
     <button class="nav-item" data-section="seguridad" onclick="showSection('seguridad')"><span class="icon"><i class="fas fa-shield-halved"></i></span> Seguridad</button>
     <button class="nav-item" data-section="privacidad" onclick="showSection('privacidad')"><span class="icon"><i class="fas fa-shield-alt"></i></span> Privacidad</button>
     <button class="nav-item" data-section="configpagos" onclick="showSection('configpagos')"><span class="icon"><i class="fas fa-credit-card"></i></span> Datos de Pago</button>
+    <button class="nav-item" data-section="contacto" onclick="showSection('contacto')"><span class="icon"><i class="fas fa-address-card"></i></span> Contacto Tienda-fg</button>
     <div class="sidebar-divider"></div>
     <button class="nav-item" id="notifBtn" onclick="AdminNotifications.toggle()" style="color:#F59E0B;"><span class="icon"><i class="fas fa-bell-slash"></i></span> Activar Notificaciones</button>
     <a href="/" target="_blank" class="nav-item"><span class="icon"><i class="fas fa-external-link-alt"></i></span> Ver Sitio</a>
@@ -581,6 +582,28 @@
         </div>
     </div>
 
+
+    <!-- CONTACTO PÚBLICO DE TIENDA-FG -->
+    <div id="view-contacto" style="display:none;">
+        <div class="view-header">
+            <div><h1><i class="fas fa-address-card"></i> Contacto de Tienda-fg</h1><div class="subtitle">Información pública que se mostrará en la pestaña Tienda-fg del escaparate.</div></div>
+        </div>
+        <div class="card"><div class="card-body">
+            <div class="alert alert-info border-0" style="background:var(--primary-light);color:var(--primary-dark);border-radius:12px;">Solo se publicarán estos canales de contacto de la plataforma. No introduzcas datos privados de clientes ni credenciales.</div>
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="platformPhone">Teléfono</label><input id="platformPhone" class="form-control" maxlength="30" placeholder="+1 555 000 0000"></div>
+                <div class="col-md-6"><label class="form-label" for="platformEmail">Correo electrónico</label><input id="platformEmail" type="email" class="form-control" maxlength="254" placeholder="contacto@tienda-fg.com"></div>
+                <div class="col-md-6"><label class="form-label" for="platformWhatsapp">WhatsApp</label><input id="platformWhatsapp" class="form-control" maxlength="30" placeholder="+1 555 000 0000"></div>
+                <div class="col-md-6"><label class="form-label" for="platformWebsite">Sitio web</label><input id="platformWebsite" type="url" class="form-control" maxlength="2048" placeholder="https://..."></div>
+                <div class="col-md-6"><label class="form-label" for="platformInstagram">Instagram</label><input id="platformInstagram" type="url" class="form-control" maxlength="2048" placeholder="https://instagram.com/..."></div>
+                <div class="col-md-6"><label class="form-label" for="platformFacebook">Facebook</label><input id="platformFacebook" type="url" class="form-control" maxlength="2048" placeholder="https://facebook.com/..."></div>
+                <div class="col-md-6"><label class="form-label" for="platformTiktok">TikTok</label><input id="platformTiktok" type="url" class="form-control" maxlength="2048" placeholder="https://tiktok.com/@..."></div>
+                <div class="col-md-6"><label class="form-label" for="platformPortfolio">Portafolio</label><input id="platformPortfolio" type="url" class="form-control" maxlength="2048" placeholder="https://..."></div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-4"><button class="btn btn-outline-secondary" type="button" onclick="loadPlatformContact()"><i class="fas fa-rotate"></i> Recargar</button><button class="btn btn-primary" type="button" onclick="savePlatformContact()"><i class="fas fa-save"></i> Guardar información</button></div>
+        </div></div>
+    </div>
+
     <!-- DATOS DE PAGO (PREMIUM) -->
     <div id="view-configpagos" style="display:none;">
         <div class="view-header">
@@ -841,6 +864,11 @@
                     <div class="col-12"><label class="form-label">QR de Tarjeta (URL opcional)</label><input type="text" id="editQrTarjeta" class="form-control" placeholder="https://..."></div>
                     <div class="col-md-6"><label class="form-label">Logo de la tienda (URL HTTPS)</label><input type="url" id="editLogoUrl" class="form-control" placeholder="https://..."></div>
                     <div class="col-md-6"><label class="form-label">Foto del propietario (URL HTTPS)</label><input type="url" id="editOwnerImageUrl" class="form-control" placeholder="https://..."></div>
+                    <div class="col-12">
+                        <label class="form-label d-flex justify-content-between" for="editOwnerImagePositionX"><span>Posición horizontal de la foto</span><strong><span id="editOwnerImagePositionValue">100</span>%</strong></label>
+                        <input type="range" id="editOwnerImagePositionX" class="form-range" min="100" max="140" step="1" value="100" oninput="document.getElementById('editOwnerImagePositionValue').textContent=this.value">
+                        <small class="text-muted">Aumenta el valor para desplazar la imagen hacia la derecha y ajustar mejor el encuadre.</small>
+                    </div>
                     <div class="col-12"><label class="form-label">Frase de identidad</label><input type="text" id="editTagline" class="form-control" maxlength="100" placeholder="Descripción corta de la tienda"></div>
                 </div>
 
@@ -1270,6 +1298,7 @@ function showSection(section) {
     if (section === 'solicitudes') loadSolicitudes();
     if (section === 'seguridad') loadSeguridad();
     if (section === 'configpagos') loadConfigPagos();
+    if (section === 'contacto') loadPlatformContact();
     if (window.innerWidth < 768) document.getElementById('sidebar')?.classList.remove('active');
 }
 
@@ -1525,6 +1554,9 @@ async function abrirEditarTienda(slug) {
         document.getElementById('editIcono').value = s.icono || '🏬';
         document.getElementById('editLogoUrl').value = cfg.branding?.logo_url || '';
         document.getElementById('editOwnerImageUrl').value = cfg.branding?.owner_image_url || '';
+        const imagePositionX = Math.min(140, Math.max(100, Number(cfg.branding?.owner_image_position_x ?? 100) || 100));
+        document.getElementById('editOwnerImagePositionX').value = imagePositionX;
+        document.getElementById('editOwnerImagePositionValue').textContent = String(imagePositionX);
         document.getElementById('editTagline').value = cfg.branding?.tagline || '';
         document.getElementById('editDescripcion').value = s.descripcion || '';
         document.getElementById('editCategorias').value = (s.categorias || []).join(', ');
@@ -1601,7 +1633,13 @@ async function guardarEdicionTienda() {
             // reservas o futuras funciones se pierde al guardar desde el Admin Central.
             ...configuracionCompleta,
             tipo: document.getElementById('editTipo').value,
-            branding: { ...nestedConfig('branding'), logo_url: document.getElementById('editLogoUrl').value.trim(), owner_image_url: document.getElementById('editOwnerImageUrl').value.trim(), tagline: document.getElementById('editTagline').value.trim() },
+            branding: {
+                ...nestedConfig('branding'),
+                logo_url: document.getElementById('editLogoUrl').value.trim(),
+                owner_image_url: document.getElementById('editOwnerImageUrl').value.trim(),
+                owner_image_position_x: Math.min(140, Math.max(100, Number(document.getElementById('editOwnerImagePositionX').value) || 100)),
+                tagline: document.getElementById('editTagline').value.trim()
+            },
             whatsapp_por_producto: document.getElementById('editWhatsappPorProducto').checked,
             notificaciones_modo: document.getElementById('editNotifModo').value,
             contacto: {
@@ -2218,6 +2256,49 @@ async function aprobarPago(id) {
             showToast('❌ ' + (data.error || 'Error al aprobar'), 'error');
         }
     } catch (e) { showToast('❌ Error de conexión', 'error'); }
+}
+
+
+async function loadPlatformContact() {
+    try {
+        const response = await api('/api/platform-info');
+        if (!response.ok) throw new Error('No se pudo cargar la información');
+        const data = await response.json();
+        const fields = { phone: 'platformPhone', email: 'platformEmail', whatsapp: 'platformWhatsapp', website: 'platformWebsite', instagram: 'platformInstagram', facebook: 'platformFacebook', tiktok: 'platformTiktok', portfolio: 'platformPortfolio' };
+        for (const [key, id] of Object.entries(fields)) {
+            const input = document.getElementById(id);
+            if (input) input.value = typeof data[key] === 'string' ? data[key] : '';
+        }
+    } catch (error) {
+        showToast('No se pudo cargar el contacto de Tienda-fg', 'error');
+    }
+}
+
+async function savePlatformContact() {
+    const payload = {
+        phone: document.getElementById('platformPhone').value.trim(),
+        email: document.getElementById('platformEmail').value.trim(),
+        whatsapp: document.getElementById('platformWhatsapp').value.trim(),
+        website: document.getElementById('platformWebsite').value.trim(),
+        instagram: document.getElementById('platformInstagram').value.trim(),
+        facebook: document.getElementById('platformFacebook').value.trim(),
+        tiktok: document.getElementById('platformTiktok').value.trim(),
+        portfolio: document.getElementById('platformPortfolio').value.trim()
+    };
+    const button = document.querySelector('#view-contacto button[onclick="savePlatformContact()"]');
+    const original = button?.innerHTML || '';
+    if (button) { button.disabled = true; button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando…'; }
+    try {
+        const response = await api('/api/admin/platform-info', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo guardar');
+        showToast('Información pública de Tienda-fg actualizada');
+        await loadPlatformContact();
+    } catch (error) {
+        showToast(error.message || 'No se pudo guardar la información', 'error');
+    } finally {
+        if (button) { button.disabled = false; button.innerHTML = original; }
+    }
 }
 
 async function loadConfigPagos() {

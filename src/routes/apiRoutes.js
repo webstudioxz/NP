@@ -1,7 +1,5 @@
-// ============================================================
-// src/routes/apiRoutes.js — CORREGIDO v2
-// ============================================================
-
+// =====================================================// src/routes/apiRoutes.js — CORREGIDO v2
+// =====================================================
 import express from 'express';
 import { createHash } from 'node:crypto';
 import { getProducts } from '../controllers/productController.js';
@@ -46,6 +44,36 @@ function limitProductRating(req, res, next) {
     return next();
 }
 
+// Información pública de contacto de Tienda-fg. Nunca devolver el JSON global completo.
+router.get('/platform-info', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
+    try {
+        const { data, error } = await supabase.from('config').select('tasas').eq('id', 1).maybeSingle();
+        if (error) throw error;
+        const raw = data?.tasas?._platform_contact;
+        const contact = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+        const result = {};
+        const phone = typeof contact.phone === 'string' ? contact.phone.trim() : '';
+        const email = typeof contact.email === 'string' ? contact.email.trim().toLowerCase() : '';
+        const whatsapp = typeof contact.whatsapp === 'string' ? contact.whatsapp.trim() : '';
+        if (phone.length <= 30 && (!phone || /^[+0-9().\s-]{7,30}$/.test(phone))) result.phone = phone;
+        if (email.length <= 254 && (!email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) result.email = email;
+        const whatsappDigits = whatsapp.replace(/\D/g, '');
+        if (whatsapp.length <= 30 && (!whatsapp || (whatsappDigits.length >= 7 && whatsappDigits.length <= 15))) result.whatsapp = whatsapp;
+        for (const key of ['website', 'instagram', 'facebook', 'tiktok', 'portfolio']) {
+            if (typeof contact[key] !== 'string' || contact[key].length > 2048) continue;
+            try {
+                const url = new URL(contact[key]);
+                if (url.protocol === 'https:' && !url.username && !url.password) result[key] = url.href;
+            } catch (_) {}
+        }
+        return res.json(result);
+    } catch (error) {
+        return res.status(500).json({ error: 'No se pudo cargar la información de contacto' });
+    }
+});
+
 router.get('/status', (req, res) => res.json({ online: true }));
 
 router.get('/config', async (req, res) => {
@@ -54,9 +82,13 @@ router.get('/config', async (req, res) => {
             .select('moneda_base, tasas').eq('id', 1).maybeSingle();
         if (error) throw error;
         if (!data) return res.json({ moneda_base: 'CUP', tasas: { CUP: 1, USD: 0.04, EUR: 0.037 } });
-        const tasas = { ...(data.tasas || {}) };
-        delete tasas._payment_settings;
-        res.json({ moneda_base: data.moneda_base || 'CUP', tasas });
+        const tasasRaw = data.tasas && typeof data.tasas === 'object' && !Array.isArray(data.tasas) ? data.tasas : {};
+        const tasas = {};
+        for (const currency of ['CUP', 'USD', 'EUR']) {
+            const value = Number(tasasRaw[currency]);
+            if (Number.isFinite(value) && value > 0 && value <= 100000000) tasas[currency] = value;
+        }
+        res.json({ moneda_base: ['CUP', 'USD', 'EUR'].includes(data.moneda_base) ? data.moneda_base : 'CUP', tasas });
     } catch (e) {
         res.json({ moneda_base: 'CUP', tasas: { CUP: 1, USD: 0.04, EUR: 0.037 } });
     }

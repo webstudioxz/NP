@@ -111,6 +111,8 @@ export function sanitizePublicConfig(config = {}) {
                 if (url.protocol === 'https:' && !url.username && !url.password) branding[field] = url.href;
             } catch { /* No publicar URLs de imagen no válidas */ }
         }
+        const imagePositionX = Number(config.branding.owner_image_position_x);
+        if (Number.isFinite(imagePositionX)) branding.owner_image_position_x = Math.min(140, Math.max(100, imagePositionX));
         if (Object.keys(branding).length) safe.branding = branding;
     }
 

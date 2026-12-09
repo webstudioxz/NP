@@ -198,6 +198,10 @@ app.use('/api/admin', (req, res, next) => {
 // Política de caché: nunca reutilizar HTML, API ni el Service Worker;
  // los recursos estáticos deben revalidarse para evitar versiones obsoletas.
 app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
     const pathname = req.path || '/';
     if (pathname.startsWith('/api/') || pathname === '/sw.js' ||
         pathname === '/' || pathname.endsWith('.html') ||
@@ -271,19 +275,29 @@ app.get('/api/public-config', (req, res) => {
 // porque la columna 'payment_settings' podría no existir en la base de datos.
 // Si la columna sí existe, se usa también como respaldo.
 app.get('/api/payment-methods', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     try {
-        const { data } = await supabase.from('config').select('*').eq('id', 1).maybeSingle();
-        if (!data) return res.json({});
-        // 1. Intentar columna payment_settings (si existe)
-        if (data.payment_settings && (data.payment_settings.bank || data.payment_settings.whatsapp)) {
-            return res.json(data.payment_settings);
+        // Leer únicamente el campo que contiene los métodos que el checkout necesita.
+        let { data, error } = await supabase.from('config').select('tasas, payment_settings').eq('id', 1).maybeSingle();
+        if (error) {
+            // Compatibilidad con esquemas donde payment_settings no existe como columna.
+            const fallback = await supabase.from('config').select('tasas').eq('id', 1).maybeSingle();
+            data = fallback.data;
+            error = fallback.error;
         }
-        // 2. Fallback: buscar dentro del JSON tasas
-        if (data.tasas && data.tasas._payment_settings) {
-            return res.json(data.tasas._payment_settings);
+        if (error) throw error;
+        const raw = data?.payment_settings && typeof data.payment_settings === 'object'
+            ? data.payment_settings
+            : data?.tasas?._payment_settings;
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return res.json({});
+        const result = {};
+        for (const key of ['bank', 'qr', 'whatsapp']) {
+            if (typeof raw[key] === 'string' && raw[key].length <= 2048) result[key] = raw[key];
         }
-        res.json({});
-    } catch (e) { res.json({}); }
+        return res.json(result);
+    } catch (e) {
+        return res.status(503).json({ error: 'No se pudieron cargar los métodos de pago' });
+    }
 });
 
 // ============ SISTEMA DE PAGOS (TICKETS) ============
@@ -371,35 +385,42 @@ app.get('/api/pagos/check/:codigo', async (req, res) => {
 // ============ VERIFICACIÓN DE DISPOSITIVO (una tienda por dispositivo) ============
 // FIX: Busca device_id DENTRO del JSON 'configuracion' (como _device_id),
 // no como columna separada, porque la columna podría no existir.
-app.get('/api/check-device', async (req, res) => {
-    try {
-        const { device_id } = req.query;
-        if (!device_id) return res.json({ hasStore: false });
-        const { data: allStores, error } = await supabase.from('stores').select('id, nombre, configuracion');
-        if (error) { console.error('Error check-device:', error); return res.json({ hasStore: false }); }
-        const found = (allStores || []).find(s => s.configuracion && s.configuracion._device_id === device_id);
-        res.json({ hasStore: !!found, storeName: found?.nombre || null });
-    } catch (e) {
-        console.error('Error check-device:', e);
-        res.json({ hasStore: false });
-    }
+app.get('/api/check-device', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(410).json({ success: false, error: 'Endpoint retirado. Usa el flujo de registro autenticado.' });
 });
 
 // ============ PUSH ============
 app.get('/api/push/public-key', (req, res) => res.json({ publicKey: process.env.VAPID_PUBLIC_KEY }));
 
-app.get('/api/push/check', async (req, res) => {
+app.get('/api/push/check', requireOwnerOrAdmin, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     try {
-        const { tienda, endpoint } = req.query;
-        let query = supabase.from('push_subscriptions').select('id');
-        if (tienda) query = query.eq('tienda_id', tienda);
-        else query = query.is('tienda_id', null);
-        if (typeof endpoint === 'string' && endpoint.length > 0 && endpoint.length <= 2048) {
-            query = query.eq('endpoint', endpoint);
+        const tienda = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
+        const endpoint = typeof req.query.endpoint === 'string' ? req.query.endpoint.trim() : '';
+        if (!endpoint || endpoint.length > 2048) return res.status(400).json({ subscribed: false });
+        let parsedEndpoint;
+        try { parsedEndpoint = new URL(endpoint); } catch (_) { return res.status(400).json({ subscribed: false }); }
+        if (parsedEndpoint.protocol !== 'https:' || parsedEndpoint.username || parsedEndpoint.password) {
+            return res.status(400).json({ subscribed: false });
         }
-        const { data } = await query.limit(1);
-        res.json({ subscribed: !!(data && data.length > 0) });
-    } catch (e) { res.json({ subscribed: false }); }
+        if (!req.isAdminSession) {
+            if (!tienda || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) return res.status(400).json({ subscribed: false });
+            const { data: store, error: storeError } = await supabase.from('stores').select('id')
+                .eq('id', tienda).eq('owner_id', req.user.id).maybeSingle();
+            if (storeError) throw storeError;
+            if (!store) return res.status(403).json({ subscribed: false });
+        } else if (tienda && !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+            return res.status(400).json({ subscribed: false });
+        }
+        let query = supabase.from('push_subscriptions').select('id').eq('endpoint', endpoint);
+        query = tienda ? query.eq('tienda_id', tienda) : query.is('tienda_id', null);
+        const { data, error } = await query.limit(1);
+        if (error) throw error;
+        return res.json({ subscribed: !!(data && data.length > 0) });
+    } catch (e) {
+        return res.status(503).json({ subscribed: false });
+    }
 });
 
 app.post('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
@@ -929,15 +950,20 @@ app.post('/api/reservas', checkReservationRateLimit, async (req, res) => {
     try {
         const tienda = String(req.body?.tienda || '').trim();
         const productoId = req.body?.producto_id;
+        const productoIdText = String(productoId ?? '').trim();
         const clienteNombre = String(req.body?.cliente_nombre || '').trim();
         const clienteTelefono = String(req.body?.cliente_telefono || '').trim();
         const fecha = String(req.body?.fecha || '').trim();
         const hora = String(req.body?.hora || '').trim();
 
-        if (!tienda || productoId === undefined || !clienteNombre || !clienteTelefono || !fecha || !hora) {
+        if (!tienda || !productoIdText || !clienteNombre || !clienteTelefono || !fecha || !hora) {
             return res.status(400).json({ success: false, error: 'Faltan datos' });
         }
-        if (clienteNombre.length > 60 || clienteTelefono.length > 20 ||
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) || !/^[a-zA-Z0-9_-]{1,80}$/.test(productoIdText)) {
+            return res.status(400).json({ success: false, error: 'Identificador de tienda o servicio inválido' });
+        }
+        if (clienteNombre.length > 60 || /[\u0000-\u001F\u007F]/.test(clienteNombre) ||
+            clienteTelefono.length > 20 || !/^[+0-9().\s-]{7,20}$/.test(clienteTelefono) ||
             clienteTelefono.replace(/\D/g, '').length < 7 || clienteTelefono.replace(/\D/g, '').length > 15) {
             return res.status(400).json({ success: false, error: 'Datos del cliente inválidos' });
         }
