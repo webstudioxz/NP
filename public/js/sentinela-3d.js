@@ -76,6 +76,8 @@
     if(label){ctx.font='700 9px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#C2DDE7';ctx.globalAlpha=.9;ctx.fillText(label,q.x,q.y+r+14);ctx.globalAlpha=1;}
   }
   function render(now){
+    const host=canvas.parentElement;
+    if(document.hidden || !host || host.offsetParent===null){lastFrame=now;requestAnimationFrame(render);return;}
     const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;rotation+=dt*.22;ctx.clearRect(0,0,width,height);
     for(const [a,b] of edges)drawLine(neural[a],neural[b],'#3C9FB7',.12,.7);
     const ordered=neural.map(p=>({p,z:project(p).z})).sort((a,b)=>a.z-b.z);
