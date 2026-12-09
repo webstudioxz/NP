@@ -391,12 +391,15 @@ export async function banIp(ip, reason, bannedBy = 'admin', durationHours = 24) 
             const { data: existing } = await supabaseClientRef.from('security_bans')
                 .select('id').eq('ip', ip).eq('active', true)
                 .order('banned_at', { ascending: false }).limit(1).maybeSingle();
-            if (existing?.id) {
-                await supabaseClientRef.from('security_bans').update(values).eq('id', existing.id);
-            } else {
-                await supabaseClientRef.from('security_bans').insert(values);
-            }
-        } catch (e) { /* DB no configurada, solo en memoria */ }
+            const write = existing?.id
+                ? await supabaseClientRef.from('security_bans').update(values).eq('id', existing.id)
+                : await supabaseClientRef.from('security_bans').insert(values);
+            if (write.error) throw write.error;
+        } catch (e) {
+            bannedIps.delete(ip);
+            console.error('[SECURITY] No se pudo persistir el bloqueo:', e.code || 'DB_ERROR');
+            return false;
+        }
     }
     console.warn(`[SECURITY] 🚫 IP baneada: ${ip} - ${reason} (${durationHours}h)`);
     return true;
