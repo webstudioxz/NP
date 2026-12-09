@@ -110,6 +110,9 @@ async function getSupabaseSecurityLogs() {
         OR lower(event_message) LIKE '%invalid credentials%'
         OR toInt32OrZero(log_attributes['response.status_code']) IN (401,403,429)
         OR toInt32OrZero(log_attributes['response.status_code']) >= 500
+        OR source = 'auth_audit_logs'
+        OR (source = 'auth_logs' AND (lower(event_message) LIKE '%login%' OR lower(event_message) LIKE '%sign%'))
+        OR (source = 'postgres_logs' AND (lower(event_message) LIKE '%connection authorized%' OR lower(event_message) LIKE '%connection received%' OR lower(event_message) LIKE '%disconnection%'))
       )
     ORDER BY timestamp DESC LIMIT 80`;
 
@@ -129,7 +132,7 @@ async function getSupabaseSecurityLogs() {
 
     const events = payload.result.map(row => {
       const attrs = row.log_attributes || {};
-      const severityRaw = String(row.severity_text || attrs['parsed.error_severity'] || 'WARN').toUpperCase();
+      const severityRaw = String(row.severity_text || row.db_severity || 'INFO').toUpperCase();
       const status = Number(row.status_code || 0);
       const source = String(row.source || 'supabase');
       const path = typeof row.request_path === 'string' ? row.request_path : '';
@@ -137,15 +140,20 @@ async function getSupabaseSecurityLogs() {
       const maskedSource = connection.includes('.')
         ? connection.split('.').slice(0, 3).join('.') + '.x'
         : source.toUpperCase();
+      const severity = ['FATAL','PANIC'].includes(severityRaw) || status >= 500
+        ? 'critical'
+        : ['ERROR','WARN','WARNING'].includes(severityRaw) || [401,403,429].includes(status)
+          ? 'high' : 'info';
       return {
         id: 'db-' + String(row.id || randomUUID()),
         timestamp: row.timestamp,
         type: 'supabase_' + source,
-        severity: ['FATAL','PANIC'].includes(severityRaw) || status >= 500 ? 'critical' : 'high',
+        severity,
         action: (path || source).slice(0, 120),
         source: maskedSource,
         blocked: status === 401 || status === 403 || severityRaw === 'FATAL',
         origin: 'supabase_logs',
+        statusCode: status || null,
         sqlState: String(row.sql_state || '').slice(0, 8)
       };
     });
@@ -230,7 +238,8 @@ export async function getSentinelaOverview(supabase) {
       action: row.action,
       source: typeof row.ip === 'string' ? (row.ip.includes('.') ? row.ip.split('.').slice(0, 3).join('.') + '.x' : row.ip.slice(0, 12) + '…') : 'unknown',
       blocked: row.blocked === true
-    })).concat(supabaseLogs.events),
+    })).concat(supabaseLogs.events.filter(item => item.severity !== 'info')),
+    supabaseActivity: supabaseLogs.events.slice(0, 40),
     supabaseLogStatus: supabaseLogs.status,
     eventCounts,
     updatedAt: new Date(now).toISOString()
