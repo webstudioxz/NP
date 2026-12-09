@@ -404,6 +404,7 @@ window.StoreApp = {
         const waProducto = multi && p.whatsapp_proveedor ? String(p.whatsapp_proveedor).trim() : '';
         const waTienda = cfg.datos_bancarios?.whatsapp_confirmacion || cfg.contacto?.telefono || '';
         const telefono = waProducto || waTienda;
+        const mostrarWhatsAppDirecto = !(cfg.tipo_negocio === 'optica' && cfg.modulo_optica === true);
 
         // 🚨 Nombre del contacto (si existe)
         const contactoNombreHtml = p.contacto_nombre
@@ -523,7 +524,7 @@ window.StoreApp = {
                     <button class="modal-btn-add" onclick="StoreApp.addToCartFromModal(${productId})" ${!available ? 'disabled' : ''}>
                         <i class="fas fa-cart-plus"></i> Añadir
                     </button>
-                    ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="modal-btn-wa"><i class="fab fa-whatsapp"></i></a>` : ''}
+                    ${mostrarWhatsAppDirecto && waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="modal-btn-wa"><i class="fab fa-whatsapp"></i></a>` : ''}
                 </div>
             `;
         }
@@ -1120,27 +1121,47 @@ window.StoreApp = {
                 const modo = this.storeConfig?.notificaciones_modo || 'admin';
                 if ((modo === 'whatsapp' || modo === 'ambos') && data.whatsapp_destino) {
                     const orderItems = Array.isArray(data.items) ? data.items : payload.items;
-                    const itemsText = orderItems.map(item => {
-                        const imageLine = item.imagen ? `\nImagen: ${item.imagen}` : '';
-                        return `• ${item.nombre} x${item.qty} — ${(Number(item.precio) * Number(item.qty)).toFixed(2)} ${data.moneda || StoreUI.currentCurrency}${imageLine}`;
-                    }).join('\n');
+                    const imageFiles = [];
+                    const imageLinks = [];
+                    orderItems.forEach((item, index) => {
+                        const image = typeof item.imagen === 'string' ? item.imagen.trim() : '';
+                        if (/^https?:\\/\\//i.test(image)) imageLinks.push(`Imagen de ${item.nombre}: ${image}`);
+                        else if (/^data:image\\/(jpeg|png|webp);base64,/i.test(image) && imageFiles.length < 3) {
+                            try {
+                                const [meta, encoded] = image.split(',', 2);
+                                const mime = meta.match(/^data:(image\\/[a-z0-9.+-]+);base64$/i)?.[1] || 'image/jpeg';
+                                const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+                                imageFiles.push(new File([new Blob([bytes], { type: mime })], `producto-${index + 1}.${mime.split('/')[1].replace('jpeg','jpg')}`, { type: mime }));
+                            } catch (_) {}
+                        }
+                    });
+                    const itemsText = orderItems.map(item =>
+                        `• ${item.nombre} x${item.qty} — ${(Number(item.precio) * Number(item.qty)).toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`
+                    ).join('\n');
                     const message = [
                         `Hola, deseo confirmar el pedido *#${data.orderId}* de *${this.storeInfo?.nombre || this.currentStore}*.`,
                         `Cliente: ${nombre}`,
                         `Teléfono: ${telefono}`,
                         `Dirección: ${direccion}`,
                         `Pedido:\n${itemsText}`,
+                        ...imageLinks,
                         `Total: ${totalConfirmado.toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`,
-                        recetaUrl ? `Foto de la receta (enlace privado temporal, 24 h): ${recetaUrl}` : '',
+                        recetaUrl ? `La foto de la receta se adjunta a este mensaje. Enlace privado alternativo (24 h): ${recetaUrl}` : '',
+                        `Enviar al WhatsApp de la tienda: +${waPhone}`,
                         data.contacto_nombre ? `Atención: ${data.contacto_nombre}` : ''
                     ].filter(Boolean).join('\n\n');
-                    const msg = encodeURIComponent(message);
-                    const waDigits = String(data.whatsapp_destino).replace(/\D/g, '');
+                    const waDigits = String(data.whatsapp_destino).replace(/\\D/g, '');
                     const waPhone = waDigits.length === 8 ? `53${waDigits}` : waDigits;
                     if (waPhone.length < 7 || waPhone.length > 15) throw new Error('El WhatsApp de la tienda no está configurado correctamente.');
-                    setTimeout(() => {
-                        window.location.assign(`https://wa.me/${waPhone}?text=${msg}`);
-                    }, 400);
+                    if (recetaFile && !imageFiles.some(file => file.name === 'receta-optica')) {
+                        imageFiles.push(new File([recetaFile], recetaFile.name || 'receta-optica.jpg', { type: recetaFile.type || 'image/jpeg' }));
+                    }
+                    if (imageFiles.length && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: imageFiles })) {
+                        await navigator.share({ files: imageFiles, title: `Pedido #${data.orderId}`, text: message });
+                    } else {
+                        const fallbackMessage = message.replace('La foto de la receta se adjunta a este mensaje.', 'Foto de la receta:');
+                        window.location.assign(`https://wa.me/${waPhone}?text=${encodeURIComponent(fallbackMessage)}`);
+                    }
                 }
 
                 Cart.clear(); Cart.items = [];
