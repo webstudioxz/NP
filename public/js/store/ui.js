@@ -18,6 +18,11 @@ window.StoreUI = {
         }
     },
 
+    readLikes() {
+        const value = this.readLocalJSON('tienda-fg_likes', {});
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    },
+
     formatPrice(priceCUP) {
         if (this.currentCurrency === 'CUP') return `$${Number(priceCUP).toFixed(0)}`;
         const v = priceCUP / this.exchangeRates[this.currentCurrency];
@@ -176,7 +181,7 @@ window.StoreUI = {
         }
 
         let html = '';
-        const likes = this.readLocalJSON('tienda-fg_likes');
+        const likes = this.readLikes();
         const catsToRender = currentCategory === 'todos' ? categorias : [currentCategory];
 
         catsToRender.forEach(cat => {
@@ -408,7 +413,7 @@ window.StoreUI = {
         const safeCategory = StoreUtils.escapeHtml(p.categoria || 'otros');
         const productId = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
 
-        const likes = this.readLocalJSON('tienda-fg_likes');
+        const likes = this.readLikes();
         const isLiked = !!likes[productId];
         const ratings = StoreApp.productRatings && typeof StoreApp.productRatings === 'object' ? StoreApp.productRatings : {};
         const pRating = ratings[productId] || { sum: 0, count: 0 };
@@ -459,7 +464,7 @@ window.StoreUI = {
     },
 
     toggleWishlist(btn, productId) {
-        const likes = this.readLocalJSON('tienda-fg_likes');
+        const likes = this.readLikes();
         const isLiked = likes[productId];
         
         if (isLiked) {
