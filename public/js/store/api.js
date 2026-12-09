@@ -43,6 +43,21 @@ window.StoreAPI = {
         return data;
     },
 
+    async getProductRatings(tienda) {
+        const id = tienda || this.storeId;
+        if (!id) return {};
+        const data = await this.request(`/api/product-ratings?tienda=${encodeURIComponent(id)}`, { cache: 'no-store' });
+        return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    },
+
+    async rateProduct(payload) {
+        return await this.request('/api/product-ratings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    },
+
     // 🚨 NUEVAS FUNCIONES PARA EL INDEX PÚBLICO
     async getPlanes() {
         try {
