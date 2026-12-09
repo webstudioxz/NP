@@ -836,6 +836,15 @@
                 </table>
             </div>
         </article>
+        <article class="sentinel-module sentinel-activity">
+            <div class="sentinel-module-head"><span><i class="fas fa-database"></i> Actividad observada en Supabase</span><small id="sentinelSupabaseStatus">AUDITORÍA PENDIENTE</small></div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Hora</th><th>Servicio</th><th>Ruta / origen</th><th>Estado</th><th>Nivel</th></tr></thead>
+                    <tbody id="sentinelSupabaseRows"><tr><td colspan="5" class="text-center text-muted py-4">Conecta la auditoría de Supabase para ver eventos directos de Auth, Postgres y API.</td></tr></tbody>
+                </table>
+            </div>
+        </article>
         <div class="sentinel-security-note"><i class="fas fa-user-shield"></i><span><strong>Privacidad:</strong> identificadores aleatorios por pestaña. No se almacenan IP, user-agent, nombre, teléfono, dirección, credenciales, receta médica ni contenido de formularios en los eventos de navegación.</span></div>
     </section>
 </div>
@@ -1458,7 +1467,7 @@ async function loadSentinela() {
         document.getElementById('sentinelProducts').textContent = productCount.toLocaleString('es-ES');
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
         document.getElementById('sentinelThreatCount').textContent = Number(data.threats?.length || 0).toLocaleString('es-ES');
-        window.Sentinela3D?.update(data.events || [], data.threats || []);
+        window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || []);
         document.getElementById('sentinelUpdatedAt').textContent = data.updatedAt ? 'ACTUALIZADO ' + new Date(data.updatedAt).toLocaleTimeString('es-ES') : 'SIN DATOS';
 
         const latest = data.events?.[0];
@@ -1475,6 +1484,17 @@ async function loadSentinela() {
         document.getElementById('sentinelMapNote').textContent = (latest
             ? 'Última etapa real: ' + latest.event + '. El flujo se actualiza automáticamente.'
             : 'Aún no hay recorridos registrados desde el navegador público.') + ' ' + supabaseNote;
+        const supaStatusEl = document.getElementById('sentinelSupabaseStatus');
+        const supaRows = document.getElementById('sentinelSupabaseRows');
+        if (supaStatusEl) supaStatusEl.textContent = supabaseStatus === 'connected' ? 'CONECTADO · ÚLTIMOS 10 MIN' : 'AUDITORÍA PENDIENTE';
+        if (supaRows) {
+            const dbEvents = Array.isArray(data.supabaseActivity) ? data.supabaseActivity : [];
+            supaRows.innerHTML = dbEvents.length ? dbEvents.map(item => {
+                const date = new Date(item.timestamp);
+                const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+                return `<tr><td>${time}</td><td>${escapeHtml(String(item.type || '').replace('supabase_',''))}</td><td>${escapeHtml(item.action || item.source || '—')}</td><td>${item.statusCode || (item.blocked ? 'DENEGADO' : 'EVENTO')}</td><td>${escapeHtml(item.severity || 'info')}</td></tr>`;
+            }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">' + (supabaseStatus === 'connected' ? 'No hay eventos de Supabase en la ventana consultada.' : 'Añade el token de auditoría para habilitar esta vista.') + '</td></tr>';
+        }
 
         const labels = { page_view:'Inicio', category_view:'Categoría', product_view:'Producto', product_modal:'Modal', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout' };
         const barHost = document.getElementById('sentinelEventBars');
