@@ -686,6 +686,7 @@ window.StoreApp = {
         const modal = document.getElementById('productModal');
         const modalBody = document.getElementById('modalBody');
         if (!modal || !modalBody) return;
+
         modalBody.innerHTML = '<div class="profile-loading"><span></span><p>Comprobando tu cuenta…</p></div>';
         modal.classList.add('active');
         document.body.style.overflow = 'hidden';
@@ -695,6 +696,9 @@ window.StoreApp = {
                 const response = await fetch('/api/public-config');
                 if (!response.ok) throw new Error('No se pudo iniciar la conexión segura.');
                 const config = await response.json();
+                if (!config?.supabaseUrl || !config?.supabaseAnonKey || !window.supabase?.createClient) {
+                    throw new Error('La configuración de autenticación no está disponible.');
+                }
                 window.supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
             }
 
@@ -702,42 +706,61 @@ window.StoreApp = {
             if (error) throw error;
             try { currentUser = user || null; } catch (_) {}
 
+            let accountStore = null;
             if (user) {
                 const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
                 if (sessionError || !session?.access_token) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
-                const response = await fetch('/api/mi-tienda', { headers: { Authorization: `Bearer ${session.access_token}` } });
-                const storeData = await response.json();
-                if (!response.ok && response.status !== 404) throw new Error(storeData.error || 'No se pudo consultar tu negocio.');
 
-                if (storeData.success && storeData.store?.id) {
-                    window.location.assign(`/admin-cliente?tienda=${encodeURIComponent(storeData.store.id)}`);
-                    return;
+                const response = await fetch('/api/mi-tienda', {
+                    headers: { Authorization: `Bearer ${session.access_token}` }
+                });
+                const storeData = await response.json();
+                if (!response.ok && response.status !== 404) {
+                    throw new Error(storeData.error || 'No se pudo consultar tu negocio.');
                 }
+                if (storeData.success && storeData.store?.id) accountStore = storeData.store;
             }
 
+            const accountName = user
+                ? StoreUtils.escapeHtml(user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Usuario registrado')
+                : 'Invitado';
             const accountLine = user
                 ? `<p class="profile-account-line"><i class="fas fa-circle-check"></i> Sesión iniciada como ${StoreUtils.escapeHtml(user.email || 'usuario registrado')}</p>`
-                : '<p class="profile-account-line">Crea tu cuenta de forma segura con Google durante el registro.</p>' ;
+                : '<p class="profile-account-line">Inicia tu registro para crear y administrar tu negocio.</p>';
+
+            const storePanel = accountStore
+                ? `<section class="profile-business-card">
+                    <span class="profile-business-label"><i class="fas fa-store"></i> TU TIENDA</span>
+                    <strong>${StoreUtils.escapeHtml(accountStore.nombre || accountStore.nombre_tienda || 'Mi tienda')}</strong>
+                    ${accountStore.pausada && accountStore.pausada_por === 'admin' ? '<p class="profile-business-warning"><i class="fas fa-triangle-exclamation"></i> Tu tienda está pausada por el administrador. Contacta a soporte.</p>' : ''}
+                    <a class="profile-business-link" href="/admin-cliente?tienda=${encodeURIComponent(accountStore.id)}">Abrir panel de mi tienda <i class="fas fa-arrow-right"></i></a>
+                </section>`
+                : '';
+
+            const options = accountStore
+                ? ''
+                : `<div class="profile-entry-options">
+                    <button type="button" class="profile-plan-option profile-plan-free" onclick="document.getElementById('productModal').classList.remove('active');document.body.style.overflow='';elegirPlan('prueba')">
+                        <span class="profile-plan-icon"><i class="fas fa-gift"></i></span>
+                        <span class="profile-plan-copy"><strong>Comenzar gratis</strong><small>Prueba gratuita por 1 mes</small></span>
+                        <i class="fas fa-arrow-right profile-plan-arrow"></i>
+                    </button>
+                    <button type="button" class="profile-plan-option profile-plan-paid" onclick="document.getElementById('productModal').classList.remove('active');document.body.style.overflow='';openOverlay('plans')">
+                        <span class="profile-plan-icon"><i class="fas fa-crown"></i></span>
+                        <span class="profile-plan-copy"><strong>Elegir un plan de pago</strong><small>Básico, Pro o Premium</small></span>
+                        <i class="fas fa-arrow-right profile-plan-arrow"></i>
+                    </button>
+                </div>`;
 
             modalBody.innerHTML = `
                 <section class="profile-entry">
-                    <div class="profile-entry-mark"><i class="fas fa-store"></i></div>
-                    <span class="profile-entry-kicker">TU ESPACIO DE NEGOCIO</span>
-                    <h2>${user ? 'Completa tu negocio' : 'Crea tu propio negocio'}</h2>
-                    <p class="profile-entry-description">Selecciona cómo deseas comenzar. Después podrás registrarte y configurar tu tienda o sistema de reservas.</p>
+                    <div class="profile-entry-mark"><i class="fas fa-user"></i></div>
+                    <span class="profile-entry-kicker">MI CUENTA</span>
+                    <h2>Hola, ${accountName}</h2>
+                    <p class="profile-entry-description">${accountStore ? 'Consulta los datos de tu cuenta y accede al panel de tu tienda cuando lo necesites.' : 'Consulta tu cuenta o selecciona cómo deseas comenzar a crear tu negocio.'}</p>
                     ${accountLine}
-                    <div class="profile-entry-options">
-                        <button type="button" class="profile-plan-option profile-plan-free" onclick="document.getElementById('productModal').classList.remove('active');document.body.style.overflow='';elegirPlan('prueba')">
-                            <span class="profile-plan-icon"><i class="fas fa-gift"></i></span>
-                            <span class="profile-plan-copy"><strong>Comenzar gratis</strong><small>Prueba gratuita por 1 mes</small></span>
-                            <i class="fas fa-arrow-right profile-plan-arrow"></i>
-                        </button>
-                        <button type="button" class="profile-plan-option profile-plan-paid" onclick="document.getElementById('productModal').classList.remove('active');document.body.style.overflow='';openOverlay('plans')">
-                            <span class="profile-plan-icon"><i class="fas fa-crown"></i></span>
-                            <span class="profile-plan-copy"><strong>Elegir un plan de pago</strong><small>Básico, Pro o Premium</small></span>
-                            <i class="fas fa-arrow-right profile-plan-arrow"></i>
-                        </button>
-                    </div>
+                    ${storePanel}
+                    ${options}
                     <p class="profile-entry-footnote"><i class="fas fa-shield-halved"></i> Tu cuenta y los datos de tu negocio permanecen protegidos.</p>
                 </section>`;
         } catch (error) {
