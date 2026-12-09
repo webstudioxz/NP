@@ -95,7 +95,13 @@ window.AdminOrders = {
             && (tiendaInfo?.configuracion?.whatsapp_por_producto === true || p.contacto_origen === 'producto');
 
         // Botón WhatsApp al cliente
-        const waClienteBtn = `<button class="btn btn-whatsapp btn-sm" onclick="AdminOrders.notificarWhatsApp('${this._escape(p.telefono)}', '${this._escape(p.nombre)}', ${p.id}, '${this._escape(p.tienda)}', '${this._escape(p.codigo_cliente || '')}')">
+        const waClienteBtn = `<button type="button" class="btn btn-whatsapp btn-sm"
+            data-phone="${this._escape(p.telefono)}"
+            data-name="${this._escape(p.nombre)}"
+            data-order-id="${this._escape(p.id)}"
+            data-store="${this._escape(p.tienda)}"
+            data-code="${this._escape(p.codigo_cliente || '')}"
+            onclick="AdminOrders.notificarWhatsApp(this.dataset.phone, this.dataset.name, Number(this.dataset.orderId), this.dataset.store, this.dataset.code)">
             <i class="fab fa-whatsapp"></i> Cliente
         </button>`;
 
@@ -116,7 +122,7 @@ window.AdminOrders = {
                         ${p.codigo_cliente ? `<span class="codigo-cliente-badge ms-2"><i class="fas fa-qrcode"></i> ${this._escape(p.codigo_cliente)}</span>` : ''}
                     </div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <span class="badge-status ${badgeClass}">${p.estado}</span>
+                        <span class="badge-status ${badgeClass}">${this._escape(p.estado)}</span>
                         <span class="badge bg-light text-dark">${itemsTotal} ${itemsTotal === 1 ? 'ítem' : 'ítems'}</span>
                         ${notifBadge}
                         ${contactoBadge}
