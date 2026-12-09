@@ -1489,7 +1489,16 @@ function showSection(section) {
     if (section === 'seguridad') loadSeguridad();
     if (section === 'configpagos') loadConfigPagos();
     if (section === 'contacto') loadPlatformContact();
-    if (section === 'sentinela') loadSentinela();
+    if (window.sentinelaRefreshTimer) {
+        clearInterval(window.sentinelaRefreshTimer);
+        window.sentinelaRefreshTimer = null;
+    }
+    if (section === 'sentinela') {
+        loadSentinela();
+        window.sentinelaRefreshTimer = setInterval(() => {
+            if (document.getElementById('view-sentinela')?.style.display !== 'none') loadSentinela();
+        }, 10000);
+    }
     if (window.innerWidth < 768) document.getElementById('sidebar')?.classList.remove('active');
 }
 
