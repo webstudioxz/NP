@@ -463,6 +463,19 @@ body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
   .product-modal-content #modalBody .modal-product-image img{width:100%!important;height:100%!important;object-fit:contain!important;padding:0!important}
   .toast-notification{left:14px;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));width:auto;min-height:54px;transform:translateY(12px)}.toast-notification.mostrar{transform:translateY(0)}
 }
+/* Imágenes de catálogo y modal: mostrar la fotografía completa sin recortarla. */
+body.store-optica-rodny .card-img-wrapper{padding:0!important;background:#fff!important}
+body.store-optica-rodny .card-img-wrapper img{display:block;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain!important;object-position:center!important;padding:0!important}
+body.store-optica-rodny .category-carousel-media{inset:0 0 0 auto;width:44%;height:100%;}
+body.store-optica-rodny .category-carousel-media img{display:block;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;padding:0!important;filter:none}
+body.store-optica-rodny .modal-product-gallery{padding:0!important;gap:0!important;background:#fff!important}
+body.store-optica-rodny .modal-product-thumbnails{padding:10px 6px;background:#F5F6FB}
+body.store-optica-rodny .modal-product-image{background:#fff!important}
+body.store-optica-rodny .product-modal-content #modalBody .modal-product-image img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;padding:0!important}
+body.store-optica-rodny .modal-product-thumb{padding:2px}
+body.store-optica-rodny .modal-product-thumb img{width:100%;height:100%;object-fit:contain!important;padding:0!important}
+@media(max-width:699px){body.store-optica-rodny .modal-product-gallery{padding:0!important}body.store-optica-rodny .modal-product-thumbnails{padding:4px 8px}body.store-optica-rodny .product-modal-content #modalBody .modal-product-image img{padding:0!important}}
+
 /* ===== MODAL DE PAGO DE SUSCRIPCIÓN · PREMIUM EMPRESARIAL ===== */
 .subscription-pay-modal{--spm-ink:#102A43;--spm-muted:#66788A;--spm-blue:#1769E8;--spm-line:#E5ECF4}
 .subscription-pay-modal .modal-dialog{max-width:510px;margin:1rem auto}

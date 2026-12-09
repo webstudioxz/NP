@@ -839,13 +839,7 @@ window.StoreApp = {
                     <section class="profile-entry profile-entry-authenticated">
                         <button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button>
                         <div class="profile-user-heading">${avatarHtml}<div><span class="profile-entry-kicker">MI CUENTA</span><h2>${escape(accountName)}</h2><p>${escape(accountEmail)}</p></div></div>
-                        <div class="profile-business-card">
-                            <span class="profile-business-label"><i class="fas fa-store"></i> NEGOCIO VINCULADO</span>
-                            <strong>${escape(accountStore.nombre || accountStore.nombre_tienda || 'Mi negocio')}</strong>
-                            ${accountStore.pausada && accountStore.pausada_por === 'admin' ? '<p class="profile-business-warning"><i class="fas fa-triangle-exclamation"></i> Tu negocio está pausado por el administrador. Contacta a soporte.</p>' : ''}
-                        </div>
-                        <button type="button" class="profile-open-dashboard" id="profileOpenDashboard">Abrir panel de mi negocio <i class="fas fa-arrow-right"></i></button>
-                        <p class="profile-entry-footnote"><i class="fas fa-shield-halved"></i> El servidor valida que el negocio pertenezca a tu cuenta.</p>
+                        <button type="button" class="profile-open-dashboard" id="profileOpenDashboard">Entrar a mi panel <i class="fas fa-arrow-right"></i></button>
                     </section>`;
                 document.getElementById('profileOpenDashboard')?.addEventListener('click', () => {
                     const storeId = String(accountStore.id || '');
