@@ -1120,61 +1120,114 @@ window.StoreApp = {
                 StoreUI.showToast(`¡Pedido #${data.orderId}!`);
                 alert(`✅ ¡Compra exitosa!\n\nCódigo: ${code5}\n\nGuárdalo para consultar tu pedido.`);
 
-                // 🚨 notificaciones_modo
+                // El pedido ya está guardado. La entrega a WhatsApp es un paso independiente:
+                // Web Share requiere un gesto reciente del usuario y no debe invalidar el pedido.
                 const modo = this.storeConfig?.notificaciones_modo || 'admin';
+                let whatsappUrl = '';
+                let whatsappMessage = '';
+                let waPhone = '';
                 if ((modo === 'whatsapp' || modo === 'ambos') && data.whatsapp_destino) {
                     const orderItems = Array.isArray(data.items) ? data.items : payload.items;
-                    const waDigits = String(data.whatsapp_destino).replace(/\D/g, '');
-                    const waPhone = waDigits.length === 8 ? `53${waDigits}` : waDigits;
-                    if (waPhone.length < 7 || waPhone.length > 15) throw new Error('El WhatsApp de la tienda no está configurado correctamente.');
-                    const imageFiles = [];
-                    const imageLinks = [];
-                    orderItems.forEach((item, index) => {
-                        const image = typeof item.imagen === 'string' ? item.imagen.trim() : '';
-                        if (/^https?:\/\//i.test(image)) imageLinks.push(`Imagen de ${item.nombre}: ${image}`);
-                        else if (/^data:image\/(jpeg|png|webp);base64,/i.test(image) && imageFiles.length < 3) {
-                            try {
-                                const [meta, encoded] = image.split(',', 2);
-                                const mime = meta.match(/^data:(image\/[a-z0-9.+-]+);base64$/i)?.[1] || 'image/jpeg';
-                                const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
-                                imageFiles.push(new File([new Blob([bytes], { type: mime })], `producto-${index + 1}.${mime.split('/')[1].replace('jpeg','jpg')}`, { type: mime }));
-                            } catch (_) {}
-                        }
-                    });
-                    const itemsText = orderItems.map(item =>
-                        `• ${item.nombre} x${item.qty} — ${(Number(item.precio) * Number(item.qty)).toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`
-                    ).join('\n');
-                    const message = [
-                        `Hola, deseo confirmar el pedido *#${data.orderId}* de *${this.storeInfo?.nombre || this.currentStore}*.`,
-                        `Cliente: ${nombre}`,
-                        `Teléfono: ${telefono}`,
-                        `Dirección: ${direccion}`,
-                        `Pedido:\n${itemsText}`,
-                        ...imageLinks,
-                        `Total: ${totalConfirmado.toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`,
-                        recetaUrl ? `La foto de la receta se adjunta a este mensaje. Enlace privado alternativo (24 h): ${recetaUrl}` : '',
-                        `Enviar al WhatsApp de la tienda: +${waPhone}`,
-                        data.contacto_nombre ? `Atención: ${data.contacto_nombre}` : ''
-                    ].filter(Boolean).join('\n\n');
-                    if (recetaFile) {
-                        imageFiles.push(new File([recetaFile], recetaFile.name || 'receta-optica.jpg', { type: recetaFile.type || 'image/jpeg' }));
-                    }
-                    if (imageFiles.length && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: imageFiles })) {
-                        await navigator.share({ files: imageFiles, title: `Pedido #${data.orderId}`, text: message });
-                    } else {
-                        const fallbackMessage = message.replace('La foto de la receta se adjunta a este mensaje.', 'Foto de la receta:');
-                        window.location.assign(`https://wa.me/${waPhone}?text=${encodeURIComponent(fallbackMessage)}`);
+                    const waDigits = String(data.whatsapp_destino).replace(/\\D/g, '');
+                    waPhone = waDigits.length === 8 ? `53${waDigits}` : waDigits;
+                    if (waPhone.length >= 7 && waPhone.length <= 15) {
+                        const imageLinks = [];
+                        orderItems.forEach(item => {
+                            const image = typeof item.imagen === 'string' ? item.imagen.trim() : '';
+                            if (/^https?:\\/\\//i.test(image)) {
+                                try {
+                                    const parsedImage = new URL(image);
+                                    if (parsedImage.protocol === 'https:' && !parsedImage.username && !parsedImage.password) {
+                                        imageLinks.push(`Imagen de ${String(item.nombre || 'producto').slice(0, 100)}: ${parsedImage.href}`);
+                                    }
+                                } catch (_) {}
+                            }
+                        });
+                        const itemsText = orderItems.map(item =>
+                            `• ${String(item.nombre || 'Producto').slice(0, 100)} x${Number(item.qty)} — ${(Number(item.precio) * Number(item.qty)).toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`
+                        ).join('\\n');
+                        whatsappMessage = [
+                            `Hola, deseo confirmar el pedido *#${data.orderId}* de *${String(this.storeInfo?.nombre || this.currentStore).slice(0, 100)}*.`,
+                            `Cliente: ${nombre}`,
+                            `Teléfono: ${telefono}`,
+                            `Dirección: ${direccion}`,
+                            `Pedido:\\n${itemsText}`,
+                            ...imageLinks,
+                            `Total: ${totalConfirmado.toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`,
+                            recetaUrl ? `Foto de la receta (enlace privado válido 24 horas): ${recetaUrl}` : '',
+                            `WhatsApp de la tienda: +${waPhone}`,
+                            data.contacto_nombre ? `Atención: ${String(data.contacto_nombre).slice(0, 80)}` : ''
+                        ].filter(Boolean).join('\\n\\n');
+                        whatsappUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(whatsappMessage)}`;
                     }
                 }
 
                 Cart.clear(); Cart.items = [];
                 localStorage.removeItem(`tienda-fg_cart_${this.currentStore}`);
                 StoreUI.updateCartUI();
-                ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress', 'opticalRecipeFile'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-                setTimeout(() => {
-                    btn.style.display = 'flex'; btn.innerHTML = orig; btn.disabled = false;
-                    this.cancelarCheckout(); this.toggleCart(false); StoreUI.updateCartUI();
-                }, 3000);
+                if (whatsappUrl && opticalEnabled && recipeFile) {
+                    const checkoutView = document.getElementById('checkoutFormView');
+                    const status = document.getElementById('opticalRecipeStatus');
+                    if (status) status.textContent = 'Pedido guardado. Pulsa el botón para compartir la receta con WhatsApp.';
+                    const panel = document.createElement('section');
+                    panel.id = 'orderSharePanel';
+                    panel.setAttribute('role', 'status');
+                    panel.style.cssText = 'margin:16px 0;padding:18px;border:1px solid #B6D7F5;border-radius:14px;background:#F4F9FD;';
+                    const title = document.createElement('h3');
+                    title.textContent = 'Pedido guardado correctamente';
+                    title.style.cssText = 'margin:0 0 8px;color:#0C2D48;font-weight:800;';
+                    const description = document.createElement('p');
+                    description.textContent = 'Para adjuntar la foto, pulsa Compartir receta. En el menú del teléfono selecciona WhatsApp y el chat del dueño. Si tu navegador no admite adjuntos, usa el enlace privado de respaldo.';
+                    description.style.cssText = 'margin:0 0 14px;color:#334155;font-size:0.9rem;';
+                    const shareButton = document.createElement('button');
+                    shareButton.type = 'button';
+                    shareButton.textContent = 'Compartir receta y pedido';
+                    shareButton.style.cssText = 'width:100%;padding:13px;border:0;border-radius:10px;background:#0C2D48;color:#fff;font-weight:800;';
+                    shareButton.addEventListener('click', async () => {
+                        shareButton.disabled = true;
+                        try {
+                            const shareData = { files: [recipeFile], title: `Pedido #${data.orderId}`, text: whatsappMessage };
+                            if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: shareData.files })) {
+                                await navigator.share(shareData);
+                                StoreUI.showToast('Se abrió el menú para compartir la receta.');
+                            } else {
+                                window.location.assign(whatsappUrl);
+                            }
+                        } catch (shareError) {
+                            if (shareError?.name === 'AbortError') {
+                                StoreUI.showToast('Compartir se canceló. Puedes usar el enlace privado de respaldo.', 'warning');
+                            } else {
+                                StoreUI.showToast('No se pudo adjuntar el archivo. Usa el enlace privado de respaldo.', 'warning');
+                            }
+                        } finally {
+                            shareButton.disabled = false;
+                        }
+                    });
+                    const fallback = document.createElement('a');
+                    fallback.href = whatsappUrl;
+                    fallback.target = '_blank';
+                    fallback.rel = 'noopener noreferrer';
+                    fallback.textContent = 'Abrir WhatsApp con enlace privado de la receta';
+                    fallback.style.cssText = 'display:block;margin-top:10px;text-align:center;color:#075985;font-weight:700;text-decoration:underline;';
+                    const closeButton = document.createElement('button');
+                    closeButton.type = 'button';
+                    closeButton.textContent = 'Volver a la tienda';
+                    closeButton.style.cssText = 'width:100%;margin-top:12px;padding:11px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#334155;font-weight:700;';
+                    closeButton.addEventListener('click', () => { this.cancelarCheckout(); this.toggleCart(false); });
+                    panel.append(title, description, shareButton, fallback, closeButton);
+                    checkoutView?.appendChild(panel);
+                    btn.style.display = 'none';
+                } else {
+                    if (whatsappUrl) {
+                        window.location.assign(whatsappUrl);
+                    } else {
+                        StoreUI.showToast('Pedido guardado en el panel. No hay un WhatsApp válido configurado para esta tienda.', 'warning');
+                        btn.style.display = 'flex';
+                        btn.innerHTML = 'Pedido guardado';
+                        btn.disabled = true;
+                    }
+                    ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress', 'opticalRecipeFile'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                }
             } else throw new Error(data.error || 'Error');
         } catch (e) {
             StoreUI.showToast(e.message || 'Error', 'error');
