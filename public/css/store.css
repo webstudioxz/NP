@@ -573,3 +573,16 @@ body.store-optica-rodny .modal-product-thumb img{width:100%;height:100%;object-f
 @media(max-width:560px){.platform-contact-grid{grid-template-columns:1fr}.platform-info-hero{padding:23px 19px}.profile-user-heading{justify-content:flex-start}.profile-entry-authenticated{padding-top:52px}}
 
 .platform-privacy-link{display:flex;align-items:center;justify-content:center;gap:9px;margin:20px auto 0;padding:11px 16px;border:1px solid #e8dfd0;border-radius:12px;background:#fff;color:#536575;font-size:.78rem;font-weight:750;}
+
+/* Óptica Rodny: ampliar el área visible de las fotografías y quitar marcos internos. */
+body.store-optica-rodny .card-img-wrapper{aspect-ratio:1/0.9!important;padding:0!important;overflow:hidden;background:#fff!important}
+body.store-optica-rodny .card-img-wrapper>img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;padding:0!important;transform:scale(1.12);transform-origin:center}
+body.store-optica-rodny .producto-card:hover .card-img-wrapper>img{transform:scale(1.16)}
+body.store-optica-rodny .category-carousel-media{overflow:hidden}
+body.store-optica-rodny .category-carousel-media>img{transform:scale(1.10);transform-origin:center}
+body.store-optica-rodny .category-carousel-slide:hover .category-carousel-media>img{transform:scale(1.14)}
+body.store-optica-rodny .modal-product-gallery{padding:0!important;gap:0!important;background:#fff!important}
+body.store-optica-rodny .modal-product-image{padding:0!important;overflow:hidden;background:#fff!important}
+body.store-optica-rodny .modal-product-image::after{content:none!important;display:none!important}
+body.store-optica-rodny .product-modal-content #modalBody .modal-product-image>img{display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center!important;padding:0!important;margin:0!important;transform:scale(1.10);transform-origin:center}
+@media(max-width:699px){body.store-optica-rodny .product-modal-content #modalBody .modal-product-image>img{transform:scale(1.08)}}
