@@ -1,0 +1,91 @@
+// Sentinela Web SDK mínimo: telemetría anónima, limitada y sin datos de formularios.
+(() => {
+  'use strict';
+  if (window.__sentinelaClientLoaded || navigator.doNotTrack === '1') return;
+  window.__sentinelaClientLoaded = true;
+
+  const SESSION_KEY = 'sentinela_session_v1';
+  let sessionId = '';
+  try {
+    sessionId = sessionStorage.getItem(SESSION_KEY) || '';
+    if (!/^[0-9a-f-]{36}$/i.test(sessionId)) {
+      sessionId = crypto.randomUUID();
+      sessionStorage.setItem(SESSION_KEY, sessionId);
+    }
+  } catch { return; }
+
+  const params = new URLSearchParams(location.search);
+  const rawStore = params.get('tienda') || '';
+  const store = /^[a-zA-Z0-9_-]{1,80}$/.test(rawStore) ? rawStore : null;
+  let lastSent = 0;
+
+  function send(event, extra = {}) {
+    const now = Date.now();
+    if (now - lastSent < 700) return;
+    lastSent = now;
+    const payload = {
+      event,
+      sessionId,
+      route: location.pathname.slice(0, 100),
+      store,
+      category: typeof extra.category === 'string' ? extra.category.slice(0, 60) : null,
+      productId: extra.productId == null ? null : String(extra.productId).slice(0, 40)
+    };
+    try {
+      fetch('/api/sentinela/event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true,
+        credentials: 'same-origin'
+      }).catch(() => {});
+    } catch {}
+  }
+
+  function cleanValue(value) {
+    return String(value || '').trim().replace(/[<>\u0000-\u001F\u007F]/g, '').slice(0, 60);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => send('page_view'), { once: true });
+  if (document.readyState !== 'loading') send('page_view');
+
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    const categoryEl = target.closest('[data-category], .category-pill, .category-chip, .category-btn, [data-filter-category]');
+    if (categoryEl) {
+      const category = cleanValue(categoryEl.getAttribute('data-category') || categoryEl.getAttribute('data-filter-category') || categoryEl.textContent);
+      if (category) send('category_view', { category });
+      return;
+    }
+
+    const productEl = target.closest('[data-product-id], .product-card, .product-item, .product-card-link');
+    if (productEl) {
+      const productId = productEl.getAttribute('data-product-id') || productEl.dataset?.id || null;
+      send('product_view', { productId });
+      return;
+    }
+
+    const cartEl = target.closest('[data-action="cart"], #cartBtn, #cartButton, .cart-toggle, .open-cart');
+    if (cartEl) { send('cart_open'); return; }
+
+    const text = cleanValue(target.closest('button, a')?.textContent || '').toLowerCase();
+    if (/(finalizar pedido|confirmar pedido|enviar pedido|realizar pedido)/.test(text)) send('order_start');
+  }, true);
+
+  document.addEventListener('shown.bs.modal', event => {
+    const id = String(event.target?.id || '').toLowerCase();
+    if (id.includes('producto') || id.includes('product') || id.includes('detalle')) send('product_modal');
+  });
+
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const signature = (form.id + ' ' + form.className + ' ' + (form.getAttribute('action') || '')).toLowerCase();
+    if (/(pedido|order|checkout|compra)/.test(signature)) send('order_submitted');
+  }, true);
+
+  window.addEventListener('popstate', () => send('page_view'));
+  window.addEventListener('hashchange', () => send('page_view'));
+})();
