@@ -3,6 +3,7 @@
 // ============================================================
 
 import express from 'express';
+import { createHash } from 'node:crypto';
 import { getProducts } from '../controllers/productController.js';
 import { createOrder } from '../controllers/orderController.js';
 import { getStoreConfig, sanitizePublicConfig } from '../controllers/storeController.js';
@@ -10,6 +11,40 @@ import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
 
 const router = express.Router();
+
+const productRatingAttempts = new Map();
+const PRODUCT_RATING_WINDOW_MS = 60 * 60 * 1000;
+const PRODUCT_RATING_MAX_PER_IP = 30;
+
+function limitProductRating(req, res, next) {
+    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 128);
+    const store = String(req.body?.tienda || '').slice(0, 80);
+    const key = `${ip}:${store}`;
+    const now = Date.now();
+    let attempt = productRatingAttempts.get(key);
+
+    if (!attempt || attempt.resetAt <= now) {
+        if (productRatingAttempts.size >= 10000) {
+            for (const [trackedKey, record] of productRatingAttempts) {
+                if (record.resetAt <= now) productRatingAttempts.delete(trackedKey);
+            }
+        }
+        if (productRatingAttempts.size >= 10000) {
+            res.setHeader('Retry-After', '60');
+            return res.status(429).json({ success: false, error: 'Servicio temporalmente ocupado. Intenta más tarde.' });
+        }
+        attempt = { count: 0, resetAt: now + PRODUCT_RATING_WINDOW_MS };
+    }
+
+    if (attempt.count >= PRODUCT_RATING_MAX_PER_IP) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
+        return res.status(429).json({ success: false, error: 'Has enviado demasiadas valoraciones. Intenta más tarde.' });
+    }
+
+    attempt.count += 1;
+    productRatingAttempts.set(key, attempt);
+    return next();
+}
 
 router.get('/status', (req, res) => res.json({ online: true }));
 
@@ -139,6 +174,110 @@ router.get('/categorias', async (req, res) => {
         const { data } = await supabase.from('stores').select('categorias').eq('id', req.query.tienda).single();
         res.json(data?.categorias || ['otros']);
     } catch (e) { res.json(['otros']); }
+});
+
+// Valoraciones públicas: los agregados se comparten entre todos los visitantes.
+// La tabla permanece protegida por RLS; solo este servidor usa la clave service_role.
+router.get('/product-ratings', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    try {
+        const tienda = req.query.tienda;
+        if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+            return res.status(400).json({ error: 'Identificador de tienda inválido' });
+        }
+
+        const { data: products, error: productsError } = await supabase
+            .from('products').select('id').eq('tienda', tienda).limit(1000);
+        if (productsError) throw productsError;
+
+        const productIds = (products || []).map(product => product.id).filter(Number.isSafeInteger);
+        if (!productIds.length) return res.json({});
+
+        const { data: reviews, error: reviewsError } = await supabase
+            .from('product_reviews').select('product_id, rating')
+            .in('product_id', productIds).limit(10000);
+        if (reviewsError) throw reviewsError;
+
+        const aggregates = {};
+        for (const review of reviews || []) {
+            const productId = Number(review.product_id);
+            const rating = Number(review.rating);
+            if (!Number.isSafeInteger(productId) || rating < 1 || rating > 5) continue;
+            const current = aggregates[productId] || (aggregates[productId] = { sum: 0, count: 0 });
+            current.sum += rating;
+            current.count += 1;
+        }
+
+        for (const value of Object.values(aggregates)) {
+            value.average = Number((value.sum / value.count).toFixed(1));
+        }
+        return res.json(aggregates);
+    } catch (error) {
+        console.error('[GET /api/product-ratings] Error consultando valoraciones:', error?.code || 'SUPABASE_ERROR');
+        return res.status(500).json({ error: 'No se pudieron cargar las valoraciones' });
+    }
+});
+
+router.post('/product-ratings', limitProductRating, async (req, res) => {
+    try {
+        const tienda = req.body?.tienda;
+        const productId = Number(req.body?.producto_id);
+        const rating = Number(req.body?.rating);
+        const voterId = String(req.body?.voter_id || '').toLowerCase();
+
+        if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) ||
+            !Number.isSafeInteger(productId) || productId <= 0 ||
+            !Number.isInteger(rating) || rating < 1 || rating > 5 ||
+            !/^[a-f0-9]{32,64}$/.test(voterId)) {
+            return res.status(400).json({ success: false, error: 'Valoración inválida' });
+        }
+
+        const { data: store, error: storeError } = await supabase
+            .from('stores').select('id, pausada, estado_pago, fecha_vencimiento')
+            .eq('id', tienda).maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+
+        const expired = store.fecha_vencimiento &&
+            !String(store.fecha_vencimiento).startsWith('9999') &&
+            Date.parse(store.fecha_vencimiento) < Date.now();
+        if (store.pausada === true || store.estado_pago === 'cancelado' || expired) {
+            return res.status(403).json({ success: false, error: 'Esta tienda no admite valoraciones ahora' });
+        }
+
+        const { data: product, error: productError } = await supabase
+            .from('products').select('id').eq('id', productId).eq('tienda', tienda).maybeSingle();
+        if (productError) throw productError;
+        if (!product) return res.status(404).json({ success: false, error: 'Producto no encontrado en esta tienda' });
+
+        const voterHash = createHash('sha256').update(voterId).digest('hex');
+        const { error: insertError } = await supabase.from('product_reviews').insert({
+            product_id: productId,
+            cliente_nombre: 'Visitante',
+            rating,
+            voter_hash: voterHash
+        });
+
+        if (insertError?.code === '23505') {
+            return res.status(409).json({ success: false, error: 'Ya calificaste este producto' });
+        }
+        if (insertError) throw insertError;
+
+        const { data: reviews, error: aggregateError } = await supabase
+            .from('product_reviews').select('rating').eq('product_id', productId).limit(10000);
+        if (aggregateError) throw aggregateError;
+
+        const validRatings = (reviews || []).map(item => Number(item.rating)).filter(value => Number.isInteger(value) && value >= 1 && value <= 5);
+        const sum = validRatings.reduce((total, value) => total + value, 0);
+        const count = validRatings.length;
+        return res.status(201).json({
+            success: true,
+            rating: { sum, count, average: count ? Number((sum / count).toFixed(1)) : 0 }
+        });
+    } catch (error) {
+        console.error('[POST /api/product-ratings] Error guardando valoración:', error?.code || 'SUPABASE_ERROR');
+        return res.status(500).json({ success: false, error: 'No se pudo guardar la valoración' });
+    }
 });
 
 router.post('/pedidos', checkRateLimit, createOrder);
