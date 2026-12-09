@@ -82,7 +82,7 @@ export async function getSentinelaOverview(supabase) {
   const since24h = new Date(now - 24 * 60 * 60 * 1000).toISOString();
   const since5m = new Date(now - 5 * 60 * 1000).toISOString();
 
-  const [countResult, recentResult, activeResult] = await Promise.all([
+  const [countResult, recentResult, activeResult, threatResult] = await Promise.all([
     supabase.from('security_log').select('id', { count: 'exact', head: true })
       .eq('type', 'sentinela_navigation').gte('timestamp', since24h),
     supabase.from('security_log')
@@ -92,12 +92,19 @@ export async function getSentinelaOverview(supabase) {
       .order('timestamp', { ascending: false }).limit(250),
     supabase.from('security_log').select('user_id')
       .eq('type', 'sentinela_navigation').gte('timestamp', since5m)
-      .limit(1000)
+      .limit(1000),
+    supabase.from('security_log')
+      .select('id,timestamp,action,type,severity,ip,blocked')
+      .neq('type', 'sentinela_navigation')
+      .gte('timestamp', since24h)
+      .in('severity', ['critical', 'high'])
+      .order('timestamp', { ascending: false }).limit(80)
   ]);
 
   if (countResult.error) throw countResult.error;
   if (recentResult.error) throw recentResult.error;
   if (activeResult.error) throw activeResult.error;
+  if (threatResult.error) throw threatResult.error;
 
   const recent = (recentResult.data || []).map(row => {
     const details = parseDetails(row.details);
@@ -123,6 +130,15 @@ export async function getSentinelaOverview(supabase) {
     activeUsers: activeSessions.size,
     events24h: countResult.count || 0,
     events: recent.slice(0, 80),
+    threats: (threatResult.data || []).map(row => ({
+      id: row.id,
+      timestamp: row.timestamp,
+      type: row.type,
+      severity: row.severity,
+      action: row.action,
+      source: typeof row.ip === 'string' ? (row.ip.includes('.') ? row.ip.split('.').slice(0, 3).join('.') + '.x' : row.ip.slice(0, 12) + '…') : 'unknown',
+      blocked: row.blocked === true
+    })),
     eventCounts,
     updatedAt: new Date(now).toISOString()
   };
