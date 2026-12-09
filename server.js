@@ -16,6 +16,7 @@ import { requireAuth, sessions } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { recordSentinelaEvent } from './src/services/sentinela.js';
+import { isBanned, setSupabaseClient } from './security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -63,6 +64,7 @@ const supabase = createClient(
     process.env.SUPABASE_URL || 'https://placeholder.supabase.co',
     process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder'
 );
+setSupabaseClient(supabase);
 
 const SUPERADMIN_EMAILS = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
 
@@ -187,6 +189,33 @@ app.use('/api/sentinela/event', express.json({ limit: '4kb' }));
 
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+
+// Ejecuta únicamente los bloqueos administrativos persistentes.
+// Caché negativa breve para no consultar Supabase en cada recurso estático.
+const ipBanCheckCache = new Map();
+app.use(async (req, res, next) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    if (ip === 'unknown') return next();
+    const now = Date.now();
+    let cached = ipBanCheckCache.get(ip);
+    if (!cached || cached.expiresAt <= now) {
+        try {
+            const ban = await isBanned(ip);
+            cached = { ban: ban || false, expiresAt: now + 30000 };
+            if (ipBanCheckCache.size > 10000) {
+                for (const [key, value] of ipBanCheckCache) if (value.expiresAt <= now) ipBanCheckCache.delete(key);
+                if (ipBanCheckCache.size > 10000) ipBanCheckCache.clear();
+            }
+            ipBanCheckCache.set(ip, cached);
+        } catch {
+            return next(); // Fallo de la capa de seguridad: fail-open, nunca tumbar la tienda.
+        }
+    }
+    if (cached.ban) {
+        return res.status(403).json({ success: false, error: 'Acceso temporalmente bloqueado.', banned: true });
+    }
+    return next();
+});
 
 // Proteger operaciones administrativas declaradas directamente en server.js.
 // El login y la gestión de sesión deben permanecer accesibles sin token.
