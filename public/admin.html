@@ -311,6 +311,25 @@
         .sentinel-security-note i { color:#24768C;font-size:1rem;margin-top:2px; }
         @media(max-width:991px){.sentinel-grid{grid-template-columns:1fr}.sentinel-hero{padding:26px}.sentinel-orbit{margin-right:0}}
         @media(max-width:575px){.sentinel-hero{padding:23px 20px;min-height:0}.sentinel-orbit{display:none}.sentinel-status-card{align-items:flex-start;flex-wrap:wrap}.sentinel-status-badge{margin-left:59px}.sentinel-flow{gap:6px}.sentinel-step{min-width:calc(50% - 20px);flex:1}.flow-arrow{display:none}.sentinel-access{font-size:.68rem}.sentinel-module{padding:16px}}
+
+        .sentinel-live-pill{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;background:#E8F7EF;color:#167347;font-size:.72rem;font-weight:800}
+        .sentinel-live-pill span{width:7px;height:7px;border-radius:50%;background:#22A06B;box-shadow:0 0 0 4px rgba(34,160,107,.12)}
+        .sentinel-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}
+        .sentinel-kpis article{background:#fff;border:1px solid #E4EBEF;border-radius:14px;padding:17px 18px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:5px}
+        .sentinel-kpis span{font-size:.7rem;color:#6B808B;font-weight:700}.sentinel-kpis strong{font-size:1.65rem;color:#173B4B;font-family:var(--font-display)}.sentinel-kpis small{font-size:.66rem;color:#91A0A8}
+        .sentinel-map3d{height:275px;display:grid;place-items:center;overflow:hidden;border-radius:13px;background:radial-gradient(ellipse at center,#F4FAFC 0%,#EAF2F5 70%,#E3EDF1 100%);perspective:850px}
+        .sentinel-map-plane{width:min(92%,590px);height:210px;position:relative;transform:rotateX(54deg) rotateZ(-8deg);transform-style:preserve-3d}
+        .sentinel-map-plane:before{content:"";position:absolute;inset:0;border:1px solid rgba(42,112,132,.12);background-image:linear-gradient(rgba(42,112,132,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(42,112,132,.08) 1px,transparent 1px);background-size:30px 30px;transform:translateZ(-22px);box-shadow:0 20px 35px rgba(31,74,90,.10)}
+        .sentinel-map-node{position:absolute;width:112px;min-height:75px;padding:9px 7px;border:1px solid #C8D9E0;border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 12px 20px rgba(25,65,82,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#55717E;transform:translateZ(24px);font-size:.67rem;font-weight:800;transition:all .25s}
+        .sentinel-map-node b{position:absolute;top:5px;left:7px;font-size:.52rem;color:#A0B3BC}.sentinel-map-node i{font-size:1.05rem;color:#4C91A4}.sentinel-map-node[data-stage=home]{left:1%;top:55%}.sentinel-map-node[data-stage=category]{left:22%;top:8%}.sentinel-map-node[data-stage=product]{left:43%;top:55%}.sentinel-map-node[data-stage=cart]{left:64%;top:8%}.sentinel-map-node[data-stage=order]{right:0;top:55%}
+        .sentinel-map-node.is-active{background:#E5F6F4;border:2px solid #258B8B;color:#155D66;box-shadow:0 0 0 8px rgba(37,139,139,.10),0 18px 30px rgba(25,89,100,.22);transform:translateZ(58px) scale(1.06)}
+        .sentinel-map-node.is-active i{color:#16827F}
+        .sentinel-map-links{position:absolute;inset:0;z-index:-1}.sentinel-map-links i{position:absolute;height:2px;background:linear-gradient(90deg,#9FC4CD,#4A9AA7);transform-origin:left center;box-shadow:0 0 8px rgba(74,154,167,.22)}.sentinel-map-links i:nth-child(1){left:13%;top:61%;width:22%;transform:rotate(-23deg)}.sentinel-map-links i:nth-child(2){left:33%;top:30%;width:22%;transform:rotate(23deg)}.sentinel-map-links i:nth-child(3){left:54%;top:61%;width:22%;transform:rotate(-23deg)}.sentinel-map-links i:nth-child(4){left:75%;top:30%;width:19%;transform:rotate(23deg)}
+        .sentinel-event-bars{display:flex;flex-direction:column;gap:12px;min-height:180px}.sentinel-event-bar{display:grid;grid-template-columns:105px 1fr 30px;align-items:center;gap:8px;font-size:.68rem;color:#607783}.sentinel-event-bar-track{height:8px;background:#EDF2F4;border-radius:99px;overflow:hidden}.sentinel-event-bar-fill{height:100%;background:linear-gradient(90deg,#2B8295,#70B7B9);border-radius:99px}.sentinel-event-bar b{text-align:right;color:#294C5B}.sentinel-no-data{margin:auto;color:#91A0A8;font-size:.78rem}
+        .sentinel-activity{margin-top:18px}.sentinel-activity .table{font-size:.75rem}.sentinel-activity .table td{max-width:220px;overflow-wrap:anywhere}.sentinel-session-tag{font-family:monospace;color:#6B8792;font-size:.67rem}
+        @media(max-width:900px){.sentinel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sentinel-map3d{height:300px}.sentinel-map-plane{transform:rotateX(48deg) rotateZ(-5deg) scale(.86)}}
+        @media(max-width:575px){.sentinel-kpis{gap:8px}.sentinel-kpis article{padding:13px}.sentinel-kpis strong{font-size:1.35rem}.sentinel-map3d{height:260px}.sentinel-map-plane{width:130%;transform:rotateX(48deg) rotateZ(-5deg) scale(.72)}.sentinel-live-pill{font-size:.63rem}}
+
 </style>
 </head>
 <body>
@@ -745,21 +764,25 @@
 
 <!-- MODAL: CREAR TIENDA -->
 
-    <!-- SENTINELA: centro de observabilidad; no presenta métricas simuladas -->
+    <!-- SENTINELA: telemetría real, alimentada por eventos anónimos -->
     <section id="view-sentinela" style="display:none;" aria-labelledby="sentinelaTitle">
         <div class="view-header sentinel-header">
             <div>
-                <div class="sentinel-eyebrow"><span class="sentinel-pulse"></span> CENTRO DE OBSERVABILIDAD</div>
+                <div class="sentinel-eyebrow"><span class="sentinel-pulse"></span> MOTOR DE OBSERVABILIDAD ACTIVO</div>
                 <h1 id="sentinelaTitle"><i class="fas fa-satellite-dish"></i> Sentinela</h1>
-                <div class="subtitle">Visibilidad operativa y recorrido de actividad de las tiendas.</div>
+                <div class="subtitle">Actividad real de navegación y salud operativa del ecosistema.</div>
             </div>
-            <div class="sentinel-access"><i class="fas fa-lock"></i> Acceso de administrador</div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="sentinel-live-pill"><span></span> Captura activa</span>
+                <button class="btn btn-outline-primary" onclick="loadSentinela()"><i class="fas fa-sync-alt"></i> Actualizar</button>
+            </div>
         </div>
+
         <div class="sentinel-hero">
             <div class="sentinel-hero-copy">
-                <span class="sentinel-kicker">MONITOREO DEL ECOSISTEMA</span>
-                <h2>Una vista central de lo que ocurre en tu plataforma.</h2>
-                <p>Sentinela está preparado como espacio de observabilidad. Las métricas aparecerán cuando la instrumentación de eventos esté conectada y validada.</p>
+                <span class="sentinel-kicker">CENTRO DE INTELIGENCIA OPERATIVA</span>
+                <h2>La plataforma observada por eventos reales.</h2>
+                <p>Sentinela registra recorridos anónimos, detecta patrones de uso y presenta actividad reciente. No captura contraseñas, tokens, datos de pago, formularios ni imágenes privadas.</p>
             </div>
             <div class="sentinel-orbit" aria-hidden="true">
                 <div class="orbit-ring orbit-ring-one"></div><div class="orbit-ring orbit-ring-two"></div>
@@ -767,36 +790,45 @@
                 <span class="orbit-node node-one"></span><span class="orbit-node node-two"></span><span class="orbit-node node-three"></span>
             </div>
         </div>
-        <div class="sentinel-status-card">
-            <div class="sentinel-status-icon"><i class="fas fa-plug-circle-exclamation"></i></div>
-            <div class="sentinel-status-copy">
-                <strong>Instrumentación de eventos pendiente</strong>
-                <p>No se muestran cifras de usuarios activos, sesiones, conversiones ni recorridos hasta recibir eventos reales del frontend y del servidor.</p>
-            </div>
-            <span class="sentinel-status-badge">Sin conexión de eventos</span>
+
+        <div class="sentinel-kpis">
+            <article><span>Visitantes activos · 5 min</span><strong id="sentinelActiveUsers">—</strong><small>Sesiones anónimas únicas</small></article>
+            <article><span>Eventos · 24 horas</span><strong id="sentinelEvents24h">—</strong><small>Registros confirmados en Supabase</small></article>
+            <article><span>Productos vistos</span><strong id="sentinelProducts">—</strong><small>Vistas y aperturas de producto</small></article>
+            <article><span>Pedidos iniciados</span><strong id="sentinelOrders">—</strong><small>Inicio y envío de checkout</small></article>
         </div>
+
         <div class="sentinel-grid">
             <article class="sentinel-module">
-                <div class="sentinel-module-head"><span><i class="fas fa-route"></i> Recorrido de navegación</span><small>FLUJO PREVISTO</small></div>
-                <div class="sentinel-flow">
-                    <div class="sentinel-step"><b>01</b><span><i class="fas fa-user"></i> Visitante</span></div>
-                    <i class="fas fa-arrow-right flow-arrow"></i>
-                    <div class="sentinel-step"><b>02</b><span><i class="fas fa-house"></i> Inicio</span></div>
-                    <i class="fas fa-arrow-right flow-arrow"></i>
-                    <div class="sentinel-step"><b>03</b><span><i class="fas fa-layer-group"></i> Categoría</span></div>
-                    <i class="fas fa-arrow-right flow-arrow"></i>
-                    <div class="sentinel-step"><b>04</b><span><i class="fas fa-box"></i> Producto</span></div>
-                    <i class="fas fa-arrow-right flow-arrow"></i>
-                    <div class="sentinel-step"><b>05</b><span><i class="fas fa-cart-shopping"></i> Pedido</span></div>
+                <div class="sentinel-module-head"><span><i class="fas fa-cubes"></i> Mapa de navegación 3D</span><small id="sentinelMapMeta">ESPERANDO EVENTOS</small></div>
+                <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Mapa de etapas de navegación; la etapa resaltada corresponde al evento más reciente">
+                    <div class="sentinel-map-plane">
+                        <div class="sentinel-map-links"><i></i><i></i><i></i><i></i></div>
+                        <div class="sentinel-map-node" data-stage="home"><b>01</b><i class="fas fa-house"></i><span>Inicio</span></div>
+                        <div class="sentinel-map-node" data-stage="category"><b>02</b><i class="fas fa-layer-group"></i><span>Categoría</span></div>
+                        <div class="sentinel-map-node" data-stage="product"><b>03</b><i class="fas fa-box"></i><span>Producto / Modal</span></div>
+                        <div class="sentinel-map-node" data-stage="cart"><b>04</b><i class="fas fa-cart-shopping"></i><span>Carrito</span></div>
+                        <div class="sentinel-map-node" data-stage="order"><b>05</b><i class="fas fa-receipt"></i><span>Pedido</span></div>
+                    </div>
                 </div>
-                <p class="sentinel-module-note">Esquema del recorrido; todavía no representa sesiones reales.</p>
+                <p class="sentinel-module-note" id="sentinelMapNote">El mapa se activará con el último recorrido registrado. No se generan movimientos simulados.</p>
             </article>
             <article class="sentinel-module">
-                <div class="sentinel-module-head"><span><i class="fas fa-wave-square"></i> Actividad reciente</span><small>EVENTOS</small></div>
-                <div class="sentinel-empty"><i class="fas fa-inbox"></i><strong>Aún no hay eventos conectados</strong><span>Cuando se active la captura segura, aquí aparecerán eventos recientes sin exponer datos sensibles.</span></div>
+                <div class="sentinel-module-head"><span><i class="fas fa-chart-line"></i> Distribución de eventos</span><small>ÚLTIMOS 250</small></div>
+                <div class="sentinel-event-bars" id="sentinelEventBars"><div class="sentinel-no-data">Aún no hay eventos registrados.</div></div>
             </article>
         </div>
-        <div class="sentinel-security-note"><i class="fas fa-user-shield"></i><span><strong>Privacidad y seguridad:</strong> Sentinela deberá usar identificadores anónimos de sesión y excluir contraseñas, tokens, datos de pago y contenido privado de clientes.</span></div>
+
+        <article class="sentinel-module sentinel-activity">
+            <div class="sentinel-module-head"><span><i class="fas fa-wave-square"></i> Actividad reciente</span><small id="sentinelUpdatedAt">SIN ACTUALIZAR</small></div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Ruta</th><th>Sesión</th></tr></thead>
+                    <tbody id="sentinelActivityRows"><tr><td colspan="5" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody>
+                </table>
+            </div>
+        </article>
+        <div class="sentinel-security-note"><i class="fas fa-user-shield"></i><span><strong>Privacidad:</strong> identificadores aleatorios por pestaña. No se almacenan IP, user-agent, nombre, teléfono, dirección, credenciales, receta médica ni contenido de formularios en los eventos de navegación.</span></div>
     </section>
 
 <div class="modal fade" id="crearTiendaModal" tabindex="-1" aria-hidden="true">
@@ -1396,6 +1428,51 @@ function logout() {
     showToast('👋 Sesión cerrada');
 }
 
+async function loadSentinela() {
+    const rows = document.getElementById('sentinelActivityRows');
+    if (!rows) return;
+    try {
+        const response = await api('/api/admin/sentinela/overview');
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Sentinela no disponible');
+        const data = result.overview || {};
+        const counts = data.eventCounts || {};
+        const productCount = (counts.product_view || 0) + (counts.product_modal || 0);
+        const orderCount = (counts.order_start || 0) + (counts.order_submitted || 0);
+        document.getElementById('sentinelActiveUsers').textContent = Number(data.activeUsers || 0).toLocaleString('es-ES');
+        document.getElementById('sentinelEvents24h').textContent = Number(data.events24h || 0).toLocaleString('es-ES');
+        document.getElementById('sentinelProducts').textContent = productCount.toLocaleString('es-ES');
+        document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
+        document.getElementById('sentinelUpdatedAt').textContent = data.updatedAt ? 'ACTUALIZADO ' + new Date(data.updatedAt).toLocaleTimeString('es-ES') : 'SIN DATOS';
+
+        const latest = data.events?.[0];
+        const stageByEvent = { page_view:'home', category_view:'category', product_view:'product', product_modal:'product', cart_open:'cart', order_start:'order', order_submitted:'order', checkout_error:'order' };
+        const stage = latest ? stageByEvent[latest.event] : null;
+        document.querySelectorAll('#sentinelMap3d .sentinel-map-node').forEach(node => node.classList.toggle('is-active', node.dataset.stage === stage));
+        document.getElementById('sentinelMapMeta').textContent = latest ? 'ÚLTIMO EVENTO · ' + latest.event.toUpperCase().replaceAll('_',' ') : 'ESPERANDO EVENTOS';
+        document.getElementById('sentinelMapNote').textContent = latest
+            ? 'Etapa resaltada según el evento real más reciente: ' + latest.event + '. La actividad se actualiza al abrir Sentinela y cada 10 segundos.'
+            : 'Aún no hay recorridos registrados desde el navegador público.';
+
+        const labels = { page_view:'Inicio', category_view:'Categoría', product_view:'Producto', product_modal:'Modal', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout' };
+        const barHost = document.getElementById('sentinelEventBars');
+        const barEntries = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+        const max = Math.max(1,...barEntries.map(entry=>entry[1]));
+        barHost.innerHTML = barEntries.length ? barEntries.map(([key,value]) => `<div class="sentinel-event-bar"><span>${escapeHtml(labels[key] || key)}</span><div class="sentinel-event-bar-track"><div class="sentinel-event-bar-fill" style="width:${Math.max(2,Math.round(value/max*100))}%"></div></div><b>${Number(value)}</b></div>`).join('') : '<div class="sentinel-no-data">Aún no hay eventos registrados.</div>';
+
+        const eventLabels = { page_view:'Visita', category_view:'Categoría', product_view:'Producto', product_modal:'Modal producto', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout' };
+        rows.innerHTML = data.events?.length ? data.events.slice(0,60).map(item => {
+            const date = new Date(item.timestamp);
+            const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+            const session = String(item.session || '').slice(0,8);
+            return `<tr><td data-label="Hora">${time}</td><td data-label="Evento"><strong>${escapeHtml(eventLabels[item.event] || item.event)}</strong></td><td data-label="Tienda">${escapeHtml(item.store || '—')}</td><td data-label="Ruta">${escapeHtml(item.route || '/')}</td><td data-label="Sesión"><span class="sentinel-session-tag">${escapeHtml(session || '—')}</span></td></tr>`;
+        }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Todavía no hay actividad. Abre una tienda pública para generar los primeros eventos.</td></tr>';
+    } catch (error) {
+        rows.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">No se pudo conectar con Sentinela. Comprueba la sesión y vuelve a actualizar.</td></tr>';
+        console.error('[Sentinela UI]', error);
+    }
+}
+
 function showSection(section) {
     document.querySelectorAll('[id^="view-"]').forEach(v => v.style.display = 'none');
     const view = document.getElementById(`view-${section}`);
@@ -1412,6 +1489,7 @@ function showSection(section) {
     if (section === 'seguridad') loadSeguridad();
     if (section === 'configpagos') loadConfigPagos();
     if (section === 'contacto') loadPlatformContact();
+    if (section === 'sentinela') loadSentinela();
     if (window.innerWidth < 768) document.getElementById('sidebar')?.classList.remove('active');
 }
 
