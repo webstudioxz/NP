@@ -433,7 +433,8 @@ window.StoreApp = {
                 `;
             }
 
-            const waLink = telefono ? `https://wa.me/${String(telefono).replace(/\D/g,'')}?text=${encodeURIComponent(`Hola, quiero reservar *${p.nombre}*.`)}` : null;
+            const reservaWhatsApp = `Hola, quiero reservar *${p.nombre}*.\nPrecio: ${StoreUI.formatPrice(finalPrice)}\nImagen del producto: ${img}\nTienda: ${window.location.href.split('#')[0]}`;
+            const waLink = telefono ? `https://wa.me/${String(telefono).replace(/\D/g,'')}?text=${encodeURIComponent(reservaWhatsApp)}` : null;
 
             actionHTML = `
                 ${galeriaHtml}
@@ -477,7 +478,9 @@ window.StoreApp = {
             // ===================== TIENDA NORMAL =====================
             const garantia = StoreUtils.escapeHtml(cfg.garantia?.disponible ? (cfg.garantia.duracion || '12 meses') : 'Sin garantía');
             const envio = StoreUtils.escapeHtml(cfg.envio?.disponible ? `Sí, envío a domicilio (${cfg.envio.tiempo_estimado || '24-48h'})` : 'Solo retiro en tienda');
-            const msgWa = encodeURIComponent(`Hola, estoy interesado en: *${p.nombre}*.`);
+            const msgWa = encodeURIComponent(
+                `Hola, estoy interesado en *${p.nombre}*.\nPrecio: ${StoreUI.formatPrice(finalPrice)}\nImagen del producto: ${img}\nTienda: ${window.location.href.split('#')[0]}`
+            );
             const waLink = telefono ? `https://wa.me/${String(telefono).replace(/\D/g, '')}?text=${msgWa}` : null;
 
             actionHTML = `
