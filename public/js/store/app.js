@@ -348,6 +348,16 @@ window.StoreApp = {
         const available = p.disponible === true || p.disponible === 'true';
         const finalPrice = this.isBookingMode ? Number(p.precio || 0) : Number(p.precio || 0) * (1 - (p.descuento || 0) / 100);
         const img = StoreUtils.safeImageUrl(Array.isArray(p.imagen) ? p.imagen[0] : p.imagen, 'https://via.placeholder.com/500');
+        const galleryImages = [...new Set((Array.isArray(p.imagen) ? p.imagen : [p.imagen])
+            .filter(image => typeof image === 'string' && image.trim())
+            .map(image => StoreUtils.safeImageUrl(image, ''))
+            .filter(Boolean))].slice(0, 8);
+        if (!galleryImages.length) galleryImages.push(img);
+        const galleryThumbs = galleryImages.length > 1
+            ? '<div class="modal-product-thumbnails" aria-label="Otras imágenes del producto">' + galleryImages.map((image, index) =>
+                '<button type="button" class="modal-product-thumb' + (index === 0 ? ' active' : '') + '" data-image="' + StoreUtils.escapeHtml(image) + '" aria-label="Ver imagen ' + (index + 1) + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '" onclick="this.parentElement.querySelectorAll(\'.modal-product-thumb\').forEach(thumb=>{thumb.classList.remove(\'active\');thumb.setAttribute(\'aria-pressed\',\'false\')});this.classList.add(\'active\');this.setAttribute(\'aria-pressed\',\'true\');document.getElementById(\'modalMainProductImage\').src=this.dataset.image"><img src="' + StoreUtils.escapeHtml(image) + '" alt="" loading="lazy" decoding="async"></button>'
+            ).join('') + '</div>'
+            : '';
         const safeName = StoreUtils.escapeHtml(p.nombre || 'Producto');
         const safeCategory = StoreUtils.escapeHtml(p.categoria || 'General');
         const safeDescription = StoreUtils.escapeHtml(p.descripcion || 'Sin descripción.');
@@ -503,7 +513,10 @@ window.StoreApp = {
                 </div>`;
         } else {
         modalBody.innerHTML = `
-            <div class="modal-product-image"><img src="${StoreUtils.escapeHtml(img)}" alt="${safeName}" decoding="async" fetchpriority="high"></div>
+            <div class="modal-product-gallery">
+                ${galleryThumbs}
+                <div class="modal-product-image"><img id="modalMainProductImage" src="${StoreUtils.escapeHtml(galleryImages[0])}" alt="${safeName}" decoding="async" fetchpriority="high"></div>
+            </div>
             <div class="modal-product-info">
                 <span class="modal-product-category">${safeCategory}</span>
                 <h2 class="modal-product-name">${safeName}</h2>
@@ -1170,10 +1183,11 @@ window.StoreApp = {
             const hd = document.getElementById('heroDescription');
             if (hn) hn.innerText = this.storeInfo.nombre || 'Tienda-fg';
             const esOpticaRodny = this.currentStore === 'optica-rodny';
-            if (ht) ht.innerText = esOpticaRodny ? 'mí­rala con claridad' : (this.storeInfo.nombre || 'Tienda-fg');
+            if (ht) ht.innerText = esOpticaRodny ? 'Rodny' : (this.storeInfo.nombre || 'Tienda-fg');
             if (hd) hd.innerText = esOpticaRodny
-                ? 'Óptica Rodny · Curaduría de lujo. Encuentra monturas y lentes seleccionados para tu estilo.'
+                ? 'Descubre nuestra colección de lentes y cuida tu mirada con lo mejor.'
                 : (this.storeInfo.descripcion || 'Encuentra los mejores productos.');
+            document.body.classList.toggle('store-optica-rodny', esOpticaRodny);
             if (esOpticaRodny) {
                 const hero = document.querySelector('.hero');
                 const eyebrow = hero?.querySelector('.hero-eyebrow');
@@ -1181,13 +1195,14 @@ window.StoreApp = {
                 const action = hero?.querySelector('.btn-hero');
                 const categoryHeading = document.getElementById('featuredCategoriesTitle');
                 const productsHeading = document.getElementById('categoryTitle');
-                if (eyebrow) eyebrow.textContent = 'THE ART OF VISION';
-                if (heading?.firstChild) heading.firstChild.textContent = 'La vida se mide en detalles, ';
-                if (action) action.innerHTML = 'Explorar la colección <i class="fas fa-arrow-right" aria-hidden="true"></i>';
-                if (categoryHeading) categoryHeading.textContent = 'Mosaicos y Tendencias';
-                if (productsHeading) productsHeading.textContent = 'Selección de Autor';
+                if (eyebrow) eyebrow.innerHTML = '<i class="fas fa-sparkles" aria-hidden="true"></i> Óptica Rodny';
+                if (action) action.innerHTML = '<i class="fas fa-shopping-cart" aria-hidden="true"></i> Comprar ahora <i class="fas fa-arrow-right" aria-hidden="true"></i>';
+                if (categoryHeading) categoryHeading.textContent = 'Categorías destacadas';
+                if (productsHeading) productsHeading.textContent = 'Nuestros Productos';
             }
             const branding = this.storeConfig?.branding || {};
+            const headerTagline = document.getElementById('headerStoreTagline');
+            if (headerTagline) headerTagline.textContent = esOpticaRodny ? 'Ver bien, vivir mejor' : (branding.tagline || 'Calidad y confianza');
             const headerLogo = document.getElementById('headerStoreLogo');
             const footerLogo = document.getElementById('footerStoreLogo');
             const logo = branding.logo_url ? StoreUtils.safeImageUrl(branding.logo_url, '') : '';
