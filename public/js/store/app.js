@@ -3,7 +3,7 @@
 // ============================================================
 
 window.StoreApp = {
-    products: [], categorias: [], currentCategory: 'todos', currentStore: '',
+    products: [], categorias: [], currentCategory: 'todos', currentStore: '', productRatings: {},
     storeConfig: null, storeInfo: null, serverOnline: false,
     isBookingMode: false, selectedTime: null, currentProductName: '', selectedFecha: '',
     tiendaPausada: false, pausadaInfo: null, motivoNoDisponible: null, storeListLoadFailed: false, storeReadOnly: false,
@@ -30,7 +30,8 @@ window.StoreApp = {
         Cart.init(this.currentStore);
         this.setupEventListeners();
         this.updateNotificationBadge();
-        await this.loadTiendasMenu();
+        const tiendasMenuTask = this.loadTiendasMenu();
+        if (!this.currentStore) await tiendasMenuTask;
 
         if (!this.currentStore) { document.documentElement.classList.remove('store-loading'); this.showEmptyProducts(this.storeListLoadFailed ? 'No se pudo cargar la tienda. Comprueba tu conexión e inténtalo nuevamente.' : 'No hay tiendas disponibles'); return; }
 
@@ -86,7 +87,12 @@ window.StoreApp = {
 
     async cargarDatosIniciales() {
         try {
-            const [conf, prods] = await Promise.all([StoreAPI.getConfig(), StoreAPI.getProductos(this.currentStore)]);
+            const [conf, prods, ratings] = await Promise.all([
+                StoreAPI.getConfig(),
+                StoreAPI.getProductos(this.currentStore),
+                StoreAPI.getProductRatings(this.currentStore).catch(() => ({}))
+            ]);
+            this.productRatings = ratings && typeof ratings === 'object' && !Array.isArray(ratings) ? ratings : {};
             if (conf?.tasas) {
                 const usdRate = Number(conf.tasas.USD);
                 const eurRate = Number(conf.tasas.EUR);
@@ -340,9 +346,8 @@ window.StoreApp = {
         const cfg = this.storeConfig || {};
 
         // Ratings
-        const ratingsData = StoreUI.readLocalJSON('tienda-fg_ratings', {});
-        const ratings = ratingsData && typeof ratingsData === 'object' && !Array.isArray(ratingsData) ? ratingsData : {};
-        const pRating = ratings[p.id] || { sum: 0, count: 0, userVoted: false };
+        const ratings = this.productRatings && typeof this.productRatings === 'object' ? this.productRatings : {};
+        const pRating = ratings[p.id] || { sum: 0, count: 0 };
         const avg = pRating.count > 0 ? (pRating.sum / pRating.count).toFixed(1) : '0.0';
         const count = pRating.count;
         let starsHtml = '';
@@ -623,16 +628,77 @@ window.StoreApp = {
     // ============================================================
     // RATING
     // ============================================================
-    rateProduct(id, stars) {
-        const ratingsData = StoreUI.readLocalJSON('tienda-fg_ratings', {});
-        const ratings = ratingsData && typeof ratingsData === 'object' && !Array.isArray(ratingsData) ? ratingsData : {};
-        if (ratings[id] && ratings[id].userVoted) { StoreUI.showToast('Ya calificaste', 'warning'); return; }
-        if (!ratings[id]) ratings[id] = { sum: 0, count: 0 };
-        ratings[id].sum += stars; ratings[id].count += 1; ratings[id].userVoted = true;
-        localStorage.setItem('tienda-fg_ratings', JSON.stringify(ratings));
-        StoreUI.showToast(`¡Gracias!`);
-        this.openProductModal(id);
-        this.renderContent();
+    getRatingVoterId() {
+        const key = 'tienda-fg_rating_voter_v1';
+        try {
+            const saved = localStorage.getItem(key);
+            if (saved && /^[a-f0-9]{32,64}$/i.test(saved)) return saved.toLowerCase();
+        } catch (error) {
+            // Se genera un identificador de sesión si el navegador bloquea el almacenamiento.
+        }
+
+        const bytes = new Uint8Array(16);
+        if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+        else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+        const voterId = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+        try { localStorage.setItem(key, voterId); } catch (error) {}
+        return voterId;
+    },
+
+    async rateProduct(id, stars) {
+        const productId = Number(id);
+        const rating = Number(stars);
+        if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+            StoreUI.showToast('Valoración inválida', 'error');
+            return;
+        }
+
+        const votedKey = `tienda-fg_rating_voted_${this.currentStore}_${productId}`;
+        try {
+            if (localStorage.getItem(votedKey) === 'true') {
+                StoreUI.showToast('Ya calificaste este producto', 'warning');
+                return;
+            }
+        } catch (error) {}
+
+        try {
+            const result = await StoreAPI.rateProduct({
+                tienda: this.currentStore,
+                producto_id: productId,
+                rating,
+                voter_id: this.getRatingVoterId()
+            });
+
+            const sharedRating = result?.rating;
+            if (!sharedRating || !Number.isFinite(Number(sharedRating.sum)) || !Number.isFinite(Number(sharedRating.count))) {
+                throw new Error('No se recibió la valoración actualizada');
+            }
+
+            this.productRatings = {
+                ...(this.productRatings || {}),
+                [productId]: {
+                    sum: Number(sharedRating.sum),
+                    count: Number(sharedRating.count),
+                    average: Number(sharedRating.average || 0)
+                }
+            };
+            try { localStorage.setItem(votedKey, 'true'); } catch (error) {}
+            StoreUI.showToast('¡Gracias! Tu valoración ya es visible para todos.');
+            this.openProductModal(productId);
+            this.renderContent();
+        } catch (error) {
+            if (/ya calificaste|duplicate/i.test(String(error.message || ''))) {
+                try { localStorage.setItem(votedKey, 'true'); } catch (storageError) {}
+                try {
+                    this.productRatings = await StoreAPI.getProductRatings(this.currentStore);
+                } catch (refreshError) {}
+                StoreUI.showToast('Ya calificaste este producto', 'warning');
+                this.openProductModal(productId);
+                this.renderContent();
+                return;
+            }
+            StoreUI.showToast(error.message || 'No se pudo guardar la valoración', 'error');
+        }
     },
 
     closeProductModal() {
