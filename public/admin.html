@@ -1466,9 +1466,15 @@ async function loadSentinela() {
         const stage = latest ? stageByEvent[latest.event] : null;
         document.querySelectorAll('#sentinelMap3d .sentinel-map-node').forEach(node => node.classList.toggle('is-active', node.dataset.stage === stage));
         document.getElementById('sentinelMapMeta').textContent = latest ? 'ÚLTIMO EVENTO · ' + latest.event.toUpperCase().replaceAll('_',' ') : 'ESPERANDO EVENTOS';
-        document.getElementById('sentinelMapNote').textContent = latest
-            ? 'Etapa resaltada según el evento real más reciente: ' + latest.event + '. La actividad se actualiza al abrir Sentinela y cada 10 segundos.'
-            : 'Aún no hay recorridos registrados desde el navegador público.';
+        const supabaseStatus = data.supabaseLogStatus || 'token_required';
+        const supabaseNote = supabaseStatus === 'connected'
+            ? 'Auditoría directa de Supabase conectada: señales recientes de Auth, Postgres, PostgREST, Storage y API Gateway.'
+            : supabaseStatus === 'token_invalid'
+                ? 'El token de auditoría de Supabase no tiene permiso válido. Revisa SUPABASE_ACCESS_TOKEN y el permiso analytics_logs_read.'
+                : 'Auditoría directa de Supabase pendiente: añade en Render el token de Management API con permiso analytics_logs_read.';
+        document.getElementById('sentinelMapNote').textContent = (latest
+            ? 'Última etapa real: ' + latest.event + '. El flujo se actualiza automáticamente.'
+            : 'Aún no hay recorridos registrados desde el navegador público.') + ' ' + supabaseNote;
 
         const labels = { page_view:'Inicio', category_view:'Categoría', product_view:'Producto', product_modal:'Modal', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout' };
         const barHost = document.getElementById('sentinelEventBars');
