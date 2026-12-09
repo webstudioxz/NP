@@ -10,6 +10,13 @@ import { getOrders, searchOrder, updateOrderStatus, deleteOrder, deleteAllOrders
 import { createStore, updateStore, deleteStore, getStoresInfo, getStoreById } from '../controllers/storeController.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { supabase } from '../config/supabase.js';
+import { isIP } from 'node:net';
+import {
+    setSupabaseClient, getSecurityStats, banIp, unbanIp, isBanned
+} from '../../security.js';
+import { getSentinelaOverview } from '../services/sentinela.js';
+
+setSupabaseClient(supabase);
 
 const router = express.Router();
 
@@ -298,6 +305,107 @@ router.put('/platform-info', async (req, res) => {
     } catch (error) {
         console.error('[admin:platform-info] No se pudo guardar la información pública:', error.code || 'DB_ERROR');
         return res.status(500).json({ success: false, error: 'No se pudo guardar la información de contacto' });
+    }
+});
+
+// ============ SENTINELA: TELEMETRÍA Y SEGURIDAD ADMINISTRATIVA ============
+// Estas rutas quedan detrás de router.use(requireAuth).
+router.get('/sentinela/overview', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+        const overview = await getSentinelaOverview(supabase);
+        return res.json({ success: true, overview });
+    } catch (error) {
+        console.error('[Sentinela] Error consultando actividad:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo consultar Sentinela' });
+    }
+});
+
+// Conecta el módulo de seguridad existente con la base de datos y la UI administrativa.
+router.get('/security/stats', async (req, res) => {
+    try {
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const [{ count, error }, { count: banCount, error: banError }] = await Promise.all([
+            supabase.from('security_log').select('id', { count: 'exact', head: true }).gte('timestamp', since),
+            supabase.from('security_bans').select('id', { count: 'exact', head: true })
+                .eq('active', true).gt('expires_at', new Date().toISOString())
+        ]);
+        if (error) throw error;
+        if (banError) throw banError;
+        return res.json({ success: true, stats: { ...getSecurityStats(), active_bans: banCount || 0, db_log_24h: count || 0 } });
+    } catch (error) {
+        console.error('[security:stats] Error:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudieron cargar las estadísticas de seguridad' });
+    }
+});
+
+router.get('/security/bans', async (req, res) => {
+    try {
+        const { data, error } = await supabase.from('security_bans')
+            .select('ip,reason,banned_by,banned_at,expires_at,active')
+            .eq('active', true).gt('expires_at', new Date().toISOString())
+            .order('banned_at', { ascending: false }).limit(200);
+        if (error) throw error;
+        return res.json({ success: true, bans: data || [] });
+    } catch (error) {
+        console.error('[security:bans] Error:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudieron cargar los bloqueos' });
+    }
+});
+
+router.get('/security/log', async (req, res) => {
+    try {
+        const requested = Number.parseInt(req.query.limit, 10);
+        const limit = Number.isInteger(requested) ? Math.max(1, Math.min(requested, 100)) : 50;
+        const { data, error } = await supabase.from('security_log')
+            .select('id,timestamp,ip,action,type,severity,details,blocked')
+            .order('timestamp', { ascending: false }).limit(limit);
+        if (error) throw error;
+        return res.json({ success: true, logs: data || [] });
+    } catch (error) {
+        console.error('[security:log] Error:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo cargar el registro de seguridad' });
+    }
+});
+
+router.post('/security/ban', async (req, res) => {
+    const ip = typeof req.body?.ip === 'string' ? req.body.ip.trim() : '';
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 200) : '';
+    const duration = Number(req.body?.duration_hours);
+    if (!isIP(ip) || !reason || !Number.isFinite(duration) || duration < 1 || duration > 720) {
+        return res.status(400).json({ success: false, error: 'IP, motivo o duración inválidos' });
+    }
+    try {
+        const ok = await banIp(ip, reason, 'admin', Math.floor(duration));
+        if (!ok) return res.status(400).json({ success: false, error: 'No se pudo aplicar el bloqueo' });
+        return res.json({ success: true });
+    } catch (error) {
+        console.error('[security:ban] Error:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo aplicar el bloqueo' });
+    }
+});
+
+router.delete('/security/ban/:ip', async (req, res) => {
+    const ip = req.params.ip;
+    if (!isIP(ip)) return res.status(400).json({ success: false, error: 'IP inválida' });
+    try {
+        await unbanIp(ip);
+        return res.json({ success: true });
+    } catch (error) {
+        console.error('[security:unban] Error:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo retirar el bloqueo' });
+    }
+});
+
+router.get('/security/check/:ip', async (req, res) => {
+    const ip = req.params.ip;
+    if (!isIP(ip)) return res.status(400).json({ success: false, error: 'IP inválida' });
+    try {
+        const ban = await isBanned(ip);
+        return res.json({ success: true, banned: Boolean(ban), ban: ban || null });
+    } catch (error) {
+        console.error('[security:check] Error:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo verificar la IP' });
     }
 });
 
