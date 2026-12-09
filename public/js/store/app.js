@@ -533,7 +533,9 @@ window.StoreApp = {
             </div>
         `;
         }
-        document.getElementById('productModal').classList.add('active');
+        const productModal = document.getElementById('productModal');
+        productModal?.classList.remove('profile-modal');
+        productModal?.classList.add('active');
         document.body.style.overflow = 'hidden';
 
         if (this.isBookingMode) {
@@ -727,7 +729,7 @@ window.StoreApp = {
     },
 
     closeProductModal() {
-        document.getElementById('productModal')?.classList.remove('active');
+        document.getElementById('productModal')?.classList.remove('active', 'profile-modal');
         document.body.style.overflow = '';
         this.selectedTime = null;
         this.selectedFecha = '';
@@ -768,7 +770,9 @@ window.StoreApp = {
             html += '</div>';
             modalBody.innerHTML = html;
         }
-        document.getElementById('productModal').classList.add('active');
+        const ordersModal = document.getElementById('productModal');
+        ordersModal?.classList.remove('profile-modal');
+        ordersModal?.classList.add('active');
         document.body.style.overflow = 'hidden';
     },
 
@@ -781,6 +785,7 @@ window.StoreApp = {
         const modalBody = document.getElementById('modalBody');
         if (!modal || !modalBody) { this._profileOpening = false; return; }
 
+        modal.classList.add('profile-modal');
         modalBody.innerHTML = '<section class="profile-loading" role="status" aria-live="polite"><span></span><p>Comprobando tu cuenta…</p></section>';
         modal.classList.add('active');
         document.body.style.overflow = 'hidden';

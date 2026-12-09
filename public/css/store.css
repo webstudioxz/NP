@@ -368,12 +368,8 @@ body.modo-reserva #toast{z-index:1200}
  body.modo-reserva .slot-btn{min-height:58px;font-size:1rem!important}
 }
 
-/* Inicio sin parpadeo: no se muestra una modalidad antes de leer la configuración real. */
-#storeInitialLoader{display:none}
-html.store-loading #storeInitialLoader{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f7f2e9;color:#5d5141;font-weight:700}
-#storeInitialLoader span{width:34px;height:34px;border:3px solid #e5d8c5;border-top-color:#a98757;border-radius:50%;animation:store-spin .8s linear infinite}
+/* La tienda se muestra de inmediato; el catálogo conserva sus estados de carga locales. */
 @keyframes store-spin{to{transform:rotate(360deg)}}
-html.store-loading .site-header,html.store-loading .sticky-nav,html.store-loading #main-content,html.store-loading .site-footer,html.store-loading .bottom-nav,html.store-loading #bookingStorefront,html.store-loading #sideMenu,html.store-loading #cartPanel{visibility:hidden!important}
 body.modo-reserva .booking-main{background:#f7f2e9}
 body.modo-reserva .booking-section h2{color:#514638}
 @media(max-width:699px){body.modo-reserva .hero-content{max-width:62%}.booking-bottom-nav{overflow-x:auto;justify-content:flex-start;gap:6px}.booking-bottom-nav button{flex:0 0 auto;padding:8px 10px}}
@@ -594,3 +590,26 @@ body.store-optica-rodny .producto-card:hover .card-img-wrapper>img{transform:non
 body.store-optica-rodny .product-modal-content #modalBody .modal-product-image{width:100%!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
 body.store-optica-rodny .product-modal-content #modalBody .modal-product-image>img{display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;padding:0!important;margin:0!important;transform:none!important}
 @media(max-width:699px){body.store-optica-rodny .product-modal-content #modalBody .modal-product-image{width:100%!important;min-height:220px!important}body.store-optica-rodny .product-modal-content #modalBody .modal-product-image>img{width:100%!important;height:100%!important;object-fit:cover!important}}
+
+
+/* Perfil compacto: modal de cuenta independiente del modal de producto/reserva. */
+.product-modal.profile-modal{align-items:center!important;justify-content:center!important;padding:16px!important;overflow-y:auto!important;background:rgba(5,20,45,.62)!important;backdrop-filter:blur(7px)!important}
+.product-modal.profile-modal .product-modal-content{display:block!important;width:min(480px,calc(100vw - 32px))!important;height:auto!important;max-height:min(82dvh,680px)!important;min-height:0!important;overflow:hidden!important;border:1px solid #e3eaf3!important;border-radius:22px!important;background:#fff!important;box-shadow:0 24px 70px rgba(4,20,44,.24)!important}
+.product-modal.profile-modal .product-modal-content #modalBody{display:block!important;width:100%!important;height:auto!important;max-height:min(82dvh,680px)!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;background:#fff!important}
+.product-modal.profile-modal .modal-close{display:grid!important;top:12px!important;right:12px!important;z-index:5!important;width:36px!important;height:36px!important;border:1px solid #e5eaf1!important;border-radius:50%!important;background:#f7f9fc!important;color:#52647b!important}
+.product-modal.profile-modal .profile-entry{width:100%!important;min-height:0!important;padding:34px 26px 28px!important;border-radius:22px!important;background:linear-gradient(180deg,#fff,#f8fafd)!important}
+.product-modal.profile-modal .profile-entry-authenticated{padding-top:38px!important}
+.product-modal.profile-modal .profile-user-heading{justify-content:flex-start!important;margin:0 0 22px!important}
+.product-modal.profile-modal .profile-entry h2{font-size:1.35rem!important}
+.product-modal.profile-modal .profile-entry-mark{width:58px!important;height:58px!important;margin-bottom:12px!important;border-radius:17px!important;font-size:1.35rem!important}
+.product-modal.profile-modal .profile-entry-description{font-size:.84rem!important}
+.product-modal.profile-modal .profile-entry-footnote{justify-content:center;margin-top:16px!important;font-size:.66rem!important}
+.product-modal.profile-modal .profile-loading{min-height:220px!important}
+.product-modal.profile-modal .profile-error{min-height:260px!important;padding:30px 24px!important}
+@media(max-width:699px){
+ .product-modal.profile-modal{align-items:center!important;padding:16px!important}
+ .product-modal.profile-modal .product-modal-content{width:min(440px,calc(100vw - 32px))!important;height:auto!important;max-height:84svh!important;max-height:84dvh!important;border:1px solid #e3eaf3!important;border-radius:22px!important}
+ .product-modal.profile-modal .product-modal-content #modalBody{max-height:84svh!important;max-height:84dvh!important;padding-bottom:env(safe-area-inset-bottom)!important}
+ .product-modal.profile-modal .profile-entry{padding:34px 22px 24px!important}
+ .product-modal.profile-modal .profile-entry-authenticated{padding-top:38px!important}
+}
