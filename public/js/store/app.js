@@ -978,6 +978,7 @@ window.StoreApp = {
         if (!Cart.items.length) { StoreUI.showToast('Agrega productos', 'error'); return; }
         document.getElementById('cartItemsView').style.display = 'none';
         document.getElementById('checkoutFormView').style.display = 'block';
+        document.getElementById('orderSharePanel')?.remove();
         const req = Cart.items.some(item => {
             const p = this.products.find(x => String(x.id) === String(item.id));
             return p && (p.requiere_carnet === true || p.requiere_carnet === 'true');
@@ -1186,7 +1187,9 @@ window.StoreApp = {
                     shareButton.addEventListener('click', async () => {
                         shareButton.disabled = true;
                         try {
-                            const shareData = { files: [recipeFile], title: `Pedido #${data.orderId}`, text: whatsappMessage };
+                            const recipeExtension = recipeFile.type === 'image/png' ? 'png' : recipeFile.type === 'image/webp' ? 'webp' : 'jpg';
+                            const safeRecipeFile = new File([recipeFile], `receta-optica.${recipeExtension}`, { type: recipeFile.type });
+                            const shareData = { files: [safeRecipeFile], title: `Pedido #${data.orderId}`, text: whatsappMessage };
                             if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: shareData.files })) {
                                 await navigator.share(shareData);
                                 StoreUI.showToast('Se abrió el menú para compartir la receta.');
