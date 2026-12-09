@@ -16,7 +16,7 @@ import { requireAuth, sessions } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { recordSentinelaEvent } from './src/services/sentinela.js';
-import { isBanned, setSupabaseClient } from './security.js';
+import { isBanned, setSupabaseClient, scanObject, logSecurityEvent } from './security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -189,6 +189,32 @@ app.use('/api/sentinela/event', express.json({ limit: '4kb' }));
 
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+
+// Sentinela Shield — detección pasiva. Registra categorías, nunca el payload.
+app.use((req, res, next) => {
+    if (!['POST', 'PUT', 'PATCH'].includes(req.method)) return next();
+    if (req.path === '/api/sentinela/event' || !req.is('application/json')) return next();
+    const declaredSize = Number(req.headers['content-length'] || 0);
+    if (declaredSize > 256 * 1024 || !req.body || typeof req.body !== 'object') return next();
+    try {
+        const violations = scanObject(req.body);
+        const criticalTypes = new Set(['sql_injection', 'nosql_injection', 'xss', 'path_traversal', 'shell_injection']);
+        const critical = [...new Set(violations.filter(item => criticalTypes.has(item.type)).map(item => item.type))];
+        if (critical.length) {
+            void logSecurityEvent({
+                ip: req.ip || req.socket?.remoteAddress || 'unknown',
+                action: req.path,
+                type: 'sentinela_attack_probe',
+                severity: 'critical',
+                blocked: false,
+                details: { method: req.method, detections: critical, fields: [...new Set(violations.filter(item => criticalTypes.has(item.type)).map(item => String(item.field || '').slice(0, 80)))] }
+            });
+        }
+    } catch (error) {
+        console.warn('[Sentinela] Escaneo pasivo no disponible:', error.code || 'SCAN_ERROR');
+    }
+    return next();
+});
 
 // Ejecuta únicamente los bloqueos administrativos persistentes.
 // Caché negativa breve para no consultar Supabase en cada recurso estático.
