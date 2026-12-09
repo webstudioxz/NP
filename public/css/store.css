@@ -448,6 +448,13 @@ body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
 .profile-account-line{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 20px;color:#667a6d;font-size:.75rem;overflow-wrap:anywhere}
 .profile-account-line i{color:#5c9b76}
 .profile-entry-options{width:100%;display:grid;gap:11px}
+.profile-business-card{width:100%;display:grid;gap:10px;margin:0 0 18px;padding:17px;border:1px solid #e8e0d3;border-radius:17px;background:#fff;text-align:left}
+.profile-business-label{display:flex;align-items:center;gap:7px;color:#9b8056;font-size:.65rem;font-weight:850;letter-spacing:.12em}
+.profile-business-card>strong{color:#273b4b;font-size:1rem;font-weight:850;overflow-wrap:anywhere}
+.profile-business-warning{margin:0;padding:10px 12px;border-radius:10px;background:#fff4e8;color:#9a4f19;font-size:.76rem;line-height:1.5}
+.profile-business-link{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:3px;padding:12px 14px;border-radius:11px;background:#164b68;color:#fff;text-decoration:none;font-size:.8rem;font-weight:800}
+.profile-business-link:hover{background:#0c2d48;color:#fff}
+
 .profile-plan-option{width:100%;min-height:78px;display:flex;align-items:center;gap:13px;padding:13px 15px;border:1px solid #e8e0d3;border-radius:17px;background:#fff;text-align:left;transition:transform .2s,border-color .2s,box-shadow .2s}
 .profile-plan-option:hover{transform:translateY(-2px);border-color:#c4ad85;box-shadow:0 12px 26px rgba(85,69,45,.09)}
 .profile-plan-free{border-color:#d7e7db;background:#fbfefb}
