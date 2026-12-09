@@ -479,7 +479,7 @@ window.StoreUI = {
             btn.style.background = 'var(--danger)';
             btn.style.color = '#fff';
             this.showToast('Añadido a favoritos ♥');
-remove wishlist-as-rating
+
         }
         localStorage.setItem('tienda-fg_likes', JSON.stringify(likes));
         StoreApp.renderContent();
