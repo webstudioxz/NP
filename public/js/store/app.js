@@ -39,10 +39,18 @@ window.StoreApp = {
 
         if (!this.currentStore) { document.documentElement.classList.remove('store-loading'); this.showEmptyProducts(this.storeListLoadFailed ? 'No se pudo cargar la tienda. Comprueba tu conexión e inténtalo nuevamente.' : 'No hay tiendas disponibles'); return; }
 
+        const initialProductsTask = StoreAPI.getProductos(this.currentStore).then(data => ({ data }), error => ({ error }));
         await this.updateUIForStore();
         if (this.tiendaPausada || this.motivoNoDisponible) { document.documentElement.classList.remove('store-loading'); return; }
 
-        await this.cargarDatosIniciales();
+        // En visitas repetidas, pintar el último catálogo guardado mientras
+        // llega la versión actualizada del servidor.
+        try {
+            if (localStorage.getItem(`tienda-fg_products_${this.currentStore}`)) this.loadCachedProducts();
+        } catch (storageError) {
+            console.warn('[StoreApp] No se pudo consultar la caché previa del catálogo.', storageError);
+        }
+        await this.cargarDatosIniciales(initialProductsTask);
         try { StoreUI.updateCartUI(); }
         catch (error) { console.error('[StoreApp] El carrito no pudo actualizarse; se mantiene visible el catálogo.', error); }
         document.documentElement.classList.remove('store-loading');
@@ -73,7 +81,7 @@ window.StoreApp = {
         const menu = document.getElementById('currencyMenu');
         const dropdown = document.getElementById('currencyDropdown');
         if (!btn || !menu) return;
-        btn.addEventListener('click', (e) => { e.stopPropagation(); dropdown?.classList.toggle('open'); menu.classList.toggle('active'); });
+        btn.addEventListener('click', (e) => { e.stopPropagation(); const isOpen = !menu.classList.contains('active'); dropdown?.classList.toggle('open', isOpen); menu.classList.toggle('active', isOpen); btn.setAttribute('aria-expanded', String(isOpen)); menu.setAttribute('aria-hidden', String(!isOpen)); if (isOpen) menu.focus(); });
         document.querySelectorAll('.currency-option').forEach(opt => {
             opt.addEventListener('click', () => {
                 document.querySelectorAll('.currency-option').forEach(o => o.classList.remove('active'));
@@ -83,37 +91,29 @@ window.StoreApp = {
                 if (txt) txt.textContent = StoreUI.currentCurrency;
                 dropdown?.classList.remove('open');
                 menu.classList.remove('active');
+                btn.setAttribute('aria-expanded', 'false');
+                menu.setAttribute('aria-hidden', 'true');
+                btn.focus();
                 this.renderContent();
                 StoreUI.updateCartUI();
             });
         });
-        document.addEventListener('click', () => { dropdown?.classList.remove('open'); menu.classList.remove('active'); });
+        const closeCurrencyModal = () => { dropdown?.classList.remove('open'); menu.classList.remove('active'); btn.setAttribute('aria-expanded', 'false'); menu.setAttribute('aria-hidden', 'true'); };
+        document.getElementById('currencyClose')?.addEventListener('click', closeCurrencyModal);
+        document.addEventListener('click', (event) => {
+            if (!dropdown?.contains(event.target)) closeCurrencyModal();
+        });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && menu.classList.contains('active')) { closeCurrencyModal(); btn.focus(); } });
     },
 
-    async cargarDatosIniciales() {
+    async cargarDatosIniciales(productsTask = StoreAPI.getProductos(this.currentStore).then(data => ({ data }), error => ({ error }))) {
+        // El catálogo es el contenido principal: mostrarlo en cuanto llega, sin
+        // bloquearlo por tasas globales o valoraciones secundarias.
         try {
-            const [conf, prods, ratings] = await Promise.all([
-                StoreAPI.getConfig(),
-                StoreAPI.getProductos(this.currentStore),
-                StoreAPI.getProductRatings(this.currentStore).catch(() => ({}))
-            ]);
-            this.productRatings = ratings && typeof ratings === 'object' && !Array.isArray(ratings) ? ratings : {};
-            if (conf?.tasas) {
-                const usdRate = Number(conf.tasas.USD);
-                const eurRate = Number(conf.tasas.EUR);
-                if (Number.isFinite(usdRate) && usdRate > 0) StoreUI.exchangeRates.USD = 1 / usdRate;
-                if (Number.isFinite(eurRate) && eurRate > 0) StoreUI.exchangeRates.EUR = 1 / eurRate;
-            }
-            // La tasa particular de la tienda prevalece sobre la tasa global.
-            if (this.storeConfig?.tasas) {
-                const usdRate = Number(this.storeConfig.tasas.USD);
-                const eurRate = Number(this.storeConfig.tasas.EUR);
-                if (Number.isFinite(usdRate) && usdRate > 0) StoreUI.exchangeRates.USD = 1 / usdRate;
-                if (Number.isFinite(eurRate) && eurRate > 0) StoreUI.exchangeRates.EUR = 1 / eurRate;
-            }
+            const productResult = await productsTask;
+            if (productResult?.error) throw productResult.error;
+            const prods = productResult && Object.prototype.hasOwnProperty.call(productResult, 'data') ? productResult.data : productResult;
             this.products = Array.isArray(prods) ? prods : [];
-            // La caché es opcional: un límite de almacenamiento nunca debe impedir
-            // mostrar productos que ya llegaron correctamente desde la API.
             try {
                 localStorage.setItem(`tienda-fg_products_${this.currentStore}`, JSON.stringify(this.products));
             } catch (storageError) {
@@ -126,9 +126,9 @@ window.StoreApp = {
             StoreUI.renderCategorias(this.categorias);
             this.renderContent();
             this.serverOnline = true;
-        } catch (e) {
+        } catch (error) {
             this.serverOnline = false;
-            console.error('[StoreApp] Falló la carga remota del catálogo:', e);
+            console.error('[StoreApp] Falló la carga remota del catálogo:', error);
             try { this.loadCachedProducts(); }
             catch (cacheError) {
                 console.error('[StoreApp] También falló el renderizado de la caché local:', cacheError);
@@ -136,7 +136,31 @@ window.StoreApp = {
                 this.categorias = [];
                 this.showEmptyProducts('No se pudo mostrar el catálogo. Recarga la página.');
             }
+            return;
         }
+
+        // Estas peticiones no forman parte de la ruta crítica. Se aplican en
+        // segundo plano y actualizan precios/estrellas sin ocultar los productos.
+        Promise.all([
+            StoreAPI.getConfig(),
+            StoreAPI.getProductRatings(this.currentStore).catch(() => ({}))
+        ]).then(([conf, ratings]) => {
+            this.productRatings = ratings && typeof ratings === 'object' && !Array.isArray(ratings) ? ratings : {};
+            if (conf?.tasas) {
+                const usdRate = Number(conf.tasas.USD);
+                const eurRate = Number(conf.tasas.EUR);
+                if (Number.isFinite(usdRate) && usdRate > 0) StoreUI.exchangeRates.USD = 1 / usdRate;
+                if (Number.isFinite(eurRate) && eurRate > 0) StoreUI.exchangeRates.EUR = 1 / eurRate;
+            }
+            if (this.storeConfig?.tasas) {
+                const usdRate = Number(this.storeConfig.tasas.USD);
+                const eurRate = Number(this.storeConfig.tasas.EUR);
+                if (Number.isFinite(usdRate) && usdRate > 0) StoreUI.exchangeRates.USD = 1 / usdRate;
+                if (Number.isFinite(eurRate) && eurRate > 0) StoreUI.exchangeRates.EUR = 1 / eurRate;
+            }
+            this.renderContent();
+            try { StoreUI.updateCartUI(); } catch (error) {}
+        }).catch(error => console.warn('[StoreApp] Datos secundarios no disponibles:', error));
     },
 
     loadCachedProducts() {
@@ -1159,6 +1183,17 @@ window.StoreApp = {
             } catch (e) { throw e; }
 
             this.storeInfo = tiendaResp;
+            const seoName = String(tiendaResp.nombre || 'Tienda-FG').trim();
+            const seoDescription = String(tiendaResp.descripcion || `Descubre los productos y servicios de ${seoName}.`).trim().slice(0, 160);
+            document.title = `${seoName} | Tienda-FG`;
+            const descriptionMeta = document.getElementById('metaDescription');
+            if (descriptionMeta) descriptionMeta.setAttribute('content', seoDescription);
+            document.querySelector('meta[property="og:title"]')?.setAttribute('content', `${seoName} | Tienda-FG`);
+            document.querySelector('meta[property="og:description"]')?.setAttribute('content', seoDescription);
+            document.querySelector('meta[property="og:url"]')?.setAttribute('content', `${window.location.origin}/?tienda=${encodeURIComponent(this.currentStore)}`);
+            let canonical = document.querySelector('link[rel="canonical"]');
+            if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
+            canonical.href = `${window.location.origin}/?tienda=${encodeURIComponent(this.currentStore)}`;
             this.storeReadOnly = tiendaResp.en_revision === true || tiendaResp.publicada === false;
             StoreUI.storeReadOnly = this.storeReadOnly;
             const oldReviewBanner = document.getElementById('revisionBanner');

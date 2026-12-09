@@ -62,45 +62,103 @@ async function buildOptionalFields(body, uploadedImages = []) {
     return out;
 }
 
+// Caché breve por tienda para absorber recargas y visitas repetidas sin
+// mantener datos obsoletos durante largos periodos. No se aplica al panel admin.
+const publicProductCache = new Map();
+const PUBLIC_PRODUCT_CACHE_TTL = 15_000;
+const MAX_PUBLIC_PRODUCT_CACHE = 100;
+
+async function optimizeInlineProductImage(value) {
+    if (typeof value !== 'string') return value;
+    const match = value.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
+    if (!match) return value;
+    try {
+        // Carga diferida: si el binario nativo no está disponible en un entorno,
+        // la tienda sigue funcionando y conserva la imagen original.
+        const { default: sharp } = await import('sharp');
+        const buffer = Buffer.from(match[2], 'base64');
+        if (!buffer.length || buffer.length > 5 * 1024 * 1024 ||
+            buffer.toString('base64').replace(/=+$/, '') !== match[2].replace(/=+$/, '')) return value;
+        const optimized = await sharp(buffer, {
+            failOn: 'error',
+            limitInputPixels: 20_000_000,
+            sequentialRead: true
+        }).rotate().resize({ width: 960, height: 960, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 76, effort: 3 }).toBuffer();
+        return `data:image/webp;base64,${optimized.toString('base64')}`;
+    } catch (error) {
+        // Una imagen que Sharp no pueda procesar se conserva; nunca se pierde del catálogo.
+        return value;
+    }
+}
+
+async function optimizePublicProducts(products) {
+    return Promise.all((products || []).map(async product => ({
+        ...product,
+        imagen: Array.isArray(product.imagen)
+            ? await Promise.all(product.imagen.map(optimizeInlineProductImage))
+            : await optimizeInlineProductImage(product.imagen),
+        imagenes_servicio: Array.isArray(product.imagenes_servicio)
+            ? await Promise.all(product.imagenes_servicio.map(optimizeInlineProductImage))
+            : product.imagenes_servicio
+    })));
+}
+
 // ============ GET ============
 export const getProducts = async (req, res) => {
     try {
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-        res.setHeader('Pragma', 'no-cache');
-        res.setHeader('Expires', '0');
         const tienda = req.query.tienda === undefined ? 'electro' : req.query.tienda;
         if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
             return res.status(400).json({ error: 'Identificador de tienda inválido' });
         }
-        // El WhatsApp del proveedor solo se publica cuando el dueño activa
-        // explícitamente la función de contacto por producto. El panel admin
-        // conserva acceso a todos los campos para gestionar sus productos.
         const isAdminRoute = req.baseUrl === '/api/admin';
-        let includeProviderWhatsapp = isAdminRoute;
+        const cacheKey = `public:${tienda}`;
         if (!isAdminRoute) {
-            const { data: store } = await supabase
-                .from('stores')
-                .select('configuracion')
-                .eq('id', tienda)
-                .maybeSingle();
-            includeProviderWhatsapp = store?.configuracion?.whatsapp_por_producto === true;
+            const cached = publicProductCache.get(cacheKey);
+            if (cached && cached.expiresAt > Date.now()) {
+                res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=30');
+                return res.json(cached.data);
+            }
+            if (cached) publicProductCache.delete(cacheKey);
         }
 
+        // Consultar configuración y catálogo simultáneamente: antes eran dos
+        // viajes consecutivos a Supabase y ambos retrasaban la primera pintura.
         const publicFields = 'id, nombre, descripcion, precio, descuento, imagen, disponible, categoria, contacto_nombre, imagenes_servicio, requiere_carnet';
-        const fields = includeProviderWhatsapp
-            ? `${publicFields}, whatsapp_proveedor`
-            : publicFields;
-
-        const { data, error } = await supabase
-            .from('products')
-            .select(fields)
-            .eq('tienda', tienda)
-            .order('created_at', { ascending: false });
-        if (error) throw error;
-        res.json(data || []);
+        const storeQuery = isAdminRoute
+            ? Promise.resolve({ data: null, error: null })
+            : supabase.from('stores').select('configuracion').eq('id', tienda).maybeSingle();
+        const [storeResult, productsResult] = await Promise.all([
+            storeQuery,
+            supabase.from('products').select(`${publicFields}, whatsapp_proveedor`)
+                .eq('tienda', tienda).order('created_at', { ascending: false })
+        ]);
+        if (productsResult.error) throw productsResult.error;
+        // Si la consulta de preferencias falla, no se publica el WhatsApp del proveedor.
+        const includeProviderWhatsapp = isAdminRoute || storeResult.data?.configuracion?.whatsapp_por_producto === true;
+        let products = productsResult.data || [];
+        if (isAdminRoute) {
+            res.setHeader('Cache-Control', 'no-store');
+            return res.json(products);
+        }
+        if (includeProviderWhatsapp) {
+            // Esta variante contiene un dato de contacto sujeto a una preferencia
+            // explícita del propietario: no se conserva en caché pública.
+            res.setHeader('Cache-Control', 'no-store');
+            return res.json(await optimizePublicProducts(products));
+        }
+        products = products.map(({ whatsapp_proveedor, ...product }) => product);
+        products = await optimizePublicProducts(products);
+        if (publicProductCache.size >= MAX_PUBLIC_PRODUCT_CACHE) {
+            const oldestKey = publicProductCache.keys().next().value;
+            if (oldestKey) publicProductCache.delete(oldestKey);
+        }
+        publicProductCache.set(cacheKey, { data: products, expiresAt: Date.now() + PUBLIC_PRODUCT_CACHE_TTL });
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=30');
+        return res.json(products);
     } catch (error) {
         console.error('[getProducts] Error consultando productos:', error?.code || 'SUPABASE_ERROR');
-        res.status(500).json({ error: 'No se pudieron cargar los productos' });
+        return res.status(500).json({ error: 'No se pudieron cargar los productos' });
     }
 };
 

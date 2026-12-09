@@ -4,7 +4,7 @@
 // Nunca sirve HTML ni respuestas API desde caché.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v5';
+const CACHE_NAME = 'tienda-fg-v6';
 const SHELL_ASSETS = [
     '/manifest-admin.json',
     '/css/admin.css',
@@ -52,20 +52,20 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Recursos estáticos: red primero y caché únicamente como respaldo offline.
-    event.respondWith((async () => {
-        try {
-            const response = await fetch(request, { cache: 'no-cache' });
-            if (response.ok && response.type === 'basic') {
-                const cache = await caches.open(CACHE_NAME);
-                await cache.put(request, response.clone());
-            }
-            return response;
-        } catch (error) {
-            const cached = await caches.match(request);
-            if (cached) return cached;
-            throw error;
+    // Recursos estáticos: servir caché inmediatamente y actualizar en segundo
+    // plano. HTML y API siguen siempre en red para respetar cambios de catálogo.
+    const refresh = fetch(request, { cache: 'no-cache' }).then(async response => {
+        if (response.ok && response.type === 'basic') {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
         }
+        return response;
+    });
+    // Registrar la actualización mientras el evento fetch sigue activo.
+    event.waitUntil(refresh.then(() => undefined).catch(() => {}));
+    event.respondWith((async () => {
+        const cached = await caches.match(request);
+        return cached || refresh;
     })());
 });
 

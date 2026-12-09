@@ -206,12 +206,14 @@ window.StoreUI = {
                 const slidesHtml = carouselProds.map((p, index) => {
                     const rawImage = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
                     const image = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(rawImage));
+                    const prioritizeImage = catsToRender.indexOf(cat) === 0 && index === 0;
+                    const imageLoading = prioritizeImage ? 'eager' : 'lazy';
                     const name = escapeHtml(p.nombre || 'Producto destacado');
                     const productId = escapeHtml(p.id);
                     const price = Number(p.precio || 0) * (1 - Number(p.descuento || 0) / 100);
                     const discount = Number(p.descuento || 0);
                     return '<article class="category-carousel-slide" data-product-id="' + productId + '" role="button" tabindex="0" onclick="StoreApp.openProductModal(this.dataset.productId)" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();StoreApp.openProductModal(this.dataset.productId)}" aria-label="Ver detalles de ' + name + '" aria-hidden="' + (index !== 0) + '">' +
-                        '<div class="category-carousel-media"><img src="' + image + '" alt="' + name + '" loading="eager" data-fallback="https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop" data-fallback-alt="Imagen no disponible" onerror="this.onerror=null;this.src=this.dataset.fallback;this.alt=this.dataset.fallbackAlt" decoding="async" draggable="false"></div>' +
+                        '<div class="category-carousel-media"><img src="' + image + '" alt="' + name + '" loading="' + imageLoading + '"' + (prioritizeImage ? ' fetchpriority="high"' : '') + ' data-fallback="https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop" data-fallback-alt="Imagen no disponible" onerror="this.onerror=null;this.src=this.dataset.fallback;this.alt=this.dataset.fallbackAlt" decoding="async" draggable="false"></div>' +
                         '<div class="category-carousel-copy">' +
                         '<span class="category-carousel-kicker">SELECCIÓN DESTACADA</span>' +
                         '<h4>' + name + '</h4>' +

@@ -210,6 +210,10 @@ app.use((req, res, next) => {
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
         res.setHeader('Surrogate-Control', 'no-store');
+    } else if (typeof req.query.v === 'string' && /^[A-Za-z0-9._-]{1,80}$/.test(req.query.v)) {
+        // CSS/JS versionados por URL: el cambio de versión invalida la caché,
+        // por lo que pueden servirse durante un año sin riesgo de assets viejos.
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     } else {
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     }

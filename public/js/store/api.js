@@ -38,7 +38,7 @@ window.StoreAPI = {
     async getProductos(tienda) {
         const t = tienda || this.storeId;
         if (!t) return [];
-        const data = await this.request(`/api/productos?tienda=${encodeURIComponent(t)}&_=${Date.now()}`);
+        const data = await this.request(`/api/productos?tienda=${encodeURIComponent(t)}`);
         if (!Array.isArray(data)) throw new Error('La respuesta de productos no tiene un formato válido');
         return data;
     },
