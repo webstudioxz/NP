@@ -15,6 +15,7 @@ import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth, sessions } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
+import { recordSentinelaEvent } from './src/services/sentinela.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -1744,6 +1745,39 @@ async function borrarTodoDeTienda(slug) {
         return true;
     } catch (e) { console.error('Error borrando tienda:', e); return false; }
 }
+
+// ============ SENTINELA: INGESTIÓN PÚBLICA ANÓNIMA ============
+// Solo admite eventos de navegación permitidos. No recibe formularios ni datos personales.
+const sentinelaRequestBuckets = new Map();
+setInterval(() => {
+    const now = Date.now();
+    for (const [key, bucket] of sentinelaRequestBuckets) {
+        if (bucket.resetAt <= now) sentinelaRequestBuckets.delete(key);
+    }
+}, 60000).unref?.();
+
+app.post('/api/sentinela/event', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+        const ipKey = req.ip || req.socket?.remoteAddress || 'unknown';
+        const now = Date.now();
+        let bucket = sentinelaRequestBuckets.get(ipKey);
+        if (!bucket || bucket.resetAt <= now) bucket = { count: 0, resetAt: now + 60000 };
+        if (bucket.count >= 90) {
+            res.setHeader('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
+            return res.status(429).json({ success: false, error: 'Telemetría limitada temporalmente' });
+        }
+        bucket.count += 1;
+        sentinelaRequestBuckets.set(ipKey, bucket);
+
+        const result = await recordSentinelaEvent(supabase, req.body);
+        if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+        return res.status(202).json({ success: true, ignored: result.ignored === true });
+    } catch (error) {
+        console.error('[Sentinela] No se pudo registrar evento:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo registrar la actividad' });
+    }
+});
 
 // ============ ROUTES & HTML ============
 app.use('/api', apiRoutes);
