@@ -265,10 +265,10 @@
     </div>
 
     <!-- MODALES DE REGISTRO Y PAGO -->
-    <div class="modal fade" id="pagoPlanModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal fade subscription-pay-modal" id="pagoPlanModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content" style="border-radius: 24px; border: none;">
-                <div class="modal-body" style="padding: 30px; text-align: center;" id="pagoModalBody">
+            <div class="modal-content subscription-pay-shell">
+                <div class="modal-body subscription-pay-body" id="pagoModalBody">
                     <!-- Contenido dinámico generado por JS -->
                 </div>
             </div>
@@ -804,47 +804,63 @@
             const esTarjetaValida = !bankNumber.includes('no configurada');
 
             document.getElementById('pagoModalBody').innerHTML = `
-                <div style="width: 70px; height: 70px; background: #FEF3C7; color: #D97706; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2rem;"><i class="fas fa-credit-card"></i></div>
-                <h3 style="font-weight: 800; color: #1A2B4C; margin-bottom: 8px;">Pago de Suscripción</h3>
-                <p style="color: #6B7A99; margin-bottom: 20px;">Estás a un paso de activar el <strong>${planTexto}</strong>.</p>
-                
-                <div style="background: #F8FAFF; border: 1.5px dashed #1E64FF; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
-                    <p style="font-size: 0.85rem; color: #6B7A99; margin-bottom: 8px;">Transfiere a esta tarjeta:</p>
-                    <div style="display:flex; align-items:center; justify-content:center; gap:10px;">
-                        <div style="font-family: monospace; font-size: 1.2rem; font-weight: 800; color: #1A2B4C;" id="bankCardText">${bankNumber}</div>
-                        ${esTarjetaValida ? `<button onclick="copiarTarjeta('${bankNumber}')" class="btn btn-sm btn-outline-primary" style="border-radius:8px; padding:4px 10px;" title="Copiar tarjeta"><i class="fas fa-copy"></i></button>` : ''}
+                <div class="spm-top">
+                    <div class="spm-brand-mark"><i class="fas fa-shield-halved"></i></div>
+                    <span class="spm-eyebrow">PAGO SEGURO · TIENDA-FG</span>
+                    <h3>Activa tu suscripción</h3>
+                    <p>Completa tus datos para generar el ticket de pago de tu negocio.</p>
+                    <div class="spm-plan-chip"><i class="fas fa-crown"></i><span>${planTexto}</span></div>
+                </div>
+
+                <div class="spm-transfer-card">
+                    <div class="spm-section-kicker"><i class="fas fa-building-columns"></i> DATOS DE TRANSFERENCIA</div>
+                    <div class="spm-bank-row">
+                        <div class="spm-bank-copy">
+                            <span>Tarjeta / cuenta bancaria</span>
+                            <strong id="bankCardText">${bankNumber}</strong>
+                        </div>
+                        ${esTarjetaValida ? `<button type="button" onclick="copiarTarjeta('${bankNumber}')" class="spm-copy-btn" title="Copiar tarjeta" aria-label="Copiar número de tarjeta"><i class="fas fa-copy"></i></button>` : ''}
+                    </div>
+                    <div class="spm-transfer-note"><i class="fas fa-lock"></i> Realiza la transferencia únicamente a esta cuenta.</div>
+                </div>
+
+                <div class="spm-form">
+                    <div class="spm-field">
+                        <label for="pagoNombre">Nombre completo</label>
+                        <div class="spm-input-wrap"><i class="far fa-user"></i><input type="text" id="pagoNombre" class="form-control" placeholder="Tu nombre y apellidos" autocomplete="name"></div>
+                    </div>
+                    <div class="spm-field">
+                        <label for="pagoTelefono">Teléfono / WhatsApp</label>
+                        <div class="spm-input-wrap"><i class="fab fa-whatsapp"></i><input type="tel" id="pagoTelefono" class="form-control" placeholder="+53 5XXXXXXX" autocomplete="tel" inputmode="tel"></div>
+                    </div>
+                    <div class="spm-field">
+                        <label for="pagoMeses">Duración de la suscripción</label>
+                        <div class="spm-input-wrap spm-select-wrap"><i class="far fa-calendar-check"></i>
+                            <select id="pagoMeses" class="form-select" onchange="actualizarTotalPago()">
+                                <option value="1">1 mes</option>
+                                <option value="2">2 meses</option>
+                                <option value="3">3 meses</option>
+                                <option value="6">6 meses</option>
+                                <option value="12">12 meses</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
-                <div class="text-start mb-3">
-                    <label class="form-label fw-bold">Nombre Completo</label>
-                    <input type="text" id="pagoNombre" class="form-control mb-2" placeholder="Tu nombre">
-                    <label class="form-label fw-bold">Teléfono / WhatsApp</label>
-                    <input type="text" id="pagoTelefono" class="form-control mb-2" placeholder="+53 5XXXXXXX">
-                    <label class="form-label fw-bold">Meses a pagar</label>
-                    <select id="pagoMeses" class="form-select mb-2" onchange="actualizarTotalPago()">
-                        <option value="1">1 Mes</option>
-                        <option value="2">2 Meses</option>
-                        <option value="3">3 Meses</option>
-                        <option value="6">6 Meses</option>
-                        <option value="12">12 Meses</option>
-                    </select>
+                <div class="spm-total-card">
+                    <div><span>IMPORTE TOTAL</span><small>Precio según el plan y duración elegidos</small></div>
+                    <strong id="pagoTotal">1000 CUP</strong>
                 </div>
-                
-                <div style="background: #F8FAFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
-                    <div style="font-size: 0.85rem; color: #6B7A99;">Total a Pagar:</div>
-                    <div style="font-size: 1.8rem; font-weight: 800; color: #0284C7;" id="pagoTotal">1000 CUP</div>
-                </div>
-                
-                <!-- 🛡️ Honeypot anti-bot -->
-                <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;">
-                    <label>Website (leave empty)<input type="text" id="honeypotPago" tabindex="-1" autocomplete="off"></label>
+
+                <div aria-hidden="true" class="spm-honeypot">
+                    <label>No llenar este campo<input type="text" id="honeypotPago" tabindex="-1" autocomplete="off"></label>
                 </div>
                 <input type="hidden" id="formTsPago" value="">
-                
-                <button class="btn btn-primary w-100 mb-2" id="btnGenerarPago" onclick="generarPago()" style="padding: 14px; border-radius: 12px; font-weight: 700;">Generar Ticket de Pago</button>
-                <button class="btn btn-outline-secondary w-100" onclick="cerrarPagoModal()" style="padding: 12px; border-radius: 12px;">Cancelar</button>
-            `;
+
+                <button class="spm-submit-btn" id="btnGenerarPago" onclick="generarPago()"><i class="fas fa-receipt"></i> Generar ticket de pago</button>
+                <button class="spm-cancel-btn" onclick="cerrarPagoModal()">Cancelar</button>
+                <div class="spm-secure-foot"><i class="fas fa-shield-check"></i> Tu suscripción se activa después de verificar el comprobante.</div>
+            `;         `;
             
             closeAllOverlays();
             mostrarPagoModal();
