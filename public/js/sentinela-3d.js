@@ -49,7 +49,7 @@
     particles.push({from:a,to:b,type,t:0,duration:type==='threat'?2.1:1.7});
     if(particles.length>180)particles=particles.slice(-180);
   }
-  function ingest(events,threats){
+  function ingest(events,threats,dbEvents){
     for(const item of (events||[]).slice().reverse()){
       if(!item.id||seen.has(item.id))continue;seen.add(item.id);
       const stage=routeByEvent[item.event];if(!stage)continue;
@@ -60,6 +60,10 @@
     for(const item of (threats||[]).slice().reverse()){
       const id='threat-'+item.id;if(seen.has(id))continue;seen.add(id);
       addParticle('attacker','server','threat');addParticle('server','supabase','threat');
+    }
+    for(const item of (dbEvents||[]).slice().reverse()){
+      const id='dbaccess-'+item.id;if(seen.has(id))continue;seen.add(id);
+      addParticle('server','supabase',item.severity==='info'?'db':'threat');
     }
     if(seen.size>6000)seen=new Set([...seen].slice(-3000));
     document.getElementById('sentinelMapEmpty')?.classList.toggle('is-hidden',seen.size>0);
@@ -86,7 +90,7 @@
     for(let i=particles.length-1;i>=0;i--){
       const p=particles[i];p.t+=dt/p.duration;if(p.t>=1){particles.splice(i,1);continue;}
       const t=p.t*p.t*(3-2*p.t),pos={x:p.from.x+(p.to.x-p.from.x)*t,y:p.from.y+(p.to.y-p.from.y)*t,z:p.from.z+(p.to.z-p.from.z)*t};
-      const q=project(pos),color=p.type==='threat'?'#FF536F':'#65E6F1';
+      const q=project(pos),color=p.type==='threat'?'#FF536F':p.type==='db'?'#B99CFF':'#65E6F1';
       ctx.beginPath();ctx.arc(q.x,q.y,p.type==='threat'?4.2:3.1,0,Math.PI*2);ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
       ctx.beginPath();ctx.arc(q.x,q.y,p.type==='threat'?10:7,0,Math.PI*2);ctx.strokeStyle=color;ctx.globalAlpha=(1-p.t)*.45;ctx.lineWidth=1.2;ctx.stroke();ctx.globalAlpha=1;
     }
@@ -95,8 +99,8 @@
   resize();
   if('ResizeObserver' in window){resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas.parentElement);}else window.addEventListener('resize',resize);
   requestAnimationFrame(render);
-  window.Sentinela3D={update(events,threats){
-    ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[]);
+  window.Sentinela3D={update(events,threats,dbEvents){
+    ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[]);
     const status=document.getElementById('sentinelMapMeta');
     if(status)status.textContent=(threats||[]).length?'RED NEURONAL · '+threats.length+' ALERTAS RECIENTES':'RED NEURONAL · FLUJO EN VIVO';
   },reset(){particles=[];seen.clear();latestBySession.clear();}};
