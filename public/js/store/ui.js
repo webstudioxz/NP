@@ -30,14 +30,21 @@ window.StoreUI = {
         const msg = document.getElementById('toastMsg');
         if (!toast || !icon || !msg) return;
 
-        toast.style.borderLeftColor = type === 'success' ? 'var(--success)' : (type === 'warning' ? '#F59E0B' : 'var(--danger)');
-        icon.style.color = type === 'success' ? 'var(--success)' : (type === 'warning' ? '#F59E0B' : 'var(--danger)');
-        icon.className = type === 'success' ? 'fas fa-check-circle' : (type === 'warning' ? 'fas fa-exclamation-triangle' : 'fas fa-exclamation-circle');
-        msg.textContent = message;
+        const normalizedType = ['success', 'warning', 'error'].includes(type) ? type : 'success';
+        const icons = {
+            success: 'fas fa-check',
+            warning: 'fas fa-exclamation',
+            error: 'fas fa-times'
+        };
+        toast.classList.remove('toast--success', 'toast--warning', 'toast--error');
+        toast.classList.add(`toast--${normalizedType}`);
+        toast.dataset.type = normalizedType;
+        icon.className = icons[normalizedType];
+        msg.textContent = String(message || '');
 
         toast.classList.add('mostrar');
         clearTimeout(toast._timeout);
-        toast._timeout = setTimeout(() => toast.classList.remove('mostrar'), 2800);
+        toast._timeout = setTimeout(() => toast.classList.remove('mostrar'), 3000);
     },
 
     renderCategorias(categorias) {
@@ -403,7 +410,7 @@ window.StoreUI = {
 
         const likes = this.readLocalJSON('tienda-fg_likes');
         const isLiked = !!likes[productId];
-        const ratings = this.readLocalJSON('tienda-fg_ratings');
+        const ratings = StoreApp.productRatings && typeof StoreApp.productRatings === 'object' ? StoreApp.productRatings : {};
         const pRating = ratings[productId] || { sum: 0, count: 0 };
         const avg = pRating.count > 0 ? (pRating.sum / pRating.count).toFixed(1) : '0.0';
         const count = pRating.count;
@@ -467,15 +474,7 @@ window.StoreUI = {
             btn.style.background = 'var(--danger)';
             btn.style.color = '#fff';
             this.showToast('Añadido a favoritos ♥');
-            
-            const ratings = this.readLocalJSON('tienda-fg_ratings');
-            if (!ratings[productId]) ratings[productId] = { sum: 0, count: 0, userVoted: false };
-            if (!ratings[productId].userVoted) {
-                ratings[productId].sum += 5;
-                ratings[productId].count += 1;
-                ratings[productId].userVoted = true;
-                localStorage.setItem('tienda-fg_ratings', JSON.stringify(ratings));
-            }
+remove wishlist-as-rating
         }
         localStorage.setItem('tienda-fg_likes', JSON.stringify(likes));
         StoreApp.renderContent();
