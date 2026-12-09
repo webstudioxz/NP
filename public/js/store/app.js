@@ -1128,13 +1128,13 @@ window.StoreApp = {
                 let waPhone = '';
                 if ((modo === 'whatsapp' || modo === 'ambos') && data.whatsapp_destino) {
                     const orderItems = Array.isArray(data.items) ? data.items : payload.items;
-                    const waDigits = String(data.whatsapp_destino).replace(/\\D/g, '');
+                    const waDigits = String(data.whatsapp_destino).replace(/\D/g, '');
                     waPhone = waDigits.length === 8 ? `53${waDigits}` : waDigits;
                     if (waPhone.length >= 7 && waPhone.length <= 15) {
                         const imageLinks = [];
                         orderItems.forEach(item => {
                             const image = typeof item.imagen === 'string' ? item.imagen.trim() : '';
-                            if (/^https?:\\/\\//i.test(image)) {
+                            if (/^https?:\/\//i.test(image)) {
                                 try {
                                     const parsedImage = new URL(image);
                                     if (parsedImage.protocol === 'https:' && !parsedImage.username && !parsedImage.password) {
@@ -1145,19 +1145,19 @@ window.StoreApp = {
                         });
                         const itemsText = orderItems.map(item =>
                             `• ${String(item.nombre || 'Producto').slice(0, 100)} x${Number(item.qty)} — ${(Number(item.precio) * Number(item.qty)).toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`
-                        ).join('\\n');
+                        ).join('\n');
                         whatsappMessage = [
                             `Hola, deseo confirmar el pedido *#${data.orderId}* de *${String(this.storeInfo?.nombre || this.currentStore).slice(0, 100)}*.`,
                             `Cliente: ${nombre}`,
                             `Teléfono: ${telefono}`,
                             `Dirección: ${direccion}`,
-                            `Pedido:\\n${itemsText}`,
+                            `Pedido:\n${itemsText}`,
                             ...imageLinks,
                             `Total: ${totalConfirmado.toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`,
                             recetaUrl ? `Foto de la receta (enlace privado válido 24 horas): ${recetaUrl}` : '',
                             `WhatsApp de la tienda: +${waPhone}`,
                             data.contacto_nombre ? `Atención: ${String(data.contacto_nombre).slice(0, 80)}` : ''
-                        ].filter(Boolean).join('\\n\\n');
+                        ].filter(Boolean).join('\n\n');
                         whatsappUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(whatsappMessage)}`;
                     }
                 }
