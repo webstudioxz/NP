@@ -130,10 +130,10 @@ async function getSupabaseSecurityLogs() {
     const events = payload.result.map(row => {
       const attrs = row.log_attributes || {};
       const severityRaw = String(row.severity_text || attrs['parsed.error_severity'] || 'WARN').toUpperCase();
-      const status = Number(attrs['response.status_code'] || 0);
+      const status = Number(row.status_code || 0);
       const source = String(row.source || 'supabase');
-      const path = typeof attrs.request_path === 'string' ? attrs.request_path : '';
-      const connection = typeof attrs.connection_from === 'string' ? attrs.connection_from : '';
+      const path = typeof row.request_path === 'string' ? row.request_path : '';
+      const connection = typeof row.connection_from === 'string' ? row.connection_from : '';
       const maskedSource = connection.includes('.')
         ? connection.split('.').slice(0, 3).join('.') + '.x'
         : source.toUpperCase();
@@ -146,7 +146,7 @@ async function getSupabaseSecurityLogs() {
         source: maskedSource,
         blocked: status === 401 || status === 403 || severityRaw === 'FATAL',
         origin: 'supabase_logs',
-        sqlState: String(attrs.sql_state || '').slice(0, 8)
+        sqlState: String(row.sql_state || '').slice(0, 8)
       };
     });
 
