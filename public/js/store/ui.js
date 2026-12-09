@@ -211,7 +211,7 @@ window.StoreUI = {
                     const price = Number(p.precio || 0) * (1 - Number(p.descuento || 0) / 100);
                     const discount = Number(p.descuento || 0);
                     return '<article class="category-carousel-slide" data-product-id="' + productId + '" role="button" tabindex="0" onclick="StoreApp.openProductModal(this.dataset.productId)" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();StoreApp.openProductModal(this.dataset.productId)}" aria-label="Ver detalles de ' + name + '" aria-hidden="' + (index !== 0) + '">' +
-                        '<div class="category-carousel-media"><img src="' + image + '" alt="' + name + '" loading="' + (index === 0 && catsToRender.indexOf(cat) === 0 ? 'eager' : 'lazy') + '"' + (index === 0 && catsToRender.indexOf(cat) === 0 ? ' fetchpriority="high"' : '') + ' onerror="this.hidden=true;this.parentElement.classList.add(\'is-image-error\')" decoding="async" draggable="false"></div>' +
+                        '<div class="category-carousel-media"><img src="' + image + '" alt="' + name + '" loading="eager" data-fallback="https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop" data-fallback-alt="Imagen no disponible" onerror="this.onerror=null;this.src=this.dataset.fallback;this.alt=this.dataset.fallbackAlt" decoding="async" draggable="false"></div>' +
                         '<div class="category-carousel-copy">' +
                         '<span class="category-carousel-kicker">SELECCIÓN DESTACADA</span>' +
                         '<h4>' + name + '</h4>' +
@@ -277,7 +277,6 @@ window.StoreUI = {
 
         this.carouselStates[carouselId] = { index: 0, total, paused: false, visible: false, startX: 0, pointerDown: false, suppressClick: false };
         const state = this.carouselStates[carouselId];
-        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         viewport.addEventListener('pointerdown', event => {
             if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -323,26 +322,7 @@ window.StoreUI = {
         });
 
         this.goToCategorySlide(carouselId, 0, true);
-        if (!reducedMotion) {
-            if ('IntersectionObserver' in window) {
-                if (!this.carouselVisibilityObserver) {
-                    this.carouselVisibilityObserver = new IntersectionObserver(entries => {
-                        entries.forEach(entry => {
-                            const id = entry.target.id;
-                            const current = this.carouselStates[id];
-                            if (!current) return;
-                            current.visible = entry.isIntersecting;
-                            if (current.visible && !current.paused) this.scheduleCategoryCarousel(id);
-                            else { clearInterval(this.carouselIntervals[id]); this.carouselIntervals[id] = null; }
-                        });
-                    }, { rootMargin: '120px 0px', threshold: 0.08 });
-                }
-                this.carouselVisibilityObserver.observe(container);
-            } else {
-                state.visible = true;
-                this.scheduleCategoryCarousel(carouselId);
-            }
-        }
+        // Navegación manual: la diapositiva visible no cambia automáticamente.
     },
 
     scheduleCategoryCarousel(carouselId) {
@@ -443,7 +423,7 @@ window.StoreUI = {
         return `
             <article class="producto-card" tabindex="0" aria-label="Ver detalles del producto" aria-haspopup="dialog" onclick="if (!event.target.closest('button, a, input, select, textarea')) StoreApp.openProductModal(${productId})" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); StoreApp.openProductModal(${productId}); }">
                 <div class="card-img-wrapper">
-                    <img src="${img}" alt="${safeName}" loading="lazy" decoding="async">
+                    <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop';this.alt='Imagen no disponible'">
                     ${p.descuento > 0 ? `<span class="availability-badge badge-offer">Oferta</span>` : (available ? `<span class="availability-badge badge-available">Disponible</span>` : `<span class="availability-badge badge-soldout">Agotado</span>`)}
                     <button class="card-wishlist ${heartClass}" style="${heartStyle}" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${productId})"><i class="fas fa-heart"></i></button>
                 </div>

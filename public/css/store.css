@@ -459,19 +459,6 @@ body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
   .product-modal-content #modalBody .modal-product-image img{width:100%!important;height:100%!important;object-fit:contain!important;padding:0!important}
   .toast-notification{left:14px;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));width:auto;min-height:54px;transform:translateY(12px)}.toast-notification.mostrar{transform:translateY(0)}
 }
-/* Imágenes de catálogo y modal: mostrar la fotografía completa sin recortarla. */
-body.store-optica-rodny .card-img-wrapper{padding:0!important;background:#fff!important}
-body.store-optica-rodny .card-img-wrapper img{display:block;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain!important;object-position:center!important;padding:0!important}
-body.store-optica-rodny .category-carousel-media{inset:0 0 0 auto;width:44%;height:100%;}
-body.store-optica-rodny .category-carousel-media img{display:block;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;padding:0!important;filter:none}
-body.store-optica-rodny .modal-product-gallery{padding:0!important;gap:0!important;background:#fff!important}
-body.store-optica-rodny .modal-product-thumbnails{padding:10px 6px;background:#F5F6FB}
-body.store-optica-rodny .modal-product-image{background:#fff!important}
-body.store-optica-rodny .product-modal-content #modalBody .modal-product-image img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;padding:0!important}
-body.store-optica-rodny .modal-product-thumb{padding:2px}
-body.store-optica-rodny .modal-product-thumb img{width:100%;height:100%;object-fit:contain!important;padding:0!important}
-@media(max-width:699px){body.store-optica-rodny .modal-product-gallery{padding:0!important}body.store-optica-rodny .modal-product-thumbnails{padding:4px 8px}body.store-optica-rodny .product-modal-content #modalBody .modal-product-image img{padding:0!important}}
-
 /* ===== MODAL DE PAGO DE SUSCRIPCIÓN · PREMIUM EMPRESARIAL ===== */
 .subscription-pay-modal{--spm-ink:#102A43;--spm-muted:#66788A;--spm-blue:#1769E8;--spm-line:#E5ECF4}
 .subscription-pay-modal .modal-dialog{max-width:510px;margin:1rem auto}
@@ -570,27 +557,20 @@ body.store-optica-rodny .modal-product-thumb img{width:100%;height:100%;object-f
 
 .platform-privacy-link{display:flex;align-items:center;justify-content:center;gap:9px;margin:20px auto 0;padding:11px 16px;border:1px solid #e8dfd0;border-radius:12px;background:#fff;color:#536575;font-size:.78rem;font-weight:750;}
 
-/* Óptica Rodny: ampliar el área visible de las fotografías y quitar marcos internos. */
-body.store-optica-rodny .card-img-wrapper{aspect-ratio:1/0.9!important;padding:0!important;overflow:hidden;background:#fff!important}
-body.store-optica-rodny .card-img-wrapper>img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;padding:0!important;transform:scale(1.12);transform-origin:center}
-body.store-optica-rodny .producto-card:hover .card-img-wrapper>img{transform:scale(1.16)}
-body.store-optica-rodny .category-carousel-media{overflow:hidden}
-body.store-optica-rodny .category-carousel-media>img{transform:scale(1.10);transform-origin:center}
-body.store-optica-rodny .category-carousel-slide:hover .category-carousel-media>img{transform:scale(1.14)}
-body.store-optica-rodny .modal-product-gallery{padding:0!important;gap:0!important;background:#fff!important}
-body.store-optica-rodny .modal-product-image{padding:0!important;overflow:hidden;background:#fff!important}
-body.store-optica-rodny .modal-product-image::after{content:none!important;display:none!important}
-body.store-optica-rodny .product-modal-content #modalBody .modal-product-image>img{display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center!important;padding:0!important;margin:0!important;transform:scale(1.10);transform-origin:center}
-@media(max-width:699px){body.store-optica-rodny .product-modal-content #modalBody .modal-product-image>img{transform:scale(1.08)}}
-
-/* Óptica Rodny: todas las fotos llenan exactamente el marco, aunque tengan proporciones distintas. */
+/* Óptica Rodny: reglas únicas de imagen y cuadrícula responsive. */
 body.store-optica-rodny .card-img-wrapper{width:100%!important;aspect-ratio:1/0.9!important;height:auto!important;padding:0!important;overflow:hidden!important;background:#fff!important}
 body.store-optica-rodny .card-img-wrapper>img{display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;padding:0!important;margin:0!important;transform:none!important}
-body.store-optica-rodny .producto-card:hover .card-img-wrapper>img{transform:none!important}
-body.store-optica-rodny .product-modal-content #modalBody .modal-product-image{width:100%!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
+body.store-optica-rodny .category-carousel-media{inset:0 0 0 auto!important;width:44%!important;height:100%!important;overflow:hidden!important}
+body.store-optica-rodny .category-carousel-media>img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;padding:0!important;filter:none!important;transform:none!important}
+body.store-optica-rodny .modal-product-gallery{padding:0!important;gap:0!important;background:#fff!important}
+body.store-optica-rodny .modal-product-image{width:100%!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
+body.store-optica-rodny .modal-product-image::after{content:none!important;display:none!important}
 body.store-optica-rodny .product-modal-content #modalBody .modal-product-image>img{display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;padding:0!important;margin:0!important;transform:none!important}
-@media(max-width:699px){body.store-optica-rodny .product-modal-content #modalBody .modal-product-image{width:100%!important;min-height:220px!important}body.store-optica-rodny .product-modal-content #modalBody .modal-product-image>img{width:100%!important;height:100%!important;object-fit:cover!important}}
-
+body.store-optica-rodny .modal-product-thumbnails{padding:10px 6px;background:#F5F6FB}
+body.store-optica-rodny .modal-product-thumb{padding:2px}
+body.store-optica-rodny .modal-product-thumb img{width:100%;height:100%;object-fit:contain!important;padding:0!important}
+@media(min-width:1440px){body.store-optica-rodny .grid-productos{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:18px!important}}
+@media(max-width:699px){body.store-optica-rodny .modal-product-gallery{padding:0!important}body.store-optica-rodny .modal-product-thumbnails{padding:4px 8px}body.store-optica-rodny .product-modal-content #modalBody .modal-product-image{width:100%!important;min-height:220px!important}body.store-optica-rodny .product-modal-content #modalBody .modal-product-image>img{width:100%!important;height:100%!important;object-fit:cover!important}}
 
 /* Perfil compacto: modal de cuenta independiente del modal de producto/reserva. */
 .product-modal.profile-modal{align-items:center!important;justify-content:center!important;padding:16px!important;overflow-y:auto!important;background:rgba(5,20,45,.62)!important;backdrop-filter:blur(7px)!important}
