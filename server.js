@@ -2022,7 +2022,7 @@ app.get('/api/superadmin/planes', async (req, res) => {
 app.put('/api/superadmin/planes/:id', async (req, res) => {
     try {
         const { id } = req.params;
-        const { nombre, precio, max_productos, duracion_dias, caracteristicas, activo } = req.body;
+        const { nombre, precio, max_productos, duracion_dias, caracteristicas, activo, features } = req.body;
         const payload = {
             nombre: nombre || id,
             precio: parseFloat(precio) || 0,
@@ -2032,6 +2032,13 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             activo: activo !== false,
             updated_at: new Date()
         };
+        if (features !== undefined) {
+            if (!features || typeof features !== 'object' || Array.isArray(features) ||
+                typeof features.whatsapp_agent !== 'boolean') {
+                return res.status(400).json({ success: false, error: 'Permisos del plan inválidos' });
+            }
+            payload.features = { whatsapp_agent: features.whatsapp_agent };
+        }
         const { error } = await supabase.from('plans').upsert({ id, ...payload });
         if (error) throw error;
         res.json({ success: true });
