@@ -344,7 +344,7 @@ app.use(async (req, res, next) => {
             ip, userAgent: req.headers['user-agent'],
             action: orderFlowDiagnostic ? 'checkout_error' : req.path,
             type: orderFlowDiagnostic ? 'sentinela_navigation' : (tooLarge ? 'sentinela_input_limit' : 'sentinela_scan_rejected'),
-            severity: orderFlowDiagnostic ? 'warning' : 'high',
+            severity: orderFlowDiagnostic ? 'medium' : 'high',
             blocked: !orderFlowDiagnostic,
             userId: orderFlowDiagnostic ? sessionId : actor.id,
             details: {
