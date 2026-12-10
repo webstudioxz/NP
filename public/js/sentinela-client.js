@@ -21,7 +21,8 @@
 
   function send(event, extra = {}) {
     const now = Date.now();
-    if (now - lastSent < 700) return;
+    const priorityEvent = event === 'checkout_error' || event === 'order_submitted';
+    if (!priorityEvent && now - lastSent < 700) return;
     lastSent = now;
     const payload = {
       event,
@@ -29,7 +30,9 @@
       route: location.pathname.slice(0, 100),
       store,
       category: typeof extra.category === 'string' ? extra.category.slice(0, 60) : null,
-      productId: extra.productId == null ? null : String(extra.productId).slice(0, 40)
+      productId: extra.productId == null ? null : String(extra.productId).slice(0, 40),
+      errorCode: typeof extra.errorCode === 'string' && /^[A-Z0-9_]{1,48}$/.test(extra.errorCode) ? extra.errorCode : null,
+      httpStatus: Number.isInteger(extra.httpStatus) && extra.httpStatus >= 400 && extra.httpStatus <= 599 ? extra.httpStatus : null
     };
     try {
       fetch('/api/sentinela/event', {
@@ -41,6 +44,12 @@
       }).catch(() => {});
     } catch {}
   }
+
+  window.SentinelaClient = Object.freeze({
+    track(event, extra = {}) {
+      if (event === 'checkout_error') send(event, extra);
+    }
+  });
 
   function cleanValue(value) {
     return String(value || '').trim().replace(/[<>\u0000-\u001F\u007F]/g, '').slice(0, 60);
