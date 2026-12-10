@@ -1948,6 +1948,14 @@ async function loadSentinela() {
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
         document.getElementById('sentinelThreatCount').textContent = Number(data.threats?.length || 0).toLocaleString('es-ES');
         window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || []);
+        // Si solo existe una tienda registrada, enfocar su nodo desde el primer render.
+        // La tienda se obtiene del registro real de Supabase, no de que tenga visitas.
+        const registeredStores = Array.isArray(data.stores) ? data.stores : [];
+        if (!selectedSentinelStore && registeredStores.length === 1 && registeredStores[0]?.id) {
+            selectedSentinelStore = registeredStores[0].id;
+            window.Sentinela3D?.selectStore(selectedSentinelStore);
+            renderSentinelaStoreDetail(selectedSentinelStore);
+        }
         const storeRows = document.getElementById('sentinelStoreRows');
         if (storeRows) {
             const stores = Array.isArray(data.stores) ? data.stores : [];
