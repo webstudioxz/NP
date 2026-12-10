@@ -75,7 +75,10 @@
   }
   function ensureUserNode(sessionId, storeNode, actorUserId) {
     let node = byId('user:' + sessionId);
-    if (node) return node;
+    if (node) {
+      if (actorUserId) node.label = 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase();
+      return node;
+    }
     for (const [key, value] of dynamicUsers) {
       const session = sessions.get(key);
       if (!session || nowTime() - session.lastSeen > 5 * 60 * 1000) removeUserNode(key);
@@ -84,7 +87,7 @@
     const index = dynamicUsers.size;
     const angle = (stableHash(sessionId) / 4294967296) * Math.PI * 2;
     const radius = .52 + (index % 3) * .12;
-    const userLabel = actorUserId ? 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase() : 'SESIÓN · ' + sessionId.slice(0, 6).toUpperCase();
+    const userLabel = actorUserId ? 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase() : 'USUARIO / SESIÓN · ' + sessionId.slice(0, 6).toUpperCase();
     node = { id: 'user:' + sessionId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .32, color: [.40,1,.86], kind: 'user', sessionId };
     systems.push(node);
     dynamicUsers.set(sessionId, { storeId: storeNode.id, node });
@@ -229,7 +232,10 @@
     pulses.push({a:{...a},b:{...b},from,to,type:type||'flow',t:0,duration:type==='threat'?2.3:1.7});
     if(pulses.length>180)pulses.splice(0,pulses.length-180);
   }
-  function ingest(events,threats,dbEvents){
+  function ingest(events,threats,dbEvents,stores){
+    for(const store of stores){
+      if(store&&typeof store.id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(store.id))ensureStoreNode(store.id,store.name);
+    }
     for(const item of events.slice().reverse()){
       if(!item?.id)continue;
       const key='event:'+item.id;if(seen.has(key))continue;seen.add(key);
@@ -445,8 +451,8 @@
   });
 
   window.Sentinela3D={
-    update(events,threats,dbEvents){
-      ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[]);
+    update(events,threats,dbEvents,stores){
+      ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[],Array.isArray(stores)?stores:[]);
       const status=document.getElementById('sentinelMapMeta');
       if(status)status.textContent=(threats||[]).length
         ?'CEREBRO 3D ACTIVO · '+threats.length+' ALERTAS REALES'
