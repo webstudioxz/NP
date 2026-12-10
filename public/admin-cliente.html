@@ -783,35 +783,17 @@
             cargarConfiguracionTienda();
             cargarNotificaciones();
 
-            if (myStore.pausada === true && myStore.pausada_por === 'admin') {
-                const banner = document.getElementById('bannerAdminPaused');
-                banner.style.display = 'flex';
-                banner.className = 'banner-admin-paused';
-                banner.innerHTML = `
-                    <i class="fas fa-exclamation-triangle"></i>
-                    <div>
-                        <strong>Tu tienda está pausada por el administrador</strong>
-                        <small>Motivo: ${(myStore.pausada_mensaje || 'Contacta con soporte para más información').replace(/</g,'&lt;')}</small>
-                    </div>
-                `;
-            } else if (myStore.pausada === true && myStore.pausada_por === 'owner') {
-                const banner = document.getElementById('bannerAdminPaused');
-                banner.style.display = 'flex';
-                banner.className = 'banner-admin-paused';
-                banner.style.background = 'linear-gradient(135deg,#F59E0B,#D97706)';
-                banner.innerHTML = `
-                    <i class="fas fa-pause-circle"></i>
-                    <div>
-                        <strong>Tu tienda está pausada</strong>
-                        <small>Mensaje público: "${(myStore.pausada_mensaje || 'Volvemos pronto').replace(/</g,'&lt;')}"</small>
-                    </div>
-                `;
-            }
+            actualizarBannerEstadoTienda();
 
             if (window.AdminNotifications) AdminNotifications.init().catch(console.error);
             document.getElementById('loader').style.display = 'none';
             document.getElementById('app').style.display = 'block';
             await cargarProductos();
+            if (window.storeApprovalTimer) clearInterval(window.storeApprovalTimer);
+            window.storeApprovalTimer = setInterval(sincronizarEstadoAprobacion, 15000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) sincronizarEstadoAprobacion();
+            });
         } catch (e) { console.error(e); window.location.href = '/'; }
     }
 
@@ -1007,8 +989,14 @@
 
     function actualizarBadgeEstado() {
         const el = document.getElementById('badgeEstado');
-        if (!el) return;
-        el.innerHTML = myStore.pausada ? '<span class="badge-pausada"><i class="fas fa-pause"></i>Pausada</span>' : '<span class="badge-activa"><i class="fas fa-check"></i>Activa</span>';
+        if (!el || !myStore) return;
+        const pendiente = myStore.activa === false && myStore.estado_pago !== 'cancelado';
+        const estadoHtml = myStore.pausada
+            ? '<span class="badge-pausada"><i class="fas fa-pause"></i>Pausada</span>'
+            : pendiente
+                ? '<span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half me-1"></i>Pendiente de aprobación</span>'
+                : '<span class="badge-activa"><i class="fas fa-check"></i>Activa</span>';
+        el.innerHTML = estadoHtml;
         const s = document.getElementById('estadoTiendaSidebar');
         if (s) {
             let extra = '';
@@ -1016,7 +1004,57 @@
             else if (myStore.pausada && myStore.pausada_por === 'owner') extra = ' (tú)';
             s.innerHTML = myStore.pausada
                 ? `<span class="badge-pausada" style="font-size:0.62rem;">Pausada${extra}</span>`
-                : '<span class="badge-activa" style="font-size:0.62rem;">Activa</span>';
+                : pendiente
+                    ? '<span class="badge bg-warning text-dark" style="font-size:0.62rem;">Pendiente</span>'
+                    : '<span class="badge-activa" style="font-size:0.62rem;">Activa</span>';
+        }
+    }
+
+    function actualizarBannerEstadoTienda() {
+        const banner = document.getElementById('bannerAdminPaused');
+        if (!banner || !myStore) return;
+        if (myStore.pausada) {
+            banner.style.display = 'flex';
+            banner.className = 'banner-admin-paused';
+            if (myStore.pausada_por === 'admin') {
+                banner.innerHTML = '<i class="fas fa-exclamation-triangle"></i><div><strong>Tu tienda está pausada por el administrador</strong><small>Motivo: ' + escapeHtml(myStore.pausada_mensaje || 'Contacta con soporte para más información') + '</small></div>';
+            } else {
+                banner.style.background = 'linear-gradient(135deg,#F59E0B,#D97706)';
+                banner.innerHTML = '<i class="fas fa-pause-circle"></i><div><strong>Tu tienda está pausada</strong><small>Mensaje público: ' + escapeHtml(myStore.pausada_mensaje || 'Volvemos pronto') + '</small></div>';
+            }
+            return;
+        }
+        if (myStore.activa === false && myStore.estado_pago !== 'cancelado') {
+            banner.style.display = 'flex';
+            banner.className = 'banner-admin-paused';
+            banner.style.background = 'linear-gradient(135deg,#F59E0B,#D97706)';
+            banner.innerHTML = '<i class="fas fa-hourglass-half"></i><div><strong>Tu tienda está pendiente de aprobación</strong><small>El Admin Central debe revisar y liberar tu tienda. Puedes preparar tu catálogo; no será visible públicamente hasta que se apruebe.</small></div>';
+            return;
+        }
+        banner.style.display = 'none';
+    }
+
+    async function sincronizarEstadoAprobacion() {
+        if (!myStore?.id || document.visibilityState === 'hidden') return;
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda?slug=' + encodeURIComponent(myStore.id), { cache: 'no-store' });
+            if (!response.ok) return;
+            const result = await response.json();
+            if (!result.success || !result.store) return;
+            const wasPending = myStore.activa === false;
+            myStore.activa = result.store.activa;
+            myStore.estado_pago = result.store.estado_pago;
+            myStore.pausada = result.store.pausada === true;
+            myStore.pausada_por = result.store.pausada_por || result.store.configuracion?._pausada_por || null;
+            myStore.pausada_mensaje = result.store.pausada_mensaje || result.store.configuracion?._pausa_mensaje || null;
+            actualizarEstadoPausa();
+            actualizarBadgeEstado();
+            actualizarBannerEstadoTienda();
+            if (wasPending && myStore.activa === true) {
+                window.AdminUI?.showToast?.('Tu tienda fue aprobada y ya está publicada.', 'success');
+            }
+        } catch (_) {
+            // La consulta de estado es secundaria: nunca debe interrumpir el panel.
         }
     }
 
@@ -1536,6 +1574,7 @@
 
     async function logout() {
         if (!confirm('¿Cerrar sesión?')) return;
+        if (window.storeApprovalTimer) clearInterval(window.storeApprovalTimer);
         await supabaseClient.auth.signOut();
         window.location.href = '/';
     }

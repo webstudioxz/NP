@@ -31,6 +31,43 @@ export async function recordSentinelaBusinessEvent(supabase, input) {
   if (error) throw error;
   return { ok: true };
 }
+export async function recordSentinelaStoreEvent(supabase, input) {
+  const allowed = new Set(['store_registration_pending', 'store_approved', 'store_rejected', 'store_deleted']);
+  if (!input || !allowed.has(input.event)) return { ok: false };
+  const storeId = typeof input.storeId === 'string' && SLUG_RE.test(input.storeId) ? input.storeId : null;
+  if (!storeId) return { ok: false };
+  const sessionId = typeof input.sessionId === 'string' && UUID_RE.test(input.sessionId) ? input.sessionId : null;
+  const actorUserId = typeof input.actorUserId === 'string' && UUID_RE.test(input.actorUserId) ? input.actorUserId : null;
+  const storeStatus = input.event === 'store_registration_pending' ? 'pending'
+    : input.event === 'store_approved' ? 'active'
+      : input.event === 'store_rejected' ? 'rejected' : 'deleted';
+  const details = JSON.stringify({
+    origin: 'server',
+    session: sessionId,
+    store: storeId,
+    storeName: cleanLabel(input.storeName, 100) || storeId,
+    storeVerified: true,
+    storeStatus,
+    identityVerified: Boolean(actorUserId) || input.actorRole === 'superadmin',
+    actorUserId,
+    actorRole: input.actorRole === 'superadmin' ? 'superadmin' : 'store_owner',
+    correlation: sessionId ? 'session_and_store' : 'store'
+  });
+  const { error } = await supabase.from('security_log').insert({
+    timestamp: new Date().toISOString(),
+    ip: null,
+    user_agent: null,
+    action: input.event,
+    type: 'sentinela_navigation',
+    severity: 'info',
+    details,
+    user_id: sessionId,
+    blocked: false
+  });
+  if (error) throw error;
+  return { ok: true };
+}
+
 export async function recordSentinelaEvent(supabase, input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, status: 400, error: 'Evento inválido' };
@@ -236,7 +273,7 @@ export async function getSentinelaOverview(supabase) {
       .gte('timestamp', since24h)
       .or('severity.eq.critical,severity.eq.high,type.eq.rate_limit')
       .order('timestamp', { ascending: false }).limit(80),
-    supabase.from('stores').select('id,nombre,created_at').order('created_at', { ascending: false }).limit(100)
+    supabase.from('stores').select('id,nombre,created_at,activa,estado_pago').order('created_at', { ascending: false }).limit(100)
   ]);
 
   if (countResult.error) throw countResult.error;
@@ -265,6 +302,7 @@ export async function getSentinelaOverview(supabase) {
       orderCode: typeof details.orderCode === 'string' ? details.orderCode.slice(0, 16) : null,
       origin: details.origin === 'server' ? 'server' : 'browser',
       storeVerified: details.storeVerified === true,
+      storeStatus: typeof details.storeStatus === 'string' ? details.storeStatus : null,
       identityVerified: details.identityVerified === true,
       actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
       actorRole: typeof details.actorRole === 'string' ? details.actorRole.slice(0, 32) : null,
@@ -282,7 +320,7 @@ export async function getSentinelaOverview(supabase) {
     activeUsers: activeSessions.size,
     events24h: countResult.count || 0,
     events: recent.slice(0, 250),
-    stores: (storesResult.data || []).filter(row => typeof row.id === 'string' && SLUG_RE.test(row.id)).map(row => ({ id: row.id, name: typeof row.nombre === 'string' ? row.nombre.slice(0, 100) : row.id, createdAt: row.created_at || null })),
+    stores: (storesResult.data || []).filter(row => typeof row.id === 'string' && SLUG_RE.test(row.id)).map(row => ({ id: row.id, name: typeof row.nombre === 'string' ? row.nombre.slice(0, 100) : row.id, createdAt: row.created_at || null, status: row.estado_pago === 'cancelado' ? 'rejected' : (row.activa === false ? 'pending' : 'active') })),
     threats: (threatResult.data || []).map(row => {
       const details = parseDetails(row.details);
       return {

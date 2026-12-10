@@ -1584,7 +1584,7 @@ async function loadSentinela() {
         document.getElementById('sentinelUpdatedAt').textContent = data.updatedAt ? 'ACTUALIZADO ' + new Date(data.updatedAt).toLocaleTimeString('es-ES') : 'SIN DATOS';
 
         const latest = data.events?.[0];
-        const stageByEvent = { page_view:'home', category_view:'category', product_view:'product', product_modal:'product', cart_open:'cart', order_start:'order', order_submitted:'order', checkout_error:'order' };
+        const stageByEvent = { page_view:'home', category_view:'category', product_view:'product', product_modal:'product', cart_open:'cart', order_start:'order', order_submitted:'order', checkout_error:'order', store_registration_pending:'approvals', store_approved:'approvals', store_rejected:'approvals', store_deleted:'approvals' };
         const stage = latest ? stageByEvent[latest.event] : null;
         document.querySelectorAll('#sentinelMap3d .sentinel-map-node').forEach(node => node.classList.toggle('is-active', node.dataset.stage === stage));
         document.getElementById('sentinelMapMeta').textContent = latest ? 'ÚLTIMO EVENTO · ' + latest.event.toUpperCase().replaceAll('_',' ') : 'ESPERANDO EVENTOS';
@@ -1609,13 +1609,13 @@ async function loadSentinela() {
             }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">' + (supabaseStatus === 'connected' ? 'No hay eventos de Supabase en la ventana consultada.' : 'Añade el token de auditoría para habilitar esta vista.') + '</td></tr>';
         }
 
-        const labels = { page_view:'Inicio', category_view:'Categoría', product_view:'Producto', product_modal:'Modal', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout' };
+        const labels = { page_view:'Inicio', category_view:'Categoría', product_view:'Producto', product_modal:'Modal', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout', store_registration_pending:'Tienda pendiente', store_approved:'Tienda aprobada', store_rejected:'Tienda rechazada', store_deleted:'Tienda eliminada' };
         const barHost = document.getElementById('sentinelEventBars');
         const barEntries = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);
         const max = Math.max(1,...barEntries.map(entry=>entry[1]));
         barHost.innerHTML = barEntries.length ? barEntries.map(([key,value]) => `<div class="sentinel-event-bar"><span>${escapeHtml(labels[key] || key)}</span><div class="sentinel-event-bar-track"><div class="sentinel-event-bar-fill" style="width:${Math.max(2,Math.round(value/max*100))}%"></div></div><b>${Number(value)}</b></div>`).join('') : '<div class="sentinel-no-data">Aún no hay eventos registrados.</div>';
 
-        const eventLabels = { page_view:'Visita', category_view:'Categoría', product_view:'Producto', product_modal:'Modal producto', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout' };
+        const eventLabels = { page_view:'Visita', category_view:'Categoría', product_view:'Producto', product_modal:'Modal producto', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout', store_registration_pending:'Registro de tienda pendiente', store_approved:'Tienda aprobada por Central', store_rejected:'Tienda rechazada', store_deleted:'Tienda eliminada' };
         const threatRows = document.getElementById('sentinelThreatRows');
         if (threatRows) {
             const threats = Array.isArray(data.threats) ? data.threats : [];
@@ -3208,7 +3208,7 @@ window.addEventListener('load', async () => {
 });
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261210-store-user-flow-8" defer></script>
+<script src="/js/sentinela-3d.js?v=20261210-store-approval-flow-9" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
 (() => {

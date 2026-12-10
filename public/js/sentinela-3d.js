@@ -43,10 +43,18 @@
     for (const char of String(value)) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
     return hash >>> 0;
   }
-  function ensureStoreNode(slug, name) {
+  function ensureStoreNode(slug, name, status) {
     const id = 'store:' + slug;
     let node = byId(id);
-    if (node) { if (name) node.label = String(name).slice(0, 28); return node; }
+    const resolvedStatus = status || node?.status || 'active';
+    const color = resolvedStatus === 'pending' ? [.96,.75,.39]
+      : (resolvedStatus === 'rejected' || resolvedStatus === 'deleted') ? [.62,.65,.70] : [.30,.86,.78];
+    if (node) {
+      if (name) node.label = String(name).slice(0, 28);
+      node.status = resolvedStatus;
+      node.color = color;
+      return node;
+    }
     if (dynamicStores.size >= 100) {
       const oldest = dynamicStores.keys().next().value;
       const oldId = 'store:' + oldest;
@@ -58,7 +66,7 @@
       for (let i = flowEdges.length - 1; i >= 0; i--) if (flowEdges[i][0] === oldId || flowEdges[i][1] === oldId) flowEdges.splice(i, 1);
     }
     const angle = (stableHash(slug) / 4294967296) * Math.PI * 2;
-    node = { id, label: String(name || slug).slice(0, 28), x: Math.cos(angle) * 4.15, y: Math.sin(angle) * 2.45, z: .48, color: [.30,.86,.78], kind: 'store' };
+    node = { id, label: String(name || slug).slice(0, 28), x: Math.cos(angle) * 4.15, y: Math.sin(angle) * 2.45, z: .48, color, kind: 'store', status: resolvedStatus };
     systems.push(node);
     dynamicStores.set(slug, node);
     flowEdges.push([id, 'products']);
@@ -234,14 +242,28 @@
   }
   function ingest(events,threats,dbEvents,stores){
     for(const store of stores){
-      if(store&&typeof store.id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(store.id))ensureStoreNode(store.id,store.name);
+      if(store&&typeof store.id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(store.id))ensureStoreNode(store.id,store.name,store.status);
     }
     for(const item of events.slice().reverse()){
       if(!item?.id)continue;
       const key='event:'+item.id;if(seen.has(key))continue;seen.add(key);
       const sessionId=String(item.session||'');
       const storeSlug=typeof item.store==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(item.store)?item.store:null;
-      const storeNode=storeSlug?ensureStoreNode(storeSlug,item.storeName):null;
+      const storeNode=storeSlug?ensureStoreNode(storeSlug,item.storeName,item.storeStatus):null;
+      if(['store_registration_pending','store_approved','store_rejected','store_deleted'].includes(item.event)){
+        if(item.event==='store_registration_pending'){
+          pulse(storeNode?.id||'plans','approvals','flow');
+          pulse('approvals','admin','flow');
+        }else{
+          pulse('admin','approvals','flow');
+          if(storeNode)pulse('approvals',storeNode.id,item.event==='store_approved'?'flow':'threat');
+          else pulse('approvals','server',item.event==='store_approved'?'flow':'threat');
+        }
+        pulse('admin','server','flow');
+        pulse('server','supabase','db');
+        pulse('supabase','core','db');
+        continue;
+      }
       const flowId=sessionId?(storeSlug?storeSlug+':'+sessionId:sessionId):'';
       const userNode=sessionId&&storeNode?ensureUserNode(flowId,sessionId,storeNode,item.actorUserId):null;
       let target=null;

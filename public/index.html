@@ -1381,6 +1381,8 @@
             const codigo_pago = localStorage.getItem('fg_pago_pendiente') ? JSON.parse(localStorage.getItem('fg_pago_pendiente')).codigo : null;
             // FIX: Enviar el device_id para que el server valide una tienda por dispositivo
             const device_id = getDeviceId();
+            let sentinelaSessionId = null;
+            try { sentinelaSessionId = sessionStorage.getItem('sentinela_session_v1'); } catch (_) {}
 
             try {
                 const res = await authenticatedApiFetch('/api/crear-tienda-cliente', {
@@ -1389,6 +1391,7 @@
                         user_id: currentUser.id, email: currentUser.email, nombre_dueno: currentUser.user_metadata?.full_name || 'Sin nombre',
                         nombre_negocio: nombre, tipo, telefono, plan, fecha_vencimiento: null, direccion, hora_apertura: horaApertura,
                         hora_cierre: horaCierre, tasa_usd: tasaUSD, metodos_pago: metodosPago, garantia, transporte, codigo_pago, device_id,
+                        _sentinelaSessionId: sentinelaSessionId,
                         _website_url: document.getElementById('honeypotReg')?.value || '',
                         _form_ts: document.getElementById('formTsReg')?.value || Date.now()
                     })
@@ -1406,7 +1409,7 @@
                     document.getElementById('regStep3').style.display = 'block';
                     
                     let htmlStep3 = '';
-                    if (plan === 'prueba') {
+                    if (data.store?.activa === true) {
                         htmlStep3 = `
                             <div style="width: 80px; height: 80px; background: #E6F9F0; color: #10B981; border-radius: 50%; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem;"><i class="fas fa-check-circle"></i></div>
                             <h2 style="font-weight: 800; color: #1A2B4C; margin-bottom: 8px;">¡Tienda Creada!</h2>
@@ -1419,7 +1422,7 @@
                         htmlStep3 = `
                             <div style="width: 80px; height: 80px; background: #FEF3C7; color: #D97706; border-radius: 50%; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem;"><i class="fas fa-clock"></i></div>
                             <h2 style="font-weight: 800; color: #1A2B4C; margin-bottom: 8px;">¡Tienda en Revisión!</h2>
-                            <p style="color: #6B7A99; margin-bottom: 24px;">Tu pago está siendo verificado por el administrador. Mientras tanto, puedes acceder a tu panel y subir tus productos.</p>
+                            <p style="color: #6B7A99; margin-bottom: 24px;">Tu solicitud está siendo revisada por el Admin Central. Mientras tanto, puedes acceder a tu panel y preparar tu catálogo. La tienda será visible públicamente después de la aprobación.</p>
                             
                             <div style="background: #F8FAFF; border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 16px; text-align: left; margin-bottom: 24px;"><label style="font-size: 0.75rem; font-weight: 700; color: #0284C7;">🔒 Tu Panel (Acceso anticipado)</label><div class="d-flex gap-2 mt-1"><input type="text" id="urlAdmin" class="form-control" readonly value="${baseUrl}/admin-cliente?tienda=${data.slug}" style="font-size: 0.8rem;"><button class="btn btn-sm btn-outline-primary" onclick="copiarUrl('urlAdmin')"><i class="fas fa-copy"></i></button></div></div>
                             <a href="/admin-cliente?tienda=${data.slug}" class="btn btn-primary w-100" style="padding: 14px; border-radius: 12px; font-weight: 700;">Entrar a mi Panel</a>

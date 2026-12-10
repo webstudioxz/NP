@@ -16,6 +16,7 @@ import { requireAuth, getAdminSession } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { isBanned, getLocalBan, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody } from './security.js';
+import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -66,6 +67,14 @@ const supabase = createClient(
 setSupabaseClient(supabase);
 
 const SUPERADMIN_EMAILS = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+
+async function logStoreFlowEvent(input) {
+    try {
+        await recordSentinelaStoreEvent(supabase, input);
+    } catch (error) {
+        console.error('[Sentinela] No se pudo registrar el flujo de tienda:', error.code || 'STORE_FLOW_LOG_FAILED');
+    }
+}
 
 // Autenticación para operaciones de tienda: conserva el acceso del admin central
 // y valida con Supabase la identidad de los propietarios.
@@ -1459,8 +1468,6 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         // FIX: Todas las tiendas nuevas se crean con activa=false (pendiente de liberación por el admin).
         // El admin central debe "liberar" la tienda para que sea visible públicamente.
         const esPago = plan !== 'prueba';
-        const pausada = false; // FIX: No pausada — el control se hace con activa=false
-
         // FIX: codigo_pago, device_id y mensaje van DENTRO de configuracion (JSON)
         const configuracionCompleta = {
             tipo,
@@ -1478,7 +1485,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             _pausa_mensaje: 'Tienda en revisión. El administrador debe liberarla para que sea visible públicamente.'
         };
 
-        // Las tiendas gratuitas se publican de inmediato; las de pago requieren aprobación.
+        // Todos los planes esperan liberación del Admin Central antes de publicarse.
         const insertData = {
             id: slug,
             nombre: nombre_negocio,
@@ -1491,7 +1498,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             fecha_vencimiento: null,
             estado_pago: esPago ? 'pendiente' : 'activo',
             max_productos: maxProd,
-            activa: !esPago, // El plan gratuito se publica de inmediato; los planes de pago esperan aprobación.
+            activa: false, // Todos los registros esperan liberación explícita del Admin Central.
             pausada: false,
             es_superadmin: esSuperadmin,
             created_at: new Date(),
@@ -1514,7 +1521,8 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
 
         if (error) throw error;
 
-        import('./src/utils/pushNotifications.js').then(m => { m.sendPushToAll({ title: esPago ? '💰 Nueva Tienda Pendiente' : '🏪 Nueva Tienda', body: `${nombre_negocio}`, url: `${APP_URL}/admin`, tienda: null }).catch(console.error); }).catch(console.error);
+        await logStoreFlowEvent({ event: 'store_registration_pending', storeId: slug, storeName: nombre_negocio, sessionId: req.body?._sentinelaSessionId, actorUserId: user_id, actorRole: 'store_owner' });
+        import('./src/utils/pushNotifications.js').then(m => { m.sendPushToAll({ title: '🏪 Nueva tienda pendiente de aprobación', body: `${nombre_negocio}`, url: `${APP_URL}/admin`, tienda: null }).catch(console.error); }).catch(console.error);
 
         res.json({ success: true, slug, store: data[0] });
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
@@ -1605,7 +1613,18 @@ app.post('/api/superadmin/pausar/:id', async (req, res) => {
 
 app.delete('/api/superadmin/tiendas/:id', async (req, res) => {
     try {
+        const { data: store, error: readError } = await supabase.from('stores')
+            .select('id,nombre,activa').eq('id', req.params.id).maybeSingle();
+        if (readError) throw readError;
         const result = await borrarTodoDeTienda(req.params.id);
+        if (store) {
+            await logStoreFlowEvent({
+                event: store.activa === false ? 'store_rejected' : 'store_deleted',
+                storeId: store.id,
+                storeName: store.nombre,
+                actorRole: 'superadmin'
+            });
+        }
         return res.json(result);
     } catch (error) {
         const status = error.code === 'INVALID_STORE_ID' ? 400
@@ -1772,11 +1791,17 @@ app.put('/api/superadmin/tiendas/:id/contexto', requireAuth, async (req, res) =>
 app.post('/api/admin/liberar-tienda/:slug', async (req, res) => {
     try {
         const { slug } = req.params;
-        // Activar la tienda: activa=true, quitar pausa, limpiar mensaje de revisión
-        const { data: storeData } = await supabase.from('stores').select('configuracion').eq('id', slug).maybeSingle();
-        const cfg = storeData?.configuracion || {};
-        cfg._pausa_mensaje = null;
+        const { data: storeData, error: readError } = await supabase.from('stores')
+            .select('id,nombre,activa,estado_pago,configuracion')
+            .eq('id', slug).maybeSingle();
+        if (readError) throw readError;
+        if (!storeData) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+        if (storeData.activa === true && storeData.estado_pago === 'activo') {
+            return res.json({ success: true, alreadyActive: true });
+        }
 
+        const cfg = storeData.configuracion || {};
+        cfg._pausa_mensaje = null;
         const updateBase = {
             activa: true,
             pausada: false,
@@ -1785,21 +1810,38 @@ app.post('/api/admin/liberar-tienda/:slug', async (req, res) => {
             configuracion: cfg
         };
 
-        // Intentar con pausada_por y pausada_mensaje (pueden no existir)
-        let { error } = await supabase.from('stores').update({
+        let { data: updated, error } = await supabase.from('stores').update({
             ...updateBase,
             pausada_por: null,
             pausada_mensaje: null
-        }).eq('id', slug);
+        }).eq('id', slug).select('id,activa').maybeSingle();
 
         if (error && (error.message.includes('pausada_por') || error.message.includes('pausada_mensaje') || error.message.includes('column'))) {
-            const retry = await supabase.from('stores').update(updateBase).eq('id', slug);
+            const retry = await supabase.from('stores').update(updateBase)
+                .eq('id', slug).select('id,activa').maybeSingle();
+            updated = retry.data;
             error = retry.error;
         }
         if (error) throw error;
+        if (!updated || updated.activa !== true) {
+            return res.status(409).json({ success: false, error: 'No se pudo confirmar la liberación de la tienda' });
+        }
 
-        res.json({ success: true });
-    } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+        await logStoreFlowEvent({ event: 'store_approved', storeId: slug, storeName: storeData.nombre, actorRole: 'superadmin' });
+        import('./src/utils/pushNotifications.js').then(m => {
+            m.sendPushToAll({
+                title: 'Tienda aprobada',
+                body: 'Tu tienda ya fue aprobada y está publicada.',
+                url: `${APP_URL}/admin-cliente?tienda=${encodeURIComponent(slug)}`,
+                tienda: slug
+            }).catch(console.error);
+        }).catch(console.error);
+
+        return res.json({ success: true, approved: true });
+    } catch (error) {
+        console.error('[Admin] No se pudo liberar la tienda:', error.code || 'STORE_RELEASE_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudo completar la aprobación de la tienda' });
+    }
 });
 
 // ============ ADMIN: PAGOS Y DATOS DE PAGO ============
@@ -1828,8 +1870,12 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
         // FIX: Activar la tienda. Primero intentamos con pausada_por y pausada_mensaje;
         // si fallan (columnas podrían no existir), reintentamos sin ellas.
         // También actualizamos el _pausa_mensaje dentro de configuracion a null.
-        const { data: storeData } = await supabase.from('stores').select('configuracion').eq('id', slug).maybeSingle();
-        const cfg = storeData?.configuracion || {};
+        const { data: storeData, error: storeReadError } = await supabase.from('stores')
+            .select('id,nombre,activa,configuracion').eq('id', slug).maybeSingle();
+        if (storeReadError) throw storeReadError;
+        if (!storeData) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+        const wasPending = storeData.activa === false;
+        const cfg = storeData.configuracion || {};
         if (cfg._pausa_mensaje !== undefined) cfg._pausa_mensaje = null;
 
         const updateBase = {
@@ -1858,8 +1904,21 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
 
         if (errUpd) throw errUpd;
 
-        // Marcar el ticket como aprobado
-        await supabase.from('pagos_planes').update({ estado: 'aprobado' }).eq('id', req.params.id);
+        // Marcar el ticket como aprobado y registrar la liberación real en Sentinela.
+        const { error: paymentUpdateError } = await supabase.from('pagos_planes')
+            .update({ estado: 'aprobado' }).eq('id', req.params.id);
+        if (paymentUpdateError) throw paymentUpdateError;
+        if (wasPending) {
+            await logStoreFlowEvent({ event: 'store_approved', storeId: slug, storeName: storeData.nombre, actorRole: 'superadmin' });
+            import('./src/utils/pushNotifications.js').then(m => {
+                m.sendPushToAll({
+                    title: 'Tienda aprobada',
+                    body: 'Tu pago fue aprobado y tu tienda ya está publicada.',
+                    url: `${APP_URL}/admin-cliente?tienda=${encodeURIComponent(slug)}`,
+                    tienda: slug
+                }).catch(console.error);
+            }).catch(console.error);
+        }
 
         res.json({ success: true });
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
