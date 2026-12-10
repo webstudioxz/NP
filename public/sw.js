@@ -4,7 +4,7 @@
 // Nunca sirve HTML ni respuestas API desde caché.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v15';
+const CACHE_NAME = 'tienda-fg-v16';
 const SHELL_ASSETS = [
     '/manifest-admin.json',
     '/css/admin.css',
@@ -54,8 +54,28 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Recursos estáticos: servir caché inmediatamente y actualizar en segundo
-    // plano. HTML y API siguen siempre en red para respetar cambios de catálogo.
+    // JavaScript y CSS de la aplicación: red primero para no mostrar diseños
+    // antiguos después de un despliegue. La caché solo es respaldo sin conexión.
+    const isAppAsset = /\.(?:js|css)$/i.test(url.pathname);
+    if (isAppAsset) {
+        event.respondWith((async () => {
+            try {
+                const fresh = await fetch(request, { cache: 'no-store' });
+                if (fresh.ok && fresh.type === 'basic') {
+                    const cache = await caches.open(CACHE_NAME);
+                    await cache.put(request, fresh.clone());
+                }
+                return fresh;
+            } catch (error) {
+                const cached = await caches.match(request);
+                if (cached) return cached;
+                throw error;
+            }
+        })());
+        return;
+    }
+
+    // Otros recursos estáticos: caché inmediata con actualización en segundo plano.
     const refresh = fetch(request, { cache: 'no-cache' }).then(async response => {
         if (response.ok && response.type === 'basic') {
             const cache = await caches.open(CACHE_NAME);
@@ -63,12 +83,8 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
     });
-    // Registrar la actualización mientras el evento fetch sigue activo.
     event.waitUntil(refresh.then(() => undefined).catch(() => {}));
-    event.respondWith((async () => {
-        const cached = await caches.match(request);
-        return cached || refresh;
-    })());
+    event.respondWith((async () => (await caches.match(request)) || refresh)());
 });
 
 self.addEventListener('push', (event) => {
