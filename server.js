@@ -194,7 +194,6 @@ app.use(express.urlencoded({ extended: true, limit: '256kb', parameterLimit: 200
 
 // Sentinela Shield — inspección activa de ruta, query y cuerpos.
 const SENTINELA_CRITICAL_TYPES = new Set(['sql_injection', 'nosql_injection', 'xss', 'path_traversal', 'shell_injection', 'secret_probe']);
-const SENTINELA_IMAGE_FIELDS = new Set(['image', 'imagen', 'imagen_proveedor', 'qr', 'qr_tarjeta', 'urlQrTarjeta', 'imagenes_servicio']);
 
 function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes: 0 }) {
     if (depth > 12 || ++budget.nodes > 5000) {
