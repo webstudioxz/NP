@@ -74,7 +74,7 @@ export const login = async (req, res) => {
 
 export const verifySession = (req, res) => {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\\s+([A-Za-z0-9._-]{40,1024})$/i);
+    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
     const session = match ? getAdminSession(match[1]) : null;
     if (!session) return res.status(401).json({ valid: false });
     res.setHeader('Cache-Control', 'no-store');
