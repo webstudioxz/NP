@@ -418,7 +418,9 @@ router.post('/product-ratings', limitProductRating, requireSupabaseAuth, async (
     }
 });
 
-router.post('/pedidos', checkRateLimit, requireSupabaseAuth, createOrder);
+// Verificar identidad antes de consumir la cuota de pedidos: solicitudes anónimas
+// o con sesión inválida no deben agotar el límite de compradores legítimos.
+router.post('/pedidos', requireSupabaseAuth, checkRateLimit, createOrder);
 
 router.get('/push/public-key', (req, res) => res.json({ publicKey: process.env.VAPID_PUBLIC_KEY }));
 
