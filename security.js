@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 // ============================================================
 // security.js — Sistema de seguridad blindado 6 capas empresarial
 // ============================================================
@@ -321,9 +323,11 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref?.();
 
 export function getClientIp(req) {
-    const fwd = req.headers['x-forwarded-for'];
-    if (fwd) return String(fwd).split(',')[0].trim();
-    return req.socket?.remoteAddress || req.ip || 'unknown';
+    // Express resuelve el proxy de confianza configurado en server.js.
+    // No se acepta X-Forwarded-For directamente desde el cliente.
+    const candidate = String(req.ip || req.socket?.remoteAddress || '').trim();
+    const normalized = candidate.startsWith('::ffff:') ? candidate.slice(7) : candidate;
+    return isIP(normalized) ? normalized : 'unknown';
 }
 
 export function rateLimit(action) {
@@ -456,7 +460,10 @@ export async function isBanned(ip) {
                 });
                 return { reason: data.reason, expiresAt };
             }
-        } catch (e) { /* Tabla no existe, fail-open */ }
+        } catch (e) {
+            console.error('[SECURITY] No se pudo consultar security_bans:', e?.code || 'DB_ERROR');
+            throw new Error('SECURITY_BAN_LOOKUP_FAILED');
+        }
     }
     return false;
 }

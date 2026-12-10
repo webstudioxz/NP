@@ -661,9 +661,10 @@ window.StoreApp = {
         btn.disabled = true;
 
         try {
+            const authHeaders = await StoreAPI.getCustomerAuthHeaders();
             const res = await fetch('/api/reservas', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...authHeaders },
                 body: JSON.stringify({ tienda: this.currentStore, producto_id: productoId, cliente_nombre: nombre, cliente_telefono: telefono, fecha, hora })
             });
             const data = await res.json();
@@ -685,23 +686,6 @@ window.StoreApp = {
     // ============================================================
     // RATING
     // ============================================================
-    getRatingVoterId() {
-        const key = 'tienda-fg_rating_voter_v1';
-        try {
-            const saved = localStorage.getItem(key);
-            if (saved && /^[a-f0-9]{32,64}$/i.test(saved)) return saved.toLowerCase();
-        } catch (error) {
-            // Se genera un identificador de sesión si el navegador bloquea el almacenamiento.
-        }
-
-        const bytes = new Uint8Array(16);
-        if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
-        else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-        const voterId = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
-        try { localStorage.setItem(key, voterId); } catch (error) {}
-        return voterId;
-    },
-
     async rateProduct(id, stars) {
         const productId = Number(id);
         const rating = Number(stars);
@@ -722,8 +706,7 @@ window.StoreApp = {
             const result = await StoreAPI.rateProduct({
                 tienda: this.currentStore,
                 producto_id: productId,
-                rating,
-                voter_id: this.getRatingVoterId()
+                rating
             });
 
             const sharedRating = result?.rating;

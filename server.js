@@ -15,8 +15,7 @@ import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth, getAdminSession } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
-import { recordSentinelaEvent } from './src/services/sentinela.js';
-import { isBanned, getLocalBan, banIp, setSupabaseClient, scanObject, logSecurityEvent } from './security.js';
+import { isBanned, getLocalBan, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody } from './security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -185,30 +184,89 @@ const checkReservationRateLimit = (req, res, next) => {
 // El endpoint público de pedidos solo necesita un JSON pequeño.
 // Aplicar este límite antes del parser global evita cuerpos enormes contra la API.
 app.use('/api/pedidos', express.json({ limit: '128kb' }), express.urlencoded({ extended: true, limit: '128kb' }));
-app.use('/api/sentinela/event', express.json({ limit: '4kb' }));
+app.use('/api/sentinela/event', (req, res, next) => {
+    if (req.method === 'POST') return res.status(410).json({ success: false, error: 'La telemetría anónima fue deshabilitada por política de seguridad.' });
+    return next();
+});
 
-app.use(express.json({ limit: '20mb' }));
-app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+app.use(express.json({ limit: '7mb', strict: true }));
+app.use(express.urlencoded({ extended: true, limit: '256kb', parameterLimit: 200 }));
 
-// Sentinela Shield — inspección activa de solicitudes y parámetros.
+// Sentinela Shield — inspección activa de ruta, query y cuerpos.
 const SENTINELA_CRITICAL_TYPES = new Set(['sql_injection', 'nosql_injection', 'xss', 'path_traversal', 'shell_injection']);
-const SENTINELA_SESSION_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-app.use(async (req, res, next) => {
-    if (req.path === '/api/sentinela/event') return next();
-    const scanInput = { query: req.query || {} };
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
-        req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
-        // scanObject limita cada cadena individual para mantener acotado el coste,
-        // incluso cuando el JSON incluye imágenes codificadas en Base64.
-        scanInput.body = req.body;
-    }
+const SENTINELA_IMAGE_FIELDS = new Set(['image', 'imagen', 'imagen_proveedor', 'qr_tarjeta', 'urlQrTarjeta', 'imagenes_servicio']);
 
+function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes: 0 }) {
+    if (depth > 12 || ++budget.nodes > 5000) {
+        const error = new Error('Límite de complejidad excedido');
+        error.code = 'SENTINELA_INPUT_LIMIT';
+        throw error;
+    }
+    if (typeof value === 'string') {
+        const imageContext = [...SENTINELA_IMAGE_FIELDS].some(field =>
+            fieldPath === field || fieldPath.endsWith('.' + field) || fieldPath.startsWith(field + '.') || fieldPath.includes('imagenes_servicio.')
+        );
+        if (imageContext && /^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(value)) return '[IMAGE_PAYLOAD_VALIDATED_BY_UPLOAD_PIPELINE]';
+        if (value.length > 10000) {
+            const error = new Error('Campo de texto demasiado grande');
+            error.code = 'SENTINELA_INPUT_LIMIT';
+            throw error;
+        }
+        return value;
+    }
+    if (Array.isArray(value)) {
+        if (value.length > 1000) {
+            const error = new Error('Lista demasiado grande');
+            error.code = 'SENTINELA_INPUT_LIMIT';
+            throw error;
+        }
+        return value.map((item, index) => prepareSentinelaScan(item, fieldPath ? fieldPath + '.' + index : String(index), depth + 1, budget));
+    }
+    if (value && typeof value === 'object') {
+        const keys = Object.keys(value);
+        if (keys.length > 500) {
+            const error = new Error('Demasiados campos');
+            error.code = 'SENTINELA_INPUT_LIMIT';
+            throw error;
+        }
+        const safe = Object.create(null);
+        for (const key of keys) {
+            if (['__proto__', 'prototype', 'constructor'].includes(key)) {
+                const error = new Error('Clave de objeto no permitida');
+                error.code = 'SENTINELA_DANGEROUS_KEY';
+                throw error;
+            }
+            safe[key] = prepareSentinelaScan(value[key], fieldPath ? fieldPath + '.' + key : key, depth + 1, budget);
+        }
+        return safe;
+    }
+    return value;
+}
+
+app.use(async (req, res, next) => {
+    const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
     try {
+        const scanInput = {
+            path: req.path || '/',
+            query: prepareSentinelaScan(req.query || {}, 'query')
+        };
+        if (mutating && req.body !== undefined) {
+            const imageViolations = validateImagesInBody(req.body);
+            if (imageViolations.length) {
+                await logSecurityEvent({
+                    ip: req.ip || 'unknown', userAgent: req.headers['user-agent'],
+                    action: req.path, type: 'image_payload', severity: 'high', blocked: true,
+                    details: { method: req.method, violations: imageViolations.map(item => ({ field: item.field, reason: item.reason })) }
+                });
+                return res.status(400).json({ success: false, error: 'Imagen inválida o no permitida.', code: 'INVALID_IMAGE' });
+            }
+            scanInput.body = prepareSentinelaScan(req.body, 'body');
+        }
+
         const violations = scanObject(scanInput);
         const criticalViolations = violations.filter(item => {
             if (!SENTINELA_CRITICAL_TYPES.has(item.type)) return false;
             if (item.type !== 'sql_injection') return true;
-            // Evita bloquear texto legítimo que simplemente mencione SELECT/FROM.
             return /(union\s+select|or\s+1\s*=\s*1|and\s+1\s*=\s*1|drop\s+(table|database|schema)|truncate\s+table|insert\s+into|delete\s+from|update\s+\w+\s+set|alter\s+(table|database)|exec(ute)?\s*[([]|xp_cmdshell|sp_executesql|waitfor\s+delay|sleep\s*\(|benchmark\s*\(|load_file\s*\(|into\s+outfile|--\s*[a-z]|\/\*[\s\S]*?\*\/)/i.test(String(item.sample || ''));
         });
         if (!criticalViolations.length) return next();
@@ -216,43 +274,39 @@ app.use(async (req, res, next) => {
         const ip = req.ip || req.socket?.remoteAddress || 'unknown';
         const detections = [...new Set(criticalViolations.map(item => item.type))];
         const fields = [...new Set(criticalViolations.map(item => String(item.field || '').slice(0, 80)))];
-        const body = scanInput.body || {};
-        const suppliedSession = body.sessionId || body.session_id || req.headers['x-sentinela-session'];
-        const session = typeof suppliedSession === 'string' && SENTINELA_SESSION_RE.test(suppliedSession)
-            ? suppliedSession : null;
+        const suppliedSession = scanInput.body?.sessionId || scanInput.body?.session_id || req.headers['x-sentinela-session'];
+        const session = typeof suppliedSession === 'string' && /^[0-9a-f-]{36}$/i.test(suppliedSession) ? suppliedSession : null;
 
-        // Se registra la evidencia sin guardar el contenido del payload.
         await logSecurityEvent({
-            ip,
-            userAgent: req.headers['user-agent'],
-            action: req.path,
-            type: 'sentinela_attack_probe',
-            severity: 'critical',
-            blocked: true,
-            userId: session,
+            ip, userAgent: req.headers['user-agent'], action: req.path,
+            type: 'sentinela_attack_probe', severity: 'critical', blocked: true, userId: session,
             details: { method: req.method, detections, fields, session, response: 403, enforcement: 'automatic_ip_block' }
         });
 
-        // El rechazo de esta solicitud es inmediato; el bloqueo persistente se aplica al mismo origen.
         const persisted = ip !== 'unknown'
             ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', 168)
             : false;
-        if (ip !== 'unknown' && typeof ipBanCheckCache !== 'undefined') ipBanCheckCache.delete(ip);
+        if (ip !== 'unknown') ipBanCheckCache.delete(ip);
 
         console.warn('[Sentinela] Solicitud crítica rechazada:', detections.join(','), 'persisted=' + persisted);
         return res.status(403).json({
-            success: false,
-            error: 'Solicitud bloqueada por el sistema de seguridad.',
-            code: 'SENTINELA_SECURITY_BLOCK',
-            blocked: true
+            success: false, error: 'Solicitud bloqueada por el sistema de seguridad.',
+            code: 'SENTINELA_SECURITY_BLOCK', blocked: true
         });
     } catch (error) {
-        // Si falla el registro, no se acepta silenciosamente una petición con un patrón crítico.
-        console.error('[Sentinela] Fallo en inspección activa:', error.code || 'SCAN_ERROR');
-        return res.status(403).json({
+        const ip = req.ip || 'unknown';
+        const tooLarge = error?.code === 'SENTINELA_INPUT_LIMIT';
+        await logSecurityEvent({
+            ip, userAgent: req.headers['user-agent'], action: req.path,
+            type: tooLarge ? 'sentinela_input_limit' : 'sentinela_scan_rejected',
+            severity: 'high', blocked: true,
+            details: { method: req.method, reason: error?.code || 'SCAN_ERROR' }
+        });
+        console.error('[Sentinela] Solicitud rechazada por inspección:', error?.code || 'SCAN_ERROR');
+        return res.status(tooLarge ? 413 : 403).json({
             success: false,
-            error: 'Solicitud rechazada por validación de seguridad.',
-            code: 'SENTINELA_SECURITY_REJECTED',
+            error: tooLarge ? 'La solicitud supera los límites de seguridad.' : 'Solicitud rechazada por validación de seguridad.',
+            code: tooLarge ? 'SENTINELA_INPUT_LIMIT' : 'SENTINELA_SECURITY_REJECTED',
             blocked: true
         });
     }
@@ -279,8 +333,12 @@ app.use(async (req, res, next) => {
                 if (ipBanCheckCache.size > 10000) ipBanCheckCache.clear();
             }
             ipBanCheckCache.set(ip, cached);
-        } catch {
-            return next(); // Fallo de la capa de seguridad: fail-open, nunca tumbar la tienda.
+        } catch (error) {
+            console.error('[Sentinela] No se pudo verificar la lista de bloqueos:', error?.code || 'SECURITY_DB_UNAVAILABLE');
+            if (req.path.startsWith('/api/')) {
+                return res.status(503).json({ success: false, error: 'El control de seguridad no está disponible. Intenta nuevamente.', code: 'SECURITY_CHECK_UNAVAILABLE' });
+            }
+            return next();
         }
     }
     if (cached.ban) {
@@ -296,6 +354,36 @@ app.use('/api/admin', (req, res, next) => {
     const publicSessionRoutes = new Set(['/login', '/verify-session', '/logout']);
     if (publicSessionRoutes.has(req.path)) return next();
     return requireAuth(req, res, next);
+});
+
+// Política central de escritura: denegación por defecto. Las rutas autorizadas
+// deben conservar además sus propios middlewares de autenticación y propiedad.
+app.use((req, res, next) => {
+    if (!req.path.startsWith('/api/') || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+    const pathname = (req.path || '').replace(/\/+$/, '') || '/';
+    if (pathname === '/api/sentinela/event') {
+        return res.status(410).json({ success: false, error: 'La telemetría anónima está deshabilitada.' });
+    }
+
+    const publicPurchase = req.method === 'POST' && pathname === '/api/pagos/generar';
+    const customerOperations = req.method === 'POST' &&
+        ['/api/pedidos', '/api/recetas/subir', '/api/reservas', '/api/product-ratings'].includes(pathname);
+    const ownerOrAdminOperations = /^\/api\/(?:mi-tienda|mis-productos|mis-pedidos|reservas)(?:\/|$)/.test(pathname);
+    const pushOperations = req.method === 'POST' && ['/api/push/subscribe', '/api/push/test'].includes(pathname);
+    const createStore = req.method === 'POST' && pathname === '/api/crear-tienda-cliente';
+    const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
+
+    if (publicPurchase || customerOperations || ownerOrAdminOperations || pushOperations || createStore || adminOperation) return next();
+
+    logSecurityEvent({
+        ip: req.ip || 'unknown', userAgent: req.headers['user-agent'],
+        action: pathname, type: 'unauthorized_mutation', severity: 'high', blocked: true,
+        details: { method: req.method, policy: 'deny_by_default' }
+    }).catch(() => {});
+    return res.status(403).json({
+        success: false, error: 'Operación no permitida por la política de seguridad.',
+        code: 'MUTATION_NOT_ALLOWED', blocked: true
+    });
 });
 
 // Política de caché: nunca reutilizar HTML, API ni el Service Worker;
@@ -1078,7 +1166,7 @@ app.get('/api/reservas/disponibles', checkAvailabilityRateLimit, async (req, res
     }
 });
 
-app.post('/api/reservas', checkReservationRateLimit, async (req, res) => {
+app.post('/api/reservas', requireSupabaseAuth, checkReservationRateLimit, async (req, res) => {
     try {
         const tienda = String(req.body?.tienda || '').trim();
         const productoId = req.body?.producto_id;
@@ -1848,68 +1936,8 @@ async function borrarTodoDeTienda(slug) {
     } catch (e) { console.error('Error borrando tienda:', e); return false; }
 }
 
-// ============ SENTINELA: INGESTIÓN PÚBLICA ANÓNIMA ============
-// Solo admite eventos de navegación permitidos. No recibe formularios ni datos personales.
-const sentinelaRequestBuckets = new Map();
-setInterval(() => {
-    const now = Date.now();
-    for (const [key, bucket] of sentinelaRequestBuckets) {
-        if (bucket.resetAt <= now) sentinelaRequestBuckets.delete(key);
-    }
-}, 60000).unref?.();
-
-app.post('/api/sentinela/event', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    try {
-        const ipKey = req.ip || req.socket?.remoteAddress || 'unknown';
-        const now = Date.now();
-        let bucket = sentinelaRequestBuckets.get(ipKey);
-        if (!bucket || bucket.resetAt <= now) bucket = { count: 0, resetAt: now + 60000 };
-        if (bucket.count >= 150) {
-            const suppliedSession = req.body?.sessionId || req.body?.session_id;
-            const session = typeof suppliedSession === 'string' && SENTINELA_SESSION_RE.test(suppliedSession)
-                ? suppliedSession : null;
-            await logSecurityEvent({
-                ip: ipKey,
-                userAgent: req.headers['user-agent'],
-                action: req.path,
-                type: 'sentinela_telemetry_abuse',
-                severity: 'high',
-                blocked: true,
-                userId: session,
-                details: {
-                    method: 'POST',
-                    detections: ['telemetry_rate_abuse'],
-                    fields: ['event'],
-                    session,
-                    count: bucket.count,
-                    window_seconds: 60,
-                    enforcement: 'automatic_ip_block'
-                }
-            });
-            if (ipKey !== 'unknown') {
-                await banIp(ipKey, 'Sentinela: abuso de telemetría (más de 150 solicitudes/minuto)', 'sentinela-auto', 24);
-                ipBanCheckCache.delete(ipKey);
-            }
-            res.setHeader('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
-            return res.status(403).json({
-                success: false,
-                error: 'Origen bloqueado por exceso automatizado de telemetría.',
-                code: 'SENTINELA_TELEMETRY_ABUSE',
-                blocked: true
-            });
-        }
-        bucket.count += 1;
-        sentinelaRequestBuckets.set(ipKey, bucket);
-
-        const result = await recordSentinelaEvent(supabase, req.body);
-        if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
-        return res.status(202).json({ success: true, ignored: result.ignored === true });
-    } catch (error) {
-        console.error('[Sentinela] No se pudo registrar evento:', error.code || 'DB_ERROR');
-        return res.status(503).json({ success: false, error: 'No se pudo registrar la actividad' });
-    }
-});
+// La ingestión pública de telemetría está deshabilitada por política de seguridad.
+// Centinela registra ataques, bloqueos y abusos desde los controles del servidor.
 
 // ============ ROUTES & HTML ============
 app.use('/api', apiRoutes);

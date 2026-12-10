@@ -318,17 +318,14 @@ router.get('/product-ratings', async (req, res) => {
     }
 });
 
-router.post('/product-ratings', limitProductRating, async (req, res) => {
+router.post('/product-ratings', limitProductRating, requireSupabaseAuth, async (req, res) => {
     try {
         const tienda = req.body?.tienda;
         const productId = Number(req.body?.producto_id);
         const rating = Number(req.body?.rating);
-        const voterId = String(req.body?.voter_id || '').toLowerCase();
-
         if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) ||
             !Number.isSafeInteger(productId) || productId <= 0 ||
-            !Number.isInteger(rating) || rating < 1 || rating > 5 ||
-            !/^[a-f0-9]{32,64}$/.test(voterId)) {
+            !Number.isInteger(rating) || rating < 1 || rating > 5) {
             return res.status(400).json({ success: false, error: 'Valoración inválida' });
         }
 
@@ -350,7 +347,8 @@ router.post('/product-ratings', limitProductRating, async (req, res) => {
         if (productError) throw productError;
         if (!product) return res.status(404).json({ success: false, error: 'Producto no encontrado en esta tienda' });
 
-        const voterHash = createHash('sha256').update(voterId).digest('hex');
+        // La identidad de Supabase impide que el cliente rote voter_id para votar varias veces.
+        const voterHash = createHash('sha256').update(String(req.user.id)).digest('hex');
         const { error: insertError } = await supabase.from('product_reviews').insert({
             product_id: productId,
             cliente_nombre: 'Visitante',

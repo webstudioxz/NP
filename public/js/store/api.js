@@ -51,6 +51,7 @@ window.StoreAPI = {
     },
 
     async rateProduct(payload) {
+        const authHeaders = await this.getCustomerAuthHeaders();
         return await this.request('/api/product-ratings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...authHeaders },
