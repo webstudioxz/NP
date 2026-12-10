@@ -491,7 +491,7 @@
     for(const n of systems){
       if(selectedStoreId){
         if(n.kind==='store'&&n.id!=='store:'+selectedStoreId)continue;
-        if(n.kind==='user'&&dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId)continue;
+        if(n.kind==='user'&&(dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId||(selectedSession&&n.flowId!==selectedSession)))continue;
         if(!n.kind&&!selectedBranchSystems.has(n.id))continue;
       }
       const active=pulses.some(p=>p.from===n.id||p.to===n.id);
@@ -558,8 +558,9 @@
     }
     for(const el of layer.children){
       const n=byId(el.dataset.system);if(!n)continue;
-      if(n.kind==='user'&&selectedStoreId&&dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId){el.style.display='none';continue;}
+      if(n.kind==='user'&&selectedStoreId&&(dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId||(selectedSession&&n.flowId!==selectedSession))){el.style.display='none';continue;}
       if(n.kind==='user'&&!selectedStoreId&&n.flowId!==selectedSession){el.style.display='none';continue;}
+      if(selectedStoreId&&!n.kind&&!['store:'+selectedStoreId,'products','orders','server','supabase'].includes(n.id)){el.style.display='none';continue;}
       if(n.kind==='store'){
         const selected = selectedStoreId && n.id === 'store:' + selectedStoreId;
         const sparseLabel = Number.isInteger(n.storeIndex) && n.storeIndex % 8 === 0;
@@ -640,6 +641,18 @@
       selectedSession=null;
       if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
       return selectedStoreId;
+    },
+    selectSession(flowId){
+      const session=sessions.get(flowId);
+      if(!session)return false;
+      selectedStoreId=session.store||null;
+      selectedSession=flowId;
+      storeFocusAt=performance.now();
+      window.dispatchEvent(new CustomEvent('sentinela:session-select',{detail:{
+        sessionId:session.sessionId||flowId,flowId,session:{...session,history:session.history.slice().reverse()}
+      }}));
+      if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
+      return true;
     },
     update(events,threats,dbEvents,stores){
       ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[],Array.isArray(stores)?stores:[]);
