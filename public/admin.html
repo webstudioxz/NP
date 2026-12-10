@@ -1930,6 +1930,37 @@ function renderSentinelOrderFlows(sourceEvents,storeScope){
  }).join('')+'</div>';
 }
 
+function renderSentinelProductJourneys(sourceEvents,storeScope){
+ const relevant=(sourceEvents||[]).filter(item=>
+  ['category_view','product_view','product_modal','cart_open','order_start','order_submitted'].includes(item.event)&&
+  typeof item.store==='string'&&(!storeScope||item.store===storeScope)
+ );
+ const groups=new Map();
+ relevant.forEach((item,index)=>{
+  const session=typeof item.session==='string'&&item.session?item.session:null;
+  const key=item.store+'::'+(session||('event:'+String(item.id||index)));
+  if(!groups.has(key))groups.set(key,{store:item.store,session,events:[]});
+  groups.get(key).events.push(item);
+ });
+ const flows=[...groups.values()].map(group=>{
+  group.events.sort((a,b)=>(Date.parse(a.timestamp)||0)-(Date.parse(b.timestamp)||0));
+  group.last=group.events[group.events.length-1];
+  group.products=[...new Set(group.events.map(item=>item.productId).filter(Boolean))];
+  return group;
+ }).sort((a,b)=>(Date.parse(b.last?.timestamp)||0)-(Date.parse(a.last?.timestamp)||0)).slice(0,12);
+ if(!flows.length)return '<div class="border rounded p-3 small text-muted">No hay recorridos de catálogo asociados a una tienda en la ventana consultada.</div>';
+ const labels={category_view:'Exploró una categoría',product_view:'Abrió o seleccionó un producto',product_modal:'Abrió el detalle del producto',cart_open:'Abrió el carrito',order_start:'Inició el checkout',order_submitted:'Envió el formulario de pedido'};
+ return '<div class="list-group list-group-flush border rounded">'+flows.map(flow=>{
+  const stages=flow.events.map(item=>{
+   const date=new Date(item.timestamp);
+   const time=Number.isNaN(date.getTime())?'Hora no disponible':date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+   const context=[item.category?'Categoría: '+item.category:null,item.productId?'Producto ID: '+item.productId:null].filter(Boolean).join(' · ');
+   return '<div class="d-flex gap-2 align-items-start py-1"><span class="text-secondary">●</span><div class="min-w-0"><strong class="d-block">'+escapeHtml(labels[item.event]||item.event)+'</strong><small class="text-muted">'+escapeHtml(time)+(context?' · '+escapeHtml(context):'')+'</small></div></div>';
+  }).join('');
+  return '<div class="list-group-item"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><div><strong>'+escapeHtml(flow.store)+'</strong><small class="d-block text-muted">'+(flow.session?'Sesión '+escapeHtml(flow.session.slice(0,12)):'Evento sin sesión correlacionable')+'</small></div><small class="text-muted">'+flow.events.length+' señales · '+flow.products.length+' productos únicos</small></div>'+stages+'</div>';
+ }).join('')+'</div>';
+}
+
 function renderSentinelaSystemDetail(systemId){
  const status=document.getElementById('sentinelSelectedStatus'),host=document.getElementById('sentinelSelectedDetails');
  if(!status||!host)return;
@@ -1944,7 +1975,8 @@ function renderSentinelaSystemDetail(systemId){
  const components=definition.components.map(item=>'<span class="sentinel-component-chip"><i class="fas fa-circle-nodes"></i> '+escapeHtml(item)+'</span>').join('');
  const last=events[0],lastLabel=last?escapeHtml(String(last.event||'evento').replaceAll('_',' '))+' · '+escapeHtml(last.route||'/'):'Sin evento relacionado en la ventana consultada';
  const orderFlows=systemId==='orders'?'<div class="small fw-bold text-muted mt-3 mb-2">RECORRIDOS REALES DE PEDIDOS</div>'+renderSentinelOrderFlows(events,selectedSentinelStore):'';
- host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"><div class="flex-grow-1"><strong class="d-block">'+escapeHtml(definition.title)+'</strong><p class="small text-muted mb-0 mt-1">'+escapeHtml(definition.description)+'</p></div><span class="sentinel-system-state">'+escapeHtml(state)+'</span></div><div class="row g-2 mb-3"><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>'+metricLabel+'</small><strong>'+Number(metric).toLocaleString('es-ES')+'</strong></div></div><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>EVENTOS EN LA VENTANA</small><strong>'+events.length.toLocaleString('es-ES')+'</strong></div></div><div class="col-12 col-lg-4"><div class="sentinel-system-metric"><small>ÚLTIMA SEÑAL RELACIONADA</small><strong class="sentinel-system-last">'+lastLabel+'</strong></div></div></div><div class="small fw-bold text-muted mb-2">COMPONENTES DEL SUBSISTEMA</div><div class="sentinel-system-components">'+components+'</div>'+orderFlows+'<p class="small text-muted mt-3 mb-0">El estado describe únicamente la telemetría consultada. La presencia de un componente en el mapa no confirma por sí sola que tenga actividad o integración operativa.</p>';
+ const productFlows=systemId==='products'?'<div class="small fw-bold text-muted mt-3 mb-2">RECORRIDOS DE CATÁLOGO Y COMPRA</div>'+renderSentinelProductJourneys(events,selectedSentinelStore):'';
+ host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"><div class="flex-grow-1"><strong class="d-block">'+escapeHtml(definition.title)+'</strong><p class="small text-muted mb-0 mt-1">'+escapeHtml(definition.description)+'</p></div><span class="sentinel-system-state">'+escapeHtml(state)+'</span></div><div class="row g-2 mb-3"><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>'+metricLabel+'</small><strong>'+Number(metric).toLocaleString('es-ES')+'</strong></div></div><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>EVENTOS EN LA VENTANA</small><strong>'+events.length.toLocaleString('es-ES')+'</strong></div></div><div class="col-12 col-lg-4"><div class="sentinel-system-metric"><small>ÚLTIMA SEÑAL RELACIONADA</small><strong class="sentinel-system-last">'+lastLabel+'</strong></div></div></div><div class="small fw-bold text-muted mb-2">COMPONENTES DEL SUBSISTEMA</div><div class="sentinel-system-components">'+components+'</div>'+productFlows+orderFlows+'<p class="small text-muted mt-3 mb-0">El estado describe únicamente la telemetría consultada. La presencia de un componente en el mapa no confirma por sí sola que tenga actividad o integración operativa.</p>';
 }
 
 function renderSentinelaStoreDetail(storeId) {
