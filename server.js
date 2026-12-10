@@ -12,7 +12,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import apiRoutes from './src/routes/apiRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
-import { requireAuth, sessions } from './src/middlewares/auth.js';
+import { requireAuth, getAdminSession } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { recordSentinelaEvent } from './src/services/sentinela.js';
@@ -71,12 +71,12 @@ const SUPERADMIN_EMAILS = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e
 // Autenticación para operaciones de tienda: conserva el acceso del admin central
 // y valida con Supabase la identidad de los propietarios.
 const requireOwnerOrAdmin = async (req, res, next) => {
-    const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
-    const adminSession = token && sessions.get(token);
-    if (adminSession && adminSession.expiry > Date.now()) {
-        adminSession.expiry = Date.now() + 3600000;
-        sessions.set(token, adminSession);
+    const authorization = req.headers.authorization || '';
+    const match = authorization.match(/^Bearer\\s+([a-f0-9]{64})$/i);
+    const adminSession = match ? getAdminSession(match[1]) : null;
+    if (adminSession) {
         req.isAdminSession = true;
+        req.admin = Object.freeze({ role: 'superadmin' });
         return next();
     }
     req.isAdminSession = false;
