@@ -98,6 +98,7 @@ async function processNextEvent() {
     const shouldPush = notificationMode === 'admin' || notificationMode === 'ambos';
 
     const deliveryKey = `outbox:${event.id}:owner_push`;
+    let deliveryAlreadyExisted = false;
     let { data: delivery, error: deliveryError } = await supabase.from('communication_deliveries')
       .insert({
         outbox_id: event.id, store_id: event.store_id, order_id: Number(event.order_id),
@@ -109,6 +110,7 @@ async function processNextEvent() {
       }).select().maybeSingle();
 
     if (deliveryError?.code === '23505') {
+      deliveryAlreadyExisted = true;
       const existing = await supabase.from('communication_deliveries').select('*')
         .eq('idempotency_key', deliveryKey).maybeSingle();
       if (existing.error) throw existing.error;
@@ -117,6 +119,18 @@ async function processNextEvent() {
     }
     if (deliveryError) throw deliveryError;
     if (!delivery) throw Object.assign(new Error('DELIVERY_RECORD_MISSING'), { code: 'DELIVERY_RECORD_MISSING' });
+
+    if (shouldPush && deliveryAlreadyExisted && delivery.status === 'processing') {
+      const processingAge = Date.now() - Date.parse(delivery.started_at || 0);
+      if (Number.isFinite(processingAge) && processingAge < LEASE_SECONDS * 1000) return true;
+      const { data: reclaimed, error: reclaimError } = await supabase.from('communication_deliveries')
+        .update({
+          attempt_count: Number(delivery.attempt_count || 0) + 1,
+          started_at: new Date().toISOString(), updated_at: new Date().toISOString()
+        }).eq('id', delivery.id).eq('status', 'processing').select().maybeSingle();
+      if (reclaimError) throw reclaimError;
+      if (reclaimed) delivery = reclaimed;
+    }
 
     if (shouldPush && ['pending', 'failed'].includes(delivery.status)) {
       const { data: claimed, error: claimError } = await supabase.from('communication_deliveries')
