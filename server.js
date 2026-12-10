@@ -17,6 +17,7 @@ import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { isBanned, getLocalBan, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody } from './security.js';
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
+import { startCommunicationWorker } from './src/workers/communicationWorker.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -2126,7 +2127,35 @@ app.use((req, res) => {
     sendHtml(res, 'offline.html');
 });
 
-app.listen(PORT, '0.0.0.0', () => {
+const stopCommunicationWorker = startCommunicationWorker();
+
+const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Puerto ${PORT}`);
     console.log(`🌐 URL Pública: ${APP_URL}`);
 });
+
+let shuttingDown = false;
+async function gracefulShutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[shutdown] ${signal}: cerrando HTTP y drenando el trabajador de comunicaciones`);
+    const forceExit = setTimeout(() => {
+        console.error('[shutdown] tiempo de cierre agotado');
+        process.exit(1);
+    }, 10000);
+    forceExit.unref();
+
+    const httpClosed = new Promise(resolve => httpServer.close(resolve));
+    try {
+        await Promise.all([httpClosed, stopCommunicationWorker()]);
+        clearTimeout(forceExit);
+        console.log('[shutdown] HTTP y trabajador cerrados correctamente');
+        process.exit(0);
+    } catch (error) {
+        console.error('[shutdown] cierre incompleto', error?.code || 'GRACEFUL_SHUTDOWN_FAILED');
+        process.exit(1);
+    }
+}
+
+process.once('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.once('SIGINT', () => gracefulShutdown('SIGINT'));
