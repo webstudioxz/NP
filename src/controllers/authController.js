@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { sessions, getAdminAuthFingerprint } from '../middlewares/auth.js';
+import { createAdminSessionToken, getAdminSession } from '../middlewares/auth.js';
 import { supabase } from '../config/supabase.js';
 
 const LOGIN_ATTEMPT_ACTION = 'admin_login_failed';
@@ -59,22 +59,11 @@ export const login = async (req, res) => {
 
         if (!valid) return res.status(401).json({ success: false, error: 'Contraseña incorrecta' });
 
-        const token = crypto.randomBytes(32).toString('hex');
-        const expiry = Date.now() + 3600000;
-        const authFingerprint = getAdminAuthFingerprint();
-        if (!authFingerprint) {
-            return res.status(503).json({ success: false, error: 'Autenticación administrativa no configurada.' });
-        }
-
-        sessions.set(token, {
-            role: 'superadmin',
-            authMethod: 'render_environment_password',
-            authFingerprint,
-            expiry,
-            ip
+        const session = createAdminSessionToken();
+        if (!session) return res.status(503).json({ success: false, error: 'Autenticación administrativa no configurada.' });
+        return res.setHeader('Cache-Control', 'no-store').json({
+            success: true, token: session.token, expires: session.expiry
         });
-
-        return res.setHeader('Cache-Control', 'no-store').json({ success: true, token, expires: expiry });
     } catch (error) {
         console.error('[security] Error inesperado en login:', error?.message || 'UNKNOWN_ERROR');
         if (!res.headersSent) {
@@ -85,26 +74,14 @@ export const login = async (req, res) => {
 
 export const verifySession = (req, res) => {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+([a-f0-9]{64})$/i);
-    const token = match?.[1];
-    const session = token && sessions.get(token);
-    const fingerprint = getAdminAuthFingerprint();
-
-    if (!session || !fingerprint || session.role !== 'superadmin' ||
-        session.authFingerprint !== fingerprint || session.expiry <= Date.now()) {
-        if (token) sessions.delete(token);
-        return res.status(401).json({ valid: false });
-    }
-
-    session.expiry = Date.now() + 3600000;
+    const match = authorization.match(/^Bearer\\s+([A-Za-z0-9._-]{40,1024})$/i);
+    const session = match ? getAdminSession(match[1]) : null;
+    if (!session) return res.status(401).json({ valid: false });
     res.setHeader('Cache-Control', 'no-store');
-    return res.json({ valid: true, role: 'superadmin' });
+    return res.json({ valid: true, role: 'superadmin', expires: session.expiry });
 };
 
 export const logout = (req, res) => {
-    const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+([a-f0-9]{64})$/i);
-    if (match) sessions.delete(match[1]);
     res.setHeader('Cache-Control', 'no-store');
     return res.json({ success: true });
 };
