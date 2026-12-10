@@ -339,7 +339,8 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
             },
-            runtime: 'not_implemented'
+            runtime: 'internal_test',
+            testConversationEnabled: true
         });
     } catch (error) {
         console.error('[StoreAgent] No se pudo cambiar el estado:', error.code || 'AGENT_STATE_UPDATE_FAILED');

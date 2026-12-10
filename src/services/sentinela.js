@@ -113,13 +113,14 @@ export async function recordSentinelaAgentConversationEvent(supabase, input) {
   const conversationId = typeof input.conversationId === 'string' && UUID_RE.test(input.conversationId) ? input.conversationId : null;
   const actorUserId = typeof input.actorUserId === 'string' && UUID_RE.test(input.actorUserId) ? input.actorUserId : null;
   const intent = typeof input.intent === 'string' && /^[a-z_]{1,60}$/.test(input.intent) ? input.intent : null;
-  const productId = typeof input.productId === 'string' && /^\\d{1,20}$/.test(input.productId) ? input.productId : null;
+  const productId = typeof input.productId === 'string' && /^\d{1,20}$/.test(input.productId) ? input.productId : null;
   if (!storeId || !agentId || !conversationId) return { ok: false };
   const details = JSON.stringify({
     origin: 'server',
     store: storeId,
     storeVerified: true,
     agentId,
+    agentStatus: 'registered',
     conversationId,
     intent,
     productId,
@@ -445,6 +446,11 @@ export async function getSentinelaOverview(supabase) {
       agentId: typeof details.agentId === 'string' && UUID_RE.test(details.agentId) ? details.agentId : null,
       agentStatus: typeof details.agentStatus === 'string' ? details.agentStatus : null,
       agentRuntimeEnabled: details.runtimeEnabled === true,
+      conversationId: typeof details.conversationId === 'string' && UUID_RE.test(details.conversationId) ? details.conversationId : null,
+      agentIntent: typeof details.intent === 'string' ? details.intent.slice(0, 60) : null,
+      agentChannel: details.channel === 'internal_test' ? 'internal_test' : null,
+      agentRuntimeMode: typeof details.runtimeMode === 'string' ? details.runtimeMode.slice(0, 40) : null,
+      matchedProductId: typeof details.productId === 'string' ? details.productId.slice(0, 40) : null,
       identityVerified: details.identityVerified === true,
       actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
       actorRole: typeof details.actorRole === 'string' ? details.actorRole.slice(0, 32) : null,
