@@ -64,33 +64,33 @@
     flowEdges.push([id, 'products']);
     return node;
   }
-  function removeUserNode(sessionId) {
-    const id = 'user:' + sessionId;
+  function removeUserNode(flowId) {
+    const id = 'user:' + flowId;
     const index = systems.findIndex(item => item.id === id);
     if (index >= 0) systems.splice(index, 1);
-    dynamicUsers.delete(sessionId);
+    dynamicUsers.delete(flowId);
     for (let i = flowEdges.length - 1; i >= 0; i--) if (flowEdges[i][0] === id || flowEdges[i][1] === id) flowEdges.splice(i, 1);
-    sessions.delete(sessionId);
-    latestBySession.delete(sessionId);
+    sessions.delete(flowId);
+    latestBySession.delete(flowId);
   }
-  function ensureUserNode(sessionId, storeNode, actorUserId) {
-    let node = byId('user:' + sessionId);
+  function ensureUserNode(flowId, sessionId, storeNode, actorUserId) {
+    let node = byId('user:' + flowId);
     if (node) {
       if (actorUserId) node.label = 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase();
       return node;
     }
-    for (const [key, value] of dynamicUsers) {
+    for (const [key] of dynamicUsers) {
       const session = sessions.get(key);
       if (!session || nowTime() - session.lastSeen > 5 * 60 * 1000) removeUserNode(key);
     }
     while (dynamicUsers.size >= 48) removeUserNode(dynamicUsers.keys().next().value);
     const index = dynamicUsers.size;
-    const angle = (stableHash(sessionId) / 4294967296) * Math.PI * 2;
+    const angle = (stableHash(flowId) / 4294967296) * Math.PI * 2;
     const radius = .52 + (index % 3) * .12;
     const userLabel = actorUserId ? 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase() : 'USUARIO / SESIÓN · ' + sessionId.slice(0, 6).toUpperCase();
-    node = { id: 'user:' + sessionId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .32, color: [.40,1,.86], kind: 'user', sessionId };
+    node = { id: 'user:' + flowId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .32, color: [.40,1,.86], kind: 'user', sessionId, flowId };
     systems.push(node);
-    dynamicUsers.set(sessionId, { storeId: storeNode.id, node });
+    dynamicUsers.set(flowId, { storeId: storeNode.id, node });
     flowEdges.push([node.id, storeNode.id]);
     return node;
   }
@@ -242,7 +242,8 @@
       const sessionId=String(item.session||'');
       const storeSlug=typeof item.store==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(item.store)?item.store:null;
       const storeNode=storeSlug?ensureStoreNode(storeSlug,item.storeName):null;
-      const userNode=sessionId&&storeNode?ensureUserNode(sessionId,storeNode,item.actorUserId):null;
+      const flowId=sessionId?(storeSlug?storeSlug+':'+sessionId:sessionId):'';
+      const userNode=sessionId&&storeNode?ensureUserNode(flowId,sessionId,storeNode,item.actorUserId):null;
       let target=null;
       if(storeNode){
         if(item.event==='page_view')target=storeNode.id;
@@ -253,17 +254,18 @@
       if(!target)target=eventsToSystem([item.event,item.route].filter(Boolean).join(' '));
       if(!target)continue;
       if(sessionId){
-        const previous=latestBySession.get(sessionId);
+        const previous=latestBySession.get(flowId);
         if(previous)pulse(previous,target,'flow');
         else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');if(target!==storeNode.id)pulse(storeNode.id,target,'flow');}
         if(item.origin==='server'&&/^order_/.test(String(item.event||'')))pulse('server','supabase','db');
         pulse(target,'core','flow');
-        latestBySession.set(sessionId,target);
-        const session=sessions.get(sessionId)||{id:sessionId,history:[]};
+        latestBySession.set(flowId,target);
+        const session=sessions.get(flowId)||{id:flowId,sessionId,history:[]};
         session.stage=target;
         session.lastSeen=Date.parse(item.timestamp)||nowTime();
         session.lastEvent=String(item.event||'event');
         session.route=typeof item.route==='string'?item.route:'/';
+        session.sessionId=sessionId;
         session.store=storeSlug;
         session.storeName=item.storeName||storeSlug||null;
         session.actorUserId=item.identityVerified===true?item.actorUserId||null:null;
@@ -271,7 +273,7 @@
         session.productId=item.productId||null;
         session.history.push({event:session.lastEvent,timestamp:item.timestamp,route:session.route,store:session.store,storeName:session.storeName});
         if(session.history.length>40)session.history.shift();
-        sessions.set(sessionId,session);
+        sessions.set(flowId,session);
       }else{
         pulse(target,'core','flow');
       }
@@ -341,10 +343,10 @@
       if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:20});
     }
     // Cada nodo dinámico de usuario representa una sesión real asociada a una tienda.
-    for(const [sessionId,record] of dynamicUsers){
-      const session=sessions.get(sessionId);
-      if(!session||nowTime()-session.lastSeen>5*60*1000){removeUserNode(sessionId);continue;}
-      hitTargets.push({id:sessionId,point:record.node,r:22,session:true});
+    for(const [flowId,record] of dynamicUsers){
+      const session=sessions.get(flowId);
+      if(!session||nowTime()-session.lastSeen>5*60*1000){removeUserNode(flowId);continue;}
+      hitTargets.push({id:flowId,point:record.node,r:22,session:true});
     }
     // Impulsos interpolados entre sistemas a partir de eventos recibidos.
     for(let i=pulses.length-1;i>=0;i--){
@@ -415,7 +417,7 @@
       selectedSession=found.id;
       const session=sessions.get(found.id);
       window.dispatchEvent(new CustomEvent('sentinela:session-select',{detail:{
-        sessionId:found.id,session:session?{...session,history:session.history.slice().reverse()}:null
+        sessionId:session?.sessionId||found.id,flowId:found.id,session:session?{...session,history:session.history.slice().reverse()}:null
       }}));
     }else{
       const system=byId(found.id);
