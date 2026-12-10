@@ -217,20 +217,20 @@
   // La malla se genera una sola vez; los eventos reales solo recorren sus conexiones.
   const neurons=[],edges=[],foldEdges=[],coreShell=[];
   const corticalPaths=[[],[]],corticalWaves=[];
-  const brainRows=19,brainColumns=29;
+  const brainRows=25,brainColumns=37;
   const brainSurface=(side,row,column)=>{
-    const v=-.94+(row/(brainRows-1))*1.88;
+    const v=-.96+(row/(brainRows-1))*1.92;
     const u=-Math.PI/2+(column/(brainColumns-1))*Math.PI;
-    const radius=Math.sqrt(Math.max(.025,1-v*v));
-    // Volumen cortical con lóbulos y surcos de distinta profundidad.
-    const lobe=1+.045*Math.sin(v*4.7+u*1.35)+.028*Math.cos(v*10.8-u*2.6);
+    const radius=Math.sqrt(Math.max(.018,1-v*v));
+    // Volumen más continuo: lóbulos amplios y pliegues corticales de frecuencia gradual.
+    const lobe=1+.052*Math.sin(v*4.4+u*1.1)+.026*Math.cos(v*8.6-u*2.1);
     const fold=lobe
-      +.12*Math.sin(u*7.2+v*9.1)
-      +.067*Math.sin(u*13.4-v*15.2)
-      +.026*Math.cos(u*21+v*7.4);
-    const lateral=.12+Math.cos(u)*1.04*radius*fold;
-    const depth=.035+Math.sin(u)*.82*radius*fold;
-    const vertical=v*1.29+.035*Math.sin(u*3+v*5)*radius;
+      +.078*Math.sin(u*6.1+v*7.4)
+      +.041*Math.sin(u*10.2-v*11.3)
+      +.014*Math.cos(u*16.5+v*6.2);
+    const lateral=.12+Math.cos(u)*1.035*radius*fold;
+    const depth=.025+Math.sin(u)*.805*radius*fold;
+    const vertical=v*1.285+.025*Math.sin(u*2.7+v*4.2)*radius;
     return {x:side*lateral,y:vertical,z:depth,phase:(row*brainColumns+column)/((brainRows*brainColumns)-1)};
   };
   const brainIndex=(sideIndex,row,column)=>sideIndex*brainRows*brainColumns+row*brainColumns+column;
