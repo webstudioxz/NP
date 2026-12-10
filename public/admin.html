@@ -1681,13 +1681,30 @@ async function showApp() {
     if (window.AdminNotifications) AdminNotifications.init().catch(console.error);
 }
 
-function logout() {
+async function logout() {
+    const token = getToken();
+    if (token) {
+        try {
+            const response = await fetch('/api/admin/logout', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+                cache: 'no-store'
+            });
+            const result = await response.json();
+            if (!response.ok || result.success !== true) {
+                throw new Error(result.error || 'No se pudo revocar la sesión');
+            }
+        } catch (error) {
+            showToast('No se pudo confirmar el cierre. Comprueba la conexión e inténtalo de nuevo.', 'error');
+            return;
+        }
+    }
     clearSession();
     try { sessionStorage.removeItem('centralPanelSection'); } catch (_) {}
     document.getElementById('app').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('passInput').value = '';
-    showToast('👋 Sesión cerrada');
+    showToast('Sesión cerrada de forma segura');
 }
 
 
