@@ -1951,8 +1951,10 @@ async function loadSentinela() {
         // Si solo existe una tienda registrada, enfocar su nodo desde el primer render.
         // La tienda se obtiene del registro real de Supabase, no de que tenga visitas.
         const registeredStores = Array.isArray(data.stores) ? data.stores : [];
-        if (!selectedSentinelStore && registeredStores.length === 1 && registeredStores[0]?.id) {
-            selectedSentinelStore = registeredStores[0].id;
+        const activeRegisteredStores = registeredStores.filter(store => store && store.status === 'active' && store.id);
+        const storesToAutoFocus = activeRegisteredStores.length === 1 ? activeRegisteredStores : registeredStores.length === 1 ? registeredStores : [];
+        if (!selectedSentinelStore && storesToAutoFocus.length === 1) {
+            selectedSentinelStore = storesToAutoFocus[0].id;
             window.Sentinela3D?.selectStore(selectedSentinelStore);
             renderSentinelaStoreDetail(selectedSentinelStore);
         }
