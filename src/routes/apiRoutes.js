@@ -11,6 +11,8 @@ import { supabase } from '../config/supabase.js';
 import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
 import { recordSentinelaEvent } from '../services/sentinela.js';
+import { getStorePlanEntitlements } from '../services/planEntitlements.js';
+import { recordSentinelaAgentEvent } from '../services/sentinela.js';
 
 const router = express.Router();
 
@@ -179,6 +181,154 @@ router.post('/sentinela/event', limitSentinelaTelemetry, async (req, res) => {
     } catch (error) {
         console.error('[Sentinela] No se pudo registrar telemetría:', error.code || 'TELEMETRY_WRITE_FAILED');
         return res.status(503).json({ success: false, error: 'No se pudo registrar el evento.' });
+    }
+});
+
+// Registro y ciclo de vida del agente aislado por tienda. El runtime sigue deshabilitado.
+router.get('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
+    const tienda = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+        return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+    }
+    try {
+        const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
+        if (!entitlements.exists) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+        const { data: agent, error } = await supabase.from('store_agents')
+            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,created_at,updated_at,last_activity_at')
+            .eq('store_id', tienda).maybeSingle();
+        if (error) throw error;
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        return res.json({
+            success: true,
+            eligible: entitlements.features?.whatsapp_agent === true,
+            planId: entitlements.planId,
+            agent: agent ? {
+                id: agent.agent_id, storeId: agent.store_id, status: agent.status,
+                displayName: agent.display_name, version: agent.agent_version,
+                runtimeEnabled: agent.runtime_enabled === true,
+                createdAt: agent.created_at, updatedAt: agent.updated_at,
+                lastActivityAt: agent.last_activity_at
+            } : null,
+            runtime: 'not_implemented'
+        });
+    } catch (error) {
+        console.error('[StoreAgent] No se pudo consultar el agente:', error.code || 'AGENT_LOOKUP_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo consultar el agente de esta tienda' });
+    }
+});
+
+router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
+    const tienda = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+        return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+    }
+    try {
+        const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
+        if (!entitlements.exists) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+        if (entitlements.features?.whatsapp_agent !== true) {
+            return res.status(403).json({ success: false, code: 'PLAN_FEATURE_REQUIRED', error: 'El agente WhatsApp requiere un plan Premium activo y pagado.' });
+        }
+        const { data: store, error: storeError } = await supabase.from('stores')
+            .select('nombre').eq('id', tienda).eq('owner_id', req.user.id).maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+
+        const { data: inserted, error: insertError } = await supabase.from('store_agents')
+            .insert({
+                store_id: tienda,
+                status: 'registered',
+                display_name: ('Agente de ' + String(store.nombre || tienda)).slice(0, 80),
+                runtime_enabled: false,
+                settings: {}
+            })
+            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,created_at,updated_at,last_activity_at')
+            .maybeSingle();
+
+        let agent = inserted;
+        let created = Boolean(inserted);
+        if (insertError?.code === '23505') {
+            const existing = await supabase.from('store_agents')
+                .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,created_at,updated_at,last_activity_at')
+                .eq('store_id', tienda).maybeSingle();
+            if (existing.error) throw existing.error;
+            agent = existing.data;
+            created = false;
+        } else if (insertError) {
+            throw insertError;
+        }
+        if (!agent) throw new Error('AGENT_REGISTRATION_EMPTY');
+
+        if (created) {
+            await recordSentinelaAgentEvent(supabase, {
+                event: 'agent_registered', storeId: tienda, agentId: agent.agent_id,
+                actorUserId: req.user.id, storeName: store.nombre
+            });
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(created ? 201 : 200).json({
+            success: true, created, eligible: true,
+            agent: {
+                id: agent.agent_id, storeId: agent.store_id, status: agent.status,
+                displayName: agent.display_name, version: agent.agent_version,
+                runtimeEnabled: agent.runtime_enabled === true,
+                createdAt: agent.created_at, updatedAt: agent.updated_at,
+                lastActivityAt: agent.last_activity_at
+            },
+            runtime: 'not_implemented'
+        });
+    } catch (error) {
+        console.error('[StoreAgent] No se pudo registrar el agente:', error.code || 'AGENT_REGISTER_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo registrar el agente de esta tienda' });
+    }
+});
+
+router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
+    const tienda = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
+    const action = req.body?.action;
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) || !['pause', 'resume'].includes(action)) {
+        return res.status(400).json({ success: false, error: 'Acción o tienda inválida' });
+    }
+    try {
+        const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
+        if (!entitlements.exists) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+        if (entitlements.features?.whatsapp_agent !== true) {
+            return res.status(403).json({ success: false, code: 'PLAN_FEATURE_REQUIRED', error: 'El agente requiere un plan Premium activo y pagado.' });
+        }
+        const nextStatus = action === 'pause' ? 'paused' : 'registered';
+        const { data: agent, error } = await supabase.from('store_agents')
+            .update({ status: nextStatus, updated_at: new Date().toISOString() })
+            .eq('store_id', tienda).eq('status', action === 'pause' ? 'registered' : 'paused')
+            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,created_at,updated_at,last_activity_at')
+            .maybeSingle();
+        if (error) throw error;
+        if (!agent) {
+            const current = await supabase.from('store_agents')
+                .select('agent_id,status').eq('store_id', tienda).maybeSingle();
+            if (current.error) throw current.error;
+            if (!current.data) return res.status(404).json({ success: false, error: 'Primero debes registrar el agente.' });
+            if (current.data.status === 'disabled' || current.data.status === 'suspended') {
+                return res.status(409).json({ success: false, error: 'El estado actual del agente no permite esta acción.' });
+            }
+            return res.status(409).json({ success: false, error: 'El agente ya se encuentra en ese estado.' });
+        }
+        await recordSentinelaAgentEvent(supabase, {
+            event: action === 'pause' ? 'agent_paused' : 'agent_resumed',
+            storeId: tienda, agentId: agent.agent_id, actorUserId: req.user.id
+        });
+        return res.json({
+            success: true,
+            agent: {
+                id: agent.agent_id, storeId: agent.store_id, status: agent.status,
+                displayName: agent.display_name, version: agent.agent_version,
+                runtimeEnabled: agent.runtime_enabled === true,
+                createdAt: agent.created_at, updatedAt: agent.updated_at,
+                lastActivityAt: agent.last_activity_at
+            },
+            runtime: 'not_implemented'
+        });
+    } catch (error) {
+        console.error('[StoreAgent] No se pudo cambiar el estado:', error.code || 'AGENT_STATE_UPDATE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo cambiar el estado del agente' });
     }
 });
 
