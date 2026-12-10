@@ -3206,13 +3206,9 @@ window.addEventListener('load', async () => {
 // Registro global del Service Worker y comprobación de nuevas versiones.
 (() => {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
-    let refreshing = false;
     let registration = null;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
-        refreshing = true;
-        location.reload();
-    });
+    // Las actualizaciones del Service Worker no deben recargar el Panel Central.
+    // El navegador puede activar la versión nueva sin navegar ni perder el estado del panel.
     const checkForUpdate = async () => {
         try {
             registration = registration || await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
