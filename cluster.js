@@ -19,7 +19,10 @@ import os from 'os';
 import process from 'process';
 
 const CPUS = os.cpus().length;
-const MAX_WORKERS = Math.min(CPUS, 8); // Máximo 8 workers para no saturar
+const configuredWorkers = Number.parseInt(process.env.WEB_CONCURRENCY || '', 10);
+const MAX_WORKERS = Number.isInteger(configuredWorkers) && configuredWorkers > 0
+    ? Math.min(configuredWorkers, 8)
+    : Math.min(CPUS, 8); // Respeta el límite de concurrencia asignado por Render
 
 // Si PM2 maneja el clustering, este script solo arranca un worker.
 // PM2 manda variable de entorno pm_id y exec_mode fork.
