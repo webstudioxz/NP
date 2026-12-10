@@ -257,7 +257,7 @@ export async function getSentinelaOverview(supabase) {
   const since5m = new Date(now - 5 * 60 * 1000).toISOString();
 
   const [countResult, recentResult, activeResult, threatResult, storesResult,
-    outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult, workerHeartbeatResult] = await Promise.all([
+    outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult, deliveryRecentResult, workerHeartbeatResult] = await Promise.all([
     supabase.from('security_log').select('id', { count: 'exact', head: true })
       .eq('type', 'sentinela_navigation').gte('timestamp', since24h),
     supabase.from('security_log')
@@ -282,6 +282,9 @@ export async function getSentinelaOverview(supabase) {
     supabase.from('communication_outbox')
       .select('id,store_id,order_id,event_type,status,attempt_count,created_at,updated_at,last_error_code')
       .order('id', { ascending: false }).limit(200),
+    supabase.from('communication_deliveries')
+      .select('id,outbox_id,store_id,order_id,channel,status,attempt_count,target_count,success_count,failed_count,error_code,created_at,updated_at')
+      .order('id', { ascending: false }).limit(300),
     supabase.from('communication_worker_heartbeats')
       .select('worker_id,status,started_at,last_seen_at')
       .eq('status', 'active')
@@ -295,7 +298,7 @@ export async function getSentinelaOverview(supabase) {
   if (threatResult.error) throw threatResult.error;
   if (storesResult.error) throw storesResult.error;
 
-  const outboxResults = [outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult];
+  const outboxResults = [outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult, deliveryRecentResult];
   const outboxError = outboxResults.find(result => result.error)?.error || null;
   const outboxStatuses = outboxError ? null : {
     pending: outboxPendingResult.count || 0,
@@ -313,6 +316,21 @@ export async function getSentinelaOverview(supabase) {
     createdAt: row.created_at || null,
     updatedAt: row.updated_at || null,
     errorCode: typeof row.last_error_code === 'string' ? row.last_error_code.slice(0, 48) : null
+  }));
+  const deliveries = outboxError ? [] : (deliveryRecentResult.data || []).map(row => ({
+    id: row.id,
+    outboxId: String(row.outbox_id),
+    storeId: typeof row.store_id === 'string' && SLUG_RE.test(row.store_id) ? row.store_id : null,
+    orderId: row.order_id === null || row.order_id === undefined ? null : String(row.order_id).slice(0, 40),
+    channel: ['owner_push', 'whatsapp_manual', 'whatsapp_cloud'].includes(row.channel) ? row.channel : 'unknown',
+    status: ['pending', 'processing', 'sent', 'partial', 'failed', 'skipped', 'prepared', 'opened'].includes(row.status) ? row.status : 'unknown',
+    attempts: Number.isInteger(row.attempt_count) ? row.attempt_count : 0,
+    targets: Number.isInteger(row.target_count) ? row.target_count : 0,
+    delivered: Number.isInteger(row.success_count) ? row.success_count : 0,
+    failed: Number.isInteger(row.failed_count) ? row.failed_count : 0,
+    errorCode: typeof row.error_code === 'string' ? row.error_code.slice(0, 48) : null,
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null
   }));
   const outboxByStore = new Map();
   for (const item of outboxRecent) {
