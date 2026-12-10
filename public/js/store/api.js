@@ -100,10 +100,18 @@ window.StoreAPI = {
 
     async crearPedido(payload) {
         const authHeaders = await this.getCustomerAuthHeaders();
+        let sentinelaSessionId = null;
+        try {
+            sentinelaSessionId = sessionStorage.getItem('sentinela_session_v1');
+            if (!/^[0-9a-f-]{36}$/i.test(sentinelaSessionId || '')) sentinelaSessionId = null;
+        } catch {}
+        const requestPayload = payload && typeof payload === 'object' && !Array.isArray(payload)
+            ? { ...payload, _sentinelaSessionId: sentinelaSessionId }
+            : payload;
         const res = await fetch('/api/pedidos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...authHeaders },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(requestPayload)
         });
 
         let data;
