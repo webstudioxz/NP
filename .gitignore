@@ -1,0 +1,26 @@
+# Environment secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Credentials and private keys
+secrets/
+*.pem
+*.key
+*-credentials*.json
+service-account*.json
+
+# Dependencies and generated files
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.cache/
+*.log
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/

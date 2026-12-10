@@ -1851,5 +1851,4 @@ app.use((req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Puerto ${PORT}`);
     console.log(`🌐 URL Pública: ${APP_URL}`);
-    console.log(`👑 Superadmins: ${SUPERADMIN_EMAILS.join(', ') || '⚠️ NINGUNO'}`);
 });
