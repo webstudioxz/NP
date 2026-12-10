@@ -206,6 +206,7 @@
   // Geometría cortical: dos hemisferios simétricos con pliegues y surcos visibles.
   // La malla se genera una sola vez; los eventos reales solo recorren sus conexiones.
   const neurons=[],edges=[],foldEdges=[],coreShell=[];
+  const corticalPaths=[[],[]],corticalWaves=[];
   const brainRows=19,brainColumns=29;
   const brainSurface=(side,row,column)=>{
     const v=-.94+(row/(brainRows-1))*1.88;
@@ -258,6 +259,13 @@
     const t=(i/63)*Math.PI*2;
     coreShell.push({x:Math.cos(t)*.19,y:Math.sin(t)*.24,z:.035*Math.sin(t*2)});
   }
+  // Recorridos corticales continuos en zigzag: cada señal avanza por neuronas reales de la malla.
+  for(let sideIndex=0;sideIndex<2;sideIndex++){
+    for(let row=0;row<brainRows;row++){
+      const columns=row%2===0?[...Array(brainColumns).keys()]:[...Array(brainColumns).keys()].reverse();
+      for(const column of columns)corticalPaths[sideIndex].push(neurons[brainIndex(sideIndex,row,column)]);
+    }
+  }
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
   let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null;
@@ -273,8 +281,12 @@
   function pulse(from,to,type){
     const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
     if(!a||!b)return;
-    pulses.push({a:{...a},b:{...b},from,to,type:type||'flow',t:0,duration:type==='threat'?2.3:1.7});
+    const signalType=type||'flow';
+    pulses.push({a:{...a},b:{...b},from,to,type:signalType,t:0,duration:signalType==='threat'?2.3:1.7});
     if(pulses.length>180)pulses.splice(0,pulses.length-180);
+    // La corteza solo se activa cuando pulse() recibe un evento o transición real.
+    corticalWaves.push({side:stableHash(from+'>'+to+'>'+signalType)%2,t:0,type:signalType,duration:signalType==='threat'?2.1:1.35});
+    if(corticalWaves.length>90)corticalWaves.splice(0,corticalWaves.length-90);
   }
   function ingest(events,threats,dbEvents,stores){
     for(const store of stores){
@@ -404,6 +416,21 @@
     for(const p of coreShell)addPoint(points,p,[.52,.96,.93],2.5,.68);
     addPoint(points,{x:0,y:0,z:0},[.82,1,1],15,.95);
     addPoint(points,{x:0,y:0,z:0},[.25,.9,.9],30,.18);
+
+    // Descarga sináptica viajera: un pulso recorre la corteza y deja una estela breve.
+    for(let i=corticalWaves.length-1;i>=0;i--){
+      const wave=corticalWaves[i];
+      wave.t+=dt/(reducedMotion?wave.duration*2:wave.duration);
+      if(wave.t>=1){corticalWaves.splice(i,1);continue;}
+      const path=corticalPaths[wave.side];
+      const index=Math.min(path.length-1,Math.floor(wave.t*(path.length-1)));
+      const color=wave.type==='threat'?[1,.28,.42]:wave.type==='db'?[.76,.62,1]:wave.type==='return'?[.38,.72,1]:[.43,1,.88];
+      for(let trail=4;trail>=0;trail--){
+        const point=path[Math.max(0,index-trail)];
+        addPoint(points,point,color,trail===0?9:5,.96-trail*.16);
+      }
+      if(index>0)addLine(lines,path[index-1],path[index],color,.9,2.1);
+    }
 
     for(const n of systems){
       const active=pulses.some(p=>p.from===n.id||p.to===n.id);
