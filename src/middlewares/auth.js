@@ -20,7 +20,7 @@ export function createAdminSessionToken() {
     const authFingerprint = getAdminAuthFingerprint();
     if (!key || !authFingerprint) return null;
     const issuedAt = Date.now();
-    const expiry = issuedAt + 3600000;
+    const expiry = issuedAt + (30 * 24 * 60 * 60 * 1000);
     const payload = Buffer.from(JSON.stringify({
         role: 'superadmin', authFingerprint, issuedAt, expiry,
         nonce: crypto.randomBytes(16).toString('hex')
