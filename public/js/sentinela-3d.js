@@ -194,15 +194,14 @@
     for(const item of threats.slice().reverse()){
       if(!item?.id)continue;
       const key='threat:'+item.id;if(seen.has(key))continue;seen.add(key);
-      pulse('admin','core','threat');
-      pulse('core','server','threat');
-      if(item.origin==='supabase'||/supabase|postgres|postgrest|storage/i.test(String(item.type||'')))
-        pulse('core','supabase','threat');
+      const origin = eventsToSystem(item.origin || item.source || item.type);
+      if (origin) pulse(origin,'core','threat');
+      else pulse('core','core','threat');
     }
     for(const item of dbEvents.slice().reverse()){
       if(!item?.id)continue;
       const key='db:'+item.id;if(seen.has(key))continue;seen.add(key);
-      pulse('core','supabase',item.severity==='info'?'db':'threat');
+      pulse('supabase','core',item.severity==='info'?'db':'threat');
     }
     if(seen.size>8000)seen=new Set(Array.from(seen).slice(-4000));
     const empty=document.getElementById('sentinelMapEmpty');
@@ -219,7 +218,7 @@
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-    const projection=perspective(Math.PI/4,width/height,.1,60);
+    const projection=perspective(Math.PI/4,Math.max(width/height,1.45),.1,60);
     gl.uniformMatrix4fv(locations.mvp,false,multiply(projection,viewMatrix(rotation)));
     gl.uniform1f(locations.pixelRatio,dpr);
 
@@ -282,10 +281,10 @@
   }
   function projectToScreen(p){
     const c=Math.cos(rotation),s=Math.sin(rotation);
-    const x=p.x*c-p.z*s,z=p.x*s+p.z*c;
+    const x=p.x*c+p.z*s,z=-p.x*s+p.z*c;
     const y=p.y*Math.cos(-.12)-z*Math.sin(-.12);
     const zz=p.y*Math.sin(-.12)+z*Math.cos(-.12)-9.2;
-    const f=1/Math.tan(Math.PI/8),aspect=width/height;
+    const f=1/Math.tan(Math.PI/8),aspect=Math.max(width/height,1.45);
     const ndcX=(x*f/aspect)/(-zz),ndcY=(y*f)/(-zz);
     return {x:(ndcX+1)*width/2,y:(1-ndcY)*height/2};
   }
