@@ -418,11 +418,9 @@ app.use('/api/admin', (req, res, next) => {
 app.use(async (req, res, next) => {
     if (!req.path.startsWith('/api/') || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
     const pathname = (req.path || '').replace(/\/+$/, '') || '/';
-    if (pathname === '/api/sentinela/event') {
-        return res.status(410).json({ success: false, error: 'La telemetría anónima está deshabilitada.' });
-    }
-
     const publicPurchase = req.method === 'POST' && pathname === '/api/pagos/generar';
+    // Telemetría anónima estrictamente limitada: evento y sesión validados en el router.
+    const publicSentinelaTelemetry = req.method === 'POST' && pathname === '/api/sentinela/event';
     const customerOperations = req.method === 'POST' &&
         ['/api/pedidos', '/api/recetas/subir', '/api/reservas', '/api/product-ratings'].includes(pathname);
     const ownerOrAdminOperations = /^\/api\/(?:mi-tienda|mis-productos|mis-pedidos|reservas)(?:\/|$)/.test(pathname);
@@ -430,7 +428,7 @@ app.use(async (req, res, next) => {
     const createStore = req.method === 'POST' && pathname === '/api/crear-tienda-cliente';
     const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
 
-    if (publicPurchase || customerOperations || ownerOrAdminOperations || pushOperations || createStore || adminOperation) return next();
+    if (publicPurchase || publicSentinelaTelemetry || customerOperations || ownerOrAdminOperations || pushOperations || createStore || adminOperation) return next();
 
     const ip = req.ip || 'unknown';
     await logSecurityEvent({
