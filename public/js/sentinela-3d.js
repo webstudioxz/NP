@@ -406,7 +406,8 @@
       const key='outbox:'+item.id+':'+item.status+':'+String(item.updatedAt||item.createdAt||'');
       if(seen.has(key))continue;
       seen.add(key);
-      ensureStoreNode(item.storeId,item.storeName||item.storeId);
+      const knownStore=byId('store:'+item.storeId);
+      ensureStoreNode(item.storeId,item.storeName||knownStore?.label||item.storeId);
       if(item.status==='pending')pulse('orders','communications','flow');
       else if(item.status==='processing')pulse('communications','server','flow');
       else if(item.status==='completed'){pulse('server','communications','return');pulse('communications','core','return');}
