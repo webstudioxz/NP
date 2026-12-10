@@ -198,8 +198,9 @@ app.use(async (req, res, next) => {
     const scanInput = { query: req.query || {} };
     const declaredSize = Number(req.headers['content-length'] || 0);
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
-        req.body && typeof req.body === 'object' && !Array.isArray(req.body) &&
-        declaredSize <= 256 * 1024) {
+        req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+        // scanObject limita cada cadena individual para mantener acotado el coste,
+        // incluso cuando el JSON incluye imágenes codificadas en Base64.
         scanInput.body = req.body;
     }
 
