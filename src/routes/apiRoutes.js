@@ -527,7 +527,7 @@ router.post('/mi-tienda/agente/conversaciones/:conversationId/mensajes', require
         const previousProductMessage = (recentMessages || []).find(item =>
             item.sender_role === 'assistant' &&
             item.metadata && typeof item.metadata.matchedProductId === 'string' &&
-            /^\\d{1,20}$/.test(item.metadata.matchedProductId)
+            /^\d{1,20}$/.test(item.metadata.matchedProductId)
         );
         const reply = await generateCatalogReply({
             supabase,
