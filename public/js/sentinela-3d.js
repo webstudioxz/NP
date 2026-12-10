@@ -46,7 +46,7 @@
   const targetFor = value => {
     const raw=String(value||'');
     const hit=eventTargets.find(([re])=>re.test(raw));
-    return hit ? hit[1] : 'store';
+    return hit ? hit[1] : null;
   };
   let width=1,height=1,dpr=1,rotation=0,lastFrame=0,particles=[],seen=new Set();
   let sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null,resizeObserver,raf=0;
@@ -69,13 +69,14 @@
   function pulse(from,to,type='flow'){
     const a=from==='core'?core:nodeById(from),b=to==='core'?core:nodeById(to);
     if(!a||!b)return;
-    particles.push({a,b,type,t:0,duration:type==='threat'?2.25:1.65,phase:Math.random()*.2});
+    particles.push({a,b,type,t:0,duration:type==='threat'?2.25:1.65,phase:.12});
     if(particles.length>240)particles.splice(0,particles.length-240);
   }
   function ingest(events=[],threats=[],dbEvents=[]){
     for(const item of [...events].reverse()){
       if(!item?.id||seen.has('e-'+item.id))continue;seen.add('e-'+item.id);
       const target=targetFor(item.event),sessionId=String(item.session||'');
+      if(!target)continue;
       pulse(latestBySession.get(sessionId)||'store',target,'flow');pulse(target,'core','flow');
       pulse('core','server','flow');
       if(sessionId){
