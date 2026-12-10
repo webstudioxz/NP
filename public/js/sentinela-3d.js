@@ -258,7 +258,7 @@
         if(previous)pulse(previous,target,'flow');
         else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');if(target!==storeNode.id)pulse(storeNode.id,target,'flow');}
         // Recorrido real de telemetría: etapa de tienda -> API -> registro Supabase -> Centinela.
-        pulse(target,'server','flow');
+        if(target!=='server')pulse(target,'server','flow');
         pulse('server','supabase',item.origin==='server'?'db':'flow');
         pulse('supabase','core','db');
         latestBySession.set(flowId,target);
