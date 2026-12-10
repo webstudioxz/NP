@@ -9,6 +9,7 @@ const ALLOWED_EVENTS = new Set([
 const SLUG_RE = /^[a-zA-Z0-9_-]{1,80}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const recentBySession = new Map();
+const storeNameCache = new Map();
 
 function cleanLabel(value, max = 80) {
   if (typeof value !== 'string') return null;
@@ -50,6 +51,23 @@ export async function recordSentinelaEvent(supabase, input) {
   recentBySession.set(sessionId, now);
 
   const store = typeof input.store === 'string' && SLUG_RE.test(input.store) ? input.store : null;
+  let storeName = null;
+  if (store) {
+    const cachedStore = storeNameCache.get(store);
+    if (cachedStore && cachedStore.expiresAt > now) {
+      storeName = cachedStore.name;
+    } else {
+      try {
+        const { data: storeRecord } = await supabase.from('stores').select('nombre').eq('id', store).maybeSingle();
+        storeName = typeof storeRecord?.nombre === 'string' ? storeRecord.nombre.slice(0, 100) : null;
+        if (storeNameCache.size > 1000) {
+          for (const [key, value] of storeNameCache) if (value.expiresAt <= now) storeNameCache.delete(key);
+          if (storeNameCache.size > 1000) storeNameCache.clear();
+        }
+        storeNameCache.set(store, { name: storeName, expiresAt: now + 5 * 60 * 1000 });
+      } catch { storeName = null; }
+    }
+  }
   const category = cleanLabel(input.category, 60);
   const productId = typeof input.productId === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(input.productId)
     ? input.productId : null;
@@ -62,6 +80,8 @@ export async function recordSentinelaEvent(supabase, input) {
     session: sessionId,
     route,
     store,
+    storeName,
+    storeVerified: Boolean(storeName),
     category,
     productId,
     errorCode,
