@@ -851,6 +851,23 @@
         </article>
         <div class="sentinel-security-note"><i class="fas fa-user-shield"></i><span><strong>Privacidad:</strong> identificadores aleatorios por pestaña. No se almacenan IP, user-agent, nombre, teléfono, dirección, credenciales, receta médica ni contenido de formularios en los eventos de navegación.</span></div>
     </section>
+
+<div class="modal fade" id="sentinelThreatModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fas fa-shield-halved me-2"></i>Investigación de amenaza</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body" id="sentinelThreatDetail">
+                <div class="text-center py-4"><i class="fas fa-spinner fa-spin"></i> Analizando evidencia registrada...</div>
+            </div>
+            <div class="modal-footer" id="sentinelThreatActions">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
 </div>
 
 <!-- MODAL: CREAR TIENDA -->
@@ -1466,6 +1483,60 @@ window.addEventListener('sentinela:session-select', event => {
     host.innerHTML='<div class="row g-2 mb-2"><div class="col-md-4"><small class="text-muted">ETAPA ACTUAL</small><div class="fw-bold">'+escapeHtml(session.stage||'—')+'</div></div><div class="col-md-4"><small class="text-muted">ÚLTIMA ACCIÓN</small><div class="fw-bold">'+escapeHtml(session.lastEvent||'—')+'</div></div><div class="col-md-4"><small class="text-muted">TIENDA</small><div class="fw-bold">'+escapeHtml(session.store||'—')+'</div></div></div><div class="small fw-bold text-muted mb-1">RECORRIDO REGISTRADO</div>'+(rows||'<small class="text-muted">No hay más eventos disponibles.</small>');
 });
 
+async function investigarAmenaza(id) {
+    const modalEl = document.getElementById('sentinelThreatModal');
+    const detail = document.getElementById('sentinelThreatDetail');
+    const actions = document.getElementById('sentinelThreatActions');
+    if (!modalEl || !detail || !actions || !id) return;
+    detail.innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin"></i> Revisando registro...</div>';
+    actions.innerHTML = '<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    try {
+        const response = await api('/api/admin/sentinela/threats/' + encodeURIComponent(id));
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo investigar');
+        const threat = result.threat;
+        const explanations = (threat.explanations || []).map(reason => '<li>' + escapeHtml(reason) + '</li>').join('');
+        const detections = (threat.detections || []).map(value => '<span class="badge bg-warning text-dark me-1">' + escapeHtml(value) + '</span>').join('') || '<span class="text-muted">Sin clasificación técnica específica</span>';
+        const fields = (threat.fields || []).map(value => '<code class="me-1">' + escapeHtml(value) + '</code>').join('') || 'No se registraron campos concretos.';
+        detail.innerHTML = '<div class="d-flex flex-wrap gap-2 mb-3"><span class="badge bg-danger">' + escapeHtml(threat.severity) + '</span><span class="badge bg-secondary">' + escapeHtml(threat.type) + '</span><span class="badge bg-' + (threat.blocked ? 'success' : 'warning') + '">' + (threat.blocked ? 'Contenida' : 'Sin contener') + '</span></div><h6 class="fw-bold">Por qué se marcó como amenaza</h6><ul>' + explanations + '</ul><h6 class="fw-bold mt-3">Señales detectadas</h6><div class="mb-3">' + detections + '</div><h6 class="fw-bold">Contexto registrado</h6><p class="mb-1">Acción: <code>' + escapeHtml(threat.action || '—') + '</code></p><p class="mb-1">Método: <code>' + escapeHtml(threat.method || '—') + '</code></p><p class="mb-1">Campos: ' + fields + '</p><p class="small text-muted mt-3 mb-0">La clasificación es una señal para revisión, no una prueba automática de intrusión. No se muestran direcciones IP completas.</p>';
+        if (threat.canContain && !threat.blocked) {
+            actions.innerHTML = '<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button><button type="button" class="btn btn-danger" id="sentinelContainBtn">Bloquear origen durante 24 horas</button>';
+            document.getElementById('sentinelContainBtn').addEventListener('click', () => contenerAmenaza(id));
+        } else {
+            actions.innerHTML = '<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>';
+        }
+    } catch (error) {
+        detail.innerHTML = '<div class="alert alert-warning mb-0">' + escapeHtml(error.message || 'No se pudo recuperar la evidencia.') + '</div>';
+    }
+}
+
+async function contenerAmenaza(id) {
+    if (!confirm('¿Confirmas bloquear el origen asociado a esta alerta durante 24 horas? Esta acción afecta las solicitudes de esa IP.')) return;
+    const button = document.getElementById('sentinelContainBtn');
+    if (button) { button.disabled = true; button.textContent = 'Aplicando contención...'; }
+    try {
+        const response = await api('/api/admin/sentinela/threats/' + encodeURIComponent(id) + '/contain', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: true })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo aplicar el bloqueo');
+        showToast(result.alreadyBlocked ? 'El origen ya estaba bloqueado.' : 'Origen bloqueado durante 24 horas.');
+        bootstrap.Modal.getInstance(document.getElementById('sentinelThreatModal'))?.hide();
+        await loadSentinela();
+    } catch (error) {
+        showToast(error.message || 'Error al aplicar la contención', 'error');
+        if (button) { button.disabled = false; button.textContent = 'Bloquear origen durante 24 horas'; }
+    }
+}
+
+document.addEventListener('click', event => {
+    const button = event.target.closest('[data-sentinel-investigate]');
+    if (button) investigarAmenaza(button.getAttribute('data-sentinel-investigate'));
+});
+
 async function loadSentinela() {
     const rows = document.getElementById('sentinelActivityRows');
     if (!rows) return;
@@ -1524,7 +1595,9 @@ async function loadSentinela() {
             threatRows.innerHTML = threats.length ? threats.slice(0,40).map(item => {
                 const date = new Date(item.timestamp);
                 const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-                return `<tr><td>${time}</td><td><strong>${escapeHtml(item.type || 'alerta')}</strong><span class="badge bg-danger ms-1">${escapeHtml(item.severity || 'high')}</span></td><td>${escapeHtml(item.action || '—')}</td><td><span class="sentinel-session-tag">${escapeHtml(item.source || 'unknown')}</span></td><td>${item.blocked ? 'Bloqueado' : 'Registrado'}</td></tr>`;
+                const threatId = String(item.id ?? '');
+                const investigable = threatId && !threatId.startsWith('db-');
+                return `<tr><td>${time}</td><td><strong>${escapeHtml(item.type || 'alerta')}</strong><span class="badge bg-danger ms-1">${escapeHtml(item.severity || 'high')}</span></td><td>${escapeHtml(item.action || '—')}</td><td><span class="sentinel-session-tag">${escapeHtml(item.source || 'unknown')}</span></td><td>${item.blocked ? 'Bloqueado' : 'Registrado'} ${investigable ? `<button type="button" class="btn btn-sm btn-outline-primary ms-2" data-sentinel-investigate="${escapeHtml(threatId)}">Investigar</button>` : '<small class="text-muted">Auditoría externa</small>'}</td></tr>`;
             }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Sin amenazas críticas o altas registradas.</td></tr>';
         }
 
