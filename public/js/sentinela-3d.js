@@ -42,6 +42,7 @@
     'uniform mat4 uMvp;',
     'uniform float uPixelRatio;',
     'varying vec4 vColor;',
+    'uniform float uPointMode;',
     'void main(){',
     '  gl_Position = uMvp * vec4(aPosition, 1.0);',
     '  gl_PointSize = clamp(aSize * uPixelRatio, 1.0, 48.0);',
@@ -52,9 +53,8 @@
     'precision mediump float;',
     'varying vec4 vColor;',
     'void main(){',
-    '  vec2 p = gl_PointCoord - vec2(0.5);',
-    '  float d = length(p);',
-    '  float alpha = 1.0 - smoothstep(0.28, 0.5, d);',
+    '  float alpha = 1.0;',
+    '  if(uPointMode > 0.5){ vec2 p = gl_PointCoord - vec2(0.5); float d = length(p); alpha = 1.0 - smoothstep(0.28, 0.5, d); }',
     '  if(alpha < 0.02) discard;',
     '  gl_FragColor = vec4(vColor.rgb, vColor.a * alpha);',
     '}'
@@ -89,7 +89,8 @@
     color:gl.getAttribLocation(program,'aColor'),
     size:gl.getAttribLocation(program,'aSize'),
     mvp:gl.getUniformLocation(program,'uMvp'),
-    pixelRatio:gl.getUniformLocation(program,'uPixelRatio')
+    pixelRatio:gl.getUniformLocation(program,'uPixelRatio'),
+    pointMode:gl.getUniformLocation(program,'uPointMode')
   };
   const lineBuffer = gl.createBuffer();
   const pointBuffer = gl.createBuffer();
@@ -162,7 +163,7 @@
   function pulse(from,to,type){
     const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
     if(!a||!b)return;
-    pulses.push({a:{...a},b:{...b},type:type||'flow',t:0,duration:type==='threat'?2.3:1.7});
+    pulses.push({a:{...a},b:{...b},from,to,type:type||'flow',t:0,duration:type==='threat'?2.3:1.7});
     if(pulses.length>180)pulses.splice(0,pulses.length-180);
   }
   function ingest(events,threats,dbEvents){
@@ -211,7 +212,7 @@
   function render(now){
     raf=0;
     if(document.hidden||!canvas.isConnected||canvas.getBoundingClientRect().width===0)return;
-    const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;
+    const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;hitTargets=[];
     rotation+=dt*(reducedMotion?.035:.13);
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -245,7 +246,7 @@
     addPoint(points,{x:0,y:0,z:0},[.25,.9,.9],30,.18);
 
     for(const n of systems){
-      const active=pulses.some(p=>p.a===n||p.b===n);
+      const active=pulses.some(p=>p.from===n.id||p.to===n.id);
       addPoint(points,n,n.color,active?12:8,active?.98:.82);
       hitTargets.push({id:n.id,point:n,r:20});
     }
@@ -269,8 +270,10 @@
     }
 
     bindBuffer(lineBuffer,lines);
+    gl.uniform1f(locations.pointMode,0);
     gl.drawArrays(gl.LINES,0,lines.length/8);
     bindBuffer(pointBuffer,points);
+    gl.uniform1f(locations.pointMode,1);
     gl.drawArrays(gl.POINTS,0,points.length/8);
     gl.disable(gl.BLEND);
     // Etiquetas HTML permanecen accesibles y no dependen del shader.
