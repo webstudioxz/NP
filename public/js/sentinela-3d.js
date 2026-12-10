@@ -203,28 +203,55 @@
     return multiply(rotateX,rotateY);
   }
 
-  const golden=Math.PI*(3-Math.sqrt(5)),neurons=[],edges=[],coreShell=[];
-  for(let i=0;i<260;i++){
-    const side=i%2===0?-1:1,index=Math.floor(i/2);
-    const y=1-(index/129)*2,r=Math.sqrt(Math.max(0,1-y*y)),t=golden*index;
-    const fold=1+.075*Math.sin(t*5+y*12)+.035*Math.cos(t*9-y*7);
-    const lateral=.16+r*Math.cos(t)*.76*fold;
-    const depth=r*Math.sin(t)*.82*fold;
-    neurons.push({x:side*lateral*1.22,y:y*1.14,z:depth*1.18,phase:(i%23)/23});
-  }
-  for(let i=0;i<neurons.length;i++){
-    const near=[];
-    for(let j=i+1;j<neurons.length;j++){
-      const a=neurons[i],b=neurons[j],d=(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2;
-      if(d<.105) near.push([j,d]);
+  // Geometría cortical: dos hemisferios simétricos con pliegues y surcos visibles.
+  // La malla se genera una sola vez; los eventos reales solo recorren sus conexiones.
+  const neurons=[],edges=[],foldEdges=[],coreShell=[];
+  const brainRows=13,brainColumns=19;
+  const brainSurface=(side,row,column)=>{
+    const v=-.94+(row/(brainRows-1))*1.88;
+    const u=-Math.PI/2+(column/(brainColumns-1))*Math.PI;
+    const radius=Math.sqrt(Math.max(.025,1-v*v));
+    const fold=1
+      +.075*Math.sin(u*8.5+v*10.5)
+      +.042*Math.sin(u*15-v*17)
+      +.022*Math.cos(u*23+v*8);
+    const lateral=.12+Math.cos(u)*.91*radius*fold;
+    const depth=Math.sin(u)*.73*radius*fold;
+    return {x:side*lateral,y:v*1.17,z:depth,phase:(row*brainColumns+column)/((brainRows*brainColumns)-1)};
+  };
+  const brainIndex=(sideIndex,row,column)=>sideIndex*brainRows*brainColumns+row*brainColumns+column;
+  for(let sideIndex=0;sideIndex<2;sideIndex++){
+    const side=sideIndex===0?-1:1;
+    for(let row=0;row<brainRows;row++){
+      for(let column=0;column<brainColumns;column++){
+        neurons.push(brainSurface(side,row,column));
+        if(column<brainColumns-1)edges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row,column+1)]);
+        if(row<brainRows-1)edges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row+1,column)]);
+        if(row<brainRows-1&&column<brainColumns-1&&((row+column)%2===0))
+          edges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row+1,column+1)]);
+      }
     }
-    near.sort((a,b)=>a[1]-b[1]).slice(0,4).forEach(v=>edges.push([i,v[0]]));
+    // Surcos principales: curvas largas sobre cada hemisferio, no una retícula uniforme.
+    for(let row=1;row<brainRows-1;row+=2){
+      for(let column=0;column<brainColumns-1;column++){
+        foldEdges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row,column+1)]);
+      }
+    }
+    for(let column=2;column<brainColumns-1;column+=4){
+      for(let row=0;row<brainRows-1;row++){
+        foldEdges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row+1,column)]);
+      }
+    }
   }
-  for(let i=0;i<90;i++){
-    const side=i%2===0?-1:1,index=Math.floor(i/2);
-    const y=1-(index/44)*2,r=Math.sqrt(Math.max(0,1-y*y)),t=golden*index;
-    const fold=1+.05*Math.sin(t*5+y*12);
-    coreShell.push({x:side*(.06+r*Math.cos(t)*.34*fold),y:y*.42,z:r*Math.sin(t)*.36*fold});
+  // Puentes neuronales entre hemisferios, concentrados en el cuerpo calloso.
+  for(let row=3;row<brainRows-3;row+=2){
+    const left=brainIndex(0,row,Math.floor((brainColumns-1)/2));
+    const right=brainIndex(1,row,Math.floor((brainColumns-1)/2));
+    edges.push([left,right]);
+  }
+  for(let i=0;i<48;i++){
+    const t=(i/47)*Math.PI*2;
+    coreShell.push({x:Math.cos(t)*.16,y:Math.sin(t)*.28,z:.02});
   }
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
@@ -360,7 +387,7 @@
         addLine(lines,a,b,isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
       }
     }
-    for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.22,.72,.76],.24,.7);
+    for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.25,.69,.73],.18,.65);\n    for(const [a,b] of foldEdges)addLine(lines,neurons[a],neurons[b],[.48,.86,.86],.34,.95);
 
     // Núcleo cerebral y actividad neuronal volumétrica.
     for(let i=0;i<neurons.length;i++){
