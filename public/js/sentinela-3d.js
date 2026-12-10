@@ -428,18 +428,27 @@
         addLine(lines,a,b,isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
       }
     }
-    for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.18,.54,.67],.25,.72);
-    // Pliegues corticales con mayor contraste: la anatomía del cerebro domina la escena.
-    for(const [a,b] of foldEdges)addLine(lines,neurons[a],neurons[b],[.43,.91,.91],.58,1.25);
-
-    // Núcleo cerebral y actividad neuronal volumétrica.
-    for(let i=0;i<neurons.length;i++){
-      const p=neurons[i],f=.55+.45*Math.sin(now/700+p.phase*6.28);
-      addPoint(points,p,[.31,.91,.91],2.0+f*1.45,.66+f*.3);
+    for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.72,.82,1],.48,1.05);
+    // Pliegues corticales: cian en el hemisferio izquierdo y azul eléctrico en el derecho.
+    for(const [a,b] of foldEdges){
+      const midX=(neurons[a].x+neurons[b].x)*.5;
+      const color=midX<0?[.28,.94,.88]:[.43,.68,1];
+      addLine(lines,neurons[a],neurons[b],color,.68,1.35);
     }
-    for(const p of coreShell)addPoint(points,p,[.52,.96,.93],2.5,.68);
-    addPoint(points,{x:0,y:0,z:0},[.82,1,1],15,.95);
-    addPoint(points,{x:0,y:0,z:0},[.25,.9,.9],30,.18);
+
+    // Dos hemisferios con identidad cromática propia y respiración luminosa muy sutil.
+    // El brillo es ambiental; solo los impulsos recibidos representan actividad registrada.
+    for(let i=0;i<neurons.length;i++){
+      const p=neurons[i],left=p.x<0;
+      const phase=left?0:Math.PI;
+      const f=reducedMotion?.72:.72+.28*Math.sin(now/1250+phase+p.phase*2.2);
+      const color=left?[.24,.91,.84]:[.39,.67,1];
+      addPoint(points,p,color,2.0+f*1.55,.58+f*.36);
+    }
+    const coreGlow=reducedMotion?.72:.72+.28*Math.sin(now/620);
+    for(const p of coreShell)addPoint(points,p,[.76,.88,1],2.2+coreGlow,.62+coreGlow*.18);
+    addPoint(points,{x:0,y:0,z:0},[.91,.98,1],14+coreGlow*3,.96);
+    addPoint(points,{x:0,y:0,z:0},[.42,.72,1],32+coreGlow*8,.2);
 
     // Descarga sináptica viajera: un pulso recorre la corteza y deja una estela breve.
     for(let i=corticalWaves.length-1;i>=0;i--){
