@@ -818,6 +818,10 @@
             </article>
         </div>
 
+        <article class="sentinel-module sentinel-activity" id="sentinelSelectedSession" aria-live="polite">
+            <div class="sentinel-module-head"><span><i class="fas fa-location-crosshairs"></i> Sesión seleccionada</span><small id="sentinelSelectedStatus">PULSA UN PUNTO DE USUARIO EN EL MAPA</small></div>
+            <div id="sentinelSelectedDetails" class="sentinel-module-note">Selecciona un punto activo para consultar su recorrido real. La posición representa la etapa de navegación, no una ubicación física.</div>
+        </article>
         <article class="sentinel-module sentinel-activity">
             <div class="sentinel-module-head"><span><i class="fas fa-wave-square"></i> Actividad reciente</span><small id="sentinelUpdatedAt">SIN ACTUALIZAR</small></div>
             <div class="table-responsive">
@@ -1450,6 +1454,17 @@ function logout() {
     document.getElementById('passInput').value = '';
     showToast('👋 Sesión cerrada');
 }
+
+window.addEventListener('sentinela:session-select', event => {
+    const session=event.detail?.session,status=document.getElementById('sentinelSelectedStatus'),host=document.getElementById('sentinelSelectedDetails');
+    if(!status||!host||!session)return;
+    status.textContent='SESIÓN ANÓNIMA · '+event.detail.sessionId.slice(0,8).toUpperCase();
+    const rows=(session.history||[]).map(item=>{
+      const date=new Date(item.timestamp),time=Number.isNaN(date.getTime())?'—':date.toLocaleString('es-ES');
+      return '<div class="d-flex justify-content-between gap-3 py-2 border-bottom"><span><strong>'+escapeHtml(String(item.event||'').replaceAll('_',' '))+'</strong><br><small class="text-muted">'+escapeHtml(item.route||'/')+'</small></span><small class="text-muted text-end">'+escapeHtml(time)+'</small></div>';
+    }).join('');
+    host.innerHTML='<div class="row g-2 mb-2"><div class="col-md-4"><small class="text-muted">ETAPA ACTUAL</small><div class="fw-bold">'+escapeHtml(session.stage||'—')+'</div></div><div class="col-md-4"><small class="text-muted">ÚLTIMA ACCIÓN</small><div class="fw-bold">'+escapeHtml(session.lastEvent||'—')+'</div></div><div class="col-md-4"><small class="text-muted">TIENDA</small><div class="fw-bold">'+escapeHtml(session.store||'—')+'</div></div></div><div class="small fw-bold text-muted mb-1">RECORRIDO REGISTRADO</div>'+(rows||'<small class="text-muted">No hay más eventos disponibles.</small>');
+});
 
 async function loadSentinela() {
     const rows = document.getElementById('sentinelActivityRows');
