@@ -1,8 +1,9 @@
-// Consumidor interno de la cola persistente de comunicaciones.
-// Valida la existencia del pedido y su tienda. No contacta WhatsApp ni otros proveedores.
+// Orquestador de comunicaciones: valida el pedido y despacha el aviso push del propietario.
+// WhatsApp permanece manual; nunca se declara como enviado desde este trabajador.
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { supabase } from '../config/supabase.js';
+import { sendPushToAll } from '../utils/pushNotifications.js';
 
 const POLL_INTERVAL_MS = 2000;
 const LEASE_SECONDS = 120;
@@ -75,13 +76,94 @@ async function processNextEvent() {
   }
 
   try {
-    // Solo se consultan la referencia del pedido y su tienda; no se leen datos del cliente.
+    // Datos mínimos: nunca se leen ni se envían nombre, teléfono o dirección del cliente.
     const { data: order, error: orderError } = await supabase.from('orders')
-      .select('id,tienda').eq('id', Number(event.order_id)).eq('tienda', event.store_id).maybeSingle();
+      .select('id,tienda,total,moneda').eq('id', Number(event.order_id)).eq('tienda', event.store_id).maybeSingle();
     if (orderError) throw orderError;
     if (!order) {
       await failClaim(event, 'ORDER_NOT_FOUND_OR_STORE_MISMATCH', false);
       return true;
+    }
+
+    const { data: store, error: storeError } = await supabase.from('stores')
+      .select('id,configuracion').eq('id', event.store_id).maybeSingle();
+    if (storeError) throw storeError;
+    if (!store) {
+      await failClaim(event, 'STORE_NOT_FOUND', false);
+      return true;
+    }
+
+    const configuredMode = store.configuracion?.notificaciones_modo;
+    const notificationMode = ['admin', 'whatsapp', 'ambos'].includes(configuredMode) ? configuredMode : 'admin';
+    const shouldPush = notificationMode === 'admin' || notificationMode === 'ambos';
+
+    const deliveryKey = `outbox:${event.id}:owner_push`;
+    let { data: delivery, error: deliveryError } = await supabase.from('communication_deliveries')
+      .insert({
+        outbox_id: event.id, store_id: event.store_id, order_id: Number(event.order_id),
+        channel: 'owner_push', status: shouldPush ? 'processing' : 'skipped',
+        idempotency_key: deliveryKey, attempt_count: shouldPush ? 1 : 0,
+        started_at: shouldPush ? new Date().toISOString() : null,
+        completed_at: shouldPush ? null : new Date().toISOString(),
+        error_code: shouldPush ? null : 'NOTIFICATION_MODE_EXCLUDES_PUSH'
+      }).select().maybeSingle();
+
+    if (deliveryError?.code === '23505') {
+      const existing = await supabase.from('communication_deliveries').select('*')
+        .eq('idempotency_key', deliveryKey).maybeSingle();
+      if (existing.error) throw existing.error;
+      delivery = existing.data;
+      deliveryError = null;
+    }
+    if (deliveryError) throw deliveryError;
+    if (!delivery) throw Object.assign(new Error('DELIVERY_RECORD_MISSING'), { code: 'DELIVERY_RECORD_MISSING' });
+
+    if (shouldPush && ['pending', 'failed'].includes(delivery.status)) {
+      const { data: claimed, error: claimError } = await supabase.from('communication_deliveries')
+        .update({
+          status: 'processing', attempt_count: Number(delivery.attempt_count || 0) + 1,
+          started_at: new Date().toISOString(), completed_at: null, error_code: null, updated_at: new Date().toISOString()
+        }).eq('id', delivery.id).in('status', ['pending', 'failed']).select().maybeSingle();
+      if (claimError) throw claimError;
+      if (claimed) delivery = claimed;
+      else {
+        const latest = await supabase.from('communication_deliveries').select('status')
+          .eq('id', delivery.id).maybeSingle();
+        if (latest.error) throw latest.error;
+        if (latest.data?.status === 'processing') return true;
+      }
+    }
+
+    if (shouldPush && !['sent', 'partial', 'skipped'].includes(delivery.status)) {
+      const result = await sendPushToAll({
+        title: 'Nuevo pedido recibido',
+        body: `Pedido #${order.id} · Total: ${Number(order.total || 0).toFixed(2)} ${String(order.moneda || 'CUP').slice(0, 3)}`,
+        url: `/admin-cliente?tienda=${event.store_id}`,
+        tienda: event.store_id
+      });
+
+      const { error: saveDeliveryError } = await supabase.from('communication_deliveries')
+        .update({
+          status: result.status,
+          target_count: result.targetCount,
+          success_count: result.successCount,
+          failed_count: result.failedCount,
+          error_code: result.errorCode,
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }).eq('id', delivery.id).eq('status', 'processing');
+      if (saveDeliveryError) throw saveDeliveryError;
+      if (result.status === 'failed') {
+        throw Object.assign(new Error(result.errorCode || 'PUSH_DELIVERY_FAILED'), { code: result.errorCode || 'PUSH_DELIVERY_FAILED' });
+      }
+      console.info('[communication-worker] entrega push registrada', {
+        eventId: event.id, storeId: event.store_id, status: result.status,
+        targets: result.targetCount, delivered: result.successCount, failed: result.failedCount
+      });
+    } else if (!shouldPush) {
+      console.info('[communication-worker] push omitido por configuración de tienda', {
+        eventId: event.id, storeId: event.store_id, notificationMode
+      });
     }
 
     const { data: completed, error: completeError } = await supabase.rpc('complete_communication_outbox_event', {
@@ -92,7 +174,7 @@ async function processNextEvent() {
       console.warn('[communication-worker] reserva vencida antes de confirmar', { eventId: event.id, storeId: event.store_id });
       return true;
     }
-    console.info('[communication-worker] evento validado y procesado internamente', {
+    console.info('[communication-worker] evento procesado por el orquestador', {
       eventId: event.id, storeId: event.store_id, orderId: event.order_id
     });
     return true;
