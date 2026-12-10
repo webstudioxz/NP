@@ -292,7 +292,7 @@
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
   const cameraDistance=()=>width<640?10.3:width<1000?8.5:7.1;
-  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null;
+  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null,storeFocusAt=0;
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const nowTime=()=>Date.now();
   function resize(){
@@ -420,12 +420,34 @@
     gl.uniform1f(locations.pixelRatio,dpr);
 
     const lines=[],points=[];
-    // Ramas de flujo: cada sistema nace del núcleo, sin órbitas ni anillos decorativos.
-    for(const [from,to] of flowEdges){
-      const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
-      if(a&&b){
-        const isSecurity=from==='security'||to==='security';
-        addLine(lines,a,b,isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
+    // Vista global: arquitectura completa. Vista de tienda: solo su rama y sus usuarios.
+    const storeBranchEdges = [
+      ['core','store:'+selectedStoreId],
+      ['store:'+selectedStoreId,'products'],
+      ['products','orders'],
+      ['orders','server'],
+      ['server','supabase']
+    ];
+    if(selectedStoreId){
+      const branchProgress=Math.min(1,Math.max(0,(now-storeFocusAt)/900));
+      const branchAlpha=.24+.58*(1-Math.pow(1-branchProgress,3));
+      for(const [from,to] of storeBranchEdges){
+        const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
+        if(a&&b)addLine(lines,a,b,[.28,.88,1],branchAlpha,1.25+branchProgress*1.1);
+      }
+      // El usuario se conecta exclusivamente con la tienda a la que pertenece.
+      for(const [flowId,record] of dynamicUsers){
+        if(record.storeId!=='store:'+selectedStoreId)continue;
+        const store=byId(record.storeId);
+        if(store)addLine(lines,record.node,store,[.30,1,.83],.82,1.7);
+      }
+    }else{
+      for(const [from,to] of flowEdges){
+        const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
+        if(a&&b){
+          const isSecurity=from==='security'||to==='security';
+          addLine(lines,a,b,isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
+        }
       }
     }
     for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.72,.82,1],.48,1.05);
@@ -465,12 +487,18 @@
       if(index>0)addLine(lines,path[index-1],path[index],color,.9,2.1);
     }
 
+    const selectedBranchSystems=new Set(['products','orders','server','supabase']);
     for(const n of systems){
-      if(selectedStoreId&&n.kind==='store'&&n.id!=='store:'+selectedStoreId)continue;
-      if(selectedStoreId&&n.kind==='user'&&dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId)continue;
+      if(selectedStoreId){
+        if(n.kind==='store'&&n.id!=='store:'+selectedStoreId)continue;
+        if(n.kind==='user'&&dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId)continue;
+        if(!n.kind&&!selectedBranchSystems.has(n.id))continue;
+      }
       const active=pulses.some(p=>p.from===n.id||p.to===n.id);
-      addPoint(points,n,n.color,active?12:8,active ? .98 : .82);
-      if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:20});
+      const focused=n.id==='store:'+selectedStoreId;
+      const selectedUser=n.kind==='user'&&n.flowId===selectedSession;
+      addPoint(points,n,focused||selectedUser? [ .55,1,.94 ]:n.color,focused?17:selectedUser?15:active?12:8,focused||selectedUser?.99:active?.98:.82);
+      if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:focused?28:20});
     }
     // Cada nodo dinámico de usuario representa una sesión real asociada a una tienda.
     for(const [flowId,record] of dynamicUsers){
@@ -556,7 +584,11 @@
     if(found.session){
       selectedSession=found.id;
       const session=sessions.get(found.id);
-      if(session?.store){selectedStoreId=session.store;window.dispatchEvent(new CustomEvent('sentinela:store-select',{detail:{storeId:session.store,store:session.storeName||session.store}}));}
+      if(session?.store){
+        selectedStoreId=session.store;
+        storeFocusAt=performance.now();
+        window.dispatchEvent(new CustomEvent('sentinela:store-select',{detail:{storeId:session.store,store:session.storeName||session.store}}));
+      }
       window.dispatchEvent(new CustomEvent('sentinela:session-select',{detail:{
         sessionId:session?.sessionId||found.id,flowId:found.id,session:session?{...session,history:session.history.slice().reverse()}:null
       }}));
@@ -565,6 +597,7 @@
       if(system?.kind==='store'){
         selectedStoreId=system.id.slice(6);
         selectedSession=null;
+        storeFocusAt=performance.now();
         window.dispatchEvent(new CustomEvent('sentinela:store-select',{detail:{storeId:selectedStoreId,store:system.label}}));
       }else{
         window.dispatchEvent(new CustomEvent('sentinela:system-select',{detail:{systemId:found.id,system:system?.label||found.id}}));
@@ -601,7 +634,9 @@
 
   window.Sentinela3D={
     selectStore(slug){
-      selectedStoreId=slug&&/^[a-zA-Z0-9_-]{1,80}$/.test(slug)?slug:null;
+      const nextStore=slug&&/^[a-zA-Z0-9_-]{1,80}$/.test(slug)?slug:null;
+      if(nextStore!==selectedStoreId)storeFocusAt=performance.now();
+      selectedStoreId=nextStore;
       selectedSession=null;
       if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
       return selectedStoreId;
