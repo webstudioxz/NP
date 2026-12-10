@@ -80,7 +80,7 @@ async function logStoreFlowEvent(input) {
 // y valida con Supabase la identidad de los propietarios.
 const requireOwnerOrAdmin = async (req, res, next) => {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+([a-f0-9]{64})$/i);
+    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
     const adminSession = match ? getAdminSession(match[1]) : null;
     if (adminSession) {
         req.isAdminSession = true;
@@ -259,7 +259,7 @@ async function resolveSentinelaActor(req) {
     const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) return { verified: false, id: null, email: null, role: 'anonymous' };
     const token = match[1];
-    if (/^[a-f0-9]{64}$/i.test(token) && getAdminSession(token)) return { verified: true, id: null, email: null, role: 'superadmin' };
+    if (/^[A-Za-z0-9._-]{40,1024}$/i.test(token) && getAdminSession(token)) return { verified: true, id: null, email: null, role: 'superadmin' };
     try {
         const { data, error } = await supabase.auth.getUser(token);
         if (error || !data?.user?.id) return { verified: false, id: null, email: null, role: 'invalid_token' };
