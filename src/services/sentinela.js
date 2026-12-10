@@ -257,7 +257,7 @@ export async function getSentinelaOverview(supabase) {
   const since5m = new Date(now - 5 * 60 * 1000).toISOString();
 
   const [countResult, recentResult, activeResult, threatResult, storesResult,
-    outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult] = await Promise.all([
+    outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult, workerHeartbeatResult] = await Promise.all([
     supabase.from('security_log').select('id', { count: 'exact', head: true })
       .eq('type', 'sentinela_navigation').gte('timestamp', since24h),
     supabase.from('security_log')
@@ -281,7 +281,12 @@ export async function getSentinelaOverview(supabase) {
     supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'failed'),
     supabase.from('communication_outbox')
       .select('id,store_id,order_id,event_type,status,attempt_count,created_at,updated_at,last_error_code')
-      .order('id', { ascending: false }).limit(200)
+      .order('id', { ascending: false }).limit(200),
+    supabase.from('communication_worker_heartbeats')
+      .select('worker_id,status,started_at,last_seen_at')
+      .eq('status', 'active')
+      .gte('last_seen_at', new Date(now - 45000).toISOString())
+      .order('last_seen_at', { ascending: false }).limit(1)
   ]);
 
   if (countResult.error) throw countResult.error;
@@ -432,6 +437,11 @@ export async function getSentinelaOverview(supabase) {
     communicationOutbox: {
       status: outboxError ? 'unavailable' : 'connected',
       errorCode: outboxError ? String(outboxError.code || 'OUTBOX_QUERY_FAILED').slice(0, 48) : null,
+      worker: workerHeartbeatResult.error
+        ? { status: 'unavailable', lastSeenAt: null }
+        : workerHeartbeatResult.data?.length
+          ? { status: 'online', lastSeenAt: workerHeartbeatResult.data[0].last_seen_at, startedAt: workerHeartbeatResult.data[0].started_at }
+          : { status: 'offline', lastSeenAt: null },
       totals: outboxStatuses,
       total: outboxStatuses ? Object.values(outboxStatuses).reduce((sum, value) => sum + value, 0) : null,
       recent: outboxRecent
