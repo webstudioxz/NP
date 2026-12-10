@@ -1865,9 +1865,39 @@ app.post('/api/sentinela/event', async (req, res) => {
         const now = Date.now();
         let bucket = sentinelaRequestBuckets.get(ipKey);
         if (!bucket || bucket.resetAt <= now) bucket = { count: 0, resetAt: now + 60000 };
-        if (bucket.count >= 90) {
+        if (bucket.count >= 150) {
+            const suppliedSession = req.body?.sessionId || req.body?.session_id;
+            const session = typeof suppliedSession === 'string' && SENTINELA_SESSION_RE.test(suppliedSession)
+                ? suppliedSession : null;
+            await logSecurityEvent({
+                ip: ipKey,
+                userAgent: req.headers['user-agent'],
+                action: req.path,
+                type: 'sentinela_telemetry_abuse',
+                severity: 'high',
+                blocked: true,
+                userId: session,
+                details: {
+                    method: 'POST',
+                    detections: ['telemetry_rate_abuse'],
+                    fields: ['event'],
+                    session,
+                    count: bucket.count,
+                    window_seconds: 60,
+                    enforcement: 'automatic_ip_block'
+                }
+            });
+            if (ipKey !== 'unknown') {
+                await banIp(ipKey, 'Sentinela: abuso de telemetría (más de 150 solicitudes/minuto)', 'sentinela-auto', 24);
+                ipBanCheckCache.delete(ipKey);
+            }
             res.setHeader('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
-            return res.status(429).json({ success: false, error: 'Telemetría limitada temporalmente' });
+            return res.status(403).json({
+                success: false,
+                error: 'Origen bloqueado por exceso automatizado de telemetría.',
+                code: 'SENTINELA_TELEMETRY_ABUSE',
+                blocked: true
+            });
         }
         bucket.count += 1;
         sentinelaRequestBuckets.set(ipKey, bucket);
