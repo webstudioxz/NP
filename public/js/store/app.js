@@ -1115,7 +1115,8 @@ window.StoreApp = {
             }
             const payload = {
                 tienda: this.currentStore, nombre, telefono, carnet: carnet || null, direccion,
-                items: Cart.items.map(i => ({ id: i.id, nombre: i.nombre, precio: i.precio, qty: i.qty, imagen: i.imagen || '' })),
+                // El servidor recupera imagen y precio desde Supabase; no enviar imágenes al endpoint.
+                items: Cart.items.map(i => ({ id: i.id, qty: i.qty })),
                 total: parseFloat(total.toFixed(2)), moneda: StoreUI.currentCurrency, metodoPago
             };
 
