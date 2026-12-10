@@ -257,17 +257,15 @@ export async function getSentinelaOverview(supabase) {
       httpStatus: Number.isInteger(details.httpStatus) ? details.httpStatus : null,
       limitField: typeof details.limitField === 'string' ? details.limitField.slice(0, 120) : null,
       diagnosis: typeof details.diagnosis === 'string' ? details.diagnosis.slice(0, 180) : null,
-      category: details.category || null,
-      productId: details.productId || null,
-      orderId: details.orderId || null,
-      orderCode: details.orderCode || null,
+      category: typeof details.category === 'string' ? details.category.slice(0, 60) : null,
+      productId: typeof details.productId === 'string' ? details.productId.slice(0, 40) : null,
+      orderId: details.orderId === undefined || details.orderId === null ? null : String(details.orderId).slice(0, 40),
+      orderCode: typeof details.orderCode === 'string' ? details.orderCode.slice(0, 16) : null,
       origin: details.origin === 'server' ? 'server' : 'browser',
-      errorCode: typeof details.errorCode === 'string' ? details.errorCode : null,
-      httpStatus: Number.isInteger(details.httpStatus) ? details.httpStatus : null,
       storeVerified: details.storeVerified === true,
       identityVerified: details.identityVerified === true,
       actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
-      actorRole: typeof details.actorRole === 'string' ? details.actorRole : null,
+      actorRole: typeof details.actorRole === 'string' ? details.actorRole.slice(0, 32) : null,
       session: details.session || row.user_id || null
     };
   });
