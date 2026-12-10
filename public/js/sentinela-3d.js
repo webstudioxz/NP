@@ -63,20 +63,12 @@
       node.color = color;
       return node;
     }
-    if (dynamicStores.size >= 8) {
-      const oldest = dynamicStores.keys().next().value;
-      const oldId = 'store:' + oldest;
-      const oldUsers = [...dynamicUsers.entries()].filter(([, value]) => value.storeId === oldId).map(([key]) => key);
-      oldUsers.forEach(key => removeUserNode(key));
-      const index = systems.findIndex(item => item.id === oldId);
-      if (index >= 0) systems.splice(index, 1);
-      dynamicStores.delete(oldest);
-      for (let i = flowEdges.length - 1; i >= 0; i--) if (flowEdges[i][0] === oldId || flowEdges[i][1] === oldId) flowEdges.splice(i, 1);
-    }
+    // No expulsar tiendas del modelo por límites visuales: la identidad multi-tienda
+    // debe permanecer estable. La capa visual podrá agrupar nodos sin perder sus datos.
     const index = dynamicStores.size;
-    const column = index % 3;
-    const row = Math.floor(index / 3);
-    node = { id, label: String(name || slug).slice(0, 24), x: -2.55 - column * .42, y: -.05 - row * .34, z: .42 + column * .06, color, kind: 'store', status: resolvedStatus };
+    const column = index % 10;
+    const row = Math.floor(index / 10);
+    node = { id, label: String(name || slug).slice(0, 24), x: -3.6 + column * .8, y: 2.65 - row * .48, z: .42 + (column % 3) * .06, color, kind: 'store', status: resolvedStatus };
     systems.push(node);
     dynamicStores.set(slug, node);
     flowEdges.push(['store', id], [id, 'products']);
@@ -101,7 +93,9 @@
       const session = sessions.get(key);
       if (!session || nowTime() - session.lastSeen > 5 * 60 * 1000) removeUserNode(key);
     }
-    while (dynamicUsers.size >= 128) removeUserNode(dynamicUsers.keys().next().value);
+    // Conservar sesiones independientes; la selección visual no debe borrar su identidad.
+    // El límite es de protección de memoria, no una sustitución silenciosa de sesiones.
+    if (dynamicUsers.size >= 2000) return null;
     const index = dynamicUsers.size;
     const angle = (stableHash(flowId) / 4294967296) * Math.PI * 2;
     const radius = .52 + (index % 3) * .12;
@@ -290,9 +284,18 @@
         if(previous)pulse(previous,target,'flow');
         else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');if(target!==storeNode.id)pulse(storeNode.id,target,'flow');}
         // Recorrido real de telemetría: etapa de tienda -> API -> registro Supabase -> Centinela.
-        if(target!=='server')pulse(target,'server','flow');
-        pulse('server','supabase',item.origin==='server'?'db':'flow');
-        pulse('supabase','core','db');
+        if(item.origin==='server'){
+          // Evento de respuesta real: el retorno recorre el camino inverso de la última
+          // etapa conocida de esta sesión. No se fabrica confirmación sin evento backend.
+          const previous=latestBySession.get(flowId);
+          pulse('server','supabase','db');
+          pulse('supabase','core','db');
+          if(previous){pulse('server',previous,'return');pulse('core',previous,'return');}
+        }else{
+          if(target!=='server')pulse(target,'server','flow');
+          pulse('server','supabase','flow');
+          pulse('supabase','core','db');
+        }
         latestBySession.set(flowId,target);
         const session=sessions.get(flowId)||{id:flowId,sessionId,history:[]};
         session.stage=target;
@@ -385,7 +388,7 @@
       if(p.t>=1){pulses.splice(i,1);continue;}
       const t=p.t*p.t*(3-2*p.t);
       const point={x:p.a.x+(p.b.x-p.a.x)*t,y:p.a.y+(p.b.y-p.a.y)*t,z:p.a.z+(p.b.z-p.a.z)*t};
-      const color=p.type==='threat'?[1,.24,.39]:p.type==='db'?[.72,.57,1]:[.36,1,.88];
+      const color=p.type==='threat'?[1,.24,.39]:p.type==='db'?[.72,.57,1]:p.type==='return'?[.30,.68,1]:[.36,1,.88];
       addPoint(points,point,color,p.type==='threat'?13:10,1);
     }
 
