@@ -101,7 +101,7 @@ window.StoreAPI = {
         const authHeaders = await this.getCustomerAuthHeaders();
         const res = await fetch('/api/pedidos', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...authHeaders },
             body: JSON.stringify(payload)
         });
 
