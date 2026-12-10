@@ -256,7 +256,8 @@ export async function getSentinelaOverview(supabase) {
   const since24h = new Date(now - 24 * 60 * 60 * 1000).toISOString();
   const since5m = new Date(now - 5 * 60 * 1000).toISOString();
 
-  const [countResult, recentResult, activeResult, threatResult, storesResult] = await Promise.all([
+  const [countResult, recentResult, activeResult, threatResult, storesResult,
+    outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult] = await Promise.all([
     supabase.from('security_log').select('id', { count: 'exact', head: true })
       .eq('type', 'sentinela_navigation').gte('timestamp', since24h),
     supabase.from('security_log')
@@ -273,7 +274,14 @@ export async function getSentinelaOverview(supabase) {
       .gte('timestamp', since24h)
       .or('severity.eq.critical,severity.eq.high,type.eq.rate_limit')
       .order('timestamp', { ascending: false }).limit(80),
-    supabase.from('stores').select('id,nombre,created_at,activa,estado_pago').order('created_at', { ascending: false }).limit(100)
+    supabase.from('stores').select('id,nombre,created_at,activa,estado_pago').order('created_at', { ascending: false }).limit(100),
+    supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'processing'),
+    supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
+    supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'failed'),
+    supabase.from('communication_outbox')
+      .select('id,store_id,order_id,event_type,status,attempt_count,created_at,updated_at,last_error_code')
+      .order('id', { ascending: false }).limit(200)
   ]);
 
   if (countResult.error) throw countResult.error;
@@ -281,6 +289,36 @@ export async function getSentinelaOverview(supabase) {
   if (activeResult.error) throw activeResult.error;
   if (threatResult.error) throw threatResult.error;
   if (storesResult.error) throw storesResult.error;
+
+  const outboxResults = [outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult];
+  const outboxError = outboxResults.find(result => result.error)?.error || null;
+  const outboxStatuses = outboxError ? null : {
+    pending: outboxPendingResult.count || 0,
+    processing: outboxProcessingResult.count || 0,
+    completed: outboxCompletedResult.count || 0,
+    failed: outboxFailedResult.count || 0
+  };
+  const outboxRecent = outboxError ? [] : (outboxRecentResult.data || []).map(row => ({
+    id: row.id,
+    storeId: typeof row.store_id === 'string' && SLUG_RE.test(row.store_id) ? row.store_id : null,
+    orderId: row.order_id === null || row.order_id === undefined ? null : String(row.order_id).slice(0, 40),
+    event: row.event_type === 'order.created' ? row.event_type : 'unknown',
+    status: ['pending', 'processing', 'completed', 'failed'].includes(row.status) ? row.status : 'unknown',
+    attempts: Number.isInteger(row.attempt_count) ? row.attempt_count : 0,
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null,
+    errorCode: typeof row.last_error_code === 'string' ? row.last_error_code.slice(0, 48) : null
+  }));
+  const outboxByStore = new Map();
+  for (const item of outboxRecent) {
+    if (!item.storeId) continue;
+    const current = outboxByStore.get(item.storeId) || { recentEvents: 0, pending: 0, processing: 0, completed: 0, failed: 0, lastEventAt: null };
+    current.recentEvents++;
+    if (Object.hasOwn(current, item.status)) current[item.status]++;
+    const stamp = item.updatedAt || item.createdAt;
+    if (stamp && (!current.lastEventAt || Date.parse(stamp) > Date.parse(current.lastEventAt))) current.lastEventAt = stamp;
+    outboxByStore.set(item.storeId, current);
+  }
 
   const recent = (recentResult.data || []).map(row => {
     const details = parseDetails(row.details);
@@ -349,6 +387,7 @@ export async function getSentinelaOverview(supabase) {
         createdAt: row.created_at || null,
         status: row.estado_pago === 'cancelado' ? 'rejected' : (row.activa === false ? 'pending' : 'active'),
         activeSessions: activeSessionsByStore.get(row.id)?.size || 0,
+        communication: outboxByStore.get(row.id) || { recentEvents: 0, pending: 0, processing: 0, completed: 0, failed: 0, lastEventAt: null },
         ...activity
       };
     }),
@@ -390,6 +429,13 @@ export async function getSentinelaOverview(supabase) {
     supabaseActivity: supabaseLogs.events.slice(0, 40),
     supabaseLogStatus: supabaseLogs.status,
     eventCounts,
+    communicationOutbox: {
+      status: outboxError ? 'unavailable' : 'connected',
+      errorCode: outboxError ? String(outboxError.code || 'OUTBOX_QUERY_FAILED').slice(0, 48) : null,
+      totals: outboxStatuses,
+      total: outboxStatuses ? Object.values(outboxStatuses).reduce((sum, value) => sum + value, 0) : null,
+      recent: outboxRecent
+    },
     updatedAt: new Date(now).toISOString()
   };
 }
