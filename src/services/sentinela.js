@@ -255,6 +255,8 @@ export async function getSentinelaOverview(supabase) {
       storeName: typeof details.storeName === 'string' ? details.storeName.slice(0, 100) : null,
       errorCode: typeof details.errorCode === 'string' ? details.errorCode.slice(0, 48) : null,
       httpStatus: Number.isInteger(details.httpStatus) ? details.httpStatus : null,
+      limitField: typeof details.limitField === 'string' ? details.limitField.slice(0, 120) : null,
+      diagnosis: typeof details.diagnosis === 'string' ? details.diagnosis.slice(0, 180) : null,
       category: details.category || null,
       productId: details.productId || null,
       orderId: details.orderId || null,
