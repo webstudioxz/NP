@@ -336,16 +336,28 @@ app.use(async (req, res, next) => {
             } catch { /* La evidencia de tienda queda como no verificada si Supabase no responde. */ }
         }
         const responseStatus = tooLarge ? 413 : 403;
+        const orderFlowDiagnostic = tooLarge && req.path === '/api/pedidos';
+        const suppliedSession = req.body?._sentinelaSessionId;
+        const sessionId = typeof suppliedSession === 'string' && /^[0-9a-f-]{36}$/i.test(suppliedSession) ? suppliedSession : null;
         await logSecurityEvent({
-            ip, userAgent: req.headers['user-agent'], action: req.path,
-            type: tooLarge ? 'sentinela_input_limit' : 'sentinela_scan_rejected',
-            severity: 'high', blocked: true, userId: actor.id,
+            ip, userAgent: req.headers['user-agent'],
+            action: orderFlowDiagnostic ? 'checkout_error' : req.path,
+            type: orderFlowDiagnostic ? 'sentinela_navigation' : (tooLarge ? 'sentinela_input_limit' : 'sentinela_scan_rejected'),
+            severity: orderFlowDiagnostic ? 'warning' : 'high',
+            blocked: !orderFlowDiagnostic,
+            userId: orderFlowDiagnostic ? sessionId : actor.id,
             details: {
                 method: req.method,
+                route: req.path,
+                session: sessionId,
+                store: orderFlowDiagnostic ? (storeContext?.id || req.body?.tienda || null) : storeContext,
+                storeName: storeContext?.name || null,
                 actorUserId: actor.id, actorEmail: actor.email, actorRole: actor.role,
                 identityVerified: actor.verified,
                 identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
                 reason: error?.code || 'SCAN_ERROR',
+                errorCode: orderFlowDiagnostic ? 'SENTINELA_INPUT_LIMIT' : null,
+                httpStatus: responseStatus,
                 limitReason: error?.limitReason || null,
                 limitValue: Number.isFinite(error?.limitValue) ? error.limitValue : null,
                 requestBlocked: true,
@@ -354,8 +366,6 @@ app.use(async (req, res, next) => {
                 ipBanApplied: false,
                 ipBanPersisted: false,
                 accountSuspended: false,
-                identityStatus: req.user?.id ? 'authenticated' : 'not_available_at_scan_stage',
-                store: storeContext,
                 learningStatus: 'rule_based_no_adaptive_learning'
             }
         });
