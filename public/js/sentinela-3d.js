@@ -281,20 +281,20 @@
       if(!target)continue;
       if(sessionId){
         const previous=latestBySession.get(flowId);
-        if(previous)pulse(previous,target,'flow');
-        else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');if(target!==storeNode.id)pulse(storeNode.id,target,'flow');}
-        // Recorrido real de telemetría: etapa de tienda -> API -> registro Supabase -> Centinela.
+        // El cerebro participa ANTES de coordinar la siguiente etapa:
+        // evento de cliente -> núcleo analítico -> módulo especializado.
         if(item.origin==='server'){
-          // Evento de respuesta real: el retorno recorre el camino inverso de la última
-          // etapa conocida de esta sesión. No se fabrica confirmación sin evento backend.
-          const previous=latestBySession.get(flowId);
+          // Solo una respuesta real del backend activa el recorrido de retorno.
           pulse('server','supabase','db');
           pulse('supabase','core','db');
-          if(previous){pulse('server',previous,'return');pulse('core',previous,'return');}
+          if(previous)pulse('core',previous,'return');
         }else{
+          if(previous)pulse(previous,'core','flow');
+          else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');pulse(storeNode.id,'core','flow');}
+          else pulse(target,'core','flow');
+          pulse('core',target,'flow');
           if(target!=='server')pulse(target,'server','flow');
           pulse('server','supabase','flow');
-          pulse('supabase','core','db');
         }
         latestBySession.set(flowId,target);
         const session=sessions.get(flowId)||{id:flowId,sessionId,history:[]};
