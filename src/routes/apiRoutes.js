@@ -10,9 +10,8 @@ import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
 import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
-import { recordSentinelaEvent } from '../services/sentinela.js';
+import { recordSentinelaEvent, recordSentinelaAgentEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
-import { recordSentinelaAgentEvent } from '../services/sentinela.js';
 
 const router = express.Router();
 
@@ -258,15 +257,21 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         }
         if (!agent) throw new Error('AGENT_REGISTRATION_EMPTY');
 
+        let sentinelaRecorded = true;
         if (created) {
-            await recordSentinelaAgentEvent(supabase, {
-                event: 'agent_registered', storeId: tienda, agentId: agent.agent_id,
-                actorUserId: req.user.id, storeName: store.nombre
-            });
+            try {
+                await recordSentinelaAgentEvent(supabase, {
+                    event: 'agent_registered', storeId: tienda, agentId: agent.agent_id,
+                    actorUserId: req.user.id, storeName: store.nombre
+                });
+            } catch (telemetryError) {
+                sentinelaRecorded = false;
+                console.error('[StoreAgent] Registro Centinela pendiente:', telemetryError.code || 'AGENT_TELEMETRY_FAILED');
+            }
         }
         res.setHeader('Cache-Control', 'no-store');
         return res.status(created ? 201 : 200).json({
-            success: true, created, eligible: true,
+            success: true, created, eligible: true, sentinelaRecorded,
             agent: {
                 id: agent.agent_id, storeId: agent.store_id, status: agent.status,
                 displayName: agent.display_name, version: agent.agent_version,
@@ -311,12 +316,18 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
             }
             return res.status(409).json({ success: false, error: 'El agente ya se encuentra en ese estado.' });
         }
-        await recordSentinelaAgentEvent(supabase, {
-            event: action === 'pause' ? 'agent_paused' : 'agent_resumed',
-            storeId: tienda, agentId: agent.agent_id, actorUserId: req.user.id
-        });
+        let sentinelaRecorded = true;
+        try {
+            await recordSentinelaAgentEvent(supabase, {
+                event: action === 'pause' ? 'agent_paused' : 'agent_resumed',
+                storeId: tienda, agentId: agent.agent_id, actorUserId: req.user.id
+            });
+        } catch (telemetryError) {
+            sentinelaRecorded = false;
+            console.error('[StoreAgent] Cambio de estado sin telemetría:', telemetryError.code || 'AGENT_TELEMETRY_FAILED');
+        }
         return res.json({
-            success: true,
+            success: true, sentinelaRecorded,
             agent: {
                 id: agent.agent_id, storeId: agent.store_id, status: agent.status,
                 displayName: agent.display_name, version: agent.agent_version,
