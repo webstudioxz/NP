@@ -95,7 +95,7 @@ export async function recordSentinelaEvent(supabase, input) {
     user_agent: null,
     action: event,
     type: 'sentinela_navigation',
-    severity: event === 'checkout_error' ? 'warning' : 'info',
+    severity: event === 'checkout_error' ? 'medium' : 'info',
     details,
     user_id: sessionId,
     blocked: false
