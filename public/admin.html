@@ -1036,7 +1036,7 @@
                     <article><span>FALLIDOS</span><strong id="sentinelOutboxFailed">—</strong></article>
                 </div>
                 <div class="table-responsive"><table class="table sentinel-outbox-table mb-0"><thead><tr><th>Evento</th><th>Tienda</th><th>Pedido</th><th>Estado de cola</th><th>Canal / entrega</th><th>Intentos</th><th>Última actualización</th></tr></thead><tbody id="sentinelOutboxRows"><tr><td colspan="7" class="text-center text-muted py-3">Leyendo cola persistente...</td></tr></tbody></table></div>
-                <p class="sentinel-module-note mb-0">La cola registra eventos de pedido de forma transaccional. Un evento pendiente todavía no significa que se haya enviado un WhatsApp. La entrega solo se confirmará con respuesta del proveedor.</p>
+                <p class="sentinel-module-note mb-0">La cola registra pedidos y resultados por canal. El aviso push muestra aceptación del servicio de notificaciones, no lectura del dispositivo. WhatsApp manual no se marca como enviado; WhatsApp Cloud permanece desactivado hasta integrar y verificar el proveedor.</p>
             </article>
             <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
                 <div class="sentinel-module-head"><span><i class="fas fa-brain"></i> Cerebro neuronal y ecosistema</span><div class="sentinel-brain-controls"><small id="sentinelMapMeta">VISTA GLOBAL</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar vista</button></div></div>
