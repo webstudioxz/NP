@@ -16,7 +16,7 @@ import { requireAuth, getAdminSession } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { recordSentinelaEvent } from './src/services/sentinela.js';
-import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent } from './security.js';
+import { isBanned, getLocalBan, banIp, setSupabaseClient, scanObject, logSecurityEvent } from './security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
@@ -264,6 +264,10 @@ const ipBanCheckCache = new Map();
 app.use(async (req, res, next) => {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     if (ip === 'unknown') return next();
+    const localBan = getLocalBan(ip);
+    if (localBan) {
+        return res.status(403).json({ success: false, error: 'Acceso temporalmente bloqueado.', banned: true });
+    }
     const now = Date.now();
     let cached = ipBanCheckCache.get(ip);
     if (!cached || cached.expiresAt <= now) {
