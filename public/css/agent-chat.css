@@ -1,0 +1,23 @@
+.store-agent-widget{position:fixed;right:18px;bottom:24px;z-index:1080;font-family:Inter,system-ui,sans-serif;color:#0c2d48}
+.store-agent-launch{display:flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:13px 18px;background:#0c2d48;color:#fff;box-shadow:0 12px 34px rgba(12,45,72,.24);font-weight:700;cursor:pointer}
+.store-agent-launch:hover{background:#12466b}
+.store-agent-launch-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#e0f2fe;color:#0369a1}
+.store-agent-panel{position:absolute;right:0;bottom:66px;width:min(370px,calc(100vw - 28px));height:min(520px,calc(100dvh - 150px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbe7f1;border-radius:20px;background:#fff;box-shadow:0 22px 65px rgba(12,45,72,.22)}
+.store-agent-panel[hidden]{display:none}
+.store-agent-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;background:#f1f8fd;border-bottom:1px solid #dcebf7}
+.store-agent-head-copy{min-width:0}
+.store-agent-head strong{display:block;font-size:14px;line-height:1.35}
+.store-agent-head small{display:block;margin-top:3px;color:#567086;font-size:11px}
+.store-agent-close{width:34px;height:34px;flex:0 0 auto;border:0;border-radius:50%;background:#fff;color:#24455e;font-size:20px;cursor:pointer}
+.store-agent-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:15px;background:#fbfdff}
+.store-agent-bubble{max-width:88%;padding:10px 12px;border-radius:14px;background:#eaf3fa;color:#183b54;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.store-agent-bubble.visitor{align-self:flex-end;background:#0c2d48;color:#fff;border-bottom-right-radius:4px}
+.store-agent-bubble.assistant{align-self:flex-start;border-bottom-left-radius:4px}
+.store-agent-status{padding:7px 14px;color:#60788b;font-size:11px;border-top:1px solid #edf2f6}
+.store-agent-compose{display:flex;gap:8px;padding:10px;border-top:1px solid #e5edf4;background:#fff}
+.store-agent-compose input{min-width:0;flex:1;border:1px solid #cbd9e5;border-radius:12px;padding:11px 12px;font:inherit;font-size:13px;color:#17384f}
+.store-agent-compose button{width:44px;flex:0 0 44px;border:0;border-radius:12px;background:#0284c7;color:#fff;font-size:16px;cursor:pointer}
+.store-agent-compose button:disabled{opacity:.55;cursor:wait}
+.store-agent-privacy{padding:0 12px 10px;margin:0;background:#fff;color:#718497;font-size:10px;text-align:center}
+@media(max-width:600px){.store-agent-widget{right:12px;bottom:88px}.store-agent-launch{padding:10px 13px;font-size:13px}.store-agent-panel{bottom:60px;width:min(370px,calc(100vw - 24px));height:min(500px,calc(100dvh - 170px))}}
+@media(prefers-reduced-motion:reduce){.store-agent-panel,.store-agent-launch{transition:none!important}}
