@@ -227,6 +227,7 @@ export const createOrder = async (req, res) => {
             await recordSentinelaBusinessEvent(supabase, {
                 event: replayed ? 'order_replayed' : 'order_created',
                 sessionId: sentinelaSessionId,
+                actorUserId: req.user?.id,
                 storeId: store.id,
                 orderId: orderData.id,
                 orderCode: codigoCliente
