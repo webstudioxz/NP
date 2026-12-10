@@ -29,13 +29,68 @@
     {id:'staff',label:'PERSONAL',x:-1.2,y:2.0,z:.25,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i}
   ];
   const flowEdges = [['customer','store'],['customer','google'],['google','server'],['store','products'],['products','orders'],['orders','server'],['server','supabase'],['server','admin'],['plans','server'],['approvals','server'],['staff','admin']];
+  const dynamicStores = new Map();
+  const dynamicUsers = new Map();
   const byId = id => systems.find(s => s.id === id);
   const core = {x:0,y:0,z:0};
   const eventsToSystem = value => {
     const raw = String(value || '');
-    const node = systems.find(s => s.keys.test(raw));
+    const node = systems.find(s => s.keys && s.keys.test(raw));
     return node ? node.id : null;
   };
+  function stableHash(value) {
+    let hash = 2166136261;
+    for (const char of String(value)) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
+    return hash >>> 0;
+  }
+  function ensureStoreNode(slug, name) {
+    const id = 'store:' + slug;
+    let node = byId(id);
+    if (node) { if (name) node.label = String(name).slice(0, 28); return node; }
+    if (dynamicStores.size >= 24) {
+      const oldest = dynamicStores.keys().next().value;
+      const oldId = 'store:' + oldest;
+      const oldUsers = [...dynamicUsers.entries()].filter(([, value]) => value.storeId === oldId).map(([key]) => key);
+      oldUsers.forEach(key => removeUserNode(key));
+      const index = systems.findIndex(item => item.id === oldId);
+      if (index >= 0) systems.splice(index, 1);
+      dynamicStores.delete(oldest);
+      for (let i = flowEdges.length - 1; i >= 0; i--) if (flowEdges[i][0] === oldId || flowEdges[i][1] === oldId) flowEdges.splice(i, 1);
+    }
+    const angle = (stableHash(slug) / 4294967296) * Math.PI * 2;
+    node = { id, label: String(name || slug).slice(0, 28), x: Math.cos(angle) * 4.15, y: Math.sin(angle) * 2.45, z: .48, color: [.30,.86,.78], kind: 'store' };
+    systems.push(node);
+    dynamicStores.set(slug, node);
+    flowEdges.push([id, 'products']);
+    return node;
+  }
+  function removeUserNode(sessionId) {
+    const id = 'user:' + sessionId;
+    const index = systems.findIndex(item => item.id === id);
+    if (index >= 0) systems.splice(index, 1);
+    dynamicUsers.delete(sessionId);
+    for (let i = flowEdges.length - 1; i >= 0; i--) if (flowEdges[i][0] === id || flowEdges[i][1] === id) flowEdges.splice(i, 1);
+    sessions.delete(sessionId);
+    latestBySession.delete(sessionId);
+  }
+  function ensureUserNode(sessionId, storeNode, actorUserId) {
+    let node = byId('user:' + sessionId);
+    if (node) return node;
+    for (const [key, value] of dynamicUsers) {
+      const session = sessions.get(key);
+      if (!session || nowTime() - session.lastSeen > 5 * 60 * 1000) removeUserNode(key);
+    }
+    while (dynamicUsers.size >= 48) removeUserNode(dynamicUsers.keys().next().value);
+    const index = dynamicUsers.size;
+    const angle = (stableHash(sessionId) / 4294967296) * Math.PI * 2;
+    const radius = .52 + (index % 3) * .12;
+    const userLabel = actorUserId ? 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase() : 'SESIÓN · ' + sessionId.slice(0, 6).toUpperCase();
+    node = { id: 'user:' + sessionId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .32, color: [.40,1,.86], kind: 'user', sessionId };
+    systems.push(node);
+    dynamicUsers.set(sessionId, { storeId: storeNode.id, node });
+    flowEdges.push([node.id, storeNode.id]);
+    return node;
+  }
 
   const vertexSource = [
     'attribute vec3 aPosition;',
@@ -178,38 +233,48 @@
     for(const item of events.slice().reverse()){
       if(!item?.id)continue;
       const key='event:'+item.id;if(seen.has(key))continue;seen.add(key);
-      const target=eventsToSystem([item.event,item.route,item.store].filter(Boolean).join(' '));
-      if(!target)continue;
-      if(item.event==='page_view') pulse('customer','store','flow');
-      if(item.event==='checkout_error') pulse('orders','server','flow');
-      if(item.origin==='server' && /^order_/.test(String(item.event||''))){
-        pulse('orders','server','flow');
-        pulse('server','supabase','db');
-      }
       const sessionId=String(item.session||'');
-      const previous=sessionId?latestBySession.get(sessionId):null;
-      if(previous) pulse(previous,target,'flow');
-      pulse(target,'core','flow');
+      const storeSlug=typeof item.store==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(item.store)?item.store:null;
+      const storeNode=storeSlug?ensureStoreNode(storeSlug,item.storeName):null;
+      const userNode=sessionId&&storeNode?ensureUserNode(sessionId,storeNode,item.actorUserId):null;
+      let target=null;
+      if(storeNode){
+        if(item.event==='page_view')target=storeNode.id;
+        else if(['category_view','product_view','product_modal','cart_open'].includes(item.event))target='products';
+        else if(['order_start','order_submitted','checkout_error'].includes(item.event))target='orders';
+        else if(item.origin==='server'&&/^order_/.test(String(item.event||'')))target='server';
+      }
+      if(!target)target=eventsToSystem([item.event,item.route].filter(Boolean).join(' '));
+      if(!target)continue;
       if(sessionId){
+        const previous=latestBySession.get(sessionId);
+        if(previous)pulse(previous,target,'flow');
+        else if(userNode&&storeNode)pulse(userNode.id,storeNode.id,'flow');
+        if(item.origin==='server'&&/^order_/.test(String(item.event||'')))pulse('server','supabase','db');
+        pulse(target,'core','flow');
         latestBySession.set(sessionId,target);
         const session=sessions.get(sessionId)||{id:sessionId,history:[]};
         session.stage=target;
         session.lastSeen=Date.parse(item.timestamp)||nowTime();
         session.lastEvent=String(item.event||'event');
         session.route=typeof item.route==='string'?item.route:'/';
-        session.store=item.store||null;
+        session.store=storeSlug;
+        session.storeName=item.storeName||storeSlug||null;
+        session.actorUserId=item.identityVerified===true?item.actorUserId||null:null;
         session.category=item.category||null;
         session.productId=item.productId||null;
-        session.history.push({event:session.lastEvent,timestamp:item.timestamp,route:session.route,store:session.store});
+        session.history.push({event:session.lastEvent,timestamp:item.timestamp,route:session.route,store:session.store,storeName:session.storeName});
         if(session.history.length>40)session.history.shift();
         sessions.set(sessionId,session);
+      }else{
+        pulse(target,'core','flow');
       }
     }
     for(const item of threats.slice().reverse()){
       if(!item?.id)continue;
       const key='threat:'+item.id;if(seen.has(key))continue;seen.add(key);
-      const origin = eventsToSystem([item.action,item.route,item.origin,item.type].filter(Boolean).join(' '));
-      if (origin) { pulse(origin,'server','threat'); pulse('server','core','threat'); }
+      const origin=eventsToSystem([item.action,item.route,item.origin,item.type].filter(Boolean).join(' '));
+      if(origin){pulse(origin,'server','threat');pulse('server','core','threat');}
       else pulse('server','core','threat');
     }
     for(const item of dbEvents.slice().reverse()){
@@ -267,16 +332,13 @@
     for(const n of systems){
       const active=pulses.some(p=>p.from===n.id||p.to===n.id);
       addPoint(points,n,n.color,active?12:8,active ? .98 : .82);
-      hitTargets.push({id:n.id,point:n,r:20});
+      if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:20});
     }
-    // Sesiones solo cuando existe un session ID real en la telemetría.
-    for(const [id,s] of sessions){
-      if(nowTime()-s.lastSeen>5*60*1000)continue;
-      const base=byId(s.stage);if(!base)continue;
-      const point={x:base.x*.91,y:base.y*.91,z:base.z+.42};
-      addLine(lines,base,point,[.35,.95,.83],.72,1);
-      addPoint(points,point,[.40,1,.86],id===selectedSession?12:8,.98);
-      hitTargets.push({id,point,r:22,session:true});
+    // Cada nodo dinámico de usuario representa una sesión real asociada a una tienda.
+    for(const [sessionId,record] of dynamicUsers){
+      const session=sessions.get(sessionId);
+      if(!session||nowTime()-session.lastSeen>5*60*1000){removeUserNode(sessionId);continue;}
+      hitTargets.push({id:sessionId,point:record.node,r:22,session:true});
     }
     // Impulsos interpolados entre sistemas a partir de eventos recibidos.
     for(let i=pulses.length-1;i>=0;i--){
@@ -390,7 +452,7 @@
         ?'CEREBRO 3D ACTIVO · '+threats.length+' ALERTAS REALES'
         :'CEREBRO 3D · TELEMETRÍA EN TIEMPO REAL';
     },
-    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;},
+    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
     renderer:'webgl-3d'
   };
 })();
