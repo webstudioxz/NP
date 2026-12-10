@@ -264,9 +264,9 @@ export async function getSentinelaOverview(supabase) {
       .eq('type', 'sentinela_navigation')
       .gte('timestamp', since24h)
       .order('timestamp', { ascending: false }).limit(250),
-    supabase.from('security_log').select('user_id')
+    supabase.from('security_log').select('user_id,details,timestamp')
       .eq('type', 'sentinela_navigation').gte('timestamp', since5m)
-      .limit(1000),
+      .order('timestamp', { ascending: false }).limit(5000),
     supabase.from('security_log')
       .select('id,timestamp,action,type,severity,ip,blocked,details,user_id')
       .neq('type', 'sentinela_navigation')
@@ -311,6 +311,27 @@ export async function getSentinelaOverview(supabase) {
   });
 
   const activeSessions = new Set((activeResult.data || []).map(row => row.user_id).filter(Boolean));
+  const activeSessionsByStore = new Map();
+  for (const row of activeResult.data || []) {
+    if (!row.user_id) continue;
+    const details = parseDetails(row.details);
+    const storeId = typeof details.store === 'string' && SLUG_RE.test(details.store) ? details.store : null;
+    if (!storeId) continue;
+    if (!activeSessionsByStore.has(storeId)) activeSessionsByStore.set(storeId, new Set());
+    activeSessionsByStore.get(storeId).add(String(details.session || row.user_id));
+  }
+  const recentByStore = new Map();
+  for (const item of recent) {
+    if (!item.store) continue;
+    const current = recentByStore.get(item.store) || { recentEvents: 0, lastEvent: null, lastSeen: null, eventCounts: {} };
+    current.recentEvents++;
+    current.eventCounts[item.event] = (current.eventCounts[item.event] || 0) + 1;
+    if (!current.lastSeen || Date.parse(item.timestamp) > Date.parse(current.lastSeen)) {
+      current.lastSeen = item.timestamp;
+      current.lastEvent = item.event;
+    }
+    recentByStore.set(item.store, current);
+  }
   const supabaseLogs = await supabaseLogsPromise;
   const eventCounts = {};
   for (const item of recent) eventCounts[item.event] = (eventCounts[item.event] || 0) + 1;
@@ -320,7 +341,17 @@ export async function getSentinelaOverview(supabase) {
     activeUsers: activeSessions.size,
     events24h: countResult.count || 0,
     events: recent.slice(0, 250),
-    stores: (storesResult.data || []).filter(row => typeof row.id === 'string' && SLUG_RE.test(row.id)).map(row => ({ id: row.id, name: typeof row.nombre === 'string' ? row.nombre.slice(0, 100) : row.id, createdAt: row.created_at || null, status: row.estado_pago === 'cancelado' ? 'rejected' : (row.activa === false ? 'pending' : 'active') })),
+    stores: (storesResult.data || []).filter(row => typeof row.id === 'string' && SLUG_RE.test(row.id)).map(row => {
+      const activity = recentByStore.get(row.id) || { recentEvents: 0, lastEvent: null, lastSeen: null, eventCounts: {} };
+      return {
+        id: row.id,
+        name: typeof row.nombre === 'string' ? row.nombre.slice(0, 100) : row.id,
+        createdAt: row.created_at || null,
+        status: row.estado_pago === 'cancelado' ? 'rejected' : (row.activa === false ? 'pending' : 'active'),
+        activeSessions: activeSessionsByStore.get(row.id)?.size || 0,
+        ...activity
+      };
+    }),
     threats: (threatResult.data || []).map(row => {
       const details = parseDetails(row.details);
       return {
