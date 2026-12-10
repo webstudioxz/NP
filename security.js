@@ -35,7 +35,7 @@ import { isIP } from 'node:net';
 //        - Auto-ban tras 5 violaciones (24h) o 1 crítica (7d)
 //        - Tabla persistente security_bans + security_log
 //        - Circuit breaker: si una operación falla N veces, abre circuito
-//        - Fail-open: si la BD no responde, no bloquea la app
+//        - Fail-closed: si la BD de seguridad no responde, las API se deniegan
 // ============================================================
 
 // ============ CONFIGURACIÓN ============
@@ -60,7 +60,7 @@ const CONFIG = {
     },
     // Auto-ban inmediato para violaciones críticas (1 sola)
     INSTANT_BAN_DURATION: 7 * 24 * 60 * 60 * 1000, // 7 días
-    MAX_IMAGE_SIZE: 1.2 * 1024 * 1024,  // 1.2MB (base64 ~1MB imagen)
+    MAX_IMAGE_SIZE: 5 * 1024 * 1024,  // Alineado con el límite de Sharp/Storage
     MAX_BODY_LOG: 2000,                  // máximo tamaño de body a loguear
     MAX_STRING_FIELD: 10000              // máximo tamaño de campo string
 };
@@ -247,7 +247,7 @@ export function validateImage(dataUrl) {
         return { valid: false, reason: 'Base64 inválido' };
     }
     if (buffer.length < 100) return { valid: false, reason: 'Imagen demasiado pequeña o corrupta' };
-    if (buffer.length > CONFIG.MAX_IMAGE_SIZE) return { valid: false, reason: 'Imagen excede el tamaño máximo de 1MB' };
+    if (buffer.length > CONFIG.MAX_IMAGE_SIZE) return { valid: false, reason: 'Imagen excede el tamaño máximo de 5MB' };
 
     // Verificar magic bytes según el tipo declarado
     const magicChecks = {
@@ -273,7 +273,7 @@ export function validateImage(dataUrl) {
 
 // Escanea y valida todos los campos de imagen en un objeto body
 export function validateImagesInBody(body) {
-    const imageFields = ['imagen', 'imagen_proveedor', 'qr_tarjeta', 'urlQrTarjeta'];
+    const imageFields = ['image', 'imagen', 'imagen_proveedor', 'qr', 'qr_tarjeta', 'urlQrTarjeta'];
     const violations = [];
     if (!body || typeof body !== 'object') return violations;
     for (const field of imageFields) {
