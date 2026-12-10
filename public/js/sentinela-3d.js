@@ -249,7 +249,7 @@
       if(sessionId){
         const previous=latestBySession.get(sessionId);
         if(previous)pulse(previous,target,'flow');
-        else if(userNode&&storeNode)pulse(userNode.id,storeNode.id,'flow');
+        else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');if(target!==storeNode.id)pulse(storeNode.id,target,'flow');}
         if(item.origin==='server'&&/^order_/.test(String(item.event||'')))pulse('server','supabase','db');
         pulse(target,'core','flow');
         latestBySession.set(sessionId,target);
