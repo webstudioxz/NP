@@ -292,7 +292,7 @@
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
   const cameraDistance=()=>width<640?10.3:width<1000?8.5:7.1;
-  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null,storeFocusAt=0;
+  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null,selectedSystemId=null,storeFocusAt=0;
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const nowTime=()=>Date.now();
   function resize(){
@@ -496,8 +496,9 @@
       }
       const active=pulses.some(p=>p.from===n.id||p.to===n.id);
       const focused=n.id==='store:'+selectedStoreId;
+      const focusedSystem=n.id===selectedSystemId;
       const selectedUser=n.kind==='user'&&n.flowId===selectedSession;
-      addPoint(points,n,(focused||selectedUser)?[.55,1,.94]:n.color,focused?17:selectedUser?15:active?12:8,(focused||selectedUser) ? .99 : active ? .98 : .82);
+      addPoint(points,n,(focused||focusedSystem||selectedUser)?[.55,1,.94]:n.color,focused?17:focusedSystem?15:selectedUser?15:active?12:8,(focused||focusedSystem||selectedUser) ? .99 : active ? .98 : .82);
       if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:focused?28:20});
     }
     // Cada nodo dinámico de usuario representa una sesión real asociada a una tienda.
@@ -596,11 +597,15 @@
     }else{
       const system=byId(found.id);
       if(system?.kind==='store'){
+        selectedSystemId=null;
         selectedStoreId=system.id.slice(6);
         selectedSession=null;
         storeFocusAt=performance.now();
         window.dispatchEvent(new CustomEvent('sentinela:store-select',{detail:{storeId:selectedStoreId,store:system.label}}));
       }else{
+        selectedStoreId=null;
+        selectedSession=null;
+        selectedSystemId=found.id;
         window.dispatchEvent(new CustomEvent('sentinela:system-select',{detail:{systemId:found.id,system:system?.label||found.id}}));
       }
     }
@@ -634,10 +639,23 @@
   });
 
   window.Sentinela3D={
+    selectGlobal(){
+      selectedStoreId=null;selectedSession=null;selectedSystemId=null;
+      if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
+      return true;
+    },
+    selectSystem(id){
+      const system=typeof id==='string'?byId(id):null;
+      if(!system||system.kind)return false;
+      selectedStoreId=null;selectedSession=null;selectedSystemId=system.id;
+      if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
+      window.dispatchEvent(new CustomEvent('sentinela:system-select',{detail:{systemId:system.id,system:system.label}}));
+      return true;
+    },
     selectStore(slug){
       const nextStore=slug&&/^[a-zA-Z0-9_-]{1,80}$/.test(slug)?slug:null;
       if(nextStore!==selectedStoreId)storeFocusAt=performance.now();
-      selectedStoreId=nextStore;
+      selectedStoreId=nextStore;selectedSystemId=null;
       selectedSession=null;
       if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
       return selectedStoreId;
@@ -646,6 +664,7 @@
       const session=sessions.get(flowId);
       if(!session)return false;
       selectedStoreId=session.store||null;
+      selectedSystemId=null;
       selectedSession=flowId;
       storeFocusAt=performance.now();
       window.dispatchEvent(new CustomEvent('sentinela:session-select',{detail:{
@@ -661,7 +680,7 @@
         ?'CEREBRO 3D ACTIVO · '+threats.length+' ALERTAS REALES'
         :'CEREBRO 3D · TELEMETRÍA EN TIEMPO REAL';
     },
-    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;selectedStoreId=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
+    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;selectedStoreId=null;selectedSystemId=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
     renderer:'webgl-3d'
   };
 })();
