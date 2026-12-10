@@ -219,7 +219,7 @@ export async function getSentinelaOverview(supabase) {
   const since24h = new Date(now - 24 * 60 * 60 * 1000).toISOString();
   const since5m = new Date(now - 5 * 60 * 1000).toISOString();
 
-  const [countResult, recentResult, activeResult, threatResult] = await Promise.all([
+  const [countResult, recentResult, activeResult, threatResult, storesResult] = await Promise.all([
     supabase.from('security_log').select('id', { count: 'exact', head: true })
       .eq('type', 'sentinela_navigation').gte('timestamp', since24h),
     supabase.from('security_log')
@@ -235,13 +235,15 @@ export async function getSentinelaOverview(supabase) {
       .neq('type', 'sentinela_navigation')
       .gte('timestamp', since24h)
       .or('severity.eq.critical,severity.eq.high,type.eq.rate_limit')
-      .order('timestamp', { ascending: false }).limit(80)
+      .order('timestamp', { ascending: false }).limit(80),
+    supabase.from('stores').select('id,nombre,created_at').order('created_at', { ascending: false }).limit(24)
   ]);
 
   if (countResult.error) throw countResult.error;
   if (recentResult.error) throw recentResult.error;
   if (activeResult.error) throw activeResult.error;
   if (threatResult.error) throw threatResult.error;
+  if (storesResult.error) throw storesResult.error;
 
   const recent = (recentResult.data || []).map(row => {
     const details = parseDetails(row.details);
@@ -280,6 +282,7 @@ export async function getSentinelaOverview(supabase) {
     activeUsers: activeSessions.size,
     events24h: countResult.count || 0,
     events: recent.slice(0, 80),
+    stores: (storesResult.data || []).filter(row => typeof row.id === 'string' && SLUG_RE.test(row.id)).map(row => ({ id: row.id, name: typeof row.nombre === 'string' ? row.nombre.slice(0, 100) : row.id, createdAt: row.created_at || null })),
     threats: (threatResult.data || []).map(row => {
       const details = parseDetails(row.details);
       return {
