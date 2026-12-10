@@ -19,10 +19,7 @@ import os from 'os';
 import process from 'process';
 
 const CPUS = os.cpus().length;
-const configuredWorkers = Number.parseInt(process.env.WEB_CONCURRENCY || '', 10);
-const MAX_WORKERS = Number.isInteger(configuredWorkers) && configuredWorkers > 0
-    ? Math.min(configuredWorkers, 8)
-    : Math.min(CPUS, 8); // Respeta el límite de concurrencia asignado por Render
+const MAX_WORKERS = Math.min(CPUS, 8); // Máximo 8 workers para no saturar
 
 // Si PM2 maneja el clustering, este script solo arranca un worker.
 // PM2 manda variable de entorno pm_id y exec_mode fork.
@@ -33,36 +30,25 @@ if (cluster.isPrimary && !isPM2) {
     console.log(`🚀 Master ${process.pid} arrancando ${MAX_WORKERS} workers (${CPUS} CPUs detectadas)`);
 
     const workers = new Map();
-    let shuttingDown = false;
-    let communicationWorkerStopped = true;
-    let stopCommunicationWorker = async () => {};
 
     for (let i = 0; i < MAX_WORKERS; i++) {
         const worker = cluster.fork();
         workers.set(worker.process.pid, worker);
     }
 
-    // Un solo consumidor en el proceso maestro: evita multiplicar sondeos por cada CPU.
-    const { startCommunicationWorker } = await import('./src/workers/communicationWorker.js');
-    stopCommunicationWorker = startCommunicationWorker();
-    communicationWorkerStopped = false;
-
     cluster.on('online', (worker) => {
         console.log(`✅ Worker ${worker.process.pid} online`);
     });
 
     cluster.on('exit', (worker, code, signal) => {
-        workers.delete(worker.process.pid);
-        if (shuttingDown) {
-            console.log(`Worker ${worker.process.pid} cerrado durante el apagado.`);
-            return;
-        }
         console.warn(`⚠️ Worker ${worker.process.pid} murió (code=${code}, signal=${signal}). Reiniciando...`);
+        workers.delete(worker.process.pid);
         const newWorker = cluster.fork();
         workers.set(newWorker.process.pid, newWorker);
     });
 
     // Graceful shutdown del master
+    let shuttingDown = false;
     function shutdownMaster(signal) {
         if (shuttingDown) return;
         shuttingDown = true;
@@ -71,20 +57,15 @@ if (cluster.isPrimary && !isPM2) {
             worker.send('shutdown');
             worker.process.kill('SIGTERM');
         }
-        stopCommunicationWorker().catch((error) => {
-            console.error('⚠️ Error al detener la cola de comunicaciones:', error?.code || 'WORKER_STOP_FAILED');
-        }).finally(() => {
-            communicationWorkerStopped = true;
-        });
         let closed = 0;
         const total = workers.size;
         const checkInterval = setInterval(() => {
             closed = total - workers.size;
-            if (workers.size === 0 && communicationWorkerStopped) {
+            if (workers.size === 0) {
                 clearInterval(checkInterval);
                 console.log('✅ Todos los workers cerrados. Master saliendo.');
                 process.exit(0);
-            } else if (closed >= total && communicationWorkerStopped) {
+            } else if (closed >= total) {
                 clearInterval(checkInterval);
                 process.exit(0);
             }
@@ -102,7 +83,6 @@ if (cluster.isPrimary && !isPM2) {
 
     // Health check del master cada 30s
     setInterval(() => {
-        if (shuttingDown) return;
         const alive = workers.size;
         if (alive < MAX_WORKERS) {
             console.warn(`⚠️ Workers vivos: ${alive}/${MAX_WORKERS}. Reiniciando faltantes...`);
