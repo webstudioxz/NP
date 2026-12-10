@@ -30,11 +30,18 @@ if (cluster.isPrimary && !isPM2) {
     console.log(`🚀 Master ${process.pid} arrancando ${MAX_WORKERS} workers (${CPUS} CPUs detectadas)`);
 
     const workers = new Map();
+    let communicationWorkerStopped = true;
+    let stopCommunicationWorker = async () => {};
 
     for (let i = 0; i < MAX_WORKERS; i++) {
         const worker = cluster.fork();
         workers.set(worker.process.pid, worker);
     }
+
+    // Un solo consumidor en el proceso maestro: evita multiplicar sondeos por cada CPU.
+    const { startCommunicationWorker } = await import('./src/workers/communicationWorker.js');
+    stopCommunicationWorker = startCommunicationWorker();
+    communicationWorkerStopped = false;
 
     cluster.on('online', (worker) => {
         console.log(`✅ Worker ${worker.process.pid} online`);
@@ -57,15 +64,20 @@ if (cluster.isPrimary && !isPM2) {
             worker.send('shutdown');
             worker.process.kill('SIGTERM');
         }
+        stopCommunicationWorker().catch((error) => {
+            console.error('⚠️ Error al detener la cola de comunicaciones:', error?.code || 'WORKER_STOP_FAILED');
+        }).finally(() => {
+            communicationWorkerStopped = true;
+        });
         let closed = 0;
         const total = workers.size;
         const checkInterval = setInterval(() => {
             closed = total - workers.size;
-            if (workers.size === 0) {
+            if (workers.size === 0 && communicationWorkerStopped) {
                 clearInterval(checkInterval);
                 console.log('✅ Todos los workers cerrados. Master saliendo.');
                 process.exit(0);
-            } else if (closed >= total) {
+            } else if (closed >= total && communicationWorkerStopped) {
                 clearInterval(checkInterval);
                 process.exit(0);
             }
