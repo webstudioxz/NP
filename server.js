@@ -17,6 +17,7 @@ import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { isBanned, getLocalBan, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody } from './security.js';
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
+import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -892,6 +893,22 @@ app.put('/api/mi-tienda/config', requireSupabaseAuth, async (req, res) => {
         if (error) throw error;
         res.json({ success: true, configuracion: merged });
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+});
+
+app.get('/api/mi-tienda/entitlements', requireSupabaseAuth, async (req, res) => {
+    const slug = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(slug)) {
+        return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+    }
+    try {
+        const entitlements = await getStorePlanEntitlements(supabase, slug, req.user.id);
+        if (!entitlements.exists) return res.status(403).json({ success: false, error: 'No autorizado' });
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        return res.json({ success: true, ...entitlements });
+    } catch (error) {
+        console.error('[PlanEntitlements] No se pudieron consultar los permisos:', error.code || 'ENTITLEMENTS_QUERY_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron verificar los permisos del plan' });
+    }
 });
 
 app.put('/api/mi-tienda/categorias', requireSupabaseAuth, async (req, res) => {
