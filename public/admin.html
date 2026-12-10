@@ -341,6 +341,56 @@
         .sentinel-brain-module.is-expanded .sentinel-map3d{height:calc(100vh - 150px);min-height:420px;flex:1}
         .sentinel-brain-module.is-expanded .sentinel-module-note{font-size:.8rem}
         @media(max-width:575px){.sentinel-map3d{height:460px}.sentinel-brain-controls{gap:7px}.sentinel-expand-btn{padding:7px 8px;font-size:.64rem}.sentinel-brain-module.is-expanded{inset:0;border-radius:0}.sentinel-brain-module.is-expanded .sentinel-map3d{height:calc(100dvh - 190px);min-height:300px}}
+
+        /* Sentinela · nueva interfaz de mando */
+        #view-sentinela{--sentinel-ink:#172B40;--sentinel-muted:#687D91;--sentinel-line:#DCE6EF}
+        #view-sentinela .sentinel-command{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.8fr);align-items:center;gap:28px;padding:26px 30px;margin:8px 0 18px;background:linear-gradient(120deg,#101C31 0%,#172A46 58%,#203D5B 100%);border:1px solid #2C4662;border-radius:18px;color:#F3F7FC;box-shadow:0 16px 38px rgba(17,35,58,.18);position:relative;overflow:hidden}
+        #view-sentinela .sentinel-command:after{content:"";position:absolute;width:390px;height:390px;right:13%;top:-300px;border:1px solid rgba(133,192,255,.18);border-radius:50%;box-shadow:0 0 0 35px rgba(133,192,255,.025),0 0 0 75px rgba(133,192,255,.02);pointer-events:none}
+        #view-sentinela .sentinel-command-copy,#view-sentinela .sentinel-command-status{position:relative;z-index:1}
+        #view-sentinela .sentinel-command .sentinel-kicker{color:#8CB8D9;margin-bottom:11px}
+        #view-sentinela .sentinel-command-dot{width:7px;height:7px;border-radius:50%;background:#54E0C1;box-shadow:0 0 12px #54E0C1}
+        #view-sentinela .sentinel-command h2{font-size:clamp(1.35rem,2.2vw,1.9rem);font-weight:800;letter-spacing:-.04em;margin:0 0 8px;color:#F7FAFF}
+        #view-sentinela .sentinel-command p{max-width:720px;margin:0;color:#B8C9DA;font-size:.82rem;line-height:1.65}
+        #view-sentinela .sentinel-command-state{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid rgba(148,190,220,.2);border-radius:12px;background:rgba(5,17,32,.28)}
+        #view-sentinela .sentinel-state-indicator{width:10px;height:10px;border-radius:50%;background:#4CE0B0;box-shadow:0 0 0 5px rgba(76,224,176,.12),0 0 18px rgba(76,224,176,.55);flex:0 0 auto}
+        #view-sentinela .sentinel-command-state strong,#view-sentinela .sentinel-command-state small{display:block}
+        #view-sentinela .sentinel-command-state strong{font-size:.76rem;letter-spacing:.1em;color:#EAF8F5}
+        #view-sentinela .sentinel-command-state small{margin-top:3px;color:#AFC4D5;font-size:.68rem}
+        #view-sentinela .sentinel-command-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+        #view-sentinela .sentinel-command-tags span{padding:5px 7px;border:1px solid rgba(153,190,218,.18);border-radius:6px;color:#AFC6DA;font-size:.55rem;font-weight:800;letter-spacing:.07em}
+        #view-sentinela .sentinel-header h1{color:#172B40}
+        #view-sentinela .sentinel-eyebrow{color:#58748D}
+        #view-sentinela .sentinel-pulse{background:#36B995;box-shadow:0 0 0 4px rgba(54,185,149,.12)}
+        #view-sentinela .sentinel-live-pill{background:#E7F8F2;color:#147A5B;border:1px solid #C7EBDD}
+        #view-sentinela .sentinel-kpis article{border-color:#DFE8F0;border-radius:13px;box-shadow:0 5px 16px rgba(27,52,78,.045)}
+        #view-sentinela .sentinel-kpis article:first-child{border-top:3px solid #39BFA4}
+        #view-sentinela .sentinel-kpis article:nth-child(2){border-top:3px solid #4C9FE2}
+        #view-sentinela .sentinel-kpis article:nth-child(3){border-top:3px solid #8A83E8}
+        #view-sentinela .sentinel-kpis article:nth-child(4){border-top:3px solid #D8A64C}
+        #view-sentinela .sentinel-kpis article:nth-child(5){border-top:3px solid #E46B78}
+        #view-sentinela .sentinel-grid{grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);align-items:stretch;gap:16px}
+        #view-sentinela .sentinel-brain-module{grid-column:auto}
+        #view-sentinela .sentinel-module{border-color:#DFE8F0;border-radius:15px;box-shadow:0 7px 22px rgba(27,52,78,.05)}
+        #view-sentinela .sentinel-module-head{color:#213B55;margin-bottom:15px}
+        #view-sentinela .sentinel-map3d{height:510px;border-radius:13px;background:radial-gradient(ellipse at 50% 46%,#1C3554 0%,#111F35 48%,#0A1425 100%);border:1px solid #304965;box-shadow:inset 0 0 75px rgba(67,126,190,.13),0 10px 25px rgba(7,20,39,.15)}
+        #view-sentinela .sentinel-map3d:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(133,174,214,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(133,174,214,.045) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 82%,transparent)}
+        #view-sentinela #sentinelNeuralCanvas{z-index:1}
+        #view-sentinela .sentinel-webgl-labels{z-index:2}
+        #view-sentinela .sentinel-map-legend{z-index:3;padding:8px 10px;border:1px solid rgba(147,181,214,.17);border-radius:8px;background:rgba(6,16,30,.72);backdrop-filter:blur(8px);color:#C5D7E8}
+        #view-sentinela .sentinel-map-empty{z-index:3;color:#C0D2E5}
+        #view-sentinela .sentinel-event-bars{gap:16px;padding:5px 0}
+        #view-sentinela .sentinel-event-bar{grid-template-columns:minmax(80px,105px) 1fr 28px;gap:7px;font-size:.66rem}
+        #view-sentinela .sentinel-event-bar-track{height:9px;background:#EDF2F7}
+        #view-sentinela .sentinel-event-bar-fill{background:linear-gradient(90deg,#377FB7,#55C6B2)}
+        #view-sentinela .sentinel-module-note{color:#6D8194;line-height:1.6}
+        #view-sentinela .sentinel-activity{margin-top:16px}
+        #view-sentinela .sentinel-activity .table thead th{background:#F4F7FA;color:#526B80;font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid #DFE8F0}
+        #view-sentinela .sentinel-activity .table td{color:#40586D;border-color:#EDF1F5;vertical-align:middle}
+        #view-sentinela .sentinel-security-note{background:#F0F5FA;border-color:#E0E9F1;color:#5D7286}
+        #view-sentinela .sentinel-expand-btn{background:#F5F8FC;border-color:#DCE6EF;color:#35546F}
+        @media(max-width:1100px){#view-sentinela .sentinel-grid{grid-template-columns:1fr}#view-sentinela .sentinel-brain-module{grid-column:1/-1}#view-sentinela .sentinel-map3d{height:460px}}
+        @media(max-width:700px){#view-sentinela .sentinel-command{grid-template-columns:1fr;padding:20px;gap:16px}#view-sentinela .sentinel-command-tags{margin-top:8px}#view-sentinela .sentinel-map3d{height:390px}#view-sentinela .sentinel-module{padding:14px}#view-sentinela .sentinel-module-head{align-items:flex-start;flex-wrap:wrap}}
+        @media(max-width:420px){#view-sentinela .sentinel-map3d{height:340px}#view-sentinela .sentinel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#view-sentinela .sentinel-command-tags span{font-size:.49rem}}
 </style>
 </head>
 <body>
@@ -785,16 +835,15 @@
             </div>
         </div>
 
-        <div class="sentinel-hero">
-            <div class="sentinel-hero-copy">
-                <span class="sentinel-kicker">CENTRO DE INTELIGENCIA OPERATIVA</span>
-                <h2>La plataforma observada por eventos reales.</h2>
-                <p>Sentinela registra recorridos anónimos, detecta patrones de uso y presenta actividad reciente. No captura contraseñas, tokens, datos de pago, formularios ni imágenes privadas.</p>
+        <div class="sentinel-command">
+            <div class="sentinel-command-copy">
+                <span class="sentinel-kicker"><span class="sentinel-command-dot"></span> CENTRO DE DEFENSA Y OBSERVABILIDAD</span>
+                <h2>Control operativo del ecosistema</h2>
+                <p>Supervisión de sesiones, tiendas, API, base de datos y aprobaciones. Las señales del mapa proceden de eventos registrados; la contención de amenazas se muestra según su estado real.</p>
             </div>
-            <div class="sentinel-orbit" aria-hidden="true">
-                <div class="orbit-ring orbit-ring-one"></div><div class="orbit-ring orbit-ring-two"></div>
-                <div class="orbit-core"><i class="fas fa-shield-halved"></i></div>
-                <span class="orbit-node node-one"></span><span class="orbit-node node-two"></span><span class="orbit-node node-three"></span>
+            <div class="sentinel-command-status">
+                <div class="sentinel-command-state"><span class="sentinel-state-indicator"></span><div><strong>MOTOR ACTIVO</strong><small>Reglas y telemetría disponibles</small></div></div>
+                <div class="sentinel-command-tags"><span>EVENTOS REALES</span><span>ACCESO CENTRAL</span><span>CONTENCIÓN 24 H</span></div>
             </div>
         </div>
 
