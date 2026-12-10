@@ -16,6 +16,7 @@
   }
 
   const systems = [
+    {id:'customer',label:'CLIENTE / SESIÓN',x:-4.0,y:-1.35,z:.25,color:[.30,.86,.78],keys:/customer|cliente|session|sesion/i},
     {id:'google',label:'GOOGLE LOGIN',x:-3.15,y:1.55,z:.15,color:[.55,.78,1],keys:/google|oauth|login|auth|sign.?in/i},
     {id:'store',label:'TIENDAS',x:-3.55,y:.05,z:.45,color:[.30,.86,.78],keys:/store|tienda|page_view|home/i},
     {id:'products',label:'PRODUCTOS',x:-2.7,y:-1.45,z:.15,color:[.30,.86,.78],keys:/category|categor|product|producto|cart|carrito/i},
@@ -27,7 +28,7 @@
     {id:'approvals',label:'APROBACIONES',x:1.0,y:2.05,z:.1,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
     {id:'staff',label:'PERSONAL',x:-1.2,y:2.0,z:.25,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i}
   ];
-  const flowEdges = [['google','server'],['store','products'],['products','orders'],['orders','server'],['server','supabase'],['server','admin'],['plans','server'],['approvals','server'],['staff','admin']];
+  const flowEdges = [['customer','store'],['customer','google'],['google','server'],['store','products'],['products','orders'],['orders','server'],['server','supabase'],['server','admin'],['plans','server'],['approvals','server'],['staff','admin']];
   const byId = id => systems.find(s => s.id === id);
   const core = {x:0,y:0,z:0};
   const eventsToSystem = value => {
@@ -179,6 +180,12 @@
       const key='event:'+item.id;if(seen.has(key))continue;seen.add(key);
       const target=eventsToSystem([item.event,item.route,item.store].filter(Boolean).join(' '));
       if(!target)continue;
+      if(item.event==='page_view') pulse('customer','store','flow');
+      if(item.event==='checkout_error') pulse('orders','server','flow');
+      if(item.origin==='server' && /^order_/.test(String(item.event||''))){
+        pulse('orders','server','flow');
+        pulse('server','supabase','db');
+      }
       const sessionId=String(item.session||'');
       const previous=sessionId?latestBySession.get(sessionId):null;
       if(previous) pulse(previous,target,'flow');
