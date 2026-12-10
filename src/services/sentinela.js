@@ -462,7 +462,8 @@ export async function getSentinelaOverview(supabase) {
           : { status: 'offline', lastSeenAt: null },
       totals: outboxStatuses,
       total: outboxStatuses ? Object.values(outboxStatuses).reduce((sum, value) => sum + value, 0) : null,
-      recent: outboxRecent
+      recent: outboxRecent,
+      deliveries
     },
     updatedAt: new Date(now).toISOString()
   };
