@@ -184,11 +184,6 @@ const checkReservationRateLimit = (req, res, next) => {
 // El endpoint público de pedidos solo necesita un JSON pequeño.
 // Aplicar este límite antes del parser global evita cuerpos enormes contra la API.
 app.use('/api/pedidos', express.json({ limit: '128kb' }), express.urlencoded({ extended: true, limit: '128kb' }));
-app.use('/api/sentinela/event', (req, res, next) => {
-    if (req.method === 'POST') return res.status(410).json({ success: false, error: 'La telemetría anónima fue deshabilitada por política de seguridad.' });
-    return next();
-});
-
 app.use(express.json({ limit: '7mb', strict: true }));
 app.use(express.urlencoded({ extended: true, limit: '256kb', parameterLimit: 200 }));
 
