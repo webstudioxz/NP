@@ -272,6 +272,7 @@ router.get('/agente/public/:tienda/config', async (req, res) => {
 });
 
 router.post('/agente/public/:tienda/session', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     const tienda = req.params.tienda;
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) return res.status(400).json({ success: false, error: 'Tienda inválida.' });
     if (!isSameOriginAgentRequest(req)) return res.status(403).json({ success: false, error: 'Origen no permitido.' });

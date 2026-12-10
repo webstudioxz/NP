@@ -105,6 +105,7 @@
           }
           status.textContent = result.sentinelaRecorded ? 'Respuesta generada · Actividad registrada' : 'Respuesta generada · Registro de actividad pendiente';
         } catch (error) {
+          sessionReady = false;
           status.textContent = error.message || 'No se pudo enviar el mensaje.';
           addBubble(messages, 'No pude procesar tu mensaje. Puedes intentarlo nuevamente.', 'assistant');
         } finally {

@@ -448,7 +448,7 @@ export async function getSentinelaOverview(supabase) {
       agentRuntimeEnabled: details.runtimeEnabled === true,
       conversationId: typeof details.conversationId === 'string' && UUID_RE.test(details.conversationId) ? details.conversationId : null,
       agentIntent: typeof details.intent === 'string' ? details.intent.slice(0, 60) : null,
-      agentChannel: details.channel === 'internal_test' ? 'internal_test' : null,
+      agentChannel: ['internal_test', 'storefront_web'].includes(details.channel) ? details.channel : null,
       agentRuntimeMode: typeof details.runtimeMode === 'string' ? details.runtimeMode.slice(0, 40) : null,
       matchedProductId: typeof details.productId === 'string' ? details.productId.slice(0, 40) : null,
       identityVerified: details.identityVerified === true,
