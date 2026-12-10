@@ -234,6 +234,9 @@ export async function getSentinelaOverview(supabase) {
       orderCode: details.orderCode || null,
       origin: details.origin === 'server' ? 'server' : 'browser',
       storeVerified: details.storeVerified === true,
+      identityVerified: details.identityVerified === true,
+      actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
+      actorRole: typeof details.actorRole === 'string' ? details.actorRole : null,
       session: details.session || row.user_id || null
     };
   });
