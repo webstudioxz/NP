@@ -448,6 +448,10 @@ app.use(async (req, res, next) => {
     const publicPurchase = req.method === 'POST' && pathname === '/api/pagos/generar';
     // Telemetría anónima estrictamente limitada: evento y sesión validados en el router.
     const publicSentinelaTelemetry = req.method === 'POST' && pathname === '/api/sentinela/event';
+    // Chat público: solo crear sesión y enviar mensajes. El router valida origen,
+    // token HttpOnly, plan Premium, tienda, agente, tamaño y cuota de mensajes.
+    const publicAgentConversation = req.method === 'POST' &&
+        /^\/api\/agente\/public\/[a-zA-Z0-9_-]{1,80}\/(?:session|messages)$/.test(pathname);
     const customerOperations = req.method === 'POST' &&
         ['/api/pedidos', '/api/recetas/subir', '/api/reservas', '/api/product-ratings'].includes(pathname);
     const ownerOrAdminOperations = /^\/api\/(?:mi-tienda|mis-productos|mis-pedidos|reservas)(?:\/|$)/.test(pathname);
@@ -455,7 +459,7 @@ app.use(async (req, res, next) => {
     const createStore = req.method === 'POST' && pathname === '/api/crear-tienda-cliente';
     const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
 
-    if (publicPurchase || publicSentinelaTelemetry || customerOperations || ownerOrAdminOperations || pushOperations || createStore || adminOperation) return next();
+    if (publicPurchase || publicSentinelaTelemetry || publicAgentConversation || customerOperations || ownerOrAdminOperations || pushOperations || createStore || adminOperation) return next();
 
     const ip = req.ip || 'unknown';
     await logSecurityEvent({
@@ -2145,6 +2149,13 @@ app.use('/api/admin', adminRoutes);
 app.get('/admin-cliente', (req, res) => sendHtml(res, 'admin-cliente.html'));
 app.get('/admin', (req, res) => sendHtml(res, 'admin.html'));
 app.get('/', (req, res) => sendHtml(res, 'index.html'));
+app.get('/tienda/:tienda', (req, res) => {
+    const tienda = typeof req.params.tienda === 'string' ? req.params.tienda.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+        return res.status(400).send('Identificador de tienda inválido.');
+    }
+    return res.redirect(302, '/?tienda=' + encodeURIComponent(tienda));
+});
 
 app.use((req, res) => {
     if (req.path.startsWith('/api/')) return res.status(404).json({ success: false, error: 'Endpoint no encontrado' });
