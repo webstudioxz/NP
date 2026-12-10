@@ -345,6 +345,25 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf){lastFrame=0;raf=requestAnimationFrame(render);}});
   raf=requestAnimationFrame(render);
 
+  const brainModule=document.getElementById('sentinelBrainModule');
+  const expandButton=document.getElementById('sentinelExpandBtn');
+  function setBrainExpanded(expanded){
+    if(!brainModule||!expandButton)return;
+    brainModule.classList.toggle('is-expanded',expanded);
+    expandButton.setAttribute('aria-expanded',String(expanded));
+    expandButton.innerHTML=expanded
+      ? '<i class="fas fa-compress"></i> Reducir vista'
+      : '<i class="fas fa-expand"></i> Ampliar vista';
+    requestAnimationFrame(()=>{
+      resize();
+      if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
+    });
+  }
+  expandButton?.addEventListener('click',()=>setBrainExpanded(!brainModule.classList.contains('is-expanded')));
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&brainModule?.classList.contains('is-expanded'))setBrainExpanded(false);
+  });
+
   window.Sentinela3D={
     update(events,threats,dbEvents){
       ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[]);
