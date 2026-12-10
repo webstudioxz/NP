@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { createAdminSessionToken, getAdminSession } from '../middlewares/auth.js';
+import { createAdminSessionToken, getAdminSession, persistAdminSession, revokeAdminSession } from '../middlewares/auth.js';
 import { supabase } from '../config/supabase.js';
 
 const LOGIN_ATTEMPT_ACTION = 'admin_login_failed';
@@ -61,6 +61,12 @@ export const login = async (req, res) => {
 
         const session = createAdminSessionToken();
         if (!session) return res.status(503).json({ success: false, error: 'Autenticación administrativa no configurada.' });
+        try {
+            await persistAdminSession(session.token, session.expiry, ip);
+        } catch (sessionError) {
+            console.error('[security] No se pudo persistir la sesión administrativa:', sessionError?.code || 'SESSION_STORE_ERROR');
+            return res.status(503).json({ success: false, error: 'No se pudo iniciar una sesión segura. Intenta nuevamente.' });
+        }
         return res.setHeader('Cache-Control', 'no-store').json({
             success: true, token: session.token, expires: session.expiry
         });
@@ -72,16 +78,29 @@ export const login = async (req, res) => {
     }
 };
 
-export const verifySession = (req, res) => {
+export const verifySession = async (req, res) => {
     const authorization = req.headers.authorization || '';
     const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
-    const session = match ? getAdminSession(match[1]) : null;
-    if (!session) return res.status(401).json({ valid: false });
-    res.setHeader('Cache-Control', 'no-store');
-    return res.json({ valid: true, role: 'superadmin', expires: session.expiry });
+    try {
+        const session = match ? await getAdminSession(match[1]) : null;
+        if (!session) return res.status(401).json({ valid: false });
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ valid: true, role: 'superadmin', expires: session.expiry });
+    } catch (error) {
+        console.error('[security] Error verificando sesión:', error?.code || 'SESSION_DB_ERROR');
+        return res.status(503).json({ valid: false, error: 'No se pudo verificar la sesión.' });
+    }
 };
 
-export const logout = (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    return res.json({ success: true });
+export const logout = async (req, res) => {
+    const authorization = req.headers.authorization || '';
+    const match = authorization.match(/^Bearer\\s+([A-Za-z0-9._-]{40,1024})$/i);
+    try {
+        if (match) await revokeAdminSession(match[1]);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true });
+    } catch (error) {
+        console.error('[security] No se pudo revocar la sesión:', error?.code || 'SESSION_REVOKE_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo cerrar la sesión de forma segura.' });
+    }
 };
