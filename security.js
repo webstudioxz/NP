@@ -341,7 +341,7 @@ export function rateLimit(action) {
                 severity: 'medium',
                 details: { action, count: recent.length, window: config.window }
             });
-            recordViolation(ip, 'rate_limit');
+            await recordViolation(ip, 'rate_limit');
             res.setHeader('Retry-After', Math.ceil(config.window / 1000));
             return res.status(429).json({
                 success: false,
@@ -356,7 +356,7 @@ export function rateLimit(action) {
 }
 
 // ============ SISTEMA DE BANEO ============
-export function recordViolation(ip, type) {
+export async function recordViolation(ip, type) {
     if (!violationCounts.has(ip)) violationCounts.set(ip, []);
     const list = violationCounts.get(ip);
     const now = Date.now();
@@ -366,14 +366,14 @@ export function recordViolation(ip, type) {
     // Violaciones críticas que provocan auto-ban inmediato
     const criticalTypes = ['sql_injection', 'nosql_injection', 'xss', 'shell_injection'];
     if (criticalTypes.includes(type)) {
-        banIp(ip, `Auto-ban inmediato: intento de ${type}`, 'system', CONFIG.INSTANT_BAN_DURATION / (60 * 60 * 1000));
-        return;
+        return await banIp(ip, `Auto-ban inmediato: intento de ${type}`, 'system', CONFIG.INSTANT_BAN_DURATION / (60 * 60 * 1000));
     }
     // Auto-ban estándar tras N violaciones
     if (recent.length >= CONFIG.AUTO_BAN.violations) {
         const horas = CONFIG.AUTO_BAN.window / (60 * 60 * 1000);
-        banIp(ip, `Auto-ban: ${recent.length} violaciones en ${horas}h`, 'system', CONFIG.AUTO_BAN.duration / (60 * 60 * 1000));
+        return await banIp(ip, `Auto-ban: ${recent.length} violaciones en ${horas}h`, 'system', CONFIG.AUTO_BAN.duration / (60 * 60 * 1000));
     }
+    return false;
 }
 
 export async function banIp(ip, reason, bannedBy = 'admin', durationHours = 24) {
@@ -416,6 +416,17 @@ export async function unbanIp(ip) {
         } catch (e) { /* Silencioso */ }
     }
     console.warn(`[SECURITY] ✅ IP desbaneada: ${ip}`);
+}
+
+export function getLocalBan(ip) {
+    if (!ip || ip === 'unknown') return false;
+    const cached = bannedIps.get(ip);
+    if (!cached) return false;
+    if (Date.now() > cached.expiresAt) {
+        bannedIps.delete(ip);
+        return false;
+    }
+    return { reason: cached.reason, expiresAt: cached.expiresAt };
 }
 
 export async function isBanned(ip) {
@@ -545,7 +556,7 @@ export function securityMiddleware() {
                     severity: critical ? 'critical' : 'medium',
                     details: { violations, method: req.method }
                 });
-                recordViolation(ip, violations[0].type);
+                await recordViolation(ip, violations[0].type);
                 if (critical) {
                     // Bloquear request completo
                     return res.status(400).json({
@@ -566,7 +577,7 @@ export function securityMiddleware() {
                     severity: 'high',
                     details: { violations: imgViolations }
                 });
-                recordViolation(ip, 'image_payload');
+                await recordViolation(ip, 'image_payload');
                 return res.status(400).json({
                     success: false,
                     error: 'Imagen inválida: ' + imgViolations[0].reason,
@@ -591,7 +602,7 @@ export function checkHoneypot(field = '_website_url') {
                 severity: 'high',
                 details: { field, value: String(req.body[field]).slice(0, 200) }
             });
-            recordViolation(ip, 'bot_honeypot');
+            await recordViolation(ip, 'bot_honeypot');
             // Pretender éxito para confundir al bot
             return res.status(200).json({ success: true });
         }
