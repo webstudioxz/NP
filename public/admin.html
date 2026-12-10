@@ -1469,7 +1469,8 @@ async function showApp() {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
     await refreshAllData();
-    const savedSection = sessionStorage.getItem('centralPanelSection');
+    let savedSection = null;
+    try { savedSection = sessionStorage.getItem('centralPanelSection'); } catch (_) {}
     const initialSection = savedSection && document.getElementById(`view-${savedSection}`) ? savedSection : 'dashboard';
     showSection(initialSection);
     if (window.AdminNotifications) AdminNotifications.init().catch(console.error);
@@ -1477,7 +1478,7 @@ async function showApp() {
 
 function logout() {
     clearSession();
-    sessionStorage.removeItem('centralPanelSection');
+    try { sessionStorage.removeItem('centralPanelSection'); } catch (_) {}
     document.getElementById('app').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('passInput').value = '';
@@ -1645,7 +1646,7 @@ async function loadSentinela() {
 
 function showSection(section) {
     if (typeof section === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(section) && document.getElementById(`view-${section}`)) {
-        sessionStorage.setItem('centralPanelSection', section);
+        try { sessionStorage.setItem('centralPanelSection', section); } catch (_) { /* El panel sigue funcionando sin almacenamiento de pestaña. */ }
     }
     document.querySelectorAll('[id^="view-"]').forEach(v => v.style.display = 'none');
     const view = document.getElementById(`view-${section}`);
@@ -3207,7 +3208,7 @@ window.addEventListener('load', async () => {
 });
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261210-store-user-flow-6" defer></script>
+<script src="/js/sentinela-3d.js?v=20261210-store-user-flow-7" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
 (() => {
