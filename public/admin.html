@@ -108,7 +108,11 @@
         .filter-bar .search-wrap i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-muted); }
         .filter-bar select { padding:10px 14px; border-radius:var(--radius-sm); border:1.5px solid #E2E8F0; font-size:0.88rem; background:#fff; }
 
-        #loginScreen { position:fixed; inset:0; background:linear-gradient(135deg,#0F172A,#1E64FF,#0F172A); z-index:2000; display:flex; align-items:center; justify-content:center; }
+        #loginScreen { position:fixed; inset:0; background:linear-gradient(135deg,#0F172A,#1E64FF,#0F172A); z-index:2000; display:none; align-items:center; justify-content:center; }
+        #authCheckScreen { position:fixed; inset:0; background:#0F172A; z-index:2100; display:flex; align-items:center; justify-content:center; color:#fff; text-align:center; padding:24px; }
+        #authCheckScreen .auth-check-card { max-width:340px; }
+        #authCheckScreen .auth-check-spinner { width:38px; height:38px; border:3px solid rgba(255,255,255,.2); border-top-color:#38BDF8; border-radius:50%; margin:0 auto 18px; animation:authSpin .8s linear infinite; }
+        @keyframes authSpin { to { transform:rotate(360deg); } }
         .login-card { background:#fff; padding:44px 36px; border-radius:26px; width:90%; max-width:380px; text-align:center; box-shadow:0 25px 60px rgba(0,0,0,0.3); }
         .login-card .login-icon { width:68px; height:68px; background:var(--primary-gradient); border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:1.9rem; color:#fff; margin:0 auto 18px; box-shadow:0 10px 25px rgba(30,100,255,0.35); }
         .login-card h2 { font-family:var(--font-display); font-weight:800; margin-bottom:4px; }
@@ -528,6 +532,8 @@
 <body>
 
 <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+
+<div id="authCheckScreen"><div class="auth-check-card"><div class="auth-check-spinner"></div><strong>Verificando acceso seguro</strong><p id="authCheckMessage" style="color:#CBD5E1;margin:10px 0 0;font-size:.9rem;">Restaurando tu sesión administrativa…</p><button id="authRetryButton" type="button" onclick="bootstrapAdminPanel()" style="display:none;margin-top:16px;padding:9px 16px;border:1px solid #64748B;border-radius:9px;background:transparent;color:#fff;">Reintentar verificación</button></div></div>
 
 <div id="loginScreen">
     <div class="login-card">
@@ -1661,13 +1667,52 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 });
 
 async function verifySession() {
-    if (!isSessionValid()) return false;
+    if (!isSessionValid()) {
+        clearSession();
+        return false;
+    }
     try {
-        const res = await api('/api/admin/verify-session');
-        if (!res.ok) return false;
+        const res = await fetch('/api/admin/verify-session', {
+            headers: { Authorization: `Bearer ${getToken()}` },
+            cache: 'no-store'
+        });
+        if (res.status === 401) {
+            clearSession();
+            return false;
+        }
+        if (!res.ok) return null;
         const data = await res.json();
-        return data.valid === true;
-    } catch { return false; }
+        if (data.valid === true) return true;
+        clearSession();
+        return false;
+    } catch {
+        return null;
+    }
+}
+
+async function bootstrapAdminPanel() {
+    const check = document.getElementById('authCheckScreen');
+    const message = document.getElementById('authCheckMessage');
+    const retry = document.getElementById('authRetryButton');
+    check.style.display = 'flex';
+    retry.style.display = 'none';
+    message.textContent = 'Restaurando tu sesión administrativa…';
+
+    const valid = await verifySession();
+    if (valid === true) {
+        check.style.display = 'none';
+        await showApp();
+        return;
+    }
+    if (valid === false) {
+        check.style.display = 'none';
+        document.getElementById('app').style.display = 'none';
+        document.getElementById('loginScreen').style.display = 'flex';
+        return;
+    }
+
+    message.textContent = 'No se pudo verificar la sesión por un problema de conexión. Tu acceso guardado no se ha eliminado.';
+    retry.style.display = 'inline-block';
 }
 
 async function showApp() {
@@ -3499,10 +3544,7 @@ async function guardarPrivacidad() {
     } catch { showToast('❌ Error de conexión', 'error'); }
 }
 
-window.addEventListener('load', async () => {
-    if (await verifySession()) await showApp();
-    else document.getElementById('loginScreen').style.display = 'flex';
-});
+window.addEventListener('load', bootstrapAdminPanel);
 </script>
 
 <script src="/js/sentinela-3d.js?v=20261210-multistore-rings-3" defer></script>
