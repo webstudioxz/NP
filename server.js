@@ -302,21 +302,22 @@ app.use(async (req, res, next) => {
         const suppliedSession = scanInput.body?.sessionId || scanInput.body?.session_id || req.headers['x-sentinela-session'];
         const session = typeof suppliedSession === 'string' && /^[0-9a-f-]{36}$/i.test(suppliedSession) ? suppliedSession : null;
         const actor = await resolveSentinelaActor(req);
+        const persisted = ip !== 'unknown'
+            ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', 168)
+            : false;
+        if (ip !== 'unknown') ipBanCheckCache.delete(ip);
+
         await logSecurityEvent({
             ip, userAgent: req.headers['user-agent'], action: req.path,
             type: 'sentinela_attack_probe', severity: 'critical', blocked: true, userId: actor.id,
             details: { method: req.method, detections, fields, session, actorUserId: actor.id, actorEmail: actor.email,
                 actorRole: actor.role, identityVerified: actor.verified,
                 identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
-                requestBlocked: true, responseStatus: 403, blockScope: 'single_request_and_ip_7_days',
-                ipBanApplied: ip !== 'unknown', accountSuspended: false,
+                requestBlocked: true, responseStatus: 403,
+                blockScope: persisted ? 'request_and_ip_7_days' : 'request_only_ip_ban_not_persisted',
+                ipBanApplied: persisted, ipBanPersisted: persisted, accountSuspended: false,
                 learningStatus: 'rule_based_no_adaptive_learning' }
         });
-
-        const persisted = ip !== 'unknown'
-            ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', 168)
-            : false;
-        if (ip !== 'unknown') ipBanCheckCache.delete(ip);
 
         console.warn('[Sentinela] Solicitud crítica rechazada:', detections.join(','), 'persisted=' + persisted);
         return res.status(403).json({
