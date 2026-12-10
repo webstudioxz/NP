@@ -2140,9 +2140,13 @@ function renderSentinelOutbox(outbox) {
         if (el) el.textContent = outbox?.status === 'connected' ? Number(values[key] || 0).toLocaleString('es-ES') : '—';
     }
     if (statusEl) {
+        const workerState = outbox?.worker?.status;
+        const workerLabel = workerState === 'online' ? 'TRABAJADOR ACTIVO'
+            : workerState === 'offline' ? 'TRABAJADOR SIN SEÑAL'
+                : workerState === 'unavailable' ? 'ESTADO DEL TRABAJADOR NO DISPONIBLE' : 'TRABAJADOR SIN VERIFICAR';
         statusEl.textContent = outbox?.status !== 'connected'
             ? 'COLA NO DISPONIBLE'
-            : selectedSentinelStore ? 'TIENDA · ÚLTIMOS 200 EVENTOS CONSULTADOS' : 'GLOBAL · CONTEO EXACTO POR ESTADO';
+            : (selectedSentinelStore ? 'TIENDA · ÚLTIMOS 200 EVENTOS' : 'GLOBAL · CONTEO EXACTO') + ' · ' + workerLabel;
     }
     const host = document.getElementById('sentinelOutboxRows');
     if (!host) return;
