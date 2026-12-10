@@ -14,7 +14,7 @@ import { isIP } from 'node:net';
 import {
     setSupabaseClient, getSecurityStats, banIp, unbanIp, isBanned
 } from '../../security.js';
-import { getSentinelaOverview } from '../services/sentinela.js';
+import { getSentinelaOverview, getSentinelaThreatDetails, containSentinelaThreat } from '../services/sentinela.js';
 
 setSupabaseClient(supabase);
 
@@ -318,6 +318,31 @@ router.get('/sentinela/overview', async (req, res) => {
     } catch (error) {
         console.error('[Sentinela] Error consultando actividad:', error.code || 'DB_ERROR');
         return res.status(503).json({ success: false, error: 'No se pudo consultar Sentinela' });
+    }
+});
+
+router.get('/sentinela/threats/:id', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+        const result = await getSentinelaThreatDetails(supabase, req.params.id);
+        if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+        return res.json({ success: true, threat: result.threat });
+    } catch (error) {
+        console.error('[Sentinela] Error investigando alerta:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo investigar la alerta' });
+    }
+});
+
+router.post('/sentinela/threats/:id/contain', async (req, res) => {
+    try {
+        const confirmation = req.body?.confirm === true;
+        if (!confirmation) return res.status(400).json({ success: false, error: 'Se requiere confirmación administrativa explícita' });
+        const result = await containSentinelaThreat(supabase, req.params.id, banIp);
+        if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+        return res.json({ success: true, blocked: result.blocked === true, alreadyBlocked: result.alreadyBlocked === true, durationHours: result.durationHours || null });
+    } catch (error) {
+        console.error('[Sentinela] Error aplicando contención:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo completar la contención' });
     }
 });
 
