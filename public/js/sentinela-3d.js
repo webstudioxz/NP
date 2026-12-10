@@ -42,7 +42,6 @@
     'uniform mat4 uMvp;',
     'uniform float uPixelRatio;',
     'varying vec4 vColor;',
-    'uniform float uPointMode;',
     'void main(){',
     '  gl_Position = uMvp * vec4(aPosition, 1.0);',
     '  gl_PointSize = clamp(aSize * uPixelRatio, 1.0, 48.0);',
@@ -52,6 +51,7 @@
   const fragmentSource = [
     'precision mediump float;',
     'varying vec4 vColor;',
+    'uniform float uPointMode;',
     'void main(){',
     '  float alpha = 1.0;',
     '  if(uPointMode > 0.5){ vec2 p = gl_PointCoord - vec2(0.5); float d = length(p); alpha = 1.0 - smoothstep(0.28, 0.5, d); }',
@@ -213,7 +213,7 @@
     raf=0;
     if(document.hidden||!canvas.isConnected||canvas.getBoundingClientRect().width===0)return;
     const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;hitTargets=[];
-    rotation+=dt*(reducedMotion?.035:.13);
+    rotation+=dt*(reducedMotion ? 0.035 : 0.13);
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
@@ -247,7 +247,7 @@
 
     for(const n of systems){
       const active=pulses.some(p=>p.from===n.id||p.to===n.id);
-      addPoint(points,n,n.color,active?12:8,active?.98:.82);
+      addPoint(points,n,n.color,active?12:8,active ? .98 : .82);
       hitTargets.push({id:n.id,point:n,r:20});
     }
     // Sesiones solo cuando existe un session ID real en la telemetría.
