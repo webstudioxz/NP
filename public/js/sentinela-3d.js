@@ -65,10 +65,20 @@
     }
     // No expulsar tiendas del modelo por límites visuales: la identidad multi-tienda
     // debe permanecer estable. La capa visual podrá agrupar nodos sin perder sus datos.
+    // Las tiendas viven en tres anillos externos: el cerebro central queda despejado.
+    // La posición se deriva de un índice estable; cada slug conserva su nodo propio.
     const index = dynamicStores.size;
-    const column = index % 10;
-    const row = Math.floor(index / 10);
-    node = { id, label: String(name || slug).slice(0, 24), x: -3.6 + column * .8, y: 2.65 - row * .48, z: .42 + (column % 3) * .06, color, kind: 'store', status: resolvedStatus };
+    const lane = Math.floor(index / 36) % 3;
+    const slot = index % 36;
+    const angle = (slot / 36) * Math.PI * 2 + lane * .055;
+    const radius = 3.15 + lane * .48;
+    node = {
+      id, label: String(name || slug).slice(0, 24),
+      x: Math.cos(angle) * radius,
+      y: Math.sin(angle) * radius * .72,
+      z: .48 + lane * .07,
+      color, kind: 'store', status: resolvedStatus, storeIndex: index
+    };
     systems.push(node);
     dynamicStores.set(slug, node);
     flowEdges.push(['store', id], [id, 'products']);
@@ -513,7 +523,12 @@
       const n=byId(el.dataset.system);if(!n)continue;
       if(n.kind==='user'&&selectedStoreId&&dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId){el.style.display='none';continue;}
       if(n.kind==='user'&&!selectedStoreId&&n.flowId!==selectedSession){el.style.display='none';continue;}
-      if(selectedStoreId&&n.kind==='store'&&n.id!=='store:'+selectedStoreId){el.style.display='none';continue;}
+      if(n.kind==='store'){
+        const selected = selectedStoreId && n.id === 'store:' + selectedStoreId;
+        const sparseLabel = Number.isInteger(n.storeIndex) && n.storeIndex % 8 === 0;
+        const priorityStatus = n.status === 'pending' || n.status === 'rejected';
+        if(selectedStoreId ? !selected : (!sparseLabel && !priorityStatus)){el.style.display='none';continue;}
+      }
       el.style.display='';
       const p=projectToScreen(n);
       el.style.transform='translate(-50%, 0)';
