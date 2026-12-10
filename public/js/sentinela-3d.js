@@ -15,20 +15,28 @@
     return;
   }
 
+  // Topología jerárquica: el cerebro coordina y las ramas representan sistemas reales.
+  // Las ramas internas agrupan identidad/sesión y operación central; las externas, comercio y datos.
   const systems = [
-    {id:'customer',label:'CLIENTE / SESIÓN',x:-4.0,y:-1.35,z:.25,color:[.30,.86,.78],keys:/customer|cliente|session|sesion/i},
-    {id:'google',label:'GOOGLE LOGIN',x:-3.15,y:1.55,z:.15,color:[.55,.78,1],keys:/google|oauth|login|auth|sign.?in/i},
-    {id:'store',label:'TIENDAS',x:-3.55,y:.05,z:.45,color:[.30,.86,.78],keys:/store|tienda|page_view|home/i},
-    {id:'products',label:'PRODUCTOS',x:-2.7,y:-1.45,z:.15,color:[.30,.86,.78],keys:/category|categor|product|producto|cart|carrito/i},
-    {id:'orders',label:'PEDIDOS',x:-1.1,y:-2.0,z:.35,color:[.96,.75,.39],keys:/order|pedido|checkout|purchase|compra/i},
-    {id:'server',label:'SERVIDOR / API',x:1.05,y:-2.0,z:.1,color:[.96,.75,.39],keys:/server|servidor|api|request|route/i},
-    {id:'supabase',label:'SUPABASE',x:3.0,y:-1.35,z:.35,color:[.68,.55,.98],keys:/supabase|postgres|postgrest|storage|database|\bdb\b/i},
-    {id:'admin',label:'ADMINISTRACIÓN',x:3.55,y:.2,z:.1,color:[.55,.78,1],keys:/admin|superadmin|administracion|panel/i},
-    {id:'plans',label:'PLANES / REGISTRO',x:2.8,y:1.65,z:.3,color:[.55,.78,1],keys:/plan|planes|register|registro|subscription|suscripcion/i},
-    {id:'approvals',label:'APROBACIONES',x:1.0,y:2.05,z:.1,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
-    {id:'staff',label:'PERSONAL',x:-1.2,y:2.0,z:.25,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i}
+    {id:'customer',label:'SESIONES',x:-1.75,y:1.45,z:.18,color:[.30,.86,.78],keys:/customer|cliente|session|sesion/i},
+    {id:'google',label:'ACCESO GOOGLE',x:-3.05,y:2.25,z:.08,color:[.55,.78,1],keys:/google|oauth|login|auth|sign.?in/i},
+    {id:'staff',label:'PERSONAL',x:-.75,y:2.55,z:.12,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i},
+    {id:'admin',label:'ADMIN CENTRAL',x:1.55,y:1.45,z:.18,color:[.55,.78,1],keys:/admin|superadmin|administracion|panel/i},
+    {id:'plans',label:'PLANES',x:3.0,y:2.25,z:.08,color:[.55,.78,1],keys:/plan|planes|register|registro|subscription|suscripcion/i},
+    {id:'store',label:'TIENDAS',x:-1.75,y:-.35,z:.24,color:[.30,.86,.78],keys:/store|tienda|page_view|home/i},
+    {id:'products',label:'PRODUCTOS',x:-3.05,y:-1.25,z:.12,color:[.30,.86,.78],keys:/category|categor|product|producto|cart|carrito|form/i},
+    {id:'orders',label:'PEDIDOS',x:-2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/order|pedido|checkout|purchase|compra/i},
+    {id:'server',label:'SERVIDOR / API',x:1.55,y:-.35,z:.16,color:[.96,.75,.39],keys:/server|servidor|api|request|route/i},
+    {id:'supabase',label:'SUPABASE',x:3.05,y:-1.25,z:.12,color:[.68,.55,.98],keys:/supabase|postgres|postgrest|storage|database|db/i},
+    {id:'approvals',label:'APROBACIONES',x:2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
+    {id:'security',label:'SEGURIDAD',x:0,y:-2.85,z:.38,color:[1,.28,.40],keys:/threat|attack|security|seguridad|blocked|bloqueo|sentinela|abuse/i}
   ];
-  const flowEdges = [['customer','store'],['customer','google'],['google','server'],['store','products'],['products','orders'],['orders','server'],['server','supabase'],['server','admin'],['plans','server'],['approvals','server'],['staff','admin']];
+  const flowEdges = [
+    ['core','customer'],['customer','google'],['core','staff'],['core','admin'],['admin','plans'],
+    ['core','store'],['store','products'],['products','orders'],
+    ['core','server'],['server','supabase'],['server','approvals'],
+    ['core','security']
+  ];
   const dynamicStores = new Map();
   const dynamicUsers = new Map();
   const byId = id => systems.find(s => s.id === id);
@@ -55,7 +63,7 @@
       node.color = color;
       return node;
     }
-    if (dynamicStores.size >= 100) {
+    if (dynamicStores.size >= 8) {
       const oldest = dynamicStores.keys().next().value;
       const oldId = 'store:' + oldest;
       const oldUsers = [...dynamicUsers.entries()].filter(([, value]) => value.storeId === oldId).map(([key]) => key);
@@ -65,11 +73,13 @@
       dynamicStores.delete(oldest);
       for (let i = flowEdges.length - 1; i >= 0; i--) if (flowEdges[i][0] === oldId || flowEdges[i][1] === oldId) flowEdges.splice(i, 1);
     }
-    const angle = (stableHash(slug) / 4294967296) * Math.PI * 2;
-    node = { id, label: String(name || slug).slice(0, 28), x: Math.cos(angle) * 4.15, y: Math.sin(angle) * 2.45, z: .48, color, kind: 'store', status: resolvedStatus };
+    const index = dynamicStores.size;
+    const column = index % 3;
+    const row = Math.floor(index / 3);
+    node = { id, label: String(name || slug).slice(0, 24), x: -2.55 - column * .42, y: -.05 - row * .34, z: .42 + column * .06, color, kind: 'store', status: resolvedStatus };
     systems.push(node);
     dynamicStores.set(slug, node);
-    flowEdges.push([id, 'products']);
+    flowEdges.push(['store', id], [id, 'products']);
     return node;
   }
   function removeUserNode(flowId) {
@@ -206,7 +216,7 @@
     const fold=1+.075*Math.sin(t*5+y*12)+.035*Math.cos(t*9-y*7);
     const lateral=.16+r*Math.cos(t)*.76*fold;
     const depth=r*Math.sin(t)*.82*fold;
-    neurons.push({x:side*lateral,y:y*.96,z:depth,phase:(i%23)/23});
+    neurons.push({x:side*lateral*1.22,y:y*1.14,z:depth*1.18,phase:(i%23)/23});
   }
   for(let i=0;i<neurons.length;i++){
     const near=[];
@@ -220,10 +230,10 @@
     const side=i%2===0?-1:1,index=Math.floor(i/2);
     const y=1-(index/44)*2,r=Math.sqrt(Math.max(0,1-y*y)),t=golden*index;
     const fold=1+.05*Math.sin(t*5+y*12);
-    coreShell.push({x:side*(.05+r*Math.cos(t)*.27*fold),y:y*.34,z:r*Math.sin(t)*.29*fold});
+    coreShell.push({x:side*(.06+r*Math.cos(t)*.34*fold),y:y*.42,z:r*Math.sin(t)*.36*fold});
   }
 
-  let width=1,height=1,dpr=1,rotation=0,lastFrame=0,raf=0,resizeObserver=null;
+  let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
   let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null;
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const nowTime=()=>Date.now();
@@ -306,14 +316,16 @@
       if(!item?.id)continue;
       const key='threat:'+item.id;if(seen.has(key))continue;seen.add(key);
       const origin=eventsToSystem([item.action,item.route,item.origin,item.type].filter(Boolean).join(' '));
-      if(origin){pulse(origin,'server','threat');pulse('server','core','threat');}
-      else pulse('server','core','threat');
+      if(origin){pulse(origin,'server','threat');pulse('server','security','threat');}
+      else pulse('server','security','threat');
+      pulse('core','security','threat');
     }
     for(const item of dbEvents.slice().reverse()){
       if(!item?.id)continue;
       const key='db:'+item.id;if(seen.has(key))continue;seen.add(key);
       pulse('server','supabase',item.severity==='info'?'db':'threat');
       pulse('supabase','core',item.severity==='info'?'db':'threat');
+      if(item.severity!=='info')pulse('core','security','threat');
     }
     if(seen.size>16000)seen=new Set(Array.from(seen).slice(-8000));
     const empty=document.getElementById('sentinelMapEmpty');
@@ -332,23 +344,18 @@
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-    const projection=perspective(Math.PI/4,Math.max(width/height,1.45),.1,60);
+    const projection=perspective(Math.PI/4,1.45,.1,60);
     gl.uniformMatrix4fv(locations.mvp,false,multiply(projection,viewMatrix(0)));
     gl.uniform1f(locations.pixelRatio,dpr);
 
     const lines=[],points=[];
-    // Anillos tridimensionales estructurales del ecosistema.
-    for(let ring=0;ring<3;ring++){
-      const rx=ring===0?3.9:ring===1?3.15:2.35, ry=ring===0?2.65:ring===1?2.05:1.55;
-      const z=(ring-1)*.28;
-      for(let i=0;i<128;i++){
-        const a=i/128*Math.PI*2,b=(i+1)/128*Math.PI*2;
-        addLine(lines,{x:Math.cos(a)*rx,y:Math.sin(a)*ry,z},{x:Math.cos(b)*rx,y:Math.sin(b)*ry,z},[.20,.53,.65],.25,.8);
-      }
-    }
+    // Ramas de flujo: cada sistema nace del núcleo, sin órbitas ni anillos decorativos.
     for(const [from,to] of flowEdges){
-      const a=byId(from),b=byId(to);
-      if(a&&b)addLine(lines,a,b,[.22,.55,.65],.34,.95);
+      const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
+      if(a&&b){
+        const isSecurity=from==='security'||to==='security';
+        addLine(lines,a,b,isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
+      }
     }
     for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.22,.72,.76],.24,.7);
 
@@ -417,12 +424,14 @@
       systems.forEach(n=>{
         const el=document.createElement('span');el.dataset.system=n.id;
         el.textContent=n.label;
-        Object.assign(el.style,{position:'absolute',font:'700 8px system-ui',letterSpacing:'.04em',color:'#C8E2EA',whiteSpace:'nowrap',textShadow:'0 1px 5px #061421'});
+        Object.assign(el.style,{position:'absolute',font:'800 8px system-ui',letterSpacing:'.025em',color:'#D9F1F3',whiteSpace:'nowrap',maxWidth:'112px',overflow:'hidden',textOverflow:'ellipsis',padding:'4px 6px',borderRadius:'6px',background:'rgba(8,24,42,.78)',border:'1px solid rgba(119,184,201,.18)',textShadow:'0 1px 4px #061421',transform:'translate(-50%, 0)'});
         layer.appendChild(el);
       });
     }
     for(const el of layer.children){
       const n=byId(el.dataset.system);if(!n)continue;
+      if(n.kind==='user'&&n.flowId!==selectedSession){el.style.display='none';continue;}
+      el.style.display='';
       const p=projectToScreen(n);
       el.style.transform='translate(-50%, 0)';
       el.style.left=p.x+'px';el.style.top=(p.y+11)+'px';

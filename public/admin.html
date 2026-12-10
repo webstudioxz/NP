@@ -279,38 +279,16 @@
         .sentinel-header { align-items:flex-end; }
         .sentinel-eyebrow,.sentinel-kicker { display:flex;align-items:center;gap:9px;color:#64818F;font-size:.65rem;font-weight:800;letter-spacing:.14em;margin-bottom:8px; }
         .sentinel-pulse { width:7px;height:7px;border-radius:50%;background:#D2A34D; }
-        .sentinel-access { border:1px solid #DCE7EC;background:#fff;border-radius:999px;padding:8px 13px;color:#526B78;font-size:.75rem;font-weight:700; }
-        .sentinel-hero { min-height:230px;display:flex;align-items:center;justify-content:space-between;gap:25px;padding:30px 38px;background:linear-gradient(115deg,#102F41 0%,#174E64 62%,#1D6376 100%);border-radius:20px;color:#fff;overflow:hidden;position:relative;box-shadow:0 18px 38px rgba(17,58,77,.15); }
-        .sentinel-hero:after { content:"";position:absolute;width:340px;height:340px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:8%;top:-190px; }
-        .sentinel-hero-copy { max-width:610px;position:relative;z-index:2; }
         .sentinel-kicker { color:#A8D1D9; }
-        .sentinel-hero h2 { font-family:var(--font-display);font-size:clamp(1.35rem,2.5vw,2rem);font-weight:800;letter-spacing:-.04em;max-width:560px;margin:0 0 10px; }
-        .sentinel-hero p { color:#D1E2E8;font-size:.88rem;line-height:1.7;max-width:580px;margin:0; }
-        .sentinel-orbit { width:185px;height:185px;flex:0 0 185px;position:relative;display:grid;place-items:center;margin-right:25px; }
-        .orbit-ring { position:absolute;border:1px solid rgba(185,225,232,.28);border-radius:50%; }
-        .orbit-ring-one { inset:8px; }.orbit-ring-two { inset:30px;border-style:dashed; }
-        .orbit-core { width:70px;height:70px;border-radius:22px;background:rgba(219,244,247,.14);border:1px solid rgba(219,244,247,.32);display:grid;place-items:center;font-size:1.65rem;color:#D8F0F2;box-shadow:0 0 40px rgba(120,204,215,.14); }
-        .orbit-node { position:absolute;width:10px;height:10px;border-radius:50%;background:#8BD0D4;box-shadow:0 0 0 5px rgba(139,208,212,.12); }
-        .node-one { top:17px;left:48px; }.node-two { right:4px;top:87px; }.node-three { bottom:18px;left:44px; }
-        .sentinel-status-card { display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #E7EDEF;border-radius:15px;padding:18px 20px;margin:18px 0;box-shadow:var(--shadow-sm); }
-        .sentinel-status-icon { width:43px;height:43px;display:grid;place-items:center;border-radius:13px;background:#FFF6E7;color:#B77B25;font-size:1.05rem;flex-shrink:0; }
-        .sentinel-status-copy { flex:1; }.sentinel-status-copy strong { color:#243E4C;font-size:.9rem; }.sentinel-status-copy p { color:#71838D;font-size:.78rem;margin:3px 0 0; }
-        .sentinel-status-badge { white-space:nowrap;border-radius:999px;padding:6px 10px;background:#FFF6E7;color:#96651F;font-size:.67rem;font-weight:800; }
         .sentinel-grid { display:grid;grid-template-columns:minmax(0,1fr);gap:18px; }
         .sentinel-module { background:#fff;border:1px solid #E6EDF1;border-radius:16px;padding:20px;box-shadow:var(--shadow-sm);min-width:0; }
         .sentinel-module-head { display:flex;justify-content:space-between;gap:10px;align-items:center;color:#294554;font-weight:800;font-size:.88rem;margin-bottom:22px; }
         .sentinel-module-head i { color:#247C91;margin-right:8px; }.sentinel-module-head small { color:#8B9CA5;font-size:.58rem;letter-spacing:.1em; }
-        .sentinel-flow { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
-        .sentinel-step { min-width:82px;display:flex;flex-direction:column;gap:7px;padding:12px 10px;border:1px solid #E4EDF1;border-radius:12px;background:#FAFCFD;color:#48616E;font-size:.7rem;font-weight:700; }
-        .sentinel-step b { color:#9AAEB8;font-size:.58rem;letter-spacing:.08em; }.sentinel-step i { color:#287C91;margin-right:5px; }
-        .flow-arrow { color:#A7B8C0;font-size:.7rem; }
         .sentinel-module-note { color:#91A0A8;font-size:.68rem;margin:15px 0 0; }
-        .sentinel-empty { min-height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:8px;color:#93A4AC;padding:10px; }
-        .sentinel-empty i { font-size:1.5rem;color:#9BB6C0; }.sentinel-empty strong { color:#526B78;font-size:.8rem; }.sentinel-empty span { max-width:260px;font-size:.72rem;line-height:1.6; }
         .sentinel-security-note { display:flex;gap:12px;align-items:flex-start;padding:15px 17px;margin-top:18px;border-radius:13px;background:#EAF2F5;border:1px solid #DCE8ED;color:#5D7480;font-size:.75rem;line-height:1.6; }
         .sentinel-security-note i { color:#24768C;font-size:1rem;margin-top:2px; }
-        @media(max-width:991px){.sentinel-grid{grid-template-columns:1fr}.sentinel-hero{padding:26px}.sentinel-orbit{margin-right:0}}
-        @media(max-width:575px){.sentinel-hero{padding:23px 20px;min-height:0}.sentinel-orbit{display:none}.sentinel-status-card{align-items:flex-start;flex-wrap:wrap}.sentinel-status-badge{margin-left:59px}.sentinel-flow{gap:6px}.sentinel-step{min-width:calc(50% - 20px);flex:1}.flow-arrow{display:none}.sentinel-access{font-size:.68rem}.sentinel-module{padding:16px}}
+        @media(max-width:991px){.sentinel-grid{grid-template-columns:1fr}}
+        @media(max-width:575px){.sentinel-module{padding:16px}}
 
         .sentinel-live-pill{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;background:#E8F7EF;color:#167347;font-size:.72rem;font-weight:800}
         .sentinel-live-pill span{width:7px;height:7px;border-radius:50%;background:#22A06B;box-shadow:0 0 0 4px rgba(34,160,107,.12)}
@@ -319,18 +297,12 @@
         .sentinel-kpis span{font-size:.7rem;color:#6B808B;font-weight:700}.sentinel-kpis strong{font-size:1.65rem;color:#173B4B;font-family:var(--font-display)}.sentinel-kpis small{font-size:.66rem;color:#91A0A8}
         .sentinel-map3d{height:620px;position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 48%,#102D43 0%,#081B2B 52%,#061421 100%);border:1px solid rgba(100,190,210,.18);box-shadow:inset 0 0 55px rgba(31,126,155,.13),0 16px 34px rgba(5,24,38,.14);isolation:isolate}
         #sentinelNeuralCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-        .sentinel-map-overlay{position:absolute;inset:0;pointer-events:none}
-        .sentinel-map-tag{position:absolute;padding:6px 10px;border:1px solid rgba(123,200,220,.28);border-radius:999px;background:rgba(4,22,36,.72);color:#B9DCE7;font-size:.58rem;font-weight:900;letter-spacing:.14em;box-shadow:0 0 20px rgba(50,170,195,.10)}
-        .sentinel-map-tag.tag-client{left:4%;bottom:17%}.sentinel-map-tag.tag-server{left:48%;top:7%;transform:translateX(-50%)}.sentinel-map-tag.tag-db{right:4%;bottom:17%}
         .sentinel-map-legend{position:absolute;left:14px;bottom:12px;display:flex;gap:13px;flex-wrap:wrap;color:#A9C6D2;font-size:.58rem;letter-spacing:.04em;pointer-events:none}
         .sentinel-map-legend span{display:flex;align-items:center;gap:5px}.sentinel-map-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}.legend-user{background:#54D7C8;box-shadow:0 0 9px #54D7C8}.legend-flow{background:#55BDEB;box-shadow:0 0 9px #55BDEB}.legend-threat{background:#FF657B;box-shadow:0 0 9px #FF657B}
         .sentinel-map-empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#8EAFBF;font-size:.72rem;text-align:center;pointer-events:none;width:80%;text-shadow:0 1px 8px #061421}
         .sentinel-map-empty.is-hidden{display:none}
-        @media(max-width:575px){.sentinel-map3d{height:460px}.sentinel-map-legend{gap:8px;font-size:.52rem}.sentinel-map-tag{font-size:.5rem;padding:5px 8px}}
         .sentinel-event-bars{display:flex;flex-direction:column;gap:12px;min-height:180px}.sentinel-event-bar{display:grid;grid-template-columns:105px 1fr 30px;align-items:center;gap:8px;font-size:.68rem;color:#607783}.sentinel-event-bar-track{height:8px;background:#EDF2F4;border-radius:99px;overflow:hidden}.sentinel-event-bar-fill{height:100%;background:linear-gradient(90deg,#2B8295,#70B7B9);border-radius:99px}.sentinel-event-bar b{text-align:right;color:#294C5B}.sentinel-no-data{margin:auto;color:#91A0A8;font-size:.78rem}
         .sentinel-activity{margin-top:18px}.sentinel-activity .table{font-size:.75rem}.sentinel-activity .table td{max-width:220px;overflow-wrap:anywhere}.sentinel-session-tag{font-family:monospace;color:#6B8792;font-size:.67rem}
-        @media(max-width:900px){.sentinel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sentinel-map3d{height:300px}.sentinel-map-plane{transform:rotateX(48deg) rotateZ(-5deg) scale(.86)}}
-        @media(max-width:575px){.sentinel-kpis{gap:8px}.sentinel-kpis article{padding:13px}.sentinel-kpis strong{font-size:1.35rem}.sentinel-map3d{height:260px}.sentinel-map-plane{width:130%;transform:rotateX(48deg) rotateZ(-5deg) scale(.72)}.sentinel-live-pill{font-size:.63rem}}
 
 
         .sentinel-brain-module{grid-column:1/-1}
@@ -858,17 +830,12 @@
         <div class="sentinel-grid">
             <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
                 <div class="sentinel-module-head"><span><i class="fas fa-brain"></i> Cerebro neuronal y ecosistema</span><div class="sentinel-brain-controls"><small id="sentinelMapMeta">ESPERANDO EVENTOS</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar vista</button></div></div>
-                <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Cerebro neuronal central con conexiones orbitales a los sistemas de la plataforma">
+                <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Cerebro neuronal central con ramas operativas de sesiones, comercio, administración, datos y seguridad">
                     <canvas id="sentinelNeuralCanvas" aria-hidden="true"></canvas>
-                    <div class="sentinel-map-overlay">
-                        
-                        
-                        
-                    </div>
                     <div class="sentinel-map-legend"><span><i class="legend-user"></i> Sesiones reales</span><span><i class="legend-flow"></i> Impulsos observados</span><span><i class="legend-threat"></i> Amenazas</span></div>
                     <div class="sentinel-map-empty" id="sentinelMapEmpty">Esperando señales reales de navegación y seguridad...</div>
                 </div>
-                <p class="sentinel-module-note" id="sentinelMapNote">El cerebro permanece como núcleo de análisis; cada órbita identifica un sistema. Los impulsos y las sesiones aparecen únicamente al recibir telemetría real. La posición representa el flujo técnico, no una ubicación física.</p>
+                <p class="sentinel-module-note" id="sentinelMapNote">El cerebro es el núcleo coordinador. Las ramas internas muestran identidad, usuarios y administración; las externas conectan tiendas, productos, pedidos, servidor y datos. Seguridad opera por un canal independiente. Solo se animan eventos registrados; la posición representa el flujo técnico, no una ubicación física.</p>
             </article>
             <article class="sentinel-module">
                 <div class="sentinel-module-head"><span><i class="fas fa-chart-line"></i> Distribución de eventos</span><small>ÚLTIMOS 250</small></div>
@@ -1633,19 +1600,8 @@ async function loadSentinela() {
         document.getElementById('sentinelUpdatedAt').textContent = data.updatedAt ? 'ACTUALIZADO ' + new Date(data.updatedAt).toLocaleTimeString('es-ES') : 'SIN DATOS';
 
         const latest = data.events?.[0];
-        const stageByEvent = { page_view:'home', category_view:'category', product_view:'product', product_modal:'product', cart_open:'cart', order_start:'order', order_submitted:'order', checkout_error:'order', store_registration_pending:'approvals', store_approved:'approvals', store_rejected:'approvals', store_deleted:'approvals' };
-        const stage = latest ? stageByEvent[latest.event] : null;
-        document.querySelectorAll('#sentinelMap3d .sentinel-map-node').forEach(node => node.classList.toggle('is-active', node.dataset.stage === stage));
         document.getElementById('sentinelMapMeta').textContent = latest ? 'ÚLTIMO EVENTO · ' + latest.event.toUpperCase().replaceAll('_',' ') : 'ESPERANDO EVENTOS';
         const supabaseStatus = data.supabaseLogStatus || 'token_required';
-        const supabaseNote = supabaseStatus === 'connected'
-            ? 'Auditoría directa de Supabase conectada: señales recientes de Auth, Postgres, PostgREST, Storage y API Gateway.'
-            : supabaseStatus === 'token_invalid'
-                ? 'El token de auditoría de Supabase no tiene permiso válido. Revisa SUPABASE_ACCESS_TOKEN y el permiso analytics_logs_read.'
-                : 'Auditoría directa de Supabase pendiente: añade en Render el token de Management API con permiso analytics_logs_read.';
-        document.getElementById('sentinelMapNote').textContent = (latest
-            ? 'Última etapa real: ' + latest.event + '. El flujo se actualiza automáticamente.'
-            : 'Aún no hay recorridos registrados desde el navegador público.') + ' ' + supabaseNote;
         const supaStatusEl = document.getElementById('sentinelSupabaseStatus');
         const supaRows = document.getElementById('sentinelSupabaseRows');
         if (supaStatusEl) supaStatusEl.textContent = supabaseStatus === 'connected' ? 'CONECTADO · ÚLTIMOS 10 MIN' : 'AUDITORÍA PENDIENTE';
@@ -3257,7 +3213,7 @@ window.addEventListener('load', async () => {
 });
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261210-store-approval-flow-9" defer></script>
+<script src="/js/sentinela-3d.js?v=20261210-central-branch-topology-1" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
 (() => {
