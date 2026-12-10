@@ -447,11 +447,12 @@ export async function isBanned(ip) {
     // Verificar DB (persistente) — solo si el caché no dice nada
     if (supabaseClientRef) {
         try {
-            const { data } = await supabaseClientRef.from('security_bans')
+            const { data, error } = await supabaseClientRef.from('security_bans')
                 .select('reason, expires_at, banned_by')
                 .eq('ip', ip).eq('active', true)
                 .gt('expires_at', new Date().toISOString())
                 .order('banned_at', { ascending: false }).limit(1).maybeSingle();
+            if (error) throw error;
             if (data) {
                 const expiresAt = new Date(data.expires_at).getTime();
                 bannedIps.set(ip, {
