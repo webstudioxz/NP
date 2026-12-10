@@ -56,12 +56,16 @@ export async function recordSentinelaEvent(supabase, input) {
   const route = typeof input.route === 'string' && /^\/[a-zA-Z0-9_/-]{0,100}$/.test(input.route)
     ? input.route : '/';
 
+  const errorCode = event === 'checkout_error' && typeof input.errorCode === 'string' && /^[A-Z0-9_]{1,48}$/.test(input.errorCode) ? input.errorCode : null;
+  const httpStatus = event === 'checkout_error' && Number.isInteger(input.httpStatus) && input.httpStatus >= 400 && input.httpStatus <= 599 ? input.httpStatus : null;
   const details = JSON.stringify({
     session: sessionId,
     route,
     store,
     category,
     productId,
+    errorCode,
+    httpStatus,
     event_id: randomUUID()
   });
 
@@ -71,7 +75,7 @@ export async function recordSentinelaEvent(supabase, input) {
     user_agent: null,
     action: event,
     type: 'sentinela_navigation',
-    severity: event === 'checkout_error' ? 'high' : 'info',
+    severity: event === 'checkout_error' ? 'warning' : 'info',
     details,
     user_id: sessionId,
     blocked: false
@@ -233,6 +237,8 @@ export async function getSentinelaOverview(supabase) {
       orderId: details.orderId || null,
       orderCode: details.orderCode || null,
       origin: details.origin === 'server' ? 'server' : 'browser',
+      errorCode: typeof details.errorCode === 'string' ? details.errorCode : null,
+      httpStatus: Number.isInteger(details.httpStatus) ? details.httpStatus : null,
       storeVerified: details.storeVerified === true,
       identityVerified: details.identityVerified === true,
       actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
