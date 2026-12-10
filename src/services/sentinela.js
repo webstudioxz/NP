@@ -193,10 +193,10 @@ export async function getSentinelaOverview(supabase) {
       .eq('type', 'sentinela_navigation').gte('timestamp', since5m)
       .limit(1000),
     supabase.from('security_log')
-      .select('id,timestamp,action,type,severity,ip,blocked')
+      .select('id,timestamp,action,type,severity,ip,blocked,details,user_id')
       .neq('type', 'sentinela_navigation')
       .gte('timestamp', since24h)
-      .in('severity', ['critical', 'high'])
+      .or('severity.eq.critical,severity.eq.high,type.eq.rate_limit')
       .order('timestamp', { ascending: false }).limit(80)
   ]);
 
@@ -230,15 +230,22 @@ export async function getSentinelaOverview(supabase) {
     activeUsers: activeSessions.size,
     events24h: countResult.count || 0,
     events: recent.slice(0, 80),
-    threats: (threatResult.data || []).map(row => ({
-      id: row.id,
-      timestamp: row.timestamp,
-      type: row.type,
-      severity: row.severity,
-      action: row.action,
-      source: typeof row.ip === 'string' ? (row.ip.includes('.') ? row.ip.split('.').slice(0, 3).join('.') + '.x' : row.ip.slice(0, 12) + '…') : 'unknown',
-      blocked: row.blocked === true
-    })).concat(supabaseLogs.events.filter(item => item.severity !== 'info')),
+    threats: (threatResult.data || []).map(row => {
+      const details = parseDetails(row.details);
+      return {
+        id: row.id,
+        timestamp: row.timestamp,
+        type: row.type,
+        severity: row.severity,
+        action: row.action,
+        source: typeof row.ip === 'string' ? (row.ip.includes('.') ? row.ip.split('.').slice(0, 3).join('.') + '.x' : row.ip.slice(0, 12) + '…') : 'unknown',
+        session: details.session || row.user_id || null,
+        detections: Array.isArray(details.detections) ? details.detections.slice(0, 10) : [],
+        fields: Array.isArray(details.fields) ? details.fields.slice(0, 10) : [],
+        method: typeof details.method === 'string' ? details.method : null,
+        blocked: row.blocked === true
+      };
+    }).concat(supabaseLogs.events.filter(item => item.severity !== 'info')),
     supabaseActivity: supabaseLogs.events.slice(0, 40),
     supabaseLogStatus: supabaseLogs.status,
     eventCounts,
@@ -263,7 +270,7 @@ export async function getSentinelaThreatDetails(supabase, id) {
     return { ok: false, status: 400, error: 'Identificador de alerta inválido' };
   }
   const { data: row, error } = await supabase.from('security_log')
-    .select('id,timestamp,ip,action,type,severity,details,blocked')
+    .select('id,timestamp,ip,action,type,severity,details,blocked,user_id')
     .eq('id', id).maybeSingle();
   if (error) throw error;
   if (!row || row.type === 'sentinela_navigation' || !['high', 'critical'].includes(row.severity)) {
@@ -288,6 +295,7 @@ export async function getSentinelaThreatDetails(supabase, id) {
       severity: row.severity,
       action: String(row.action || '').slice(0, 160),
       method: typeof details.method === 'string' ? details.method.slice(0, 12) : null,
+      session: details.session || row.user_id || null,
       detections,
       fields: Array.isArray(details.fields) ? details.fields.filter(v => typeof v === 'string').slice(0, 10) : [],
       explanations,
