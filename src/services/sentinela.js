@@ -68,6 +68,43 @@ export async function recordSentinelaStoreEvent(supabase, input) {
   return { ok: true };
 }
 
+export async function recordSentinelaAgentEvent(supabase, input) {
+  const allowed = new Set(['agent_registered', 'agent_paused', 'agent_resumed']);
+  if (!input || !allowed.has(input.event)) return { ok: false };
+  const storeId = typeof input.storeId === 'string' && SLUG_RE.test(input.storeId) ? input.storeId : null;
+  const agentId = typeof input.agentId === 'string' && UUID_RE.test(input.agentId) ? input.agentId : null;
+  const actorUserId = typeof input.actorUserId === 'string' && UUID_RE.test(input.actorUserId) ? input.actorUserId : null;
+  if (!storeId || !agentId) return { ok: false };
+  const status = input.event === 'agent_registered' ? 'registered'
+    : input.event === 'agent_paused' ? 'paused' : 'registered';
+  const details = JSON.stringify({
+    origin: 'server',
+    store: storeId,
+    storeName: cleanLabel(input.storeName, 100) || storeId,
+    storeVerified: true,
+    agentId,
+    agentStatus: status,
+    identityVerified: Boolean(actorUserId),
+    actorUserId,
+    actorRole: 'store_owner',
+    runtimeEnabled: false,
+    correlation: 'store_and_agent'
+  });
+  const { error } = await supabase.from('security_log').insert({
+    timestamp: new Date().toISOString(),
+    ip: null,
+    user_agent: null,
+    action: input.event,
+    type: 'sentinela_navigation',
+    severity: 'info',
+    details,
+    user_id: null,
+    blocked: false
+  });
+  if (error) throw error;
+  return { ok: true };
+}
+
 export async function recordSentinelaEvent(supabase, input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, status: 400, error: 'Evento inválido' };
@@ -364,6 +401,8 @@ export async function getSentinelaOverview(supabase) {
       origin: details.origin === 'server' ? 'server' : 'browser',
       storeVerified: details.storeVerified === true,
       storeStatus: typeof details.storeStatus === 'string' ? details.storeStatus : null,
+      agentId: typeof details.agentId === 'string' && UUID_RE.test(details.agentId) ? details.agentId : null,
+      agentStatus: typeof details.agentStatus === 'string' ? details.agentStatus : null,
       identityVerified: details.identityVerified === true,
       actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
       actorRole: typeof details.actorRole === 'string' ? details.actorRole.slice(0, 32) : null,
