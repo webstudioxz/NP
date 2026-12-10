@@ -768,7 +768,7 @@
             <div>
                 <div class="sentinel-eyebrow"><span class="sentinel-pulse"></span> MOTOR DE OBSERVABILIDAD ACTIVO</div>
                 <h1 id="sentinelaTitle"><i class="fas fa-satellite-dish"></i> Sentinela</h1>
-                <div class="subtitle">Actividad real de navegación y salud operativa del ecosistema.</div>
+                <div class="subtitle">Telemetría real, detección de abuso y contención automática de solicitudes críticas.</div>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <span class="sentinel-live-pill"><span></span> Captura activa</span>
@@ -832,11 +832,11 @@
             </div>
         </article>
         <article class="sentinel-module sentinel-activity">
-            <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><small>DETECCIÓN PASIVA · SIN BLOQUEO AUTOMÁTICO</small></div>
+            <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><small>DETECCIÓN ACTIVA · BLOQUEO AUTOMÁTICO CRÍTICO</small></div>
             <div class="table-responsive">
                 <table class="table mb-0">
-                    <thead><tr><th>Hora</th><th>Detección</th><th>Ruta / acción</th><th>Origen parcial</th><th>Estado</th></tr></thead>
-                    <tbody id="sentinelThreatRows"><tr><td colspan="5" class="text-center text-muted py-4">Sin amenazas críticas o altas registradas.</td></tr></tbody>
+                    <thead><tr><th>Hora</th><th>Patrón detectado</th><th>Ruta / acción</th><th>Sesión sospechosa</th><th>Origen parcial</th><th>Estado</th></tr></thead>
+                    <tbody id="sentinelThreatRows"><tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos ni abusos registrados.</td></tr></tbody>
                 </table>
             </div>
         </article>
@@ -1604,7 +1604,11 @@ async function loadSentinela() {
                 const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
                 const threatId = String(item.id ?? '');
                 const investigable = threatId && !threatId.startsWith('db-');
-                return `<tr><td>${time}</td><td><strong>${escapeHtml(item.type || 'alerta')}</strong><span class="badge bg-danger ms-1">${escapeHtml(item.severity || 'high')}</span></td><td>${escapeHtml(item.action || '—')}</td><td><span class="sentinel-session-tag">${escapeHtml(item.source || 'unknown')}</span></td><td>${item.blocked ? 'Bloqueado' : 'Registrado'} ${investigable ? `<button type="button" class="btn btn-sm btn-outline-primary ms-2" data-sentinel-investigate="${escapeHtml(threatId)}">Investigar</button>` : '<small class="text-muted">Auditoría externa</small>'}</td></tr>`;
+                const session = item.session ? String(item.session).slice(0, 8) + '…' : 'No correlacionada';
+                const pattern = Array.isArray(item.detections) && item.detections.length
+                    ? item.detections.join(', ')
+                    : (item.type || 'alerta');
+                return `<tr><td>${time}</td><td><strong>${escapeHtml(pattern)}</strong><span class="badge bg-danger ms-1">${escapeHtml(item.severity || 'high')}</span></td><td>${escapeHtml(item.action || '—')}</td><td><span class="sentinel-session-tag">${escapeHtml(session)}</span></td><td><span class="sentinel-session-tag">${escapeHtml(item.source || 'unknown')}</span></td><td>${item.blocked ? 'Bloqueado automáticamente' : 'Registrado'} ${investigable ? `<button type="button" class="btn btn-sm btn-outline-primary ms-2" data-sentinel-investigate="${escapeHtml(threatId)}">Investigar</button>` : '<small class="text-muted">Auditoría externa</small>'}</td></tr>`;
             }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Sin amenazas críticas o altas registradas.</td></tr>';
         }
 
