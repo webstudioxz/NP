@@ -69,7 +69,7 @@ export async function recordSentinelaStoreEvent(supabase, input) {
 }
 
 export async function recordSentinelaAgentEvent(supabase, input) {
-  const allowed = new Set(['agent_registered', 'agent_paused', 'agent_resumed']);
+  const allowed = new Set(['agent_registered', 'agent_paused', 'agent_resumed', 'agent_web_chat_enabled', 'agent_web_chat_disabled']);
   if (!input || !allowed.has(input.event)) return { ok: false };
   const storeId = typeof input.storeId === 'string' && SLUG_RE.test(input.storeId) ? input.storeId : null;
   const agentId = typeof input.agentId === 'string' && UUID_RE.test(input.agentId) ? input.agentId : null;
@@ -124,12 +124,12 @@ export async function recordSentinelaAgentConversationEvent(supabase, input) {
     conversationId,
     intent,
     productId,
-    channel: 'internal_test',
+    channel: input.channel === 'storefront_web' ? 'storefront_web' : 'internal_test',
     runtimeMode: 'catalog_rules_v1',
     runtimeEnabled: false,
     identityVerified: Boolean(actorUserId),
     actorUserId,
-    actorRole: 'store_owner',
+    actorRole: actorUserId ? 'store_owner' : (input.channel === 'storefront_web' ? 'visitor' : 'unknown'),
     correlation: 'store_agent_conversation'
   });
   const { error } = await supabase.from('security_log').insert({

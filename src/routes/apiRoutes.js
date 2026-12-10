@@ -2,7 +2,7 @@
 // =====================================================
 import express from 'express';
 import multer from 'multer';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { getProducts } from '../controllers/productController.js';
 import { createOrder } from '../controllers/orderController.js';
 import { getStoreConfig, sanitizePublicConfig } from '../controllers/storeController.js';
@@ -185,6 +185,199 @@ router.post('/sentinela/event', limitSentinelaTelemetry, async (req, res) => {
 });
 
 // Registro y ciclo de vida del agente aislado por tienda. El runtime sigue deshabilitado.
+
+const publicAgentSessionAttempts = new Map();
+const PUBLIC_AGENT_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function publicAgentCookieName(tienda) { return 'np_agent_' + tienda; }
+
+function readRequestCookie(req, name) {
+    const prefix = name + '=';
+    const part = String(req.headers.cookie || '').split(';').map(value => value.trim()).find(value => value.startsWith(prefix));
+    if (!part) return null;
+    try { return decodeURIComponent(part.slice(prefix.length)); } catch { return null; }
+}
+
+function publicAgentCookieOptions(req, tienda) {
+    return {
+        httpOnly: true,
+        secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
+        sameSite: 'lax',
+        path: '/api/agente/public/' + tienda,
+        maxAge: PUBLIC_AGENT_SESSION_TTL_MS
+    };
+}
+
+function isSameOriginAgentRequest(req) {
+    const origin = req.get('origin');
+    if (!origin) return false;
+    try { return new URL(origin).origin === req.protocol + '://' + req.get('host'); }
+    catch { return false; }
+}
+
+async function getPublicStorefrontAgentContext(tienda) {
+    const entitlements = await getStorePlanEntitlements(supabase, tienda);
+    if (!entitlements.exists || entitlements.features?.whatsapp_agent !== true) return null;
+    const { data: store, error: storeError } = await supabase.from('stores')
+        .select('id,owner_id').eq('id', tienda).maybeSingle();
+    if (storeError) throw storeError;
+    if (!store?.owner_id) return null;
+    const { data: agent, error: agentError } = await supabase.from('store_agents')
+        .select('agent_id,store_id,status,display_name,web_chat_enabled')
+        .eq('store_id', tienda).maybeSingle();
+    if (agentError) throw agentError;
+    if (!agent || agent.status !== 'registered' || agent.web_chat_enabled !== true) return null;
+    return { store, agent };
+}
+
+function allowPublicAgentSession(req, res, tienda) {
+    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 128);
+    const key = ip + ':' + tienda;
+    const now = Date.now();
+    let attempt = publicAgentSessionAttempts.get(key);
+    if (!attempt || attempt.resetAt <= now) {
+        if (publicAgentSessionAttempts.size >= 10000) {
+            for (const [trackedKey, value] of publicAgentSessionAttempts) {
+                if (value.resetAt <= now) publicAgentSessionAttempts.delete(trackedKey);
+            }
+        }
+        if (publicAgentSessionAttempts.size >= 10000) {
+            res.setHeader('Retry-After', '60');
+            res.status(429).json({ success: false, error: 'Servicio de conversación ocupado. Intenta más tarde.' });
+            return false;
+        }
+        attempt = { count: 0, resetAt: now + 15 * 60 * 1000 };
+    }
+    if (attempt.count >= 5) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
+        res.status(429).json({ success: false, error: 'Demasiadas sesiones nuevas. Intenta más tarde.' });
+        return false;
+    }
+    attempt.count += 1;
+    publicAgentSessionAttempts.set(key, attempt);
+    return true;
+}
+
+router.get('/agente/public/:tienda/config', async (req, res) => {
+    const tienda = req.params.tienda;
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) return res.status(400).json({ success: false, enabled: false });
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    try {
+        const context = await getPublicStorefrontAgentContext(tienda);
+        return res.json({ success: true, enabled: Boolean(context), agentName: context?.agent?.display_name || 'Asistente de la tienda' });
+    } catch (error) {
+        console.error('[PublicStoreAgent] No se pudo consultar disponibilidad:', error.code || 'PUBLIC_AGENT_CONFIG_FAILED');
+        return res.status(503).json({ success: false, enabled: false });
+    }
+});
+
+router.post('/agente/public/:tienda/session', async (req, res) => {
+    const tienda = req.params.tienda;
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) return res.status(400).json({ success: false, error: 'Tienda inválida.' });
+    if (!isSameOriginAgentRequest(req)) return res.status(403).json({ success: false, error: 'Origen no permitido.' });
+    try {
+        const context = await getPublicStorefrontAgentContext(tienda);
+        if (!context) return res.status(404).json({ success: false, error: 'La atención web no está disponible.' });
+        const cookieName = publicAgentCookieName(tienda);
+        const currentToken = readRequestCookie(req, cookieName);
+        if (currentToken && /^[A-Za-z0-9_-]{40,100}$/.test(currentToken)) {
+            const currentHash = createHash('sha256').update(currentToken).digest('hex');
+            const { data: existing, error: existingError } = await supabase.from('agent_visitor_sessions')
+                .select('id,conversation_id').eq('token_hash', currentHash).eq('store_id', tienda)
+                .eq('agent_id', context.agent.agent_id).eq('owner_user_id', context.store.owner_id)
+                .gt('expires_at', new Date().toISOString()).maybeSingle();
+            if (existingError) throw existingError;
+            if (existing) {
+                const { data: history, error: historyError } = await supabase.from('agent_messages')
+                    .select('id,sender_role,content,intent,created_at')
+                    .eq('conversation_id', existing.conversation_id).eq('store_id', tienda)
+                    .eq('agent_id', context.agent.agent_id)
+                    .order('created_at', { ascending: true }).order('id', { ascending: true }).limit(60);
+                if (historyError) throw historyError;
+                return res.json({ success: true, mode: 'storefront_web', messages: (history || []).map(serializeAgentMessage) });
+            }
+        }
+        if (!allowPublicAgentSession(req, res, tienda)) return;
+        const { data: conversation, error: conversationError } = await supabase.from('agent_conversations')
+            .insert({
+                store_id: tienda, agent_id: context.agent.agent_id, owner_user_id: context.store.owner_id,
+                channel: 'storefront_web', status: 'active', title: 'Atención web · Visitante'
+            }).select('id').single();
+        if (conversationError) throw conversationError;
+        const token = randomBytes(32).toString('base64url');
+        const tokenHash = createHash('sha256').update(token).digest('hex');
+        const expiresAt = new Date(Date.now() + PUBLIC_AGENT_SESSION_TTL_MS).toISOString();
+        const { error: sessionError } = await supabase.from('agent_visitor_sessions').insert({
+            store_id: tienda, agent_id: context.agent.agent_id, owner_user_id: context.store.owner_id,
+            conversation_id: conversation.id, token_hash: tokenHash, expires_at: expiresAt
+        });
+        if (sessionError) {
+            await supabase.from('agent_conversations').delete().eq('id', conversation.id).eq('store_id', tienda);
+            throw sessionError;
+        }
+        res.cookie(cookieName, token, publicAgentCookieOptions(req, tienda));
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(201).json({ success: true, mode: 'storefront_web', messages: [] });
+    } catch (error) {
+        console.error('[PublicStoreAgent] No se pudo iniciar sesión:', error.code || 'PUBLIC_AGENT_SESSION_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo iniciar la conversación.' });
+    }
+});
+
+router.post('/agente/public/:tienda/messages', async (req, res) => {
+    const tienda = req.params.tienda;
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    const requestId = typeof req.body?.request_id === 'string' ? req.body.request_id : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) || !AGENT_CONVERSATION_UUID_RE.test(requestId) || !message || message.length > 1000) {
+        return res.status(400).json({ success: false, error: 'Mensaje o tienda inválidos.' });
+    }
+    if (!isSameOriginAgentRequest(req)) return res.status(403).json({ success: false, error: 'Origen no permitido.' });
+    try {
+        const context = await getPublicStorefrontAgentContext(tienda);
+        if (!context) return res.status(404).json({ success: false, error: 'La atención web no está disponible.' });
+        const token = readRequestCookie(req, publicAgentCookieName(tienda));
+        if (!token || !/^[A-Za-z0-9_-]{40,100}$/.test(token)) {
+            return res.status(401).json({ success: false, error: 'La sesión de conversación expiró. Vuelve a abrir el chat.' });
+        }
+        const tokenHash = createHash('sha256').update(token).digest('hex');
+        const { data: session, error: sessionError } = await supabase.from('agent_visitor_sessions')
+            .select('id,conversation_id,owner_user_id,expires_at')
+            .eq('token_hash', tokenHash).eq('store_id', tienda).eq('agent_id', context.agent.agent_id)
+            .eq('owner_user_id', context.store.owner_id).gt('expires_at', new Date().toISOString()).maybeSingle();
+        if (sessionError) throw sessionError;
+        if (!session) return res.status(401).json({ success: false, error: 'La sesión de conversación expiró. Vuelve a abrir el chat.' });
+        const { data: quotaAllowed, error: quotaError } = await supabase.rpc('consume_agent_visitor_message_quota', {
+            p_session_id: session.id, p_store_id: tienda, p_token_hash: tokenHash
+        });
+        if (quotaError) throw quotaError;
+        if (quotaAllowed !== true) {
+            res.setHeader('Retry-After', '60');
+            return res.status(429).json({ success: false, error: 'Has alcanzado el límite de mensajes. Espera un minuto.' });
+        }
+        const { data: conversation, error: conversationError } = await supabase.from('agent_conversations')
+            .select('id,status').eq('id', session.conversation_id).eq('store_id', tienda)
+            .eq('agent_id', context.agent.agent_id).eq('owner_user_id', context.store.owner_id)
+            .eq('channel', 'storefront_web').maybeSingle();
+        if (conversationError) throw conversationError;
+        if (!conversation || conversation.status !== 'active') {
+            return res.status(409).json({ success: false, error: 'Esta conversación ya no está activa.' });
+        }
+        const result = await processAgentConversationMessage({
+            tienda, conversationId: session.conversation_id, agent: context.agent,
+            message, requestId, channel: 'storefront_web'
+        });
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({
+            success: true, duplicate: result.duplicate, mode: 'storefront_web',
+            engine: 'catalog_rules_v1', sentinelaRecorded: result.sentinelaRecorded,
+            messages: result.messages.map(serializeAgentMessage)
+        });
+    } catch (error) {
+        console.error('[PublicStoreAgent] No se pudo procesar mensaje:', error.code || 'PUBLIC_AGENT_MESSAGE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo procesar el mensaje. Inténtalo nuevamente.' });
+    }
+});
+
 router.get('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
     const tienda = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
@@ -194,7 +387,7 @@ router.get('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
         if (!entitlements.exists) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
         const { data: agent, error } = await supabase.from('store_agents')
-            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,created_at,updated_at,last_activity_at')
+            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,web_chat_enabled,created_at,updated_at,last_activity_at')
             .eq('store_id', tienda).maybeSingle();
         if (error) throw error;
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
@@ -206,6 +399,7 @@ router.get('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 id: agent.agent_id, storeId: agent.store_id, status: agent.status,
                 displayName: agent.display_name, version: agent.agent_version,
                 runtimeEnabled: agent.runtime_enabled === true,
+                webChatEnabled: agent.web_chat_enabled === true,
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
             } : null,
@@ -242,14 +436,14 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 runtime_enabled: false,
                 settings: {}
             })
-            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,created_at,updated_at,last_activity_at')
+            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,web_chat_enabled,created_at,updated_at,last_activity_at')
             .maybeSingle();
 
         let agent = inserted;
         let created = Boolean(inserted);
         if (insertError?.code === '23505') {
             const existing = await supabase.from('store_agents')
-                .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,created_at,updated_at,last_activity_at')
+                .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,web_chat_enabled,created_at,updated_at,last_activity_at')
                 .eq('store_id', tienda).maybeSingle();
             if (existing.error) throw existing.error;
             agent = existing.data;
@@ -278,6 +472,7 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 id: agent.agent_id, storeId: agent.store_id, status: agent.status,
                 displayName: agent.display_name, version: agent.agent_version,
                 runtimeEnabled: agent.runtime_enabled === true,
+                webChatEnabled: agent.web_chat_enabled === true,
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
             },
@@ -293,7 +488,8 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
 router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
     const tienda = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
     const action = req.body?.action;
-    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) || !['pause', 'resume'].includes(action)) {
+    const allowedActions = ['pause', 'resume', 'web_enable', 'web_disable'];
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) || !allowedActions.includes(action)) {
         return res.status(400).json({ success: false, error: 'Acción o tienda inválida' });
     }
     try {
@@ -302,28 +498,46 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         if (entitlements.features?.whatsapp_agent !== true) {
             return res.status(403).json({ success: false, code: 'PLAN_FEATURE_REQUIRED', error: 'El agente requiere un plan Premium activo y pagado.' });
         }
-        const nextStatus = action === 'pause' ? 'paused' : 'registered';
-        const { data: agent, error } = await supabase.from('store_agents')
-            .update({ status: nextStatus, updated_at: new Date().toISOString() })
-            .eq('store_id', tienda).eq('status', action === 'pause' ? 'registered' : 'paused')
-            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,created_at,updated_at,last_activity_at')
+        const isWebAction = action === 'web_enable' || action === 'web_disable';
+        const update = action === 'pause'
+            ? { status: 'paused', web_chat_enabled: false, updated_at: new Date().toISOString() }
+            : action === 'resume'
+                ? { status: 'registered', updated_at: new Date().toISOString() }
+                : { web_chat_enabled: action === 'web_enable', updated_at: new Date().toISOString() };
+        let query = supabase.from('store_agents').update(update).eq('store_id', tienda);
+        if (action === 'pause') query = query.eq('status', 'registered');
+        if (action === 'resume') query = query.eq('status', 'paused');
+        if (isWebAction) query = query.eq('status', 'registered');
+        const { data: agent, error } = await query
+            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,web_chat_enabled,created_at,updated_at,last_activity_at')
             .maybeSingle();
         if (error) throw error;
         if (!agent) {
             const current = await supabase.from('store_agents')
-                .select('agent_id,status').eq('store_id', tienda).maybeSingle();
+                .select('agent_id,status,web_chat_enabled').eq('store_id', tienda).maybeSingle();
             if (current.error) throw current.error;
             if (!current.data) return res.status(404).json({ success: false, error: 'Primero debes registrar el agente.' });
-            if (current.data.status === 'disabled' || current.data.status === 'suspended') {
+            if (['disabled', 'suspended'].includes(current.data.status)) {
                 return res.status(409).json({ success: false, error: 'El estado actual del agente no permite esta acción.' });
             }
-            return res.status(409).json({ success: false, error: 'El agente ya se encuentra en ese estado.' });
+            if (isWebAction && current.data.status !== 'registered') {
+                return res.status(409).json({ success: false, error: 'Reanuda el agente antes de activar la atención web.' });
+            }
+            const alreadyApplied = action === 'pause' ? current.data.status === 'paused'
+                : action === 'resume' ? current.data.status === 'registered'
+                    : action === 'web_enable' ? current.data.web_chat_enabled === true
+                        : current.data.web_chat_enabled === false;
+            if (alreadyApplied) return res.status(200).json({ success: true, unchanged: true, agent: { id: current.data.agent_id, status: current.data.status, webChatEnabled: current.data.web_chat_enabled === true } });
+            return res.status(409).json({ success: false, error: 'No se pudo aplicar el cambio solicitado.' });
         }
+
         let sentinelaRecorded = true;
         try {
+            const event = action === 'pause' ? 'agent_paused'
+                : action === 'resume' ? 'agent_resumed'
+                    : action === 'web_enable' ? 'agent_web_chat_enabled' : 'agent_web_chat_disabled';
             await recordSentinelaAgentEvent(supabase, {
-                event: action === 'pause' ? 'agent_paused' : 'agent_resumed',
-                storeId: tienda, agentId: agent.agent_id, actorUserId: req.user.id
+                event, storeId: tienda, agentId: agent.agent_id, actorUserId: req.user.id
             });
         } catch (telemetryError) {
             sentinelaRecorded = false;
@@ -335,6 +549,7 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 id: agent.agent_id, storeId: agent.store_id, status: agent.status,
                 displayName: agent.display_name, version: agent.agent_version,
                 runtimeEnabled: agent.runtime_enabled === true,
+                webChatEnabled: agent.web_chat_enabled === true,
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
             },
@@ -346,7 +561,6 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         return res.status(503).json({ success: false, error: 'No se pudo cambiar el estado del agente' });
     }
 });
-
 
 const AGENT_CONVERSATION_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const agentMessageAttempts = new Map();
@@ -405,6 +619,73 @@ function serializeAgentMessage(message) {
         intent: message.intent || null,
         createdAt: message.created_at
     };
+}
+
+async function processAgentConversationMessage({ tienda, conversationId, agent, message, requestId, channel, actorUserId = null }) {
+    const { data: priorReply, error: priorReplyError } = await supabase.from('agent_messages')
+        .select('id,sender_role,content,intent,created_at')
+        .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'assistant').maybeSingle();
+    if (priorReplyError) throw priorReplyError;
+    if (priorReply) {
+        const { data: priorUser, error: priorUserError } = await supabase.from('agent_messages')
+            .select('id,sender_role,content,intent,created_at')
+            .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'user').maybeSingle();
+        if (priorUserError) throw priorUserError;
+        return { duplicate: true, messages: [priorUser, priorReply].filter(Boolean), sentinelaRecorded: true };
+    }
+    const { error: userInsertError } = await supabase.from('agent_messages').upsert({
+        conversation_id: conversationId, store_id: tienda, agent_id: agent.agent_id,
+        request_id: requestId, sender_role: 'user', content: message, metadata: { channel }
+    }, { onConflict: 'conversation_id,request_id,sender_role', ignoreDuplicates: true });
+    if (userInsertError) throw userInsertError;
+    const { data: savedUser, error: savedUserError } = await supabase.from('agent_messages')
+        .select('id,sender_role,content,intent,created_at')
+        .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'user').single();
+    if (savedUserError) throw savedUserError;
+    const { data: recentMessages, error: recentMessagesError } = await supabase.from('agent_messages')
+        .select('sender_role,metadata')
+        .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', agent.agent_id)
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(12);
+    if (recentMessagesError) throw recentMessagesError;
+    const lastAssistantMessage = (recentMessages || []).find(item => item.sender_role === 'assistant');
+    const previousProductId = typeof lastAssistantMessage?.metadata?.matchedProductId === 'string' &&
+        /^\d{1,20}$/.test(lastAssistantMessage.metadata.matchedProductId)
+        ? lastAssistantMessage.metadata.matchedProductId : null;
+    const reply = await generateCatalogReply({
+        supabase, storeId: tienda, agentName: agent.display_name, message,
+        contextProductId: previousProductId
+    });
+    const { error: assistantInsertError } = await supabase.from('agent_messages').upsert({
+        conversation_id: conversationId, store_id: tienda, agent_id: agent.agent_id,
+        request_id: requestId, sender_role: 'assistant', content: reply.content,
+        intent: reply.intent,
+        metadata: { channel, engine: 'catalog_rules_v1', matchedProductId: reply.matchedProductId }
+    }, { onConflict: 'conversation_id,request_id,sender_role', ignoreDuplicates: true });
+    if (assistantInsertError) throw assistantInsertError;
+    const { data: savedReply, error: savedReplyError } = await supabase.from('agent_messages')
+        .select('id,sender_role,content,intent,created_at')
+        .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'assistant').single();
+    if (savedReplyError) throw savedReplyError;
+    const now = new Date().toISOString();
+    const { error: updateConversationError } = await supabase.from('agent_conversations')
+        .update({ last_message_at: now, updated_at: now })
+        .eq('id', conversationId).eq('store_id', tienda).eq('agent_id', agent.agent_id);
+    if (updateConversationError) throw updateConversationError;
+    await supabase.from('store_agents').update({ last_activity_at: now })
+        .eq('agent_id', agent.agent_id).eq('store_id', tienda);
+    let sentinelaRecorded = true;
+    for (const event of ['agent_message_received', 'agent_intent_detected', 'agent_response_generated']) {
+        try {
+            await recordSentinelaAgentConversationEvent(supabase, {
+                event, storeId: tienda, agentId: agent.agent_id, conversationId,
+                actorUserId, channel, intent: reply.intent, productId: reply.matchedProductId
+            });
+        } catch (telemetryError) {
+            sentinelaRecorded = false;
+            console.error('[AgentConversation] Evento Centinela pendiente:', telemetryError.code || 'AGENT_TELEMETRY_FAILED');
+        }
+    }
+    return { duplicate: false, messages: [savedUser, savedReply], sentinelaRecorded };
 }
 
 router.get('/mi-tienda/agente/conversaciones', requireSupabaseAuth, async (req, res) => {
@@ -491,86 +772,21 @@ router.post('/mi-tienda/agente/conversaciones/:conversationId/mensajes', require
         const context = await getAgentConversationContext(req, tienda);
         if (context.error) return res.status(context.status).json({ success: false, error: context.error });
         const { data: conversation, error: conversationError } = await supabase.from('agent_conversations')
-            .select('id,status').eq('id', conversationId).eq('store_id', tienda)
-            .eq('agent_id', context.agent.agent_id).eq('owner_user_id', req.user.id).maybeSingle();
+            .select('id,status,channel').eq('id', conversationId).eq('store_id', tienda)
+            .eq('agent_id', context.agent.agent_id).eq('owner_user_id', req.user.id)
+            .eq('channel', 'internal_test').maybeSingle();
         if (conversationError) throw conversationError;
         if (!conversation) return res.status(404).json({ success: false, error: 'Conversación no encontrada.' });
         if (conversation.status !== 'active') return res.status(409).json({ success: false, error: 'La conversación está cerrada.' });
-
-        const { data: priorReply, error: priorReplyError } = await supabase.from('agent_messages')
-            .select('id,sender_role,content,intent,created_at')
-            .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'assistant').maybeSingle();
-        if (priorReplyError) throw priorReplyError;
-        if (priorReply) {
-            const { data: priorUser } = await supabase.from('agent_messages')
-                .select('id,sender_role,content,intent,created_at')
-                .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'user').maybeSingle();
-            return res.json({ success: true, duplicate: true, messages: [priorUser, priorReply].filter(Boolean).map(serializeAgentMessage) });
-        }
-
-        const { error: userInsertError } = await supabase.from('agent_messages').upsert({
-            conversation_id: conversationId, store_id: tienda, agent_id: context.agent.agent_id,
-            request_id: requestId, sender_role: 'user', content: message,
-            metadata: { channel: 'internal_test' }
-        }, { onConflict: 'conversation_id,request_id,sender_role', ignoreDuplicates: true });
-        if (userInsertError) throw userInsertError;
-        const { data: savedUser, error: savedUserError } = await supabase.from('agent_messages')
-            .select('id,sender_role,content,intent,created_at')
-            .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'user').single();
-        if (savedUserError) throw savedUserError;
-
-        const { data: recentMessages, error: recentMessagesError } = await supabase.from('agent_messages')
-            .select('sender_role,metadata')
-            .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', context.agent.agent_id)
-            .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(12);
-        if (recentMessagesError) throw recentMessagesError;
-        const lastAssistantMessage = (recentMessages || []).find(item => item.sender_role === 'assistant');
-        const previousProductId = typeof lastAssistantMessage?.metadata?.matchedProductId === 'string' &&
-            /^\d{1,20}$/.test(lastAssistantMessage.metadata.matchedProductId)
-            ? lastAssistantMessage.metadata.matchedProductId
-            : null;
-        const reply = await generateCatalogReply({
-            supabase,
-            storeId: tienda,
-            agentName: context.agent.display_name,
-            message,
-            contextProductId: previousProductId
+        const result = await processAgentConversationMessage({
+            tienda, conversationId, agent: context.agent, message, requestId,
+            channel: 'internal_test', actorUserId: req.user.id
         });
-        const { error: assistantInsertError } = await supabase.from('agent_messages').upsert({
-            conversation_id: conversationId, store_id: tienda, agent_id: context.agent.agent_id,
-            request_id: requestId, sender_role: 'assistant', content: reply.content,
-            intent: reply.intent,
-            metadata: { channel: 'internal_test', engine: 'catalog_rules_v1', matchedProductId: reply.matchedProductId }
-        }, { onConflict: 'conversation_id,request_id,sender_role', ignoreDuplicates: true });
-        if (assistantInsertError) throw assistantInsertError;
-        const { data: savedReply, error: savedReplyError } = await supabase.from('agent_messages')
-            .select('id,sender_role,content,intent,created_at')
-            .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'assistant').single();
-        if (savedReplyError) throw savedReplyError;
-
-        const now = new Date().toISOString();
-        const { error: updateConversationError } = await supabase.from('agent_conversations')
-            .update({ last_message_at: now, updated_at: now }).eq('id', conversationId).eq('store_id', tienda);
-        if (updateConversationError) throw updateConversationError;
-        await supabase.from('store_agents').update({ last_activity_at: now })
-            .eq('agent_id', context.agent.agent_id).eq('store_id', tienda);
-
-        let sentinelaRecorded = true;
-        for (const event of ['agent_message_received', 'agent_intent_detected', 'agent_response_generated']) {
-            try {
-                await recordSentinelaAgentConversationEvent(supabase, {
-                    event, storeId: tienda, agentId: context.agent.agent_id, conversationId,
-                    actorUserId: req.user.id, intent: reply.intent, productId: reply.matchedProductId
-                });
-            } catch (telemetryError) {
-                sentinelaRecorded = false;
-                console.error('[AgentConversation] Evento Centinela pendiente:', telemetryError.code || 'AGENT_TELEMETRY_FAILED');
-            }
-        }
         res.setHeader('Cache-Control', 'no-store');
         return res.json({
-            success: true, duplicate: false, mode: 'internal_test', engine: 'catalog_rules_v1',
-            sentinelaRecorded, messages: [savedUser, savedReply].map(serializeAgentMessage)
+            success: true, duplicate: result.duplicate, mode: 'internal_test',
+            engine: 'catalog_rules_v1', sentinelaRecorded: result.sentinelaRecorded,
+            messages: result.messages.map(serializeAgentMessage)
         });
     } catch (error) {
         console.error('[AgentConversation] No se pudo procesar el mensaje:', error.code || 'AGENT_MESSAGE_PROCESS_FAILED');
