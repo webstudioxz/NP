@@ -26,6 +26,7 @@
     {id:'store',label:'TIENDAS',x:-1.75,y:-.35,z:.24,color:[.30,.86,.78],keys:/store|tienda|page_view|home/i},
     {id:'products',label:'PRODUCTOS',x:-3.05,y:-1.25,z:.12,color:[.30,.86,.78],keys:/category|categor|product|producto|cart|carrito|form/i},
     {id:'orders',label:'PEDIDOS',x:-2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/order|pedido|checkout|purchase|compra/i},
+    {id:'communications',label:'COMUNICACIONES',x:3.72,y:-2.28,z:.18,color:[.32,.82,.96],keys:/outbox|communication|comunicacion|orchestrator|distribution/i},
     {id:'server',label:'SERVIDOR / API',x:1.55,y:-.35,z:.16,color:[.96,.75,.39],keys:/server|servidor|api|request|route/i},
     {id:'supabase',label:'SUPABASE',x:3.05,y:-1.25,z:.12,color:[.68,.55,.98],keys:/supabase|postgres|postgrest|storage|database|db/i},
     {id:'approvals',label:'APROBACIONES',x:2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
@@ -33,8 +34,8 @@
   ];
   const flowEdges = [
     ['core','customer'],['customer','google'],['core','staff'],['core','admin'],['admin','plans'],
-    ['core','store'],['store','products'],['products','orders'],
-    ['core','server'],['server','supabase'],['server','approvals'],
+    ['core','store'],['store','products'],['products','orders'],['orders','communications'],
+    ['communications','server'],['core','server'],['server','supabase'],['server','approvals'],
     ['core','security']
   ];
   const dynamicStores = new Map();
@@ -398,6 +399,19 @@
       pulse('supabase','core',item.severity==='info'?'db':'threat');
       if(item.severity!=='info')pulse('core','security','threat');
     }
+    // La cola muestra el estado actual confirmado del evento, no simula envíos de WhatsApp.
+    for(const item of communicationEvents.slice().reverse()){
+      if(!item?.id||!item.storeId)continue;
+      const key='outbox:'+item.id+':'+item.status+':'+String(item.updatedAt||item.createdAt||'');
+      if(seen.has(key))continue;
+      seen.add(key);
+      if(selectedStoreId&&item.storeId!==selectedStoreId)continue;
+      ensureStoreNode(item.storeId,item.storeName||item.storeId);
+      if(item.status==='pending')pulse('orders','communications','flow');
+      else if(item.status==='processing')pulse('communications','server','flow');
+      else if(item.status==='completed'){pulse('server','communications','return');pulse('communications','core','return');}
+      else if(item.status==='failed')pulse('communications','orders','warning');
+    }
     if(seen.size>16000)seen=new Set(Array.from(seen).slice(-8000));
     const empty=document.getElementById('sentinelMapEmpty');
     if(empty)empty.classList.toggle('is-hidden',seen.size>0);
@@ -425,7 +439,8 @@
       ['core','store:'+selectedStoreId],
       ['store:'+selectedStoreId,'products'],
       ['products','orders'],
-      ['orders','server'],
+      ['orders','communications'],
+      ['communications','server'],
       ['server','supabase']
     ];
     if(selectedStoreId){
@@ -487,7 +502,7 @@
       if(index>0)addLine(lines,path[index-1],path[index],color,.9,2.1);
     }
 
-    const selectedBranchSystems=new Set(['products','orders','server','supabase']);
+    const selectedBranchSystems=new Set(['products','orders','communications','server','supabase']);
     for(const n of systems){
       if(selectedStoreId){
         if(n.kind==='store'&&n.id!=='store:'+selectedStoreId)continue;
@@ -514,7 +529,7 @@
       if(p.t>=1){pulses.splice(i,1);continue;}
       const t=p.t*p.t*(3-2*p.t);
       const point={x:p.a.x+(p.b.x-p.a.x)*t,y:p.a.y+(p.b.y-p.a.y)*t,z:p.a.z+(p.b.z-p.a.z)*t};
-      const color=p.type==='threat'?[1,.24,.39]:p.type==='db'?[.72,.57,1]:p.type==='return'?[.30,.68,1]:[.36,1,.88];
+      const color=p.type==='threat'?[1,.24,.39]:p.type==='warning'?[1,.68,.24]:p.type==='db'?[.72,.57,1]:p.type==='return'?[.30,.68,1]:[.36,1,.88];
       addPoint(points,point,color,p.type==='threat'?13:10,1);
     }
 
@@ -673,8 +688,8 @@
       if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
       return true;
     },
-    update(events,threats,dbEvents,stores){
-      ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[],Array.isArray(stores)?stores:[]);
+    update(events,threats,dbEvents,stores,communicationEvents){
+      ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[],Array.isArray(stores)?stores:[],Array.isArray(communicationEvents)?communicationEvents:[]);
       const status=document.getElementById('sentinelMapMeta');
       if(status)status.textContent=(threats||[]).length
         ?'CEREBRO 3D ACTIVO · '+threats.length+' ALERTAS REALES'
