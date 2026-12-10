@@ -5,6 +5,7 @@
 import { supabase } from '../config/supabase.js';
 import { generarCodigoUnico } from '../utils/helpers.js';
 import { sendPushToAll } from '../utils/pushNotifications.js';
+import { recordSentinelaBusinessEvent } from '../services/sentinela.js';
 
 // 🚨 Resuelve el WhatsApp al que debe ir el pedido.
 async function resolverContacto(tienda, items) {
@@ -219,6 +220,20 @@ export const createOrder = async (req, res) => {
             throw insertError;
         }
         if (!orderData) throw new Error('No se pudo guardar el pedido');
+
+        // Evento comercial emitido por el servidor tras validar y guardar el pedido.
+        const sentinelaSessionId = typeof req.body?._sentinelaSessionId === 'string' ? req.body._sentinelaSessionId : null;
+        try {
+            await recordSentinelaBusinessEvent(supabase, {
+                event: replayed ? 'order_replayed' : 'order_created',
+                sessionId: sentinelaSessionId,
+                storeId: store.id,
+                orderId: orderData.id,
+                orderCode: codigoCliente
+            });
+        } catch (telemetryError) {
+            console.error('[Sentinela] No se pudo correlacionar el pedido:', telemetryError.code || 'ORDER_EVENT_FAILED');
+        }
 
         if (replayed) {
             return res.json({
