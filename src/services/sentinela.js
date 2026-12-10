@@ -243,7 +243,22 @@ export async function getSentinelaOverview(supabase) {
         detections: Array.isArray(details.detections) ? details.detections.slice(0, 10) : [],
         fields: Array.isArray(details.fields) ? details.fields.slice(0, 10) : [],
         method: typeof details.method === 'string' ? details.method : null,
-        blocked: row.blocked === true
+        blocked: row.blocked === true,
+        requestBlocked: typeof details.requestBlocked === 'boolean' ? details.requestBlocked : (row.blocked === true ? true : null),
+        responseStatus: Number.isInteger(details.responseStatus) ? details.responseStatus : null,
+        blockScope: typeof details.blockScope === 'string' ? details.blockScope : null,
+        ipBanApplied: typeof details.ipBanApplied === 'boolean' ? details.ipBanApplied : null,
+        ipBanPersisted: typeof details.ipBanPersisted === 'boolean' ? details.ipBanPersisted : null,
+        accountSuspended: typeof details.accountSuspended === 'boolean' ? details.accountSuspended : null,
+        identityStatus: typeof details.identityStatus === 'string' ? details.identityStatus : null,
+        store: details.store && typeof details.store === 'object' ? {
+          id: typeof details.store.id === 'string' ? details.store.id : null,
+          name: typeof details.store.name === 'string' ? details.store.name.slice(0, 100) : null,
+          verified: details.store.verified === true
+        } : null,
+        limitReason: typeof details.limitReason === 'string' ? details.limitReason : null,
+        limitValue: Number.isFinite(details.limitValue) ? details.limitValue : null,
+        learningStatus: typeof details.learningStatus === 'string' ? details.learningStatus : null
       };
     }).concat(supabaseLogs.events.filter(item => item.severity !== 'info')),
     supabaseActivity: supabaseLogs.events.slice(0, 40),
@@ -304,6 +319,21 @@ export async function getSentinelaThreatDetails(supabase, id) {
       fields: Array.isArray(details.fields) ? details.fields.filter(v => typeof v === 'string').slice(0, 10) : [],
       explanations,
       blocked: row.blocked === true,
+      requestBlocked: typeof details.requestBlocked === 'boolean' ? details.requestBlocked : (row.blocked === true ? true : null),
+      responseStatus: Number.isInteger(details.responseStatus) ? details.responseStatus : null,
+      blockScope: typeof details.blockScope === 'string' ? details.blockScope : null,
+      ipBanApplied: typeof details.ipBanApplied === 'boolean' ? details.ipBanApplied : null,
+      ipBanPersisted: typeof details.ipBanPersisted === 'boolean' ? details.ipBanPersisted : null,
+      accountSuspended: typeof details.accountSuspended === 'boolean' ? details.accountSuspended : null,
+      identityStatus: typeof details.identityStatus === 'string' ? details.identityStatus : null,
+      store: details.store && typeof details.store === 'object' ? {
+        id: typeof details.store.id === 'string' ? details.store.id : null,
+        name: typeof details.store.name === 'string' ? details.store.name.slice(0, 100) : null,
+        verified: details.store.verified === true
+      } : null,
+      limitReason: typeof details.limitReason === 'string' ? details.limitReason : null,
+      limitValue: Number.isFinite(details.limitValue) ? details.limitValue : null,
+      learningStatus: typeof details.learningStatus === 'string' ? details.learningStatus : null,
       canContain: typeof row.ip === 'string' && row.ip !== 'unknown'
     }
   };
