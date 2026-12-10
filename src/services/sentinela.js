@@ -403,6 +403,7 @@ export async function getSentinelaOverview(supabase) {
       storeStatus: typeof details.storeStatus === 'string' ? details.storeStatus : null,
       agentId: typeof details.agentId === 'string' && UUID_RE.test(details.agentId) ? details.agentId : null,
       agentStatus: typeof details.agentStatus === 'string' ? details.agentStatus : null,
+      agentRuntimeEnabled: details.runtimeEnabled === true,
       identityVerified: details.identityVerified === true,
       actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
       actorRole: typeof details.actorRole === 'string' ? details.actorRole.slice(0, 32) : null,
