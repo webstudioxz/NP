@@ -122,14 +122,26 @@ async function processNextEvent() {
 
     if (shouldPush && deliveryAlreadyExisted && delivery.status === 'processing') {
       const processingAge = Date.now() - Date.parse(delivery.started_at || 0);
-      if (Number.isFinite(processingAge) && processingAge < LEASE_SECONDS * 1000) return true;
-      const { data: reclaimed, error: reclaimError } = await supabase.from('communication_deliveries')
+      if (!Number.isFinite(processingAge) || processingAge < LEASE_SECONDS * 1000) return true;
+
+      // La llamada externa pudo haberse aceptado antes de una caída o un timeout.
+      // No se reenvía: se marca como incierta para priorizar evitar notificaciones duplicadas.
+      const { data: uncertain, error: uncertainError } = await supabase.from('communication_deliveries')
         .update({
-          attempt_count: Number(delivery.attempt_count || 0) + 1,
-          started_at: new Date().toISOString(), updated_at: new Date().toISOString()
+          status: 'uncertain',
+          error_code: 'PUSH_RESULT_UNKNOWN',
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
         }).eq('id', delivery.id).eq('status', 'processing').select().maybeSingle();
-      if (reclaimError) throw reclaimError;
-      if (reclaimed) delivery = reclaimed;
+      if (uncertainError) throw uncertainError;
+      if (!uncertain) {
+        const latest = await supabase.from('communication_deliveries').select('*')
+          .eq('id', delivery.id).maybeSingle();
+        if (latest.error) throw latest.error;
+        delivery = latest.data;
+      } else {
+        delivery = uncertain;
+      }
     }
 
     if (shouldPush && ['pending', 'failed'].includes(delivery.status)) {
@@ -148,7 +160,7 @@ async function processNextEvent() {
       }
     }
 
-    if (shouldPush && !['sent', 'partial', 'skipped'].includes(delivery.status)) {
+    if (shouldPush && !['sent', 'partial', 'skipped', 'uncertain'].includes(delivery.status)) {
       const result = await sendPushToAll({
         title: 'Nuevo pedido recibido',
         body: `Pedido #${order.id} · Total: ${Number(order.total || 0).toFixed(2)} ${String(order.moneda || 'CUP').slice(0, 3)}`,
@@ -173,6 +185,10 @@ async function processNextEvent() {
       console.info('[communication-worker] entrega push registrada', {
         eventId: event.id, storeId: event.store_id, status: result.status,
         targets: result.targetCount, delivered: result.successCount, failed: result.failedCount
+      });
+    } else if (shouldPush && delivery.status === 'uncertain') {
+      console.warn('[communication-worker] entrega push incierta; no se reenvía para evitar duplicados', {
+        eventId: event.id, storeId: event.store_id, errorCode: delivery.error_code || 'PUSH_RESULT_UNKNOWN'
       });
     } else if (!shouldPush) {
       console.info('[communication-worker] push omitido por configuración de tienda', {
