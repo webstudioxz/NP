@@ -12,6 +12,8 @@ import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
 import { recordSentinelaEvent, recordSentinelaAgentEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
+import { generateCatalogReply } from '../services/agentConversationEngine.js';
+import { recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 
 const router = express.Router();
 
@@ -208,7 +210,8 @@ router.get('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
             } : null,
-            runtime: 'not_implemented'
+            runtime: agent ? 'internal_test' : 'not_implemented',
+            testConversationEnabled: Boolean(agent && agent.status === 'registered' && entitlements.features?.whatsapp_agent === true)
         });
     } catch (error) {
         console.error('[StoreAgent] No se pudo consultar el agente:', error.code || 'AGENT_LOOKUP_FAILED');
@@ -279,7 +282,8 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
             },
-            runtime: 'not_implemented'
+            runtime: 'internal_test',
+            testConversationEnabled: true
         });
     } catch (error) {
         console.error('[StoreAgent] No se pudo registrar el agente:', error.code || 'AGENT_REGISTER_FAILED');
@@ -340,6 +344,223 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
     } catch (error) {
         console.error('[StoreAgent] No se pudo cambiar el estado:', error.code || 'AGENT_STATE_UPDATE_FAILED');
         return res.status(503).json({ success: false, error: 'No se pudo cambiar el estado del agente' });
+    }
+});
+
+
+const AGENT_CONVERSATION_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const agentMessageAttempts = new Map();
+
+async function getAgentConversationContext(req, tienda) {
+    const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
+    if (!entitlements.exists) return { error: 'No autorizado para esta tienda', status: 403 };
+    if (entitlements.features?.whatsapp_agent !== true) {
+        return { error: 'El laboratorio conversacional requiere Premium activo y pagado.', status: 403 };
+    }
+    const { data: agent, error: agentError } = await supabase.from('store_agents')
+        .select('agent_id,store_id,status,display_name,runtime_enabled')
+        .eq('store_id', tienda).maybeSingle();
+    if (agentError) throw agentError;
+    if (!agent) return { error: 'Primero debes registrar el agente de esta tienda.', status: 404 };
+    if (agent.status !== 'registered') return { error: 'El agente está pausado o requiere revisión.', status: 409 };
+    const { data: store, error: storeError } = await supabase.from('stores')
+        .select('nombre').eq('id', tienda).eq('owner_id', req.user.id).maybeSingle();
+    if (storeError) throw storeError;
+    if (!store) return { error: 'No autorizado para esta tienda', status: 403 };
+    return { entitlements, agent, store };
+}
+
+function allowAgentMessage(req, res, tienda) {
+    const key = String(req.user.id) + ':' + tienda;
+    const now = Date.now();
+    let attempt = agentMessageAttempts.get(key);
+    if (!attempt || attempt.resetAt <= now) {
+        if (agentMessageAttempts.size >= 5000) {
+            for (const [trackedKey, value] of agentMessageAttempts) {
+                if (value.resetAt <= now) agentMessageAttempts.delete(trackedKey);
+            }
+        }
+        if (agentMessageAttempts.size >= 5000) {
+            res.setHeader('Retry-After', '60');
+            res.status(429).json({ success: false, error: 'Laboratorio temporalmente ocupado.' });
+            return false;
+        }
+        attempt = { count: 0, resetAt: now + 60 * 1000 };
+    }
+    if (attempt.count >= 20) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
+        res.status(429).json({ success: false, error: 'Límite de mensajes de prueba alcanzado. Espera un minuto.' });
+        return false;
+    }
+    attempt.count += 1;
+    agentMessageAttempts.set(key, attempt);
+    return true;
+}
+
+function serializeAgentMessage(message) {
+    return {
+        id: message.id,
+        sender: message.sender_role,
+        content: message.content,
+        intent: message.intent || null,
+        createdAt: message.created_at
+    };
+}
+
+router.get('/mi-tienda/agente/conversaciones', requireSupabaseAuth, async (req, res) => {
+    const tienda = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+    try {
+        const context = await getAgentConversationContext(req, tienda);
+        if (context.error) return res.status(context.status).json({ success: false, error: context.error });
+        const { data, error } = await supabase.from('agent_conversations')
+            .select('id,title,status,channel,last_message_at,created_at')
+            .eq('store_id', tienda).eq('agent_id', context.agent.agent_id).eq('owner_user_id', req.user.id)
+            .order('last_message_at', { ascending: false, nullsFirst: false })
+            .order('created_at', { ascending: false }).limit(20);
+        if (error) throw error;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, conversations: data || [], mode: 'internal_test' });
+    } catch (error) {
+        console.error('[AgentConversation] No se pudieron listar conversaciones:', error.code || 'AGENT_CONVERSATION_LIST_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron cargar las conversaciones.' });
+    }
+});
+
+router.post('/mi-tienda/agente/conversaciones', requireSupabaseAuth, async (req, res) => {
+    const tienda = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+    try {
+        const context = await getAgentConversationContext(req, tienda);
+        if (context.error) return res.status(context.status).json({ success: false, error: context.error });
+        const { data, error } = await supabase.from('agent_conversations').insert({
+            store_id: tienda,
+            agent_id: context.agent.agent_id,
+            owner_user_id: req.user.id,
+            channel: 'internal_test',
+            status: 'active',
+            title: 'Prueba de conversación'
+        }).select('id,title,status,channel,last_message_at,created_at').single();
+        if (error) throw error;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(201).json({ success: true, conversation: data, mode: 'internal_test' });
+    } catch (error) {
+        console.error('[AgentConversation] No se pudo crear conversación:', error.code || 'AGENT_CONVERSATION_CREATE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo iniciar la conversación de prueba.' });
+    }
+});
+
+router.get('/mi-tienda/agente/conversaciones/:conversationId/mensajes', requireSupabaseAuth, async (req, res) => {
+    const tienda = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
+    const conversationId = req.params.conversationId;
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) || !AGENT_CONVERSATION_UUID_RE.test(conversationId)) {
+        return res.status(400).json({ success: false, error: 'Tienda o conversación inválida.' });
+    }
+    try {
+        const context = await getAgentConversationContext(req, tienda);
+        if (context.error) return res.status(context.status).json({ success: false, error: context.error });
+        const { data: conversation, error: conversationError } = await supabase.from('agent_conversations')
+            .select('id').eq('id', conversationId).eq('store_id', tienda)
+            .eq('agent_id', context.agent.agent_id).eq('owner_user_id', req.user.id).maybeSingle();
+        if (conversationError) throw conversationError;
+        if (!conversation) return res.status(404).json({ success: false, error: 'Conversación no encontrada.' });
+        const { data, error } = await supabase.from('agent_messages')
+            .select('id,sender_role,content,intent,created_at')
+            .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', context.agent.agent_id)
+            .order('created_at', { ascending: true }).order('id', { ascending: true }).limit(100);
+        if (error) throw error;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, messages: (data || []).map(serializeAgentMessage) });
+    } catch (error) {
+        console.error('[AgentConversation] No se pudieron cargar mensajes:', error.code || 'AGENT_MESSAGES_LIST_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron cargar los mensajes.' });
+    }
+});
+
+router.post('/mi-tienda/agente/conversaciones/:conversationId/mensajes', requireSupabaseAuth, async (req, res) => {
+    const tienda = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
+    const conversationId = req.params.conversationId;
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    const requestId = typeof req.body?.request_id === 'string' ? req.body.request_id : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) || !AGENT_CONVERSATION_UUID_RE.test(conversationId) ||
+        !AGENT_CONVERSATION_UUID_RE.test(requestId) || !message || message.length > 1500) {
+        return res.status(400).json({ success: false, error: 'Mensaje, identificador o tienda inválidos.' });
+    }
+    if (!allowAgentMessage(req, res, tienda)) return;
+    try {
+        const context = await getAgentConversationContext(req, tienda);
+        if (context.error) return res.status(context.status).json({ success: false, error: context.error });
+        const { data: conversation, error: conversationError } = await supabase.from('agent_conversations')
+            .select('id,status').eq('id', conversationId).eq('store_id', tienda)
+            .eq('agent_id', context.agent.agent_id).eq('owner_user_id', req.user.id).maybeSingle();
+        if (conversationError) throw conversationError;
+        if (!conversation) return res.status(404).json({ success: false, error: 'Conversación no encontrada.' });
+        if (conversation.status !== 'active') return res.status(409).json({ success: false, error: 'La conversación está cerrada.' });
+
+        const { data: priorReply, error: priorReplyError } = await supabase.from('agent_messages')
+            .select('id,sender_role,content,intent,created_at')
+            .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'assistant').maybeSingle();
+        if (priorReplyError) throw priorReplyError;
+        if (priorReply) {
+            const { data: priorUser } = await supabase.from('agent_messages')
+                .select('id,sender_role,content,intent,created_at')
+                .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'user').maybeSingle();
+            return res.json({ success: true, duplicate: true, messages: [priorUser, priorReply].filter(Boolean).map(serializeAgentMessage) });
+        }
+
+        const { error: userInsertError } = await supabase.from('agent_messages').upsert({
+            conversation_id: conversationId, store_id: tienda, agent_id: context.agent.agent_id,
+            request_id: requestId, sender_role: 'user', content: message,
+            metadata: { channel: 'internal_test' }
+        }, { onConflict: 'conversation_id,request_id,sender_role', ignoreDuplicates: true });
+        if (userInsertError) throw userInsertError;
+        const { data: savedUser, error: savedUserError } = await supabase.from('agent_messages')
+            .select('id,sender_role,content,intent,created_at')
+            .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'user').single();
+        if (savedUserError) throw savedUserError;
+
+        const reply = await generateCatalogReply({
+            supabase, storeId: tienda, agentName: context.agent.display_name, message
+        });
+        const { error: assistantInsertError } = await supabase.from('agent_messages').upsert({
+            conversation_id: conversationId, store_id: tienda, agent_id: context.agent.agent_id,
+            request_id: requestId, sender_role: 'assistant', content: reply.content,
+            intent: reply.intent,
+            metadata: { channel: 'internal_test', engine: 'catalog_rules_v1', matchedProductId: reply.matchedProductId }
+        }, { onConflict: 'conversation_id,request_id,sender_role', ignoreDuplicates: true });
+        if (assistantInsertError) throw assistantInsertError;
+        const { data: savedReply, error: savedReplyError } = await supabase.from('agent_messages')
+            .select('id,sender_role,content,intent,created_at')
+            .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'assistant').single();
+        if (savedReplyError) throw savedReplyError;
+
+        const now = new Date().toISOString();
+        const { error: updateConversationError } = await supabase.from('agent_conversations')
+            .update({ last_message_at: now, updated_at: now }).eq('id', conversationId).eq('store_id', tienda);
+        if (updateConversationError) throw updateConversationError;
+        await supabase.from('store_agents').update({ last_activity_at: now })
+            .eq('agent_id', context.agent.agent_id).eq('store_id', tienda);
+
+        let sentinelaRecorded = true;
+        for (const event of ['agent_message_received', 'agent_intent_detected', 'agent_response_generated']) {
+            try {
+                await recordSentinelaAgentConversationEvent(supabase, {
+                    event, storeId: tienda, agentId: context.agent.agent_id, conversationId,
+                    actorUserId: req.user.id, intent: reply.intent, productId: reply.matchedProductId
+                });
+            } catch (telemetryError) {
+                sentinelaRecorded = false;
+                console.error('[AgentConversation] Evento Centinela pendiente:', telemetryError.code || 'AGENT_TELEMETRY_FAILED');
+            }
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({
+            success: true, duplicate: false, mode: 'internal_test', engine: 'catalog_rules_v1',
+            sentinelaRecorded, messages: [savedUser, savedReply].map(serializeAgentMessage)
+        });
+    } catch (error) {
+        console.error('[AgentConversation] No se pudo procesar el mensaje:', error.code || 'AGENT_MESSAGE_PROCESS_FAILED');
+        return res.status(503).json({ success: false, error: 'El agente no pudo procesar el mensaje. Puedes reintentar.' });
     }
 });
 

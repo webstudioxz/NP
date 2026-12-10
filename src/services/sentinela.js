@@ -105,6 +105,47 @@ export async function recordSentinelaAgentEvent(supabase, input) {
   return { ok: true };
 }
 
+export async function recordSentinelaAgentConversationEvent(supabase, input) {
+  const allowed = new Set(['agent_message_received', 'agent_intent_detected', 'agent_response_generated']);
+  if (!input || !allowed.has(input.event)) return { ok: false };
+  const storeId = typeof input.storeId === 'string' && SLUG_RE.test(input.storeId) ? input.storeId : null;
+  const agentId = typeof input.agentId === 'string' && UUID_RE.test(input.agentId) ? input.agentId : null;
+  const conversationId = typeof input.conversationId === 'string' && UUID_RE.test(input.conversationId) ? input.conversationId : null;
+  const actorUserId = typeof input.actorUserId === 'string' && UUID_RE.test(input.actorUserId) ? input.actorUserId : null;
+  const intent = typeof input.intent === 'string' && /^[a-z_]{1,60}$/.test(input.intent) ? input.intent : null;
+  const productId = typeof input.productId === 'string' && /^\\d{1,20}$/.test(input.productId) ? input.productId : null;
+  if (!storeId || !agentId || !conversationId) return { ok: false };
+  const details = JSON.stringify({
+    origin: 'server',
+    store: storeId,
+    storeVerified: true,
+    agentId,
+    conversationId,
+    intent,
+    productId,
+    channel: 'internal_test',
+    runtimeMode: 'catalog_rules_v1',
+    runtimeEnabled: false,
+    identityVerified: Boolean(actorUserId),
+    actorUserId,
+    actorRole: 'store_owner',
+    correlation: 'store_agent_conversation'
+  });
+  const { error } = await supabase.from('security_log').insert({
+    timestamp: new Date().toISOString(),
+    ip: null,
+    user_agent: null,
+    action: input.event,
+    type: 'sentinela_navigation',
+    severity: 'info',
+    details,
+    user_id: null,
+    blocked: false
+  });
+  if (error) throw error;
+  return { ok: true };
+}
+
 export async function recordSentinelaEvent(supabase, input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, status: 400, error: 'Evento inválido' };

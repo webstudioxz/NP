@@ -146,6 +146,23 @@
             }
         }
 
+
+        .agent-chat-panel { border:1px solid #DCE6F2; border-radius:14px; padding:14px; background:#F8FAFC; }
+        .agent-chat-heading,.agent-chat-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+        .agent-chat-mode { font-size:.62rem; font-weight:800; letter-spacing:.04em; color:#075985; background:#E0F2FE; border-radius:20px; padding:5px 9px; }
+        .agent-chat-conversations { display:flex; gap:7px; overflow-x:auto; padding:10px 0; }
+        .agent-chat-conversation { border:1px solid #D8E2EE; background:#fff; border-radius:9px; padding:7px 10px; color:#334155; font-size:.75rem; white-space:nowrap; }
+        .agent-chat-conversation.active { border-color:#2563EB; background:#EFF6FF; color:#1D4ED8; }
+        .agent-chat-messages { height:300px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:12px; background:#fff; border:1px solid #E2E8F0; border-radius:12px; }
+        .agent-chat-bubble { max-width:88%; padding:10px 12px; border-radius:12px; font-size:.84rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+        .agent-chat-bubble.user { align-self:flex-end; background:#DBEAFE; color:#1E3A8A; border-bottom-right-radius:4px; }
+        .agent-chat-bubble.assistant { align-self:flex-start; background:#F1F5F9; color:#1E293B; border-bottom-left-radius:4px; }
+        .agent-chat-meta { display:block; margin-top:4px; font-size:.62rem; opacity:.65; }
+        .agent-chat-empty { color:#64748B; font-size:.82rem; text-align:center; margin:auto; padding:20px; }
+        .agent-chat-compose { display:flex; gap:8px; margin-top:10px; }
+        .agent-chat-compose input { min-width:0; }
+        .agent-chat-compose button { flex:0 0 46px; }
+        @media(max-width:576px) { .agent-chat-messages { height:260px; } .agent-chat-panel { padding:11px; } }
     </style>
 </head>
 <body>
@@ -306,6 +323,30 @@
                     </button>
                 </div>
                 <small id="storeAgentIdentity" class="text-muted d-block mt-3"></small>
+                <section id="agentConversationPanel" class="agent-chat-panel mt-4" style="display:none;">
+                    <div class="agent-chat-heading">
+                        <div>
+                            <strong>Laboratorio de conversación</strong>
+                            <div class="small text-muted">Prueba el agente con datos reales del catálogo.</div>
+                        </div>
+                        <span class="agent-chat-mode">MODO PRUEBA · SIN WHATSAPP</span>
+                    </div>
+                    <div class="agent-chat-toolbar">
+                        <span id="agentChatStatus" class="small text-muted">Esperando conversación.</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="crearConversacionAgente()">
+                            <i class="fas fa-plus me-1"></i> Nueva prueba
+                        </button>
+                    </div>
+                    <div id="agentConversationList" class="agent-chat-conversations" aria-label="Conversaciones de prueba"></div>
+                    <div id="agentChatMessages" class="agent-chat-messages" aria-live="polite">
+                        <div class="agent-chat-empty">Inicia una conversación y escribe una pregunta sobre los productos.</div>
+                    </div>
+                    <form class="agent-chat-compose" onsubmit="enviarMensajeAgente(event)">
+                        <input id="agentChatInput" type="text" maxlength="1500" class="form-control" placeholder="Ej.: ¿Qué espejuelos metálicos tienen?" autocomplete="off" required>
+                        <button id="agentChatSend" class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i></button>
+                    </form>
+                    <p class="small text-muted mt-2 mb-0">El motor inicial consulta el catálogo y aplica reglas verificables. No crea pedidos, no envía mensajes externos y no usa todavía IA generativa.</p>
+                </section>
             </div>
         </div>
 
@@ -974,6 +1015,7 @@
                 status.textContent = 'Requiere Premium activo';
                 description.textContent = 'El agente está reservado para tiendas con el plan Premium activo y pagado.';
                 document.getElementById('storeAgentUpgrade').style.display = 'inline-block';
+                document.getElementById('agentConversationPanel').style.display = 'none';
                 if (data.agent) {
                     identity.textContent = 'Identidad registrada: ' + data.agent.id + ' · suspendida por permisos del plan.';
                 } else {
@@ -986,6 +1028,7 @@
                 status.textContent = 'Sin registrar';
                 description.textContent = 'Puedes crear la identidad aislada de esta tienda. Esto todavía no conecta WhatsApp ni inicia respuestas automáticas.';
                 document.getElementById('storeAgentRegister').style.display = 'inline-block';
+                document.getElementById('agentConversationPanel').style.display = 'none';
                 identity.textContent = '';
                 return;
             }
@@ -993,14 +1036,18 @@
             if (data.agent.status === 'paused') {
                 status.className = 'badge bg-secondary';
                 status.textContent = 'Pausado';
-                description.textContent = 'La identidad está registrada, pero permanece pausada. El motor de atención aún no está activado.';
+                description.textContent = 'El agente está pausado. No puede procesar conversaciones hasta que lo reanudes.';
+                document.getElementById('agentConversationPanel').style.display = 'none';
                 document.getElementById('storeAgentResume').style.display = 'inline-block';
             } else if (data.agent.status === 'registered') {
                 status.className = 'badge bg-success';
                 status.textContent = 'Registrado';
-                description.textContent = 'Identidad creada y vinculada a esta tienda. El motor, las conversaciones y WhatsApp oficial siguen pendientes.';
+                description.textContent = 'Agente registrado. El laboratorio interno ya puede probar consultas del catálogo; WhatsApp sigue desconectado.';
                 document.getElementById('storeAgentPause').style.display = 'inline-block';
+                document.getElementById('agentConversationPanel').style.display = 'block';
+                await cargarConversacionesAgente();
             } else {
+                document.getElementById('agentConversationPanel').style.display = 'none';
                 status.className = 'badge bg-warning text-dark';
                 status.textContent = data.agent.status;
                 description.textContent = 'El estado actual requiere revisión desde la administración central.';
@@ -1025,7 +1072,8 @@
             const data = await response.json();
             if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo registrar el agente.');
             await cargarAgenteTienda();
-            alert(data.created ? 'Identidad del agente registrada. El motor todavía no está activado.' : 'El agente de esta tienda ya estaba registrado.');
+            if (data.created) await crearConversacionAgente();
+            alert(data.created ? 'Agente registrado. Se abrió el laboratorio de conversación en modo de prueba.' : 'El agente de esta tienda ya estaba registrado.');
         } catch (error) {
             alert(error.message || 'No se pudo registrar el agente.');
         } finally {
@@ -1050,6 +1098,141 @@
             alert(error.message || 'No se pudo cambiar el estado del agente.');
         } finally {
             buttonIds.forEach(id => { const button = document.getElementById(id); if (button) button.disabled = false; });
+        }
+    }
+
+
+    function renderizarMensajesAgente(messages) {
+        const container = document.getElementById('agentChatMessages');
+        if (!container) return;
+        container.replaceChildren();
+        if (!messages?.length) {
+            const empty = document.createElement('div');
+            empty.className = 'agent-chat-empty';
+            empty.textContent = 'Escribe una pregunta sobre los productos de esta tienda.';
+            container.appendChild(empty);
+            return;
+        }
+        for (const message of messages) {
+            const bubble = document.createElement('div');
+            bubble.className = 'agent-chat-bubble ' + (message.sender === 'user' ? 'user' : 'assistant');
+            bubble.textContent = message.content || '';
+            const meta = document.createElement('span');
+            meta.className = 'agent-chat-meta';
+            meta.textContent = message.sender === 'user' ? 'Tú' : 'Agente · ' + (message.intent || 'respuesta');
+            bubble.appendChild(meta);
+            container.appendChild(bubble);
+        }
+        container.scrollTop = container.scrollHeight;
+    }
+
+    async function cargarConversacionesAgente() {
+        if (!myStore?.id) return;
+        const list = document.getElementById('agentConversationList');
+        if (!list) return;
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/agente/conversaciones?tienda=' + encodeURIComponent(myStore.id));
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron cargar las conversaciones.');
+            list.replaceChildren();
+            const conversations = data.conversations || [];
+            if (!conversations.length) {
+                window.activeAgentConversationId = null;
+                const empty = document.createElement('span');
+                empty.className = 'small text-muted';
+                empty.textContent = 'Todavía no hay conversaciones.';
+                list.appendChild(empty);
+                renderizarMensajesAgente([]);
+                document.getElementById('agentChatStatus').textContent = 'Crea una prueba para comenzar.';
+                return;
+            }
+            if (!conversations.some(item => item.id === window.activeAgentConversationId)) {
+                window.activeAgentConversationId = conversations[0].id;
+            }
+            for (const conversation of conversations) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'agent-chat-conversation' + (conversation.id === window.activeAgentConversationId ? ' active' : '');
+                button.textContent = conversation.title || 'Conversación';
+                button.onclick = () => seleccionarConversacionAgente(conversation.id);
+                list.appendChild(button);
+            }
+            await cargarMensajesAgente();
+        } catch (error) {
+            document.getElementById('agentChatStatus').textContent = error.message || 'No se pudo cargar el laboratorio.';
+        }
+    }
+
+    async function seleccionarConversacionAgente(conversationId) {
+        window.activeAgentConversationId = conversationId;
+        await cargarConversacionesAgente();
+    }
+
+    async function cargarMensajesAgente() {
+        if (!myStore?.id || !window.activeAgentConversationId) return;
+        const response = await ownerApiFetch('/api/mi-tienda/agente/conversaciones/' +
+            encodeURIComponent(window.activeAgentConversationId) + '/mensajes?tienda=' + encodeURIComponent(myStore.id));
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron cargar los mensajes.');
+        renderizarMensajesAgente(data.messages || []);
+        document.getElementById('agentChatStatus').textContent = 'Modo de prueba · Catálogo real · Sin envíos externos';
+    }
+
+    async function crearConversacionAgente() {
+        if (!myStore?.id) return;
+        const button = document.querySelector('#agentConversationPanel .agent-chat-toolbar button');
+        if (button) button.disabled = true;
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/agente/conversaciones', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tienda: myStore.id })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo crear la conversación.');
+            window.activeAgentConversationId = data.conversation.id;
+            await cargarConversacionesAgente();
+            document.getElementById('agentChatInput')?.focus();
+        } catch (error) {
+            document.getElementById('agentChatStatus').textContent = error.message || 'No se pudo iniciar la prueba.';
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
+    async function enviarMensajeAgente(event) {
+        event.preventDefault();
+        const input = document.getElementById('agentChatInput');
+        const button = document.getElementById('agentChatSend');
+        const message = input.value.trim();
+        if (!message || !myStore?.id) return;
+        if (!window.activeAgentConversationId) await crearConversacionAgente();
+        if (!window.activeAgentConversationId) return;
+        button.disabled = true;
+        input.disabled = true;
+        document.getElementById('agentChatStatus').textContent = 'El agente está consultando el catálogo…';
+        try {
+            const requestId = crypto.randomUUID();
+            const response = await ownerApiFetch('/api/mi-tienda/agente/conversaciones/' +
+                encodeURIComponent(window.activeAgentConversationId) + '/mensajes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tienda: myStore.id, message, request_id: requestId })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'El agente no pudo responder.');
+            input.value = '';
+            await cargarMensajesAgente();
+            await cargarConversacionesAgente();
+            document.getElementById('agentChatStatus').textContent = data.sentinelaRecorded
+                ? 'Respuesta generada · Flujo registrado en Centinela'
+                : 'Respuesta generada · Registro Centinela pendiente';
+        } catch (error) {
+            document.getElementById('agentChatStatus').textContent = error.message || 'No se pudo enviar el mensaje.';
+        } finally {
+            button.disabled = false;
+            input.disabled = false;
+            input.focus();
         }
     }
 
