@@ -251,7 +251,7 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
 
 async function resolveSentinelaActor(req) {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) return { verified: false, id: null, email: null, role: 'anonymous' };
     const token = match[1];
     if (/^[a-f0-9]{64}$/i.test(token) && getAdminSession(token)) return { verified: true, id: null, email: null, role: 'superadmin' };
