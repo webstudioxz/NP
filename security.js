@@ -396,8 +396,8 @@ export async function banIp(ip, reason, bannedBy = 'admin', durationHours = 24) 
                 : await supabaseClientRef.from('security_bans').insert(values);
             if (write.error) throw write.error;
         } catch (e) {
-            bannedIps.delete(ip);
-            console.error('[SECURITY] No se pudo persistir el bloqueo:', e.code || 'DB_ERROR');
+            // Mantener el bloqueo local aunque falle Supabase; la persistencia queda pendiente.
+            console.error('[SECURITY] Bloqueo local activo; no se pudo persistir en Supabase:', e.code || 'DB_ERROR');
             return false;
         }
     }
