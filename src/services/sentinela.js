@@ -43,7 +43,7 @@ export async function recordSentinelaEvent(supabase, input) {
 
   const now = Date.now();
   const previous = recentBySession.get(sessionId) || 0;
-  if (now - previous < 650) return { ok: true, ignored: true };
+  if (event !== 'checkout_error' && now - previous < 650) return { ok: true, ignored: true };
   if (recentBySession.size > 12000) {
     for (const [key, ts] of recentBySession) if (now - ts > 30 * 60 * 1000) recentBySession.delete(key);
     if (recentBySession.size > 12000) return { ok: false, status: 429, error: 'Telemetría temporalmente limitada' };
