@@ -1472,6 +1472,13 @@ function logout() {
     showToast('👋 Sesión cerrada');
 }
 
+
+window.addEventListener('sentinela:system-select', event => {
+    const system = event.detail?.system;
+    const note = document.getElementById('sentinelMapNote');
+    if (note && system) note.textContent = 'Sistema seleccionado: ' + String(system) + '. Las conexiones muestran arquitectura; los impulsos aparecen únicamente con telemetría recibida.';
+});
+
 window.addEventListener('sentinela:session-select', event => {
     const session=event.detail?.session,status=document.getElementById('sentinelSelectedStatus'),host=document.getElementById('sentinelSelectedDetails');
     if(!status||!host||!session)return;
@@ -3174,7 +3181,7 @@ window.addEventListener('load', async () => {
 });
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261210-orbital-2" defer></script>
+<script src="/js/sentinela-3d.js?v=20261210-webgl-3d-1" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
 (() => {
