@@ -245,3 +245,78 @@ export async function getSentinelaOverview(supabase) {
     updatedAt: new Date(now).toISOString()
   };
 }
+
+
+const THREAT_EXPLANATIONS = Object.freeze({
+  sql_injection: 'Se detectaron patrones compatibles con manipulación de consultas SQL.',
+  nosql_injection: 'Se detectaron operadores o estructuras compatibles con inyección NoSQL.',
+  xss: 'Se detectó contenido compatible con ejecución de scripts en el navegador.',
+  path_traversal: 'Se detectaron intentos de salir de las rutas permitidas del servidor.',
+  shell_injection: 'Se detectaron patrones compatibles con ejecución de comandos del sistema.',
+  auth_failure: 'El servicio de autenticación registró un rechazo o credenciales inválidas.',
+  permission_denied: 'El servidor o la base de datos rechazó una operación por permisos.',
+  rate_limit: 'Se alcanzó un límite de solicitudes; puede ser abuso automatizado o tráfico legítimo.'
+});
+
+export async function getSentinelaThreatDetails(supabase, id) {
+  if ((typeof id !== 'string' && typeof id !== 'number') || !String(id).match(/^[a-zA-Z0-9_-]{1,80}$/)) {
+    return { ok: false, status: 400, error: 'Identificador de alerta inválido' };
+  }
+  const { data: row, error } = await supabase.from('security_log')
+    .select('id,timestamp,ip,action,type,severity,details,blocked')
+    .eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!row || row.type === 'sentinela_navigation' || !['high', 'critical'].includes(row.severity)) {
+    return { ok: false, status: 404, error: 'Alerta no disponible para investigación' };
+  }
+  const details = parseDetails(row.details);
+  const detections = Array.isArray(details.detections)
+    ? [...new Set(details.detections.filter(value => typeof value === 'string').slice(0, 10))]
+    : [];
+  const explanations = detections.map(type => THREAT_EXPLANATIONS[type] || 'Se registró una señal de seguridad que requiere revisión contextual.');
+  if (!explanations.length) {
+    explanations.push(row.severity === 'critical'
+      ? 'El registro fue clasificado como crítico por el subsistema de seguridad. Revisa el origen y el contexto antes de contenerlo.'
+      : 'El registro fue clasificado como de gravedad alta por el subsistema de seguridad. La clasificación no demuestra por sí sola una intrusión.');
+  }
+  return {
+    ok: true,
+    threat: {
+      id: row.id,
+      timestamp: row.timestamp,
+      type: row.type,
+      severity: row.severity,
+      action: String(row.action || '').slice(0, 160),
+      method: typeof details.method === 'string' ? details.method.slice(0, 12) : null,
+      detections,
+      fields: Array.isArray(details.fields) ? details.fields.filter(v => typeof v === 'string').slice(0, 10) : [],
+      explanations,
+      blocked: row.blocked === true,
+      canContain: typeof row.ip === 'string' && row.ip !== 'unknown'
+    }
+  };
+}
+
+export async function containSentinelaThreat(supabase, id, banIp) {
+  const investigation = await getSentinelaThreatDetails(supabase, id);
+  if (!investigation.ok) return investigation;
+  const { data: row, error } = await supabase.from('security_log')
+    .select('id,ip,severity,blocked').eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!row || !['high', 'critical'].includes(row.severity)) {
+    return { ok: false, status: 409, error: 'La alerta cambió y ya no cumple los criterios de contención' };
+  }
+  if (row.blocked === true) return { ok: true, alreadyBlocked: true };
+  if (typeof row.ip !== 'string' || row.ip === 'unknown') {
+    return { ok: false, status: 409, error: 'El registro no contiene una IP verificable; no se aplicó un bloqueo global' };
+  }
+  const { isIP } = await import('node:net');
+  if (!isIP(row.ip)) return { ok: false, status: 409, error: 'El origen no es una IP válida; no se aplicó el bloqueo' };
+  const reason = 'Sentinela: ' + investigation.threat.type + ' · ' + investigation.threat.detections.join(', ').slice(0, 120);
+  const applied = await banIp(row.ip, reason, 'sentinela-admin', 24);
+  if (!applied) return { ok: false, status: 503, error: 'No se pudo persistir el bloqueo; no se confirmó la contención' };
+  const { error: updateError } = await supabase.from('security_log')
+    .update({ blocked: true }).eq('id', id);
+  if (updateError) throw updateError;
+  return { ok: true, blocked: true, durationHours: 24 };
+}
