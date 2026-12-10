@@ -448,6 +448,8 @@ export async function getSentinelaOverview(supabase) {
       agentId: typeof details.agentId === 'string' && UUID_RE.test(details.agentId) ? details.agentId : null,
       agentStatus: typeof details.agentStatus === 'string' ? details.agentStatus : null,
       agentRuntimeEnabled: details.runtimeEnabled === true,
+      catalogEngineEnabled: details.catalogEngineEnabled === true,
+      whatsappCloudEnabled: details.whatsappCloudEnabled === true,
       conversationId: typeof details.conversationId === 'string' && UUID_RE.test(details.conversationId) ? details.conversationId : null,
       agentIntent: typeof details.intent === 'string' ? details.intent.slice(0, 60) : null,
       agentChannel: ['internal_test', 'storefront_web'].includes(details.channel) ? details.channel : null,
