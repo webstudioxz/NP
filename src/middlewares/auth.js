@@ -38,14 +38,32 @@ setInterval(() => {
     }
 }, 300000).unref?.();
 
+export function getAdminSession(token) {
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) return null;
+    const session = sessions.get(token);
+    const currentFingerprint = getAdminAuthFingerprint();
+
+    if (!session || !currentFingerprint ||
+        session.role !== 'superadmin' ||
+        session.authFingerprint !== currentFingerprint ||
+        !Number.isFinite(session.expiry) || session.expiry <= Date.now()) {
+        if (session) sessions.delete(token);
+        return null;
+    }
+
+    session.expiry = Date.now() + 3600000;
+    sessions.set(token, session);
+    return session;
+}
+
 export const requireAuth = (req, res, next) => {
-    const authenticated = readAdminSession(req);
-    if (!authenticated) {
+    const authorization = req.headers.authorization || '';
+    const match = authorization.match(/^Bearer\\s+([a-f0-9]{64})$/i);
+    const session = match ? getAdminSession(match[1]) : null;
+    if (!session) {
         return res.status(401).json({ success: false, error: 'No autorizado' });
     }
 
-    authenticated.session.expiry = Date.now() + 3600000;
-    sessions.set(authenticated.token, authenticated.session);
     req.admin = Object.freeze({ role: 'superadmin' });
     return next();
 };
