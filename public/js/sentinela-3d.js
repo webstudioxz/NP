@@ -313,7 +313,7 @@
     corticalWaves.push({side:stableHash(from+'>'+to+'>'+signalType)%2,t:0,type:signalType,duration:signalType==='threat'?2.1:1.35});
     if(corticalWaves.length>90)corticalWaves.splice(0,corticalWaves.length-90);
   }
-  function ingest(events,threats,dbEvents,stores){
+  function ingest(events,threats,dbEvents,stores,communicationEvents){
     for(const store of stores){
       if(store&&typeof store.id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(store.id))ensureStoreNode(store.id,store.name,store.status);
     }
@@ -402,10 +402,10 @@
     // La cola muestra el estado actual confirmado del evento, no simula envíos de WhatsApp.
     for(const item of communicationEvents.slice().reverse()){
       if(!item?.id||!item.storeId)continue;
+      if(selectedStoreId&&item.storeId!==selectedStoreId)continue;
       const key='outbox:'+item.id+':'+item.status+':'+String(item.updatedAt||item.createdAt||'');
       if(seen.has(key))continue;
       seen.add(key);
-      if(selectedStoreId&&item.storeId!==selectedStoreId)continue;
       ensureStoreNode(item.storeId,item.storeName||item.storeId);
       if(item.status==='pending')pulse('orders','communications','flow');
       else if(item.status==='processing')pulse('communications','server','flow');
