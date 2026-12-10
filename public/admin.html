@@ -449,6 +449,80 @@
             .central-access-label { max-width:118px;white-space:normal;line-height:1.25; }
         }
 
+
+        /* Central Admin · sistema visual editorial empresarial */
+        :root {
+          --central-navy:#102B3A;--central-navy-2:#173C4D;--central-teal:#167A86;
+          --central-ink:#172F3D;--central-muted:#71838D;--central-border:#E4EAED;
+          --central-canvas:#F7F9FA;--central-surface:#FFFFFF;
+        }
+        html,body{background:var(--central-canvas);color:var(--central-ink);font-family:Inter,Arial,sans-serif}
+        .sidebar{width:252px;padding:25px 16px 20px;background:#102B3A;box-shadow:none;border-right:1px solid rgba(255,255,255,.07)}
+        .sidebar-brand{padding:5px 10px 23px;margin-bottom:16px;border-bottom:1px solid rgba(255,255,255,.1)}
+        .sidebar-brand .brand-icon{width:38px;height:38px;border-radius:10px;background:#1D7180;box-shadow:none}
+        .sidebar-brand span{font-size:.98rem;font-weight:750;letter-spacing:-.03em}
+        .sidebar-section-label{padding:19px 11px 7px;color:#83A1AE;font-size:.57rem;letter-spacing:.15em}
+        .nav-item{min-height:39px;padding:9px 11px;margin:2px 0;border:1px solid transparent;border-radius:7px;color:#B8C8CE;font-size:.78rem;font-weight:550;gap:10px}
+        .nav-item .icon{width:18px;color:#89AAB5;font-size:.84rem}
+        .nav-item:hover{background:rgba(255,255,255,.055);border-color:transparent;color:#fff}
+        .nav-item.active{background:#1C5363;border-color:rgba(129,198,204,.15);box-shadow:none;color:#fff}
+        .nav-item.active .icon{color:#BCE6E5}
+        .main-content{margin-left:252px;padding:22px clamp(20px,3.2vw,48px) 44px;max-width:none}
+        .central-topbar{min-height:64px;padding:10px 0;margin:0 0 32px;background:transparent;border:0;border-bottom:1px solid #E1E8EB;border-radius:0;box-shadow:none}
+        .central-topbar-kicker{color:#82949C;font-size:.57rem;letter-spacing:.16em}
+        .central-topbar-context strong{color:#183746;font-size:.96rem;font-weight:750}
+        .central-topbar-description{color:#8999A0;font-size:.66rem}
+        .central-access-label{padding:7px 10px;border:1px solid #DDE7EA;border-radius:6px;background:#fff;color:#4C6B76;font-size:.61rem}
+        .view-header{margin-bottom:23px}
+        .view-header h1{color:#173747;font-size:1.48rem;font-weight:760;letter-spacing:-.045em}
+        .view-header .subtitle{color:#82929A;font-size:.76rem}
+        .card,.stat-card{border:1px solid var(--central-border);border-radius:9px;box-shadow:0 1px 3px rgba(16,43,58,.025)}
+        .card:hover{box-shadow:0 4px 14px rgba(16,43,58,.045)}
+        .card-header{padding:15px 18px;background:#fff;color:#294956;font-weight:700}
+        .stat-card{min-height:82px;padding:14px 15px;border-left:2px solid #2A8790;border-radius:8px;box-shadow:none}
+        .stat-card:hover{transform:translateY(-1px);box-shadow:0 5px 15px rgba(16,43,58,.05)}
+        .stat-card .stat-icon{width:36px;height:36px;border-radius:8px}
+        .filter-bar{padding:10px;background:#fff;border:1px solid var(--central-border);border-radius:8px}
+        .filter-bar .search-wrap input,.filter-bar select,.form-control,.form-select{border-color:#DDE6E9;border-radius:6px;background:#fff}
+        .table th{background:#F5F8F9;color:#71848D;border-bottom:1px solid #E1E8EB;font-size:.59rem;letter-spacing:.09em}
+        .table td{color:#405964;font-size:.76rem}
+        .btn{border-radius:6px;font-weight:650}
+        .btn-primary{background:#176F7D;border-color:#176F7D;box-shadow:none}
+        .btn-primary:hover{background:#105C69;border-color:#105C69}
+        .mobile-menu-btn{background:#176F7D;box-shadow:none}
+        /* Centinela: el mapa deja de ser una tarjeta dentro de otra tarjeta. */
+        #view-sentinela .sentinel-command{grid-template-columns:minmax(0,1fr) 280px;padding:23px 0;margin:0 0 18px;background:transparent;border:0;border-bottom:1px solid #DCE5E8;border-radius:0;color:#193847;box-shadow:none}
+        #view-sentinela .sentinel-command:after{display:none}
+        #view-sentinela .sentinel-command .sentinel-kicker{color:#64828C}
+        #view-sentinela .sentinel-command h2{color:#183847;font-size:1.45rem}
+        #view-sentinela .sentinel-command p{color:#778A93;font-size:.77rem}
+        #view-sentinela .sentinel-command-state{border:1px solid #DFE8EA;border-radius:7px;background:#fff}
+        #view-sentinela .sentinel-command-state strong{color:#28505B}
+        #view-sentinela .sentinel-command-state small{color:#81939A}
+        #view-sentinela .sentinel-command-tags span{border-color:#DDE7E9;border-radius:4px;color:#66818B}
+        #view-sentinela .sentinel-kpis{gap:10px;margin:15px 0 24px}
+        #view-sentinela .sentinel-kpis article{padding:13px 15px;border:1px solid #E1E8EA;border-radius:7px;box-shadow:none}
+        #view-sentinela .sentinel-kpis article:first-child,#view-sentinela .sentinel-kpis article:nth-child(2),#view-sentinela .sentinel-kpis article:nth-child(3),#view-sentinela .sentinel-kpis article:nth-child(4),#view-sentinela .sentinel-kpis article:nth-child(5){border-top:0}
+        #view-sentinela .sentinel-kpis strong{font-size:1.48rem;color:#173B49}
+        #view-sentinela .sentinel-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+        #view-sentinela .sentinel-brain-module{grid-column:1/-1;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+        #view-sentinela .sentinel-brain-module .sentinel-module-head{margin:0;padding:0 0 10px;border-bottom:1px solid #E0E8EA;color:#254653;font-size:.75rem}
+        #view-sentinela .sentinel-brain-module .sentinel-module-head i{color:#187B88}
+        #view-sentinela .sentinel-map3d{height:650px;margin:0;overflow:hidden;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 52%,#102D3C 0%,#0B202D 48%,#07151F 100%);box-shadow:none;isolation:isolate}
+        #view-sentinela #sentinelNeuralCanvas{z-index:1}
+        #view-sentinela .sentinel-map3d:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(114,179,190,.035) 1px,transparent 1px),linear-gradient(rgba(114,179,190,.035) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 20%,transparent 78%)}
+        #view-sentinela .sentinel-map-legend{left:0;bottom:12px;padding:0;border:0;border-radius:0;background:transparent;color:#A9C4CB;font-size:.58rem}
+        #view-sentinela .sentinel-map-empty{color:#C0D2D9}
+        #view-sentinela .sentinel-brain-module .sentinel-module-note{max-width:980px;margin:0;padding:11px 0;color:#788C94;font-size:.67rem}
+        #view-sentinela .sentinel-grid>.sentinel-module:not(.sentinel-brain-module){padding:17px 0;background:transparent;border:0;border-top:1px solid #DFE7E9;border-radius:0;box-shadow:none}
+        #view-sentinela .sentinel-activity{padding:18px 0;background:transparent;border:0;border-top:1px solid #DFE7E9;border-radius:0;box-shadow:none}
+        #view-sentinela .sentinel-activity .table thead th{background:#F1F5F6;color:#667E87}
+        #view-sentinela .sentinel-expand-btn{border-radius:5px;background:#fff}
+        @media(max-width:991px){.sidebar{width:284px}.main-content{margin-left:0;padding:78px 20px 30px}#view-sentinela .sentinel-map3d{height:560px}}
+        @media(max-width:700px){#view-sentinela .sentinel-command{grid-template-columns:1fr;padding:16px 0;gap:12px}#view-sentinela .sentinel-map3d{height:460px}#view-sentinela .sentinel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#view-sentinela .sentinel-kpis article{padding:11px}#view-sentinela .sentinel-command h2{font-size:1.2rem}}
+        @media(max-width:575px){.main-content{padding:70px 13px 24px}.central-topbar{margin-bottom:22px}#view-sentinela .sentinel-map3d{height:420px}#view-sentinela .sentinel-brain-module .sentinel-module-head{align-items:center;flex-wrap:wrap}}
+        @media(prefers-reduced-motion:reduce){.nav-item,.card,.stat-card{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -3326,7 +3400,7 @@ window.addEventListener('load', async () => {
 });
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261210-central-branch-topology-1" defer></script>
+<script src="/js/sentinela-3d.js?v=20261210-brain-fullspace-2" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
 (() => {
