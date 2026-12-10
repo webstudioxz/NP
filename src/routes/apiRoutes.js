@@ -10,6 +10,7 @@ import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
 import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
+import { recordSentinelaEvent } from '../services/sentinela.js';
 
 const router = express.Router();
 
@@ -139,6 +140,45 @@ router.get('/platform-info', async (req, res) => {
         return res.json(result);
     } catch (error) {
         return res.status(500).json({ error: 'No se pudo cargar la información de contacto' });
+    }
+});
+
+
+const sentinelaEventBuckets = new Map();
+function limitSentinelaTelemetry(req, res, next) {
+    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 128);
+    const now = Date.now();
+    let bucket = sentinelaEventBuckets.get(ip);
+    if (!bucket || bucket.resetAt <= now) {
+        if (sentinelaEventBuckets.size >= 10000) {
+            for (const [key, value] of sentinelaEventBuckets) {
+                if (value.resetAt <= now) sentinelaEventBuckets.delete(key);
+            }
+        }
+        if (sentinelaEventBuckets.size >= 10000) {
+            res.setHeader('Retry-After', '60');
+            return res.status(429).json({ success: false, error: 'Telemetría temporalmente ocupada.' });
+        }
+        bucket = { count: 0, resetAt: now + 60 * 1000 };
+    }
+    if (bucket.count >= 60) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
+        return res.status(429).json({ success: false, error: 'Límite de telemetría alcanzado.' });
+    }
+    bucket.count += 1;
+    sentinelaEventBuckets.set(ip, bucket);
+    return next();
+}
+
+router.post('/sentinela/event', limitSentinelaTelemetry, async (req, res) => {
+    try {
+        const result = await recordSentinelaEvent(supabase, req.body);
+        if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, ignored: result.ignored === true });
+    } catch (error) {
+        console.error('[Sentinela] No se pudo registrar telemetría:', error.code || 'TELEMETRY_WRITE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo registrar el evento.' });
     }
 });
 
