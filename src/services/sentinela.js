@@ -20,11 +20,12 @@ export async function recordSentinelaBusinessEvent(supabase, input) {
   const allowed = new Set(['order_created', 'order_replayed']);
   if (!input || !allowed.has(input.event)) return { ok: false };
   const sessionId = typeof input.sessionId === 'string' && UUID_RE.test(input.sessionId) ? input.sessionId : null;
+  const actorUserId = typeof input.actorUserId === 'string' && UUID_RE.test(input.actorUserId) ? input.actorUserId : null;
   const storeId = typeof input.storeId === 'string' && SLUG_RE.test(input.storeId) ? input.storeId : null;
   const orderId = typeof input.orderId === 'number' || typeof input.orderId === 'string' ? String(input.orderId).slice(0, 40) : null;
   const orderCode = typeof input.orderCode === 'string' && /^[A-F0-9]{16}$/i.test(input.orderCode) ? input.orderCode.toUpperCase() : null;
   if (!storeId || !orderId) return { ok: false };
-  const details = JSON.stringify({ origin: 'server', session: sessionId, store: storeId, storeVerified: true, orderId, orderCode, correlation: sessionId ? 'session_and_order' : 'store_and_order', identityVerified: false });
+  const details = JSON.stringify({ origin: 'server', session: sessionId, store: storeId, storeVerified: true, orderId, orderCode, correlation: sessionId ? 'session_and_order' : 'store_and_order', identityVerified: Boolean(actorUserId), actorUserId, actorRole: actorUserId ? 'customer' : null });
   const { error } = await supabase.from('security_log').insert({ timestamp: new Date().toISOString(), ip: null, user_agent: null, action: input.event, type: 'sentinela_navigation', severity: 'info', details, user_id: sessionId, blocked: false });
   if (error) throw error;
   return { ok: true };
