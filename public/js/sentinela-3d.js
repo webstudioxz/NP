@@ -198,7 +198,7 @@
   }
   function viewMatrix(angle) {
     const c=Math.cos(angle),s=Math.sin(angle),cx=Math.cos(-.12),sx=Math.sin(-.12);
-    const rotateY=new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,-7.1,1]);
+    const rotateY=new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,-cameraDistance(),1]);
     const rotateX=new Float32Array([1,0,0,0, 0,cx,sx,0, 0,-sx,cx,0, 0,0,0,1]);
     return multiply(rotateX,rotateY);
   }
@@ -212,12 +212,12 @@
     const v=-.94+(row/(brainRows-1))*1.88;
     const u=-Math.PI/2+(column/(brainColumns-1))*Math.PI;
     const radius=Math.sqrt(Math.max(.025,1-v*v));
-    // Surcos orgánicos y lóbulos asimétricos: evita el aspecto de una malla geométrica.
-    const lobe=1+.035*Math.sin(v*5.2+u*1.6)+.025*Math.cos(v*11.5-u*3.1);
+    // Volumen cortical con lóbulos y surcos de distinta profundidad.
+    const lobe=1+.045*Math.sin(v*4.7+u*1.35)+.028*Math.cos(v*10.8-u*2.6);
     const fold=lobe
-      +.105*Math.sin(u*8.5+v*10.5)
-      +.062*Math.sin(u*15-v*17)
-      +.032*Math.cos(u*23+v*8);
+      +.12*Math.sin(u*7.2+v*9.1)
+      +.067*Math.sin(u*13.4-v*15.2)
+      +.026*Math.cos(u*21+v*7.4);
     const lateral=.12+Math.cos(u)*1.04*radius*fold;
     const depth=.035+Math.sin(u)*.82*radius*fold;
     const vertical=v*1.29+.035*Math.sin(u*3+v*5)*radius;
@@ -229,22 +229,35 @@
     for(let row=0;row<brainRows;row++){
       for(let column=0;column<brainColumns;column++){
         neurons.push(brainSurface(side,row,column));
-        if(column<brainColumns-1)edges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row,column+1)]);
-        if(row<brainRows-1)edges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row+1,column)]);
-        if(row<brainRows-1&&column<brainColumns-1&&((row+column)%2===0))
-          edges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row+1,column+1)]);
       }
     }
-    // Surcos principales: curvas largas sobre cada hemisferio, no una retícula uniforme.
-    for(let row=1;row<brainRows-1;row+=2){
+
+    // Surcos transversales curvos: sustituyen la retícula cuadrada por pliegues orgánicos.
+    for(let fold=0;fold<8;fold++){
+      const rowAt=column=>Math.max(1,Math.min(brainRows-2,
+        2+fold*2+Math.round(1.25*Math.sin(column*.24+fold*.91)+.65*Math.sin(column*.48+fold*1.7))));
       for(let column=0;column<brainColumns-1;column++){
-        foldEdges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row,column+1)]);
+        foldEdges.push([brainIndex(sideIndex,rowAt(column),column),brainIndex(sideIndex,rowAt(column+1),column+1)]);
       }
     }
-    for(let column=2;column<brainColumns-1;column+=3){
+
+    // Surcos longitudinales discontinuos, con curvatura variable por hemisferio.
+    for(let fold=0;fold<5;fold++){
+      const columnAt=row=>Math.max(1,Math.min(brainColumns-2,
+        3+fold*5+Math.round(1.35*Math.sin(row*.27+fold*.83))));
       for(let row=0;row<brainRows-1;row++){
-        foldEdges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row+1,column)]);
+        foldEdges.push([brainIndex(sideIndex,row,columnAt(row)),brainIndex(sideIndex,row+1,columnAt(row+1))]);
       }
+    }
+
+    // Contorno anatómico de cada hemisferio y cisura central.
+    for(let column=0;column<brainColumns-1;column++){
+      foldEdges.push([brainIndex(sideIndex,0,column),brainIndex(sideIndex,0,column+1)]);
+      foldEdges.push([brainIndex(sideIndex,brainRows-1,column),brainIndex(sideIndex,brainRows-1,column+1)]);
+    }
+    for(let row=0;row<brainRows-1;row++){
+      foldEdges.push([brainIndex(sideIndex,row,0),brainIndex(sideIndex,row+1,0)]);
+      foldEdges.push([brainIndex(sideIndex,row,brainColumns-1),brainIndex(sideIndex,row+1,brainColumns-1)]);
     }
   }
   // Puentes neuronales entre hemisferios, concentrados en el cuerpo calloso.
@@ -268,6 +281,7 @@
   }
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
+  const cameraDistance=()=>width<640?10.3:width<1000?8.5:7.1;
   let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null;
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const nowTime=()=>Date.now();
@@ -471,7 +485,7 @@
     const c=1,s=0;
     const x=p.x*c+p.z*s,z=-p.x*s+p.z*c;
     const y=p.y*Math.cos(-.12)-z*Math.sin(-.12);
-    const zz=p.y*Math.sin(-.12)+z*Math.cos(-.12)-7.1;
+    const zz=p.y*Math.sin(-.12)+z*Math.cos(-.12)-cameraDistance();
     const f=1/Math.tan(Math.PI/8),aspect=Math.max(.75,width/height);
     const ndcX=(x*f/aspect)/(-zz),ndcY=(y*f)/(-zz);
     return {x:(ndcX+1)*width/2,y:(1-ndcY)*height/2};
