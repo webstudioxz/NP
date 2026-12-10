@@ -282,6 +282,33 @@
             </div>
         </div>
 
+        <div class="card" id="cardStoreAgent">
+            <div class="card-header"><i class="fas fa-robot"></i> Agente inteligente de esta tienda</div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">El agente tendrá identidad y permisos separados para esta tienda. Su conexión oficial de WhatsApp y las respuestas automáticas aún no están activadas.</p>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <strong>Estado:</strong>
+                    <span id="storeAgentStatus" class="badge bg-secondary">Consultando…</span>
+                </div>
+                <p id="storeAgentDescription" class="small text-muted mb-3">Verificando el permiso Premium y el registro del agente.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <button id="storeAgentRegister" class="btn btn-primary" type="button" onclick="registrarAgenteTienda()" style="display:none;">
+                        <i class="fas fa-plus me-1"></i> Registrar agente
+                    </button>
+                    <button id="storeAgentPause" class="btn btn-outline-secondary" type="button" onclick="cambiarEstadoAgente('pause')" style="display:none;">
+                        <i class="fas fa-pause me-1"></i> Pausar agente
+                    </button>
+                    <button id="storeAgentResume" class="btn btn-outline-primary" type="button" onclick="cambiarEstadoAgente('resume')" style="display:none;">
+                        <i class="fas fa-play me-1"></i> Reanudar agente
+                    </button>
+                    <button id="storeAgentUpgrade" class="btn btn-warning" type="button" onclick="solicitarUpgradePlan()" style="display:none;">
+                        <i class="fas fa-crown me-1"></i> Ver plan Premium
+                    </button>
+                </div>
+                <small id="storeAgentIdentity" class="text-muted d-block mt-3"></small>
+            </div>
+        </div>
+
         <div class="card">
             <div class="card-header"><i class="fas fa-link"></i> Enlaces</div>
             <div class="card-body">
@@ -782,6 +809,7 @@
             cargarGestorDesdeStore();
             cargarConfiguracionTienda();
             cargarNotificaciones();
+            await cargarAgenteTienda();
 
             actualizarBannerEstadoTienda();
 
@@ -926,6 +954,103 @@
             const data = await res.json();
             if (data.success) { myStore.configuracion = data.configuracion; alert('✅ Guardado'); }
         } catch { alert('Error'); }
+    }
+
+    async function cargarAgenteTienda() {
+        const status = document.getElementById('storeAgentStatus');
+        const description = document.getElementById('storeAgentDescription');
+        if (!myStore?.id || !status || !description) return;
+        ['storeAgentRegister','storeAgentPause','storeAgentResume','storeAgentUpgrade'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) button.style.display = 'none';
+        });
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/agente?tienda=' + encodeURIComponent(myStore.id));
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo consultar el agente.');
+            const identity = document.getElementById('storeAgentIdentity');
+            if (!data.eligible) {
+                status.className = 'badge bg-warning text-dark';
+                status.textContent = 'Requiere Premium activo';
+                description.textContent = 'El agente está reservado para tiendas con el plan Premium activo y pagado.';
+                document.getElementById('storeAgentUpgrade').style.display = 'inline-block';
+                if (data.agent) {
+                    identity.textContent = 'Identidad registrada: ' + data.agent.id + ' · suspendida por permisos del plan.';
+                } else {
+                    identity.textContent = 'Todavía no existe un registro de agente para esta tienda.';
+                }
+                return;
+            }
+            if (!data.agent) {
+                status.className = 'badge bg-secondary';
+                status.textContent = 'Sin registrar';
+                description.textContent = 'Puedes crear la identidad aislada de esta tienda. Esto todavía no conecta WhatsApp ni inicia respuestas automáticas.';
+                document.getElementById('storeAgentRegister').style.display = 'inline-block';
+                identity.textContent = '';
+                return;
+            }
+            identity.textContent = 'ID del agente: ' + data.agent.id + ' · Versión: ' + data.agent.version;
+            if (data.agent.status === 'paused') {
+                status.className = 'badge bg-secondary';
+                status.textContent = 'Pausado';
+                description.textContent = 'La identidad está registrada, pero permanece pausada. El motor de atención aún no está activado.';
+                document.getElementById('storeAgentResume').style.display = 'inline-block';
+            } else if (data.agent.status === 'registered') {
+                status.className = 'badge bg-success';
+                status.textContent = 'Registrado';
+                description.textContent = 'Identidad creada y vinculada a esta tienda. El motor, las conversaciones y WhatsApp oficial siguen pendientes.';
+                document.getElementById('storeAgentPause').style.display = 'inline-block';
+            } else {
+                status.className = 'badge bg-warning text-dark';
+                status.textContent = data.agent.status;
+                description.textContent = 'El estado actual requiere revisión desde la administración central.';
+            }
+        } catch (error) {
+            status.className = 'badge bg-danger';
+            status.textContent = 'No disponible';
+            description.textContent = error.message || 'No se pudo verificar el agente.';
+        }
+    }
+
+    async function registrarAgenteTienda() {
+        if (!myStore?.id) return;
+        const button = document.getElementById('storeAgentRegister');
+        button.disabled = true;
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/agente', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tienda: myStore.id })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo registrar el agente.');
+            await cargarAgenteTienda();
+            alert(data.created ? 'Identidad del agente registrada. El motor todavía no está activado.' : 'El agente de esta tienda ya estaba registrado.');
+        } catch (error) {
+            alert(error.message || 'No se pudo registrar el agente.');
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function cambiarEstadoAgente(action) {
+        if (!myStore?.id) return;
+        const buttonIds = ['storeAgentPause','storeAgentResume'];
+        buttonIds.forEach(id => { const button = document.getElementById(id); if (button) button.disabled = true; });
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/agente', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tienda: myStore.id, action })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo cambiar el estado.');
+            await cargarAgenteTienda();
+        } catch (error) {
+            alert(error.message || 'No se pudo cambiar el estado del agente.');
+        } finally {
+            buttonIds.forEach(id => { const button = document.getElementById(id); if (button) button.disabled = false; });
+        }
     }
 
     function previewQrImage(event) {
