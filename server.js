@@ -201,7 +201,12 @@ app.use(async (req, res, next) => {
 
     try {
         const violations = scanObject(req.body);
-        const criticalViolations = violations.filter(item => SENTINELA_CRITICAL_TYPES.has(item.type));
+        const criticalViolations = violations.filter(item => {
+            if (!SENTINELA_CRITICAL_TYPES.has(item.type)) return false;
+            if (item.type !== 'sql_injection') return true;
+            // Evita bloquear texto legítimo que simplemente mencione SELECT/FROM.
+            return /(union\\s+select|or\\s+1\\s*=\\s*1|and\\s+1\\s*=\\s*1|drop\\s+(table|database|schema)|truncate\\s+table|insert\\s+into|delete\\s+from|update\\s+\\w+\\s+set|alter\\s+(table|database)|exec(ute)?\\s*[([]|xp_cmdshell|sp_executesql|waitfor\\s+delay|sleep\\s*\\(|benchmark\\s*\\(|load_file\\s*\\(|into\\s+outfile|--\\s*[a-z]|\\/\\*[\\s\\S]*?\\*\\/)/i.test(String(item.sample || ''));
+        });
         if (!criticalViolations.length) return next();
 
         const ip = req.ip || req.socket?.remoteAddress || 'unknown';
