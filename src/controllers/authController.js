@@ -94,7 +94,7 @@ export const verifySession = async (req, res) => {
 
 export const logout = async (req, res) => {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\\s+([A-Za-z0-9._-]{40,1024})$/i);
+    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
     try {
         if (match) await revokeAdminSession(match[1]);
         res.setHeader('Cache-Control', 'no-store');
