@@ -1769,6 +1769,72 @@ document.addEventListener('click', event => {
     if (button) investigarAmenaza(button.getAttribute('data-sentinel-investigate'));
 });
 
+let selectedSentinelStore = null;
+let sentinelaOverviewCache = null;
+
+function renderSentinelaStoreDetail(storeId) {
+    const status = document.getElementById('sentinelSelectedStatus');
+    const host = document.getElementById('sentinelSelectedDetails');
+    if (!status || !host) return;
+    const overview = sentinelaOverviewCache || {};
+    const store = (overview.stores || []).find(item => item.id === storeId);
+    if (!store) {
+        status.textContent = 'TODAS LAS TIENDAS';
+        host.textContent = 'Vista global. Selecciona una tienda de la tabla o un nodo del mapa para consultar su actividad.';
+        return;
+    }
+    const events = (overview.events || []).filter(item => item.store === storeId);
+    const count = event => events.filter(item => item.event === event).length;
+    const sessions = Number(store.activeSessions || 0);
+    status.textContent = 'TIENDA SELECCIONADA · ' + String(storeId).toUpperCase();
+    host.innerHTML = '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><strong>' + escapeHtml(store.name || storeId) + '</strong><small class="d-block text-muted">' + escapeHtml(storeId) + '</small></div><button type="button" class="btn btn-sm btn-outline-secondary" data-sentinel-store-clear>Ver todas</button></div>' +
+      '<div class="row g-2 mb-3"><div class="col-6 col-lg-3"><small class="text-muted">SESIONES ACTIVAS · 5 MIN</small><div class="fw-bold fs-5">' + sessions.toLocaleString('es-ES') + '</div></div><div class="col-6 col-lg-3"><small class="text-muted">EVENTOS CONSULTADOS</small><div class="fw-bold fs-5">' + events.length.toLocaleString('es-ES') + '</div></div><div class="col-6 col-lg-3"><small class="text-muted">VISTAS DE PRODUCTO</small><div class="fw-bold fs-5">' + (count('product_view') + count('product_modal')).toLocaleString('es-ES') + '</div></div><div class="col-6 col-lg-3"><small class="text-muted">INICIOS / ENVÍOS DE PEDIDO</small><div class="fw-bold fs-5">' + (count('order_start') + count('order_submitted')).toLocaleString('es-ES') + '</div></div></div>' +
+      '<div class="small text-muted">Último evento: ' + escapeHtml(store.lastEvent || 'Sin evento reciente') + '. Los contadores de eventos reflejan únicamente la ventana visible de telemetría, no el total histórico.</div>';
+}
+
+document.addEventListener('click', event => {
+    const storeButton = event.target.closest('[data-sentinel-store]');
+    if (storeButton) {
+        const storeId = storeButton.getAttribute('data-sentinel-store');
+        selectedSentinelStore = storeId;
+        window.Sentinela3D?.selectStore(storeId);
+        renderSentinelaStoreDetail(storeId);
+        document.querySelectorAll('[data-sentinel-store-row]').forEach(row => row.classList.toggle('table-active', row.getAttribute('data-sentinel-store-row') === storeId));
+        const rows = document.getElementById('sentinelActivityRows');
+        if (rows && sentinelaOverviewCache) renderSentinelaActivityRows(rows, sentinelaOverviewCache.events || []);
+        return;
+    }
+    if (event.target.closest('[data-sentinel-store-clear]')) {
+        selectedSentinelStore = null;
+        window.Sentinela3D?.selectStore(null);
+        renderSentinelaStoreDetail(null);
+        document.querySelectorAll('[data-sentinel-store-row]').forEach(row => row.classList.remove('table-active'));
+        const rows = document.getElementById('sentinelActivityRows');
+        if (rows && sentinelaOverviewCache) renderSentinelaActivityRows(rows, sentinelaOverviewCache.events || []);
+    }
+});
+
+function renderSentinelaActivityRows(rows, sourceEvents) {
+    const events = selectedSentinelStore ? sourceEvents.filter(item => item.store === selectedSentinelStore) : sourceEvents;
+    const eventLabels = { page_view:'Visita', category_view:'Categoría', product_view:'Producto', product_modal:'Modal producto', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout', store_registration_pending:'Registro de tienda pendiente', store_approved:'Tienda aprobada por Central', store_rejected:'Tienda rechazada', store_deleted:'Tienda eliminada' };
+    rows.innerHTML = events.length ? events.slice(0,60).map(item => {
+        const date = new Date(item.timestamp);
+        const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        const session = String(item.session || '').slice(0,8);
+        return `<tr><td data-label="Hora">${time}</td><td data-label="Evento"><strong>${escapeHtml(eventLabels[item.event] || item.event)}</strong>${item.errorCode ? `<small class="d-block text-warning-emphasis">${escapeHtml(item.errorCode)} · HTTP ${Number(item.httpStatus || 0)}${item.limitField ? ' · ' + escapeHtml(item.limitField) : ''}</small>` : ''} </td><td data-label="Tienda">${escapeHtml(item.storeName || item.store || '—')}</td><td data-label="Ruta">${escapeHtml(item.route || '/')}</td><td data-label="Sesión"><span class="sentinel-session-tag">${escapeHtml(session || '—')}</span></td></tr>`;
+    }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">' + (selectedSentinelStore ? 'No hay eventos visibles para esta tienda en la ventana consultada.' : 'Todavía no hay actividad. Abre una tienda pública para generar los primeros eventos.') + '</td></tr>';
+}
+
+window.addEventListener('sentinela:store-select', event => {
+    const storeId = event.detail?.storeId;
+    if (!storeId) return;
+    selectedSentinelStore = storeId;
+    renderSentinelaStoreDetail(storeId);
+    document.querySelectorAll('[data-sentinel-store-row]').forEach(row => row.classList.toggle('table-active', row.getAttribute('data-sentinel-store-row') === storeId));
+    const rows = document.getElementById('sentinelActivityRows');
+    if (rows && sentinelaOverviewCache) renderSentinelaActivityRows(rows, sentinelaOverviewCache.events || []);
+});
+
 async function loadSentinela() {
     const rows = document.getElementById('sentinelActivityRows');
     if (!rows) return;
@@ -1777,6 +1843,7 @@ async function loadSentinela() {
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'Sentinela no disponible');
         const data = result.overview || {};
+        sentinelaOverviewCache = data;
         const counts = data.eventCounts || {};
         const productCount = (counts.product_view || 0) + (counts.product_modal || 0);
         const orderCount = (counts.order_start || 0) + (counts.order_submitted || 0);
@@ -1796,7 +1863,7 @@ async function loadSentinela() {
                     ? lastDate.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
                     : 'Sin señal reciente';
                 const status = statusLabels[store.status] || 'SIN ESTADO';
-                return '<tr><td><strong>' + escapeHtml(store.name || store.id) + '</strong><small class="d-block text-muted">' + escapeHtml(store.id) + '</small></td>' +
+                return '<tr data-sentinel-store-row="' + escapeHtml(store.id) + '"><td><button type="button" class="btn btn-link p-0 text-start fw-bold" data-sentinel-store="' + escapeHtml(store.id) + '">' + escapeHtml(store.name || store.id) + '</button><small class="d-block text-muted">' + escapeHtml(store.id) + '</small></td>' +
                     '<td>' + escapeHtml(status) + '</td><td>' + Number(store.activeSessions || 0).toLocaleString('es-ES') +
                     '</td><td>' + Number(store.recentEvents || 0).toLocaleString('es-ES') +
                     '</td><td><span>' + escapeHtml(store.lastEvent || '—') + '</span><small class="d-block text-muted">' + escapeHtml(lastTime) + '</small></td></tr>';
@@ -1842,12 +1909,8 @@ async function loadSentinela() {
             }).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos ni abusos registrados.</td></tr>';
         }
 
-        rows.innerHTML = data.events?.length ? data.events.slice(0,60).map(item => {
-            const date = new Date(item.timestamp);
-            const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-            const session = String(item.session || '').slice(0,8);
-            return `<tr><td data-label="Hora">${time}</td><td data-label="Evento"><strong>${escapeHtml(eventLabels[item.event] || item.event)}</strong>${item.errorCode ? `<small class="d-block text-warning-emphasis">${escapeHtml(item.errorCode)} · HTTP ${Number(item.httpStatus || 0)}${item.limitField ? ' · ' + escapeHtml(item.limitField) : ''}</small>` : ''} </td><td data-label="Tienda">${escapeHtml(item.storeName || item.store || '—')}</td><td data-label="Ruta">${escapeHtml(item.route || '/')}</td><td data-label="Sesión"><span class="sentinel-session-tag">${escapeHtml(session || '—')}</span></td></tr>`;
-        }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Todavía no hay actividad. Abre una tienda pública para generar los primeros eventos.</td></tr>';
+        renderSentinelaActivityRows(rows, data.events || []);
+        if (selectedSentinelStore) renderSentinelaStoreDetail(selectedSentinelStore);
     } catch (error) {
         rows.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">No se pudo conectar con Sentinela. Comprueba la sesión y vuelve a actualizar.</td></tr>';
         console.error('[Sentinela UI]', error);
