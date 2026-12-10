@@ -8,6 +8,26 @@ const POLL_INTERVAL_MS = 2000;
 const LEASE_SECONDS = 120;
 const WORKER_ID = [hostname(), process.pid, randomUUID().slice(0, 8)].join('-');
 const STORE_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
+const WORKER_STARTED_AT = new Date().toISOString();
+let heartbeatQueue = Promise.resolve();
+
+function writeHeartbeat(status) {
+  heartbeatQueue = heartbeatQueue.then(async () => {
+    const now = new Date().toISOString();
+    const { error } = await supabase.from('communication_worker_heartbeats').upsert({
+      worker_id: WORKER_ID,
+      status,
+      started_at: WORKER_STARTED_AT,
+      last_seen_at: now,
+      stopped_at: status === 'stopped' ? now : null,
+      updated_at: now
+    }, { onConflict: 'worker_id' });
+    if (error) console.error('[communication-worker] heartbeat no disponible', error.code || 'HEARTBEAT_WRITE_FAILED');
+  }).catch(error => {
+    console.error('[communication-worker] heartbeat no disponible', error?.code || 'HEARTBEAT_WRITE_FAILED');
+  });
+  return heartbeatQueue;
+}
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -84,6 +104,12 @@ async function processNextEvent() {
 
 export function startCommunicationWorker() {
   let stopping = false;
+  void writeHeartbeat('active');
+  const heartbeatTimer = setInterval(() => {
+    if (!stopping) void writeHeartbeat('active');
+  }, 15000);
+  heartbeatTimer.unref?.();
+
   const loop = async () => {
     console.info('[communication-worker] iniciado', { workerId: WORKER_ID });
     while (!stopping) {
@@ -95,5 +121,10 @@ export function startCommunicationWorker() {
   const loopPromise = loop().catch(error => {
     console.error('[communication-worker] ciclo detenido por error inesperado', error?.code || 'WORKER_LOOP_ERROR');
   });
-  return async function stopCommunicationWorker() { stopping = true; await loopPromise; };
+  return async function stopCommunicationWorker() {
+    stopping = true;
+    clearInterval(heartbeatTimer);
+    await loopPromise;
+    await writeHeartbeat('stopped');
+  };
 }
