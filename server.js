@@ -190,29 +190,34 @@ app.use('/api/sentinela/event', express.json({ limit: '4kb' }));
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
-// Sentinela Shield — inspección activa de solicitudes JSON.
+// Sentinela Shield — inspección activa de solicitudes y parámetros.
 const SENTINELA_CRITICAL_TYPES = new Set(['sql_injection', 'nosql_injection', 'xss', 'path_traversal', 'shell_injection']);
 const SENTINELA_SESSION_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 app.use(async (req, res, next) => {
-    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
-    if (req.path === '/api/sentinela/event' || !req.is('application/json')) return next();
+    if (req.path === '/api/sentinela/event') return next();
+    const scanInput = { query: req.query || {} };
     const declaredSize = Number(req.headers['content-length'] || 0);
-    if (declaredSize > 256 * 1024 || !req.body || typeof req.body !== 'object' || Array.isArray(req.body)) return next();
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+        req.body && typeof req.body === 'object' && !Array.isArray(req.body) &&
+        declaredSize <= 256 * 1024) {
+        scanInput.body = req.body;
+    }
 
     try {
-        const violations = scanObject(req.body);
+        const violations = scanObject(scanInput);
         const criticalViolations = violations.filter(item => {
             if (!SENTINELA_CRITICAL_TYPES.has(item.type)) return false;
             if (item.type !== 'sql_injection') return true;
             // Evita bloquear texto legítimo que simplemente mencione SELECT/FROM.
-            return /(union\\s+select|or\\s+1\\s*=\\s*1|and\\s+1\\s*=\\s*1|drop\\s+(table|database|schema)|truncate\\s+table|insert\\s+into|delete\\s+from|update\\s+\\w+\\s+set|alter\\s+(table|database)|exec(ute)?\\s*[([]|xp_cmdshell|sp_executesql|waitfor\\s+delay|sleep\\s*\\(|benchmark\\s*\\(|load_file\\s*\\(|into\\s+outfile|--\\s*[a-z]|\\/\\*[\\s\\S]*?\\*\\/)/i.test(String(item.sample || ''));
+            return /(union\s+select|or\s+1\s*=\s*1|and\s+1\s*=\s*1|drop\s+(table|database|schema)|truncate\s+table|insert\s+into|delete\s+from|update\s+\w+\s+set|alter\s+(table|database)|exec(ute)?\s*[([]|xp_cmdshell|sp_executesql|waitfor\s+delay|sleep\s*\(|benchmark\s*\(|load_file\s*\(|into\s+outfile|--\s*[a-z]|\/\*[\s\S]*?\*\/)/i.test(String(item.sample || ''));
         });
         if (!criticalViolations.length) return next();
 
         const ip = req.ip || req.socket?.remoteAddress || 'unknown';
         const detections = [...new Set(criticalViolations.map(item => item.type))];
         const fields = [...new Set(criticalViolations.map(item => String(item.field || '').slice(0, 80)))];
-        const suppliedSession = req.body.sessionId || req.body.session_id || req.headers['x-sentinela-session'];
+        const body = scanInput.body || {};
+        const suppliedSession = body.sessionId || body.session_id || req.headers['x-sentinela-session'];
         const session = typeof suppliedSession === 'string' && SENTINELA_SESSION_RE.test(suppliedSession)
             ? suppliedSession : null;
 
