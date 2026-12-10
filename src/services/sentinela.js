@@ -127,6 +127,8 @@ export async function recordSentinelaAgentConversationEvent(supabase, input) {
     channel: input.channel === 'storefront_web' ? 'storefront_web' : 'internal_test',
     runtimeMode: 'catalog_rules_v1',
     runtimeEnabled: false,
+    catalogEngineEnabled: true,
+    whatsappCloudEnabled: false,
     identityVerified: Boolean(actorUserId),
     actorUserId,
     actorRole: actorUserId ? 'store_owner' : (input.channel === 'storefront_web' ? 'visitor' : 'unknown'),
