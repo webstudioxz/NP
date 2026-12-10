@@ -236,7 +236,7 @@ export async function getSentinelaOverview(supabase) {
       .gte('timestamp', since24h)
       .or('severity.eq.critical,severity.eq.high,type.eq.rate_limit')
       .order('timestamp', { ascending: false }).limit(80),
-    supabase.from('stores').select('id,nombre,created_at').order('created_at', { ascending: false }).limit(24)
+    supabase.from('stores').select('id,nombre,created_at').order('created_at', { ascending: false }).limit(100)
   ]);
 
   if (countResult.error) throw countResult.error;
@@ -281,7 +281,7 @@ export async function getSentinelaOverview(supabase) {
     status: 'connected',
     activeUsers: activeSessions.size,
     events24h: countResult.count || 0,
-    events: recent.slice(0, 80),
+    events: recent.slice(0, 250),
     stores: (storesResult.data || []).filter(row => typeof row.id === 'string' && SLUG_RE.test(row.id)).map(row => ({ id: row.id, name: typeof row.nombre === 'string' ? row.nombre.slice(0, 100) : row.id, createdAt: row.created_at || null })),
     threats: (threatResult.data || []).map(row => {
       const details = parseDetails(row.details);
