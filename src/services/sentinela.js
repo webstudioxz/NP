@@ -255,6 +255,10 @@ export async function getSentinelaOverview(supabase) {
 
 
 const THREAT_EXPLANATIONS = Object.freeze({
+  secret_probe: 'Se detectó un intento de consultar variables de entorno, secretos o archivos internos del servidor.',
+  unauthorized_mutation: 'Se intentó modificar una ruta que no está autorizada por la política de escritura.',
+  sentinela_input_limit: 'La solicitud superó los límites de tamaño o complejidad y fue rechazada.',
+  image_payload: 'Se detectó una imagen inválida o un contenido que no cumple la validación de carga.',
   sql_injection: 'Se detectaron patrones compatibles con manipulación de consultas SQL.',
   nosql_injection: 'Se detectaron operadores o estructuras compatibles con inyección NoSQL.',
   xss: 'Se detectó contenido compatible con ejecución de scripts en el navegador.',

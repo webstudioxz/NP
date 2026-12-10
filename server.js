@@ -193,7 +193,7 @@ app.use(express.json({ limit: '7mb', strict: true }));
 app.use(express.urlencoded({ extended: true, limit: '256kb', parameterLimit: 200 }));
 
 // Sentinela Shield — inspección activa de ruta, query y cuerpos.
-const SENTINELA_CRITICAL_TYPES = new Set(['sql_injection', 'nosql_injection', 'xss', 'path_traversal', 'shell_injection']);
+const SENTINELA_CRITICAL_TYPES = new Set(['sql_injection', 'nosql_injection', 'xss', 'path_traversal', 'shell_injection', 'secret_probe']);
 const SENTINELA_IMAGE_FIELDS = new Set(['image', 'imagen', 'imagen_proveedor', 'qr', 'qr_tarjeta', 'urlQrTarjeta', 'imagenes_servicio']);
 
 function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes: 0 }) {
@@ -264,6 +264,8 @@ app.use(async (req, res, next) => {
         }
 
         const violations = scanObject(scanInput);
+        const secretProbe = /(?:\/(?:\.env)(?:[/?#]|$)|\/proc\/self\/environ|\/etc\/passwd|process\.env|SUPABASE_(?:SERVICE_ROLE_KEY|ANON_KEY|ACCESS_TOKEN)|SERVICE_ROLE_KEY|ADMIN_PASSWORD|SUPERADMIN_EMAILS|OCR_SERVICE_TOKEN|SIGHTENGINE_SECRET|ALLOWED_ORIGINS|DATABASE_URL|JWT_SECRET|\/\.git(?:\/|$))/i.test(JSON.stringify(scanInput));
+        if (secretProbe) violations.push({ type: 'secret_probe', field: 'request', sample: 'sensitive_resource_probe' });
         const criticalViolations = violations.filter(item => {
             if (!SENTINELA_CRITICAL_TYPES.has(item.type)) return false;
             if (item.type !== 'sql_injection') return true;
@@ -358,7 +360,7 @@ app.use('/api/admin', (req, res, next) => {
 
 // Política central de escritura: denegación por defecto. Las rutas autorizadas
 // deben conservar además sus propios middlewares de autenticación y propiedad.
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
     if (!req.path.startsWith('/api/') || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
     const pathname = (req.path || '').replace(/\/+$/, '') || '/';
     if (pathname === '/api/sentinela/event') {
@@ -375,11 +377,16 @@ app.use((req, res, next) => {
 
     if (publicPurchase || customerOperations || ownerOrAdminOperations || pushOperations || createStore || adminOperation) return next();
 
-    logSecurityEvent({
-        ip: req.ip || 'unknown', userAgent: req.headers['user-agent'],
+    const ip = req.ip || 'unknown';
+    await logSecurityEvent({
+        ip, userAgent: req.headers['user-agent'],
         action: pathname, type: 'unauthorized_mutation', severity: 'high', blocked: true,
-        details: { method: req.method, policy: 'deny_by_default' }
-    }).catch(() => {});
+        details: { method: req.method, policy: 'deny_by_default', enforcement: 'automatic_ip_block' }
+    });
+    if (ip !== 'unknown') {
+        await banIp(ip, 'Sentinela: intento de escritura fuera de la lista permitida', 'sentinela-auto', 24);
+        ipBanCheckCache.delete(ip);
+    }
     return res.status(403).json({
         success: false, error: 'Operación no permitida por la política de seguridad.',
         code: 'MUTATION_NOT_ALLOWED', blocked: true
