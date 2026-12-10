@@ -2082,9 +2082,11 @@ document.addEventListener('click', event => {
             document.querySelectorAll('[data-sentinel-system]').forEach(button => button.classList.toggle('active', button === systemButton));
             const rows = document.getElementById('sentinelActivityRows');
             if (rows && sentinelaOverviewCache) renderSentinelaActivityRows(rows, sentinelaOverviewCache.events || []);
+            if (sentinelaOverviewCache) renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
         } else {
             selectedSentinelStore=null;
             window.Sentinela3D?.selectSystem(systemId);
+            if (sentinelaOverviewCache) renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
         }
         return;
     }
@@ -2107,6 +2109,7 @@ document.addEventListener('click', event => {
         document.querySelectorAll('[data-sentinel-store-row]').forEach(row => row.classList.toggle('table-active', row.getAttribute('data-sentinel-store-row') === storeId));
         const rows = document.getElementById('sentinelActivityRows');
         if (rows && sentinelaOverviewCache) renderSentinelaActivityRows(rows, sentinelaOverviewCache.events || []);
+        if (sentinelaOverviewCache) renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
         return;
     }
     if (event.target.closest('[data-sentinel-store-clear]')) {
