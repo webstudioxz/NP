@@ -4,7 +4,6 @@
 
 import { supabase } from '../config/supabase.js';
 import { generarCodigoUnico } from '../utils/helpers.js';
-import { sendPushToAll } from '../utils/pushNotifications.js';
 import { recordSentinelaBusinessEvent } from '../services/sentinela.js';
 
 // 🚨 Resuelve el WhatsApp al que debe ir el pedido.
@@ -251,19 +250,8 @@ export const createOrder = async (req, res) => {
             });
         }
 
-        const notificationMode = ['admin', 'whatsapp', 'ambos'].includes(store.configuracion?.notificaciones_modo)
-            ? store.configuracion.notificaciones_modo : 'admin';
-
-        // El pedido siempre queda persistido en el panel. El modo controla el aviso push
-        // al dueño; WhatsApp sigue siendo una apertura manual desde el dispositivo del cliente.
-        if (notificationMode === 'admin' || notificationMode === 'ambos') {
-            sendPushToAll({
-                title: `🛒 ¡Nuevo Pedido en ${tienda.toUpperCase()}!`,
-                body: `${nombre} - Total: ${total.toFixed(2)} ${moneda}`,
-                url: `/admin-cliente?tienda=${tienda}`,
-                tienda
-            }).catch(console.error);
-        }
+        // El aviso al propietario se procesa desde communication_outbox.
+        // WhatsApp continúa siendo una apertura manual desde el dispositivo del cliente.
 
         res.json({
             success: true,
