@@ -7,70 +7,65 @@ function configurarVapid() {
         const privateKey = process.env.VAPID_PRIVATE_KEY?.trim().replace(/\s/g, '');
         const subject = process.env.VAPID_SUBJECT || 'mailto:webstudioxz@gmail.com';
 
-        if (!publicKey || !privateKey) {
-            console.error('❌ [PUSH FATAL] Faltan llaves VAPID en Render.');
-            return false;
-        }
-        
+        if (!publicKey || !privateKey) return false;
         webpush.setVapidDetails(subject, publicKey, privateKey);
         return true;
-    } catch (error) {
-        console.error('❌ [PUSH FATAL] Error VAPID:', error.message);
+    } catch {
         return false;
     }
 }
 
 export async function sendPushToAll(payload) {
-    try {
-        if (!configurarVapid()) return;
+    if (!configurarVapid()) {
+        return { status: 'failed', targetCount: 0, successCount: 0, failedCount: 0, errorCode: 'VAPID_NOT_CONFIGURED' };
+    }
 
-        console.log(`\n🔍 [PUSH] Buscando dispositivos para: ${payload.tienda || 'ADMIN CENTRAL'}`);
+    let query = supabase.from('push_subscriptions').select('endpoint,p256dh,auth');
+    query = payload.tienda ? query.eq('tienda_id', payload.tienda) : query.is('tienda_id', null);
+    const { data: subscriptions, error } = await query;
 
-        let query = supabase.from('push_subscriptions').select('*');
-        
-        // Si viene tienda, filtramos por esa tienda. Si es null, buscamos al Admin Central.
-        if (payload.tienda) {
-            query = query.eq('tienda_id', payload.tienda);
-        } else {
-            query = query.is('tienda_id', null);
-        }
+    if (error) {
+        return { status: 'failed', targetCount: 0, successCount: 0, failedCount: 0, errorCode: 'SUBSCRIPTIONS_QUERY_FAILED' };
+    }
 
-        const { data: subs, error } = await query;
-        
-        if (error) {
-            console.error('❌ [PUSH] Error DB:', error.message);
-            return;
-        }
+    const subs = subscriptions || [];
+    if (!subs.length) {
+        return { status: 'skipped', targetCount: 0, successCount: 0, failedCount: 0, errorCode: 'NO_SUBSCRIPTIONS' };
+    }
 
-        if (!subs || subs.length === 0) {
-            console.log(`⚠️ [PUSH] No hay dispositivos suscritos para: ${payload.tienda || 'ADMIN CENTRAL'}.`);
-            return;
-        }
+    const notification = JSON.stringify({
+        title: payload.title || 'Nueva notificación',
+        body: payload.body || 'Tienes una nueva alerta',
+        url: payload.url || '/admin',
+        tienda: payload.tienda || null
+    });
 
-        console.log(`✅ [PUSH] Enviando a ${subs.length} dispositivo(s).`);
-
-        const notification = JSON.stringify({
-            title: payload.title || 'Notificación 🛒',
-            body: payload.body || 'Tienes una nueva alerta',
-            url: payload.url || '/admin',
-            tienda: payload.tienda || null
-        });
-
-        for (const sub of subs) {
-            try {
-                await webpush.sendNotification(
-                    { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, 
-                    notification
-                );
-                console.log(`📤 [PUSH] Notificación enviada con éxito a: ${sub.endpoint.slice(0, 40)}...`);
-            } catch (err) {
-                console.error(`❌ [PUSH] Google rechazó envío. Código: ${err.statusCode}`);
-                if (err.statusCode === 410 || err.statusCode === 404) {
-                    await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    let successCount = 0;
+    let failedCount = 0;
+    for (const sub of subs) {
+        try {
+            await webpush.sendNotification(
+                { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+                notification
+            );
+            successCount++;
+        } catch (error) {
+            failedCount++;
+            if (error?.statusCode === 410 || error?.statusCode === 404) {
+                const { error: deleteError } = await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+                if (deleteError) {
+                    console.error('[PUSH] No se pudo limpiar una suscripción expirada', deleteError.code || 'SUBSCRIPTION_CLEANUP_FAILED');
                 }
             }
+            console.warn('[PUSH] Falló una entrega', { statusCode: Number(error?.statusCode) || null });
         }
-    } catch (error) {
-        console.error('❌ [PUSH FATAL]', error.message);
     }
+
+    return {
+        status: successCount === subs.length ? 'sent' : successCount > 0 ? 'partial' : 'failed',
+        targetCount: subs.length,
+        successCount,
+        failedCount,
+        errorCode: failedCount ? 'ONE_OR_MORE_PUSH_DELIVERIES_FAILED' : null
+    };
 }
