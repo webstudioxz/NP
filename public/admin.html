@@ -2158,7 +2158,7 @@ function renderSentinelOutbox(outbox) {
      const host = document.getElementById('sentinelOutboxRows');
      if (!host) return;
      const items = Array.isArray(outbox?.recent) ? outbox.recent.filter(item => !selectedSentinelStore || item.storeId === selectedSentinelStore) : [];
-     const statusLabels = { pending: 'PENDIENTE', processing: 'EN PROCESO', completed: 'COMPLETADO', failed: 'FALLIDO', sent: 'ENVIADO', partial: 'PARCIAL', skipped: 'OMITIDO', prepared: 'PREPARADO', opened: 'ABIERTO', unknown: 'DESCONOCIDO' };
+     const statusLabels = { pending: 'PENDIENTE', processing: 'EN PROCESO', completed: 'COMPLETADO', failed: 'FALLIDO', sent: 'ENVIADO', partial: 'PARCIAL', skipped: 'OMITIDO', prepared: 'PREPARADO', opened: 'ABIERTO', uncertain: 'RESULTADO INCIERTO · SIN REENVÍO', unknown: 'DESCONOCIDO' };
      const channelLabels = { owner_push: 'Aviso al panel', whatsapp_manual: 'WhatsApp manual', whatsapp_cloud: 'WhatsApp Cloud' };
      const deliveriesByEvent = new Map((outbox?.deliveries || []).map(delivery => [String(delivery.outboxId), delivery]));
      host.innerHTML = items.length ? items.slice(0, 40).map(item => {
