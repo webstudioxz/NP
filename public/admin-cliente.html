@@ -267,14 +267,14 @@
                     <div class="col-md-6">
                         <label class="form-label">Modo de notificaciones</label>
                         <select id="notifModo" class="form-select">
-                            <option value="admin">🔔 Solo Admin (requiere confirmar)</option>
-                            <option value="whatsapp">📱 Solo WhatsApp (sin confirmar)</option>
-                            <option value="ambos">🔔📱 Admin + WhatsApp (sin confirmar)</option>
+                            <option value="admin">🔔 Aviso push al panel (sin abrir WhatsApp)</option>
+                            <option value="whatsapp">📱 Abrir WhatsApp manualmente (sin aviso push)</option>
+                            <option value="ambos">🔔📱 Aviso al panel + WhatsApp manual</option>
                         </select>
                         <small class="text-muted" id="notifHelp">
-                            <strong>Admin:</strong> el pedido llega al panel y tú lo confirmas.<br>
-                            <strong>WhatsApp:</strong> el cliente abre WhatsApp directo.<br>
-                            <strong>Ambos:</strong> panel + WhatsApp automático.
+                            El pedido siempre queda guardado en el panel.<br>
+                            <strong>Panel:</strong> el dueño recibe un aviso push.<br>
+                            <strong>WhatsApp:</strong> se abre un enlace en el teléfono del cliente; el cliente debe pulsar Enviar. No es un envío automático.
                         </small>
                     </div>
                 </div>
@@ -762,7 +762,7 @@
             } else {
                 if (paymentOptionsSettings) paymentOptionsSettings.style.display = '';
                 if (paymentCardTitle) paymentCardTitle.textContent = 'Tasas y Pagos';
-                if (notifHelp) notifHelp.innerHTML = '<strong>Admin:</strong> el pedido llega al panel y tú lo confirmas.<br><strong>WhatsApp:</strong> el cliente abre WhatsApp directo.<br><strong>Ambos:</strong> panel + WhatsApp automático.';
+                if (notifHelp) notifHelp.innerHTML = 'El pedido siempre queda guardado en el panel.<br><strong>Panel:</strong> el dueño recibe un aviso push.<br><strong>WhatsApp:</strong> se abre un enlace en el teléfono del cliente y el cliente debe pulsar Enviar. No es automático.';
             }
 
             // 🚨 WhatsApp multi-contacto: SOLO si el Admin Central lo activó
