@@ -4,7 +4,7 @@
 // Nunca sirve HTML ni respuestas API desde caché.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v26';
+const CACHE_NAME = 'tienda-fg-v27';
 const SHELL_ASSETS = [
     '/manifest-admin.json',
     '/css/admin.css',
