@@ -105,8 +105,14 @@ window.StoreAPI = {
             sentinelaSessionId = sessionStorage.getItem('sentinela_session_v1');
             if (!/^[0-9a-f-]{36}$/i.test(sentinelaSessionId || '')) sentinelaSessionId = null;
         } catch {}
+        // El servidor recupera nombre, precio e imagen desde Supabase.
+        // No enviar la imagen guardada en el carrito: puede ser un data URI
+        // grande y no forma parte de los datos necesarios para crear el pedido.
+        const orderItems = Array.isArray(payload?.items)
+            ? payload.items.map(item => ({ id: item?.id, qty: item?.qty }))
+            : payload?.items;
         const requestPayload = payload && typeof payload === 'object' && !Array.isArray(payload)
-            ? { ...payload, _sentinelaSessionId: sentinelaSessionId }
+            ? { ...payload, items: orderItems, _sentinelaSessionId: sentinelaSessionId }
             : payload;
         const res = await fetch('/api/pedidos', {
             method: 'POST',
