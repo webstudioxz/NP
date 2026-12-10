@@ -440,7 +440,7 @@
     <script defer src="/js/store/api.js?v=20261209-performance-accessibility-1"></script>
     <script defer src="/js/store/cart.js?v=20261205-2"></script>
     <script defer src="/js/store/ui.js?v=20261209-performance-accessibility-1"></script>
-    <script defer src="/js/store/app.js?v=20261209-order-share-security-1"></script>
+    <script defer src="/js/store/app.js?v=20261210-checkout-auth-resume-1"></script>
 
     <script>
         window.supabaseClient = null;
@@ -449,11 +449,18 @@
         let metodosAdminGlobal = {};
 
         async function initSupabase() {
-            if(window.supabaseClient) return;
-            const res = await fetch('/api/public-config');
+            if (window.supabaseClient?.auth) return window.supabaseClient;
+            if (!window.supabase?.createClient) throw new Error('El módulo de autenticación no terminó de cargar.');
+            const res = await fetch('/api/public-config', { cache: 'no-store' });
+            if (!res.ok) throw new Error('No se pudo obtener la configuración de autenticación.');
             globalConfig = await res.json();
+            if (!globalConfig?.supabaseUrl || !globalConfig?.supabaseAnonKey) {
+                throw new Error('La autenticación no está configurada correctamente.');
+            }
             window.supabaseClient = window.supabase.createClient(globalConfig.supabaseUrl, globalConfig.supabaseAnonKey);
+            return window.supabaseClient;
         }
+        window.initSupabase = initSupabase;
 
         async function authenticatedApiFetch(url, options = {}) {
             const { data: { session }, error } = await window.supabaseClient.auth.getSession();
@@ -1182,9 +1189,12 @@
                 sessionStorage.setItem('fg_customer_auth_redirect', '1');
                 if (storeId) sessionStorage.setItem('fg_checkout_store', storeId);
                 else sessionStorage.removeItem('fg_checkout_store');
+                const callbackUrl = new URL('/', window.location.origin);
+                callbackUrl.searchParams.set('registro', '1');
+                if (storeId) callbackUrl.searchParams.set('tienda', storeId);
                 const { error } = await window.supabaseClient.auth.signInWithOAuth({
                     provider: 'google',
-                    options: { redirectTo: `${window.location.origin}/?registro=1`, queryParams: { prompt: 'select_account' } }
+                    options: { redirectTo: callbackUrl.toString(), queryParams: { prompt: 'select_account' } }
                 });
                 if (error) throw error;
             } catch (e) {
@@ -1215,6 +1225,17 @@
                         if (customerStore) cleanUrl.searchParams.set('tienda', customerStore);
                         window.history.replaceState({}, '', cleanUrl.toString());
                         document.documentElement.classList.remove('registro-mode');
+                        // La tienda se incluye en el callback OAuth para que StoreApp la
+                        // inicialice desde el primer render. Reabrimos el checkout tras validar la sesión.
+                        try {
+                            if (window.__storefrontReady) await window.__storefrontReady;
+                            if (customerStore && window.StoreApp?.currentStore === customerStore) {
+                                window.StoreApp.toggleCart(true);
+                                await window.StoreApp.showCheckoutForm();
+                            }
+                        } catch (checkoutError) {
+                            console.error('[Checkout] No se pudo reanudar el pedido tras iniciar sesión:', checkoutError?.message || 'CHECKOUT_RESUME_ERROR');
+                        }
                         return;
                     }
                     // La consulta de tienda solo es necesaria durante OAuth o si hay un registro pendiente.

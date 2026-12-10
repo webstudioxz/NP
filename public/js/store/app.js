@@ -980,21 +980,49 @@ window.StoreApp = {
         const checkoutView = document.getElementById('checkoutFormView');
         const authGate = document.getElementById('checkoutAuthGate');
         const checkoutFields = document.getElementById('checkoutFields');
-        document.getElementById('cartItemsView').style.display = 'none';
+        const cartItemsView = document.getElementById('cartItemsView');
+        if (!checkoutView || !authGate || !checkoutFields || !cartItemsView) {
+            StoreUI.showToast('No se pudo abrir el formulario de pedido. Recarga la tienda e inténtalo nuevamente.', 'error');
+            return;
+        }
+
+        cartItemsView.style.display = 'none';
         checkoutView.style.display = 'block';
         document.getElementById('orderSharePanel')?.remove();
 
         let session = null;
         try {
-            if (window.supabaseClient?.auth) {
-                const { data, error } = await window.supabaseClient.auth.getSession();
-                if (!error) session = data?.session || null;
+            // No consultar getSession() hasta que el cliente de Supabase esté listo.
+            if (!window.supabaseClient?.auth) {
+                if (typeof window.initSupabase !== 'function') {
+                    throw new Error('La autenticación todavía no está disponible.');
+                }
+                await window.initSupabase();
             }
-        } catch (_) {}
-
-        if (!session?.access_token) {
+            const { data, error } = await window.supabaseClient.auth.getSession();
+            if (error) throw error;
+            session = data?.session || null;
+        } catch (error) {
             if (authGate) authGate.style.display = 'block';
             if (checkoutFields) checkoutFields.style.display = 'none';
+            let status = document.getElementById('checkoutAuthError');
+            if (!status) {
+                status = document.createElement('p');
+                status.id = 'checkoutAuthError';
+                status.setAttribute('role', 'alert');
+                status.style.cssText = 'margin:0 0 14px;color:#B42318;font-size:.85rem;';
+                authGate.insertBefore(status, authGate.firstChild);
+            }
+            status.textContent = 'No pudimos verificar tu sesión. Comprueba tu conexión y vuelve a intentarlo.';
+            console.error('[Checkout] No se pudo verificar la sesión del cliente:', error?.message || 'AUTH_ERROR');
+            return;
+        }
+
+        const authError = document.getElementById('checkoutAuthError');
+        authError?.remove();
+        if (!session?.access_token) {
+            authGate.style.display = 'block';
+            checkoutFields.style.display = 'none';
             return;
         }
         if (authGate) authGate.style.display = 'none';
@@ -1426,10 +1454,11 @@ window.showToast = (msg, type) => StoreUI.showToast(msg, type);
 const iniciarEscaparate = () => {
     if (window.__storefrontInitialized) return;
     window.__storefrontInitialized = true;
-    StoreApp.init().catch(error => {
+    window.__storefrontReady = StoreApp.init().catch(error => {
         console.error('[StoreApp] Error crítico al iniciar el escaparate:', error);
         StoreApp.showEmptyProducts('No se pudo iniciar la tienda. Recarga la página e inténtalo nuevamente.');
     });
+    return window.__storefrontReady;
 };
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', iniciarEscaparate, { once: true });
