@@ -109,8 +109,16 @@ self.addEventListener('notificationclick', (event) => {
 
     event.waitUntil((async () => {
         const allClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const target = new URL(urlToOpen);
         for (const client of allClients) {
             if (client.url === urlToOpen && 'focus' in client) return client.focus();
+        }
+        for (const client of allClients) {
+            const current = new URL(client.url);
+            const samePanel = current.origin === target.origin && current.pathname === target.pathname;
+            if (samePanel && (current.pathname === '/admin' || current.pathname === '/admin-cliente') && 'focus' in client) {
+                return client.focus();
+            }
         }
         for (const client of allClients) {
             if ((client.url.includes('/admin-cliente') || client.url.includes('/admin')) && 'focus' in client) {
