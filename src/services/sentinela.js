@@ -273,7 +273,7 @@ export async function getSentinelaThreatDetails(supabase, id) {
     .select('id,timestamp,ip,action,type,severity,details,blocked,user_id')
     .eq('id', id).maybeSingle();
   if (error) throw error;
-  if (!row || row.type === 'sentinela_navigation' || !['high', 'critical'].includes(row.severity)) {
+  if (!row || row.type === 'sentinela_navigation' || (!['high', 'critical'].includes(row.severity) && row.type !== 'rate_limit')) {
     return { ok: false, status: 404, error: 'Alerta no disponible para investigación' };
   }
   const details = parseDetails(row.details);
