@@ -196,7 +196,6 @@ const SENTINELA_SESSION_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0
 app.use(async (req, res, next) => {
     if (req.path === '/api/sentinela/event') return next();
     const scanInput = { query: req.query || {} };
-    const declaredSize = Number(req.headers['content-length'] || 0);
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
         req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
         // scanObject limita cada cadena individual para mantener acotado el coste,
