@@ -199,6 +199,8 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
     if (depth > 12 || ++budget.nodes > 5000) {
         const error = new Error('Límite de complejidad excedido');
         error.code = 'SENTINELA_INPUT_LIMIT';
+        error.limitReason = depth > 12 ? 'max_depth' : 'max_nodes';
+        error.limitValue = depth > 12 ? 12 : 5000;
         throw error;
     }
     if (typeof value === 'string') {
@@ -207,6 +209,8 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
         if (value.length > 10000) {
             const error = new Error('Campo de texto demasiado grande');
             error.code = 'SENTINELA_INPUT_LIMIT';
+            error.limitReason = 'max_string_length';
+            error.limitValue = 10000;
             throw error;
         }
         return value;
@@ -215,6 +219,8 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
         if (value.length > 1000) {
             const error = new Error('Lista demasiado grande');
             error.code = 'SENTINELA_INPUT_LIMIT';
+            error.limitReason = 'max_array_length';
+            error.limitValue = 1000;
             throw error;
         }
         return value.map((item, index) => prepareSentinelaScan(item, fieldPath ? fieldPath + '.' + index : String(index), depth + 1, budget));
@@ -224,6 +230,8 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
         if (keys.length > 500) {
             const error = new Error('Demasiados campos');
             error.code = 'SENTINELA_INPUT_LIMIT';
+            error.limitReason = 'max_object_keys';
+            error.limitValue = 500;
             throw error;
         }
         const safe = Object.create(null);
@@ -231,6 +239,7 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
             if (['__proto__', 'prototype', 'constructor'].includes(key)) {
                 const error = new Error('Clave de objeto no permitida');
                 error.code = 'SENTINELA_DANGEROUS_KEY';
+                error.limitReason = 'dangerous_object_key';
                 throw error;
             }
             safe[key] = prepareSentinelaScan(value[key], fieldPath ? fieldPath + '.' + key : key, depth + 1, budget);
@@ -295,11 +304,33 @@ app.use(async (req, res, next) => {
     } catch (error) {
         const ip = req.ip || 'unknown';
         const tooLarge = error?.code === 'SENTINELA_INPUT_LIMIT';
+        let storeContext = null;
+        if (req.path === '/api/pedidos' && typeof req.body?.tienda === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(req.body.tienda)) {
+            try {
+                const { data: store } = await supabase.from('stores').select('id,nombre').eq('id', req.body.tienda).maybeSingle();
+                if (store) storeContext = { id: store.id, name: String(store.nombre || 'Tienda').slice(0, 100), verified: true };
+            } catch { /* La evidencia de tienda queda como no verificada si Supabase no responde. */ }
+        }
+        const responseStatus = tooLarge ? 413 : 403;
         await logSecurityEvent({
             ip, userAgent: req.headers['user-agent'], action: req.path,
             type: tooLarge ? 'sentinela_input_limit' : 'sentinela_scan_rejected',
             severity: 'high', blocked: true,
-            details: { method: req.method, reason: error?.code || 'SCAN_ERROR' }
+            details: {
+                method: req.method,
+                reason: error?.code || 'SCAN_ERROR',
+                limitReason: error?.limitReason || null,
+                limitValue: Number.isFinite(error?.limitValue) ? error.limitValue : null,
+                requestBlocked: true,
+                responseStatus,
+                blockScope: 'single_request',
+                ipBanApplied: false,
+                ipBanPersisted: false,
+                accountSuspended: false,
+                identityStatus: req.user?.id ? 'authenticated' : 'not_available_at_scan_stage',
+                store: storeContext,
+                learningStatus: 'rule_based_no_adaptive_learning'
+            }
         });
         console.error('[Sentinela] Solicitud rechazada por inspección:', error?.code || 'SCAN_ERROR');
         return res.status(tooLarge ? 413 : 403).json({
