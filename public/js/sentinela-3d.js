@@ -29,7 +29,7 @@
     for(const v of near)if(i<v.j)edges.push([i,v.j]);
   }
   const routeByEvent={page_view:'home',category_view:'category',product_view:'product',product_modal:'product',cart_open:'cart',order_start:'order',order_submitted:'order',checkout_error:'order'};
-  let width=1,height=1,dpr=1,rotation=0,lastFrame=0,particles=[],seen=new Set(),latestBySession=new Map(),resizeObserver;
+  let width=1,height=1,dpr=1,rotation=0,lastFrame=0,particles=[],seen=new Set(),latestBySession=new Map(),sessionStates=new Map(),hitTargets=[],selectedSession=null,resizeObserver;
   function resize(){
     const rect=canvas.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2);
     width=Math.max(1,rect.width);height=Math.max(1,rect.height);
@@ -56,6 +56,11 @@
       const from=latestBySession.get(item.session)||'visitor';
       addParticle(from,stage,'flow');addParticle(stage,'server','flow');addParticle('server','supabase','flow');
       latestBySession.set(item.session,stage);
+      const session=sessionStates.get(item.session)||{id:item.session,history:[]};
+      session.stage=stage;session.lastSeen=Date.parse(item.timestamp)||Date.now();session.lastEvent=item.event;
+      session.route=item.route||'/';session.store=item.store||null;session.category=item.category||null;session.productId=item.productId||null;
+      session.history.push({event:item.event,timestamp:item.timestamp,route:session.route,store:session.store});
+      if(session.history.length>24)session.history.shift();sessionStates.set(item.session,session);
     }
     for(const item of (threats||[]).slice().reverse()){
       const id='threat-'+item.id;if(seen.has(id))continue;seen.add(id);
@@ -85,9 +90,21 @@
     const routeEdges=[['visitor','home'],['home','category'],['category','product'],['product','cart'],['cart','order'],['order','server'],['server','supabase']];
     for(const [from,to] of routeEdges)drawLine(nodes.find(n=>n.id===from),nodes.find(n=>n.id===to),'#5C9FB7',.34,1.15);
     drawLine(nodes.find(n=>n.id==='attacker'),nodes.find(n=>n.id==='server'),'#E35D78',.3,1.1);
+    hitTargets=[];
     for(const n of nodes){
       const color=n.kind==='threat'?'#FF657B':n.kind==='db'?'#A78BFA':n.kind==='infra'?'#F4C56A':'#56D7C8';
       drawNode(n,n.label,color,n.kind==='route'?3.2:4.1,true);
+    }
+    for(const [sessionId,session] of sessionStates){
+      if(Date.now()-session.lastSeen>5*60*1000)continue;
+      const base=nodes.find(n=>n.id===session.stage)||nodes[0];
+      let hash=0;for(let i=0;i<sessionId.length;i++)hash=(hash*31+sessionId.charCodeAt(i))|0;
+      const offset=(Math.abs(hash)%1000)/999-.5;
+      const point={x:base.x+.18,y:base.y+offset*.82,z:base.z+.55};
+      drawLine(base,point,selectedSession===sessionId?'#FFFFFF':'#65D9D0',.65,selectedSession===sessionId?2:1.2);
+      const q=project(point),color=selectedSession===sessionId?'#FFFFFF':'#65E6D8';
+      drawNode(point,'U-'+sessionId.slice(0,4),color,selectedSession===sessionId?5.4:4.2,true);
+      hitTargets.push({id:sessionId,x:q.x,y:q.y,r:Math.max(13,12*q.scale)});
     }
     for(let i=particles.length-1;i>=0;i--){
       const p=particles[i];p.t+=dt/p.duration;if(p.t>=1){particles.splice(i,1);continue;}
@@ -98,6 +115,15 @@
     }
     requestAnimationFrame(render);
   }
+  canvas.addEventListener('click',event=>{
+    const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+    let match=null,best=Infinity;
+    for(const hit of hitTargets){const d=Math.hypot(x-hit.x,y-hit.y);if(d<hit.r&&d<best){match=hit;best=d;}}
+    if(!match)return;
+    selectedSession=match.id;
+    const session=sessionStates.get(match.id);
+    window.dispatchEvent(new CustomEvent('sentinela:session-select',{detail:{sessionId:match.id,session:session?{...session,history:session.history.slice().reverse()}:null}}));
+  });
   resize();
   if('ResizeObserver' in window){resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas.parentElement);}else window.addEventListener('resize',resize);
   requestAnimationFrame(render);
@@ -105,5 +131,5 @@
     ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[]);
     const status=document.getElementById('sentinelMapMeta');
     if(status)status.textContent=(threats||[]).length?'RED NEURONAL · '+threats.length+' ALERTAS RECIENTES':'RED NEURONAL · FLUJO EN VIVO';
-  },reset(){particles=[];seen.clear();latestBySession.clear();}};
+  },reset(){particles=[];seen.clear();latestBySession.clear();sessionStates.clear();selectedSession=null;}};
 })();
