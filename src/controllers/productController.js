@@ -62,12 +62,8 @@ async function buildOptionalFields(body, uploadedImages = []) {
     return out;
 }
 
-// Caché breve por tienda para absorber recargas y visitas repetidas sin
-// mantener datos obsoletos durante largos periodos. No se aplica al panel admin.
-const publicProductCache = new Map();
-const PUBLIC_PRODUCT_CACHE_TTL = 15_000;
-const MAX_PUBLIC_PRODUCT_CACHE = 100;
-
+// El catálogo público no se almacena en caché: evita servir listas vacías u obsoletas
+// después de crear o actualizar productos en una tienda.
 async function optimizeInlineProductImage(value) {
     if (typeof value !== 'string') return value;
     const match = value.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
@@ -112,14 +108,10 @@ export const getProducts = async (req, res) => {
             return res.status(400).json({ error: 'Identificador de tienda inválido' });
         }
         const isAdminRoute = req.baseUrl === '/api/admin';
-        const cacheKey = `public:${tienda}`;
         if (!isAdminRoute) {
-            const cached = publicProductCache.get(cacheKey);
-            if (cached && cached.expiresAt > Date.now()) {
-                res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=30');
-                return res.json(cached.data);
-            }
-            if (cached) publicProductCache.delete(cacheKey);
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
         }
 
         // Consultar configuración y catálogo simultáneamente: antes eran dos
@@ -149,12 +141,6 @@ export const getProducts = async (req, res) => {
         }
         products = products.map(({ whatsapp_proveedor, ...product }) => product);
         products = await optimizePublicProducts(products);
-        if (publicProductCache.size >= MAX_PUBLIC_PRODUCT_CACHE) {
-            const oldestKey = publicProductCache.keys().next().value;
-            if (oldestKey) publicProductCache.delete(oldestKey);
-        }
-        publicProductCache.set(cacheKey, { data: products, expiresAt: Date.now() + PUBLIC_PRODUCT_CACHE_TTL });
-        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=30');
         return res.json(products);
     } catch (error) {
         console.error('[getProducts] Error consultando productos:', error?.code || 'SUPABASE_ERROR');
