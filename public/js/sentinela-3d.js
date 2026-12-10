@@ -198,7 +198,7 @@
   }
   function viewMatrix(angle) {
     const c=Math.cos(angle),s=Math.sin(angle),cx=Math.cos(-.12),sx=Math.sin(-.12);
-    const rotateY=new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,-9.2,1]);
+    const rotateY=new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,-7.1,1]);
     const rotateX=new Float32Array([1,0,0,0, 0,cx,sx,0, 0,-sx,cx,0, 0,0,0,1]);
     return multiply(rotateX,rotateY);
   }
@@ -347,7 +347,7 @@
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-    const projection=perspective(Math.PI/4,1.45,.1,60);
+    const projection=perspective(Math.PI/4,Math.max(.75,width/height),.1,60);
     gl.uniformMatrix4fv(locations.mvp,false,multiply(projection,viewMatrix(0)));
     gl.uniform1f(locations.pixelRatio,dpr);
 
@@ -407,8 +407,8 @@
     const c=1,s=0;
     const x=p.x*c+p.z*s,z=-p.x*s+p.z*c;
     const y=p.y*Math.cos(-.12)-z*Math.sin(-.12);
-    const zz=p.y*Math.sin(-.12)+z*Math.cos(-.12)-9.2;
-    const f=1/Math.tan(Math.PI/8),aspect=Math.max(width/height,1.45);
+    const zz=p.y*Math.sin(-.12)+z*Math.cos(-.12)-7.1;
+    const f=1/Math.tan(Math.PI/8),aspect=Math.max(.75,width/height);
     const ndcX=(x*f/aspect)/(-zz),ndcY=(y*f)/(-zz);
     return {x:(ndcX+1)*width/2,y:(1-ndcY)*height/2};
   }
