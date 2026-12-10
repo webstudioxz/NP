@@ -210,7 +210,9 @@
 
   function render(now){
     raf=0;
-    if(document.hidden||!canvas.isConnected||canvas.getBoundingClientRect().width===0)return;
+    if(document.hidden||!canvas.isConnected)return;
+    // El panel de administración inicia oculto: no detener el bucle si el canvas aún mide 0.
+    if(canvas.getBoundingClientRect().width===0){raf=requestAnimationFrame(render);return;}
     const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;hitTargets=[];
     rotation+=dt*(reducedMotion ? 0.035 : 0.13);
     gl.clearColor(0,0,0,0);
@@ -338,7 +340,7 @@
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();if(raf)cancelAnimationFrame(raf);raf=0;});
   canvas.addEventListener('webglcontextrestored',()=>{lastFrame=0;if(!raf)raf=requestAnimationFrame(render);});
   resize();
-  if('ResizeObserver'in window){resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas.parentElement);}
+  if('ResizeObserver'in window){resizeObserver=new ResizeObserver(()=>{resize();if(width>1&&!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}});resizeObserver.observe(canvas.parentElement);}
   else window.addEventListener('resize',resize);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf){lastFrame=0;raf=requestAnimationFrame(render);}});
   raf=requestAnimationFrame(render);
