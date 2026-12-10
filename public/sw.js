@@ -11,7 +11,7 @@ const SHELL_ASSETS = [
     '/js/admin/api.js',
     '/js/admin/ui.js',
     '/js/admin/notifications.js',
-    '/js/sentinela-3d.js?v=20261210-webgl-3d-1',
+    '/js/sentinela-3d.js?v=20261210-neural-flow-4',
     '/js/sentinela-client.js?v=20261210-flow-errors-2'
 ];
 
