@@ -1179,15 +1179,17 @@
             try {
                 await initSupabase();
                 const storeId = window.StoreApp?.currentStore || new URLSearchParams(window.location.search).get('tienda') || '';
-                const callback = new URL('/', window.location.origin);
-                callback.searchParams.set('cliente', '1');
-                if (storeId) callback.searchParams.set('tienda', storeId);
+                sessionStorage.setItem('fg_customer_auth_redirect', '1');
+                if (storeId) sessionStorage.setItem('fg_checkout_store', storeId);
+                else sessionStorage.removeItem('fg_checkout_store');
                 const { error } = await window.supabaseClient.auth.signInWithOAuth({
                     provider: 'google',
-                    options: { redirectTo: callback.toString(), queryParams: { prompt: 'select_account' } }
+                    options: { redirectTo: `${window.location.origin}/?registro=1`, queryParams: { prompt: 'select_account' } }
                 });
                 if (error) throw error;
             } catch (e) {
+                sessionStorage.removeItem('fg_customer_auth_redirect');
+                sessionStorage.removeItem('fg_checkout_store');
                 alert('No se pudo iniciar la sesión de cliente: ' + e.message);
             }
         }
@@ -1201,6 +1203,20 @@
 
                 if (session && session.user) {
                     currentUser = session.user;
+                    const customerOAuth = urlParams.get('cliente') === '1' ||
+                        sessionStorage.getItem('fg_customer_auth_redirect') === '1';
+                    if (customerOAuth) {
+                        const customerStore = sessionStorage.getItem('fg_checkout_store') ||
+                            urlParams.get('tienda') || '';
+                        sessionStorage.removeItem('fg_customer_auth_redirect');
+                        sessionStorage.removeItem('fg_checkout_store');
+                        const cleanUrl = new URL(window.location.href);
+                        cleanUrl.search = '';
+                        if (customerStore) cleanUrl.searchParams.set('tienda', customerStore);
+                        window.history.replaceState({}, '', cleanUrl.toString());
+                        document.documentElement.classList.remove('registro-mode');
+                        return;
+                    }
                     // La consulta de tienda solo es necesaria durante OAuth o si hay un registro pendiente.
                     // En una visita normal no repetimos la consulta de perfil: se hace al abrir Perfil.
                     const pendingPayment = localStorage.getItem('fg_pago_pendiente');
