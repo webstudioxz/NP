@@ -30,6 +30,7 @@ if (cluster.isPrimary && !isPM2) {
     console.log(`🚀 Master ${process.pid} arrancando ${MAX_WORKERS} workers (${CPUS} CPUs detectadas)`);
 
     const workers = new Map();
+    let shuttingDown = false;
     let communicationWorkerStopped = true;
     let stopCommunicationWorker = async () => {};
 
@@ -48,14 +49,17 @@ if (cluster.isPrimary && !isPM2) {
     });
 
     cluster.on('exit', (worker, code, signal) => {
-        console.warn(`⚠️ Worker ${worker.process.pid} murió (code=${code}, signal=${signal}). Reiniciando...`);
         workers.delete(worker.process.pid);
+        if (shuttingDown) {
+            console.log(`Worker ${worker.process.pid} cerrado durante el apagado.`);
+            return;
+        }
+        console.warn(`⚠️ Worker ${worker.process.pid} murió (code=${code}, signal=${signal}). Reiniciando...`);
         const newWorker = cluster.fork();
         workers.set(newWorker.process.pid, newWorker);
     });
 
     // Graceful shutdown del master
-    let shuttingDown = false;
     function shutdownMaster(signal) {
         if (shuttingDown) return;
         shuttingDown = true;
@@ -95,6 +99,7 @@ if (cluster.isPrimary && !isPM2) {
 
     // Health check del master cada 30s
     setInterval(() => {
+        if (shuttingDown) return;
         const alive = workers.size;
         if (alive < MAX_WORKERS) {
             console.warn(`⚠️ Workers vivos: ${alive}/${MAX_WORKERS}. Reiniciando faltantes...`);
