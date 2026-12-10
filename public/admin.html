@@ -1892,7 +1892,6 @@ async function loadSentinela() {
         const max = Math.max(1,...barEntries.map(entry=>entry[1]));
         barHost.innerHTML = barEntries.length ? barEntries.map(([key,value]) => `<div class="sentinel-event-bar"><span>${escapeHtml(labels[key] || key)}</span><div class="sentinel-event-bar-track"><div class="sentinel-event-bar-fill" style="width:${Math.max(2,Math.round(value/max*100))}%"></div></div><b>${Number(value)}</b></div>`).join('') : '<div class="sentinel-no-data">Aún no hay eventos registrados.</div>';
 
-        const eventLabels = { page_view:'Visita', category_view:'Categoría', product_view:'Producto', product_modal:'Modal producto', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout', store_registration_pending:'Registro de tienda pendiente', store_approved:'Tienda aprobada por Central', store_rejected:'Tienda rechazada', store_deleted:'Tienda eliminada' };
         const threatRows = document.getElementById('sentinelThreatRows');
         if (threatRows) {
             const threats = Array.isArray(data.threats) ? data.threats : [];
