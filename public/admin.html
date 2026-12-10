@@ -1035,7 +1035,7 @@
                     <article><span>COMPLETADOS</span><strong id="sentinelOutboxCompleted">—</strong></article>
                     <article><span>FALLIDOS</span><strong id="sentinelOutboxFailed">—</strong></article>
                 </div>
-                <div class="table-responsive"><table class="table sentinel-outbox-table mb-0"><thead><tr><th>Evento</th><th>Tienda</th><th>Pedido</th><th>Estado actual</th><th>Intentos</th><th>Última actualización</th></tr></thead><tbody id="sentinelOutboxRows"><tr><td colspan="6" class="text-center text-muted py-3">Leyendo cola persistente...</td></tr></tbody></table></div>
+                <div class="table-responsive"><table class="table sentinel-outbox-table mb-0"><thead><tr><th>Evento</th><th>Tienda</th><th>Pedido</th><th>Estado de cola</th><th>Canal / entrega</th><th>Intentos</th><th>Última actualización</th></tr></thead><tbody id="sentinelOutboxRows"><tr><td colspan="7" class="text-center text-muted py-3">Leyendo cola persistente...</td></tr></tbody></table></div>
                 <p class="sentinel-module-note mb-0">La cola registra eventos de pedido de forma transaccional. Un evento pendiente todavía no significa que se haya enviado un WhatsApp. La entrega solo se confirmará con respuesta del proveedor.</p>
             </article>
             <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
@@ -2132,42 +2132,47 @@ document.addEventListener('click', event => {
 });
 
 function renderSentinelOutbox(outbox) {
-    const totals = outbox?.totals || {};
-    const statusEl = document.getElementById('sentinelOutboxStatus');
-    const scopedStore = selectedSentinelStore
-        ? (sentinelaOverviewCache?.stores || []).find(item => item.id === selectedSentinelStore)
-        : null;
-    const scoped = scopedStore?.communication;
-    const values = selectedSentinelStore && scoped
-        ? scoped
-        : totals;
-    const labels = ['pending', 'processing', 'completed', 'failed'];
-    const ids = { pending: 'sentinelOutboxPending', processing: 'sentinelOutboxProcessing', completed: 'sentinelOutboxCompleted', failed: 'sentinelOutboxFailed' };
-    for (const key of labels) {
-        const el = document.getElementById(ids[key]);
-        if (el) el.textContent = outbox?.status === 'connected' ? Number(values[key] || 0).toLocaleString('es-ES') : '—';
-    }
-    if (statusEl) {
-        const workerState = outbox?.worker?.status;
-        const workerLabel = workerState === 'online' ? 'TRABAJADOR ACTIVO'
-            : workerState === 'offline' ? 'TRABAJADOR SIN SEÑAL'
-                : workerState === 'unavailable' ? 'ESTADO DEL TRABAJADOR NO DISPONIBLE' : 'TRABAJADOR SIN VERIFICAR';
-        statusEl.textContent = outbox?.status !== 'connected'
-            ? 'COLA NO DISPONIBLE'
-            : (selectedSentinelStore ? 'TIENDA · ÚLTIMOS 200 EVENTOS' : 'GLOBAL · CONTEO EXACTO') + ' · ' + workerLabel;
-    }
-    const host = document.getElementById('sentinelOutboxRows');
-    if (!host) return;
-    const items = Array.isArray(outbox?.recent) ? outbox.recent.filter(item => !selectedSentinelStore || item.storeId === selectedSentinelStore) : [];
-    const statusLabels = { pending: 'PENDIENTE', processing: 'EN PROCESO', completed: 'COMPLETADO', failed: 'FALLIDO', unknown: 'DESCONOCIDO' };
-    host.innerHTML = items.length ? items.slice(0, 40).map(item => {
-        const stamp = new Date(item.updatedAt || item.createdAt);
-        const time = Number.isNaN(stamp.getTime()) ? '—' : stamp.toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
-        const store = (sentinelaOverviewCache?.stores || []).find(entry => entry.id === item.storeId);
-        return '<tr><td><strong>' + escapeHtml(item.event || '—') + '</strong></td><td>' + escapeHtml(store?.name || item.storeId || '—') + '<small class="d-block text-muted">' + escapeHtml(item.storeId || '') + '</small></td><td>' + escapeHtml(item.orderId || '—') + '</td><td>' + escapeHtml(statusLabels[item.status] || item.status) + (item.errorCode ? '<small class="d-block text-danger">' + escapeHtml(item.errorCode) + '</small>' : '') + '</td><td>' + Number(item.attempts || 0) + '</td><td>' + escapeHtml(time) + '</td></tr>';
-    }).join('') : '<tr><td colspan="6" class="text-center text-muted py-3">' + (outbox?.status === 'connected' ? (selectedSentinelStore ? 'Esta tienda todavía no tiene eventos de comunicación en la consulta.' : 'Todavía no hay pedidos nuevos en la cola.') : 'No se pudo consultar la cola de comunicaciones.') + '</td></tr>';
-}
-
+     const totals = outbox?.totals || {};
+     const statusEl = document.getElementById('sentinelOutboxStatus');
+     const scopedStore = selectedSentinelStore
+         ? (sentinelaOverviewCache?.stores || []).find(item => item.id === selectedSentinelStore)
+         : null;
+     const scoped = scopedStore?.communication;
+     const values = selectedSentinelStore && scoped ? scoped : totals;
+     const labels = ['pending', 'processing', 'completed', 'failed'];
+     const ids = { pending: 'sentinelOutboxPending', processing: 'sentinelOutboxProcessing', completed: 'sentinelOutboxCompleted', failed: 'sentinelOutboxFailed' };
+     for (const key of labels) {
+         const el = document.getElementById(ids[key]);
+         if (el) el.textContent = outbox?.status === 'connected' ? Number(values[key] || 0).toLocaleString('es-ES') : '—';
+     }
+     if (statusEl) {
+         const workerState = outbox?.worker?.status;
+         const workerLabel = workerState === 'online' ? 'TRABAJADOR ACTIVO'
+             : workerState === 'offline' ? 'TRABAJADOR SIN SEÑAL'
+                 : workerState === 'unavailable' ? 'ESTADO DEL TRABAJADOR NO DISPONIBLE' : 'TRABAJADOR SIN VERIFICAR';
+         statusEl.textContent = outbox?.status !== 'connected'
+             ? 'COLA NO DISPONIBLE'
+             : (selectedSentinelStore ? 'TIENDA · ÚLTIMOS 200 EVENTOS' : 'GLOBAL · CONTEO EXACTO') + ' · ' + workerLabel;
+     }
+     const host = document.getElementById('sentinelOutboxRows');
+     if (!host) return;
+     const items = Array.isArray(outbox?.recent) ? outbox.recent.filter(item => !selectedSentinelStore || item.storeId === selectedSentinelStore) : [];
+     const statusLabels = { pending: 'PENDIENTE', processing: 'EN PROCESO', completed: 'COMPLETADO', failed: 'FALLIDO', sent: 'ENVIADO', partial: 'PARCIAL', skipped: 'OMITIDO', prepared: 'PREPARADO', opened: 'ABIERTO', unknown: 'DESCONOCIDO' };
+     const channelLabels = { owner_push: 'Aviso al panel', whatsapp_manual: 'WhatsApp manual', whatsapp_cloud: 'WhatsApp Cloud' };
+     const deliveriesByEvent = new Map((outbox?.deliveries || []).map(delivery => [String(delivery.outboxId), delivery]));
+     host.innerHTML = items.length ? items.slice(0, 40).map(item => {
+         const stamp = new Date(item.updatedAt || item.createdAt);
+         const time = Number.isNaN(stamp.getTime()) ? '—' : stamp.toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+         const store = (sentinelaOverviewCache?.stores || []).find(entry => entry.id === item.storeId);
+         const delivery = deliveriesByEvent.get(String(item.id));
+         const deliveryText = delivery
+             ? (channelLabels[delivery.channel] || delivery.channel) + ' · ' + (statusLabels[delivery.status] || delivery.status) +
+               (delivery.targets ? '<small class="d-block text-muted">' + Number(delivery.delivered || 0) + '/' + Number(delivery.targets || 0) + ' dispositivos</small>' : '') +
+               (delivery.errorCode ? '<small class="d-block text-danger">' + escapeHtml(delivery.errorCode) + '</small>' : '')
+             : 'Sin entrega registrada';
+         return '<tr><td><strong>' + escapeHtml(item.event || '—') + '</strong></td><td>' + escapeHtml(store?.name || item.storeId || '—') + '<small class="d-block text-muted">' + escapeHtml(item.storeId || '') + '</small></td><td>' + escapeHtml(item.orderId || '—') + '</td><td>' + escapeHtml(statusLabels[item.status] || item.status) + (item.errorCode ? '<small class="d-block text-danger">' + escapeHtml(item.errorCode) + '</small>' : '') + '</td><td>' + deliveryText + '</td><td>' + Number(item.attempts || 0) + '</td><td>' + escapeHtml(time) + '</td></tr>';
+     }).join('') : '<tr><td colspan="7" class="text-center text-muted py-3">' + (outbox?.status === 'connected' ? (selectedSentinelStore ? 'Esta tienda todavía no tiene eventos de comunicación en la consulta.' : 'Todavía no hay pedidos nuevos en la cola.') : 'No se pudo consultar la cola de comunicaciones.') + '</td></tr>';
+ }
 function renderSentinelaActivityRows(rows, sourceEvents) {
     let events=selectedSentinelStore?sourceEvents.filter(item=>item.store===selectedSentinelStore):sourceEvents;
     if(selectedSentinelSystem)events=getSentinelSystemEvents(selectedSentinelSystem,events);
