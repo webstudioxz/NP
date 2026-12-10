@@ -27,6 +27,7 @@
     {id:'approvals',label:'APROBACIONES',x:1.0,y:2.05,z:.1,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
     {id:'staff',label:'PERSONAL',x:-1.2,y:2.0,z:.25,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i}
   ];
+  const flowEdges = [['google','server'],['store','products'],['products','orders'],['orders','server'],['server','supabase'],['server','admin'],['plans','server'],['approvals','server'],['staff','admin']];
   const byId = id => systems.find(s => s.id === id);
   const core = {x:0,y:0,z:0};
   const eventsToSystem = value => {
@@ -133,8 +134,12 @@
 
   const golden=Math.PI*(3-Math.sqrt(5)),neurons=[],edges=[],coreShell=[];
   for(let i=0;i<260;i++){
-    const y=1-(i/259)*2,r=Math.sqrt(Math.max(0,1-y*y)),t=golden*i;
-    neurons.push({x:Math.cos(t)*r*1.12,y:y*.91,z:Math.sin(t)*r*.82,phase:(i%23)/23});
+    const side=i%2===0?-1:1,index=Math.floor(i/2);
+    const y=1-(index/129)*2,r=Math.sqrt(Math.max(0,1-y*y)),t=golden*index;
+    const fold=1+.075*Math.sin(t*5+y*12)+.035*Math.cos(t*9-y*7);
+    const lateral=.16+r*Math.cos(t)*.76*fold;
+    const depth=r*Math.sin(t)*.82*fold;
+    neurons.push({x:side*lateral,y:y*.96,z:depth,phase:(i%23)/23});
   }
   for(let i=0;i<neurons.length;i++){
     const near=[];
@@ -145,8 +150,10 @@
     near.sort((a,b)=>a[1]-b[1]).slice(0,4).forEach(v=>edges.push([i,v[0]]));
   }
   for(let i=0;i<90;i++){
-    const y=1-(i/89)*2,r=Math.sqrt(Math.max(0,1-y*y)),t=golden*i;
-    coreShell.push({x:Math.cos(t)*r*.38,y:y*.38,z:Math.sin(t)*r*.38});
+    const side=i%2===0?-1:1,index=Math.floor(i/2);
+    const y=1-(index/44)*2,r=Math.sqrt(Math.max(0,1-y*y)),t=golden*index;
+    const fold=1+.05*Math.sin(t*5+y*12);
+    coreShell.push({x:side*(.05+r*Math.cos(t)*.27*fold),y:y*.34,z:r*Math.sin(t)*.29*fold});
   }
 
   let width=1,height=1,dpr=1,rotation=0,lastFrame=0,raf=0,resizeObserver=null;
@@ -170,7 +177,7 @@
     for(const item of events.slice().reverse()){
       if(!item?.id)continue;
       const key='event:'+item.id;if(seen.has(key))continue;seen.add(key);
-      const target=eventsToSystem(item.event);
+      const target=eventsToSystem([item.event,item.route,item.store].filter(Boolean).join(' '));
       if(!target)continue;
       const sessionId=String(item.session||'');
       const previous=sessionId?latestBySession.get(sessionId):null;
@@ -194,13 +201,14 @@
     for(const item of threats.slice().reverse()){
       if(!item?.id)continue;
       const key='threat:'+item.id;if(seen.has(key))continue;seen.add(key);
-      const origin = eventsToSystem(item.origin || item.source || item.type);
-      if (origin) pulse(origin,'core','threat');
-      else pulse('core','core','threat');
+      const origin = eventsToSystem([item.action,item.route,item.origin,item.type].filter(Boolean).join(' '));
+      if (origin) { pulse(origin,'server','threat'); pulse('server','core','threat'); }
+      else pulse('server','core','threat');
     }
     for(const item of dbEvents.slice().reverse()){
       if(!item?.id)continue;
       const key='db:'+item.id;if(seen.has(key))continue;seen.add(key);
+      pulse('server','supabase',item.severity==='info'?'db':'threat');
       pulse('supabase','core',item.severity==='info'?'db':'threat');
     }
     if(seen.size>8000)seen=new Set(Array.from(seen).slice(-4000));
@@ -234,7 +242,10 @@
         addLine(lines,{x:Math.cos(a)*rx,y:Math.sin(a)*ry,z},{x:Math.cos(b)*rx,y:Math.sin(b)*ry,z},[.20,.53,.65],.25,.8);
       }
     }
-    for(const n of systems)addLine(lines,core,n,[.22,.55,.65],.25,.8);
+    for(const [from,to] of flowEdges){
+      const a=byId(from),b=byId(to);
+      if(a&&b)addLine(lines,a,b,[.22,.55,.65],.34,.95);
+    }
     for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.22,.72,.76],.24,.7);
 
     // Núcleo cerebral y actividad neuronal volumétrica.
