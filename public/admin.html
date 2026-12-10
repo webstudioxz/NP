@@ -296,7 +296,7 @@
         .sentinel-status-icon { width:43px;height:43px;display:grid;place-items:center;border-radius:13px;background:#FFF6E7;color:#B77B25;font-size:1.05rem;flex-shrink:0; }
         .sentinel-status-copy { flex:1; }.sentinel-status-copy strong { color:#243E4C;font-size:.9rem; }.sentinel-status-copy p { color:#71838D;font-size:.78rem;margin:3px 0 0; }
         .sentinel-status-badge { white-space:nowrap;border-radius:999px;padding:6px 10px;background:#FFF6E7;color:#96651F;font-size:.67rem;font-weight:800; }
-        .sentinel-grid { display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.8fr);gap:18px; }
+        .sentinel-grid { display:grid;grid-template-columns:minmax(0,1fr);gap:18px; }
         .sentinel-module { background:#fff;border:1px solid #E6EDF1;border-radius:16px;padding:20px;box-shadow:var(--shadow-sm);min-width:0; }
         .sentinel-module-head { display:flex;justify-content:space-between;gap:10px;align-items:center;color:#294554;font-weight:800;font-size:.88rem;margin-bottom:22px; }
         .sentinel-module-head i { color:#247C91;margin-right:8px; }.sentinel-module-head small { color:#8B9CA5;font-size:.58rem;letter-spacing:.1em; }
@@ -317,7 +317,7 @@
         .sentinel-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin:18px 0}
         .sentinel-kpis article{background:#fff;border:1px solid #E4EBEF;border-radius:14px;padding:17px 18px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:5px}
         .sentinel-kpis span{font-size:.7rem;color:#6B808B;font-weight:700}.sentinel-kpis strong{font-size:1.65rem;color:#173B4B;font-family:var(--font-display)}.sentinel-kpis small{font-size:.66rem;color:#91A0A8}
-        .sentinel-map3d{height:390px;position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 48%,#102D43 0%,#081B2B 52%,#061421 100%);border:1px solid rgba(100,190,210,.18);box-shadow:inset 0 0 55px rgba(31,126,155,.13),0 16px 34px rgba(5,24,38,.14);isolation:isolate}
+        .sentinel-map3d{height:620px;position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 48%,#102D43 0%,#081B2B 52%,#061421 100%);border:1px solid rgba(100,190,210,.18);box-shadow:inset 0 0 55px rgba(31,126,155,.13),0 16px 34px rgba(5,24,38,.14);isolation:isolate}
         #sentinelNeuralCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         .sentinel-map-overlay{position:absolute;inset:0;pointer-events:none}
         .sentinel-map-tag{position:absolute;padding:6px 10px;border:1px solid rgba(123,200,220,.28);border-radius:999px;background:rgba(4,22,36,.72);color:#B9DCE7;font-size:.58rem;font-weight:900;letter-spacing:.14em;box-shadow:0 0 20px rgba(50,170,195,.10)}
@@ -326,12 +326,21 @@
         .sentinel-map-legend span{display:flex;align-items:center;gap:5px}.sentinel-map-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}.legend-user{background:#54D7C8;box-shadow:0 0 9px #54D7C8}.legend-flow{background:#55BDEB;box-shadow:0 0 9px #55BDEB}.legend-threat{background:#FF657B;box-shadow:0 0 9px #FF657B}
         .sentinel-map-empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#8EAFBF;font-size:.72rem;text-align:center;pointer-events:none;width:80%;text-shadow:0 1px 8px #061421}
         .sentinel-map-empty.is-hidden{display:none}
-        @media(max-width:575px){.sentinel-map3d{height:330px}.sentinel-map-legend{gap:8px;font-size:.52rem}.sentinel-map-tag{font-size:.5rem;padding:5px 8px}}
+        @media(max-width:575px){.sentinel-map3d{height:460px}.sentinel-map-legend{gap:8px;font-size:.52rem}.sentinel-map-tag{font-size:.5rem;padding:5px 8px}}
         .sentinel-event-bars{display:flex;flex-direction:column;gap:12px;min-height:180px}.sentinel-event-bar{display:grid;grid-template-columns:105px 1fr 30px;align-items:center;gap:8px;font-size:.68rem;color:#607783}.sentinel-event-bar-track{height:8px;background:#EDF2F4;border-radius:99px;overflow:hidden}.sentinel-event-bar-fill{height:100%;background:linear-gradient(90deg,#2B8295,#70B7B9);border-radius:99px}.sentinel-event-bar b{text-align:right;color:#294C5B}.sentinel-no-data{margin:auto;color:#91A0A8;font-size:.78rem}
         .sentinel-activity{margin-top:18px}.sentinel-activity .table{font-size:.75rem}.sentinel-activity .table td{max-width:220px;overflow-wrap:anywhere}.sentinel-session-tag{font-family:monospace;color:#6B8792;font-size:.67rem}
         @media(max-width:900px){.sentinel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sentinel-map3d{height:300px}.sentinel-map-plane{transform:rotateX(48deg) rotateZ(-5deg) scale(.86)}}
         @media(max-width:575px){.sentinel-kpis{gap:8px}.sentinel-kpis article{padding:13px}.sentinel-kpis strong{font-size:1.35rem}.sentinel-map3d{height:260px}.sentinel-map-plane{width:130%;transform:rotateX(48deg) rotateZ(-5deg) scale(.72)}.sentinel-live-pill{font-size:.63rem}}
 
+
+        .sentinel-brain-module{grid-column:1/-1}
+        .sentinel-brain-controls{display:flex;align-items:center;gap:12px}
+        .sentinel-expand-btn{display:inline-flex;align-items:center;gap:7px;border:1px solid #D7E5EA;border-radius:9px;background:#F5FAFC;color:#315B6B;padding:8px 11px;font-size:.7rem;font-weight:800;white-space:nowrap}
+        .sentinel-expand-btn:hover{background:#E8F4F7}
+        .sentinel-brain-module.is-expanded{position:fixed;inset:12px;z-index:3000;display:flex;flex-direction:column;padding:clamp(12px,2vw,26px);background:#fff;box-shadow:0 18px 70px rgba(4,20,32,.38);overflow:auto}
+        .sentinel-brain-module.is-expanded .sentinel-map3d{height:calc(100vh - 150px);min-height:420px;flex:1}
+        .sentinel-brain-module.is-expanded .sentinel-module-note{font-size:.8rem}
+        @media(max-width:575px){.sentinel-map3d{height:460px}.sentinel-brain-controls{gap:7px}.sentinel-expand-btn{padding:7px 8px;font-size:.64rem}.sentinel-brain-module.is-expanded{inset:0;border-radius:0}.sentinel-brain-module.is-expanded .sentinel-map3d{height:calc(100dvh - 190px);min-height:300px}}
 </style>
 </head>
 <body>
@@ -798,8 +807,8 @@
         </div>
 
         <div class="sentinel-grid">
-            <article class="sentinel-module">
-                <div class="sentinel-module-head"><span><i class="fas fa-brain"></i> Cerebro neuronal y ecosistema</span><small id="sentinelMapMeta">ESPERANDO EVENTOS</small></div>
+            <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
+                <div class="sentinel-module-head"><span><i class="fas fa-brain"></i> Cerebro neuronal y ecosistema</span><div class="sentinel-brain-controls"><small id="sentinelMapMeta">ESPERANDO EVENTOS</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar vista</button></div></div>
                 <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Cerebro neuronal central con conexiones orbitales a los sistemas de la plataforma">
                     <canvas id="sentinelNeuralCanvas" aria-hidden="true"></canvas>
                     <div class="sentinel-map-overlay">
@@ -3185,7 +3194,7 @@ window.addEventListener('load', async () => {
 });
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261210-webgl-3d-2" defer></script>
+<script src="/js/sentinela-3d.js?v=20261210-flow-fixed-1" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
 (() => {
