@@ -213,6 +213,14 @@
             </div>
         </div>
         <div id="checkoutFormView" style="display:none;overflow-y:auto;flex:1; padding: 22px;">
+            <section id="checkoutAuthGate" style="display:none;padding:24px 18px;text-align:center;border:1px solid var(--line);border-radius:16px;background:#F8FAFC;">
+                <div style="font-size:2rem;color:var(--brand);margin-bottom:10px;"><i class="fas fa-shield-alt"></i></div>
+                <h4 style="font-weight:800;margin-bottom:8px;">Identifícate para realizar tu pedido</h4>
+                <p style="color:var(--muted);font-size:.9rem;margin-bottom:18px;">Puedes seguir navegando y viendo productos sin registrarte. Para proteger tus pedidos y tus datos, inicia sesión como cliente. Este acceso no inicia el registro de una tienda.</p>
+                <button type="button" onclick="loginConGoogleCliente()" style="width:100%;padding:13px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;"><i class="fab fa-google me-2"></i>Continuar como cliente con Google</button>
+                <button type="button" onclick="StoreApp.cancelarCheckout()" style="width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--muted);font-weight:600;">Volver a la tienda</button>
+            </section>
+            <div id="checkoutFields" style="display:none;">
             <h4 style="font-family:var(--font-display);font-weight:800;margin-bottom:16px;">Datos de Envío</h4>
             <div class="form-group" style="margin-bottom:14px;"><label for="cliName" style="font-weight:600;font-size:.82rem;">Nombre</label><input type="text" class="form-control" id="cliName" maxlength="60" autocomplete="name" style="width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:8px;" required></div>
             <div class="form-group" style="margin-bottom:14px;"><label for="cliPhone" style="font-weight:600;font-size:.82rem;">Teléfono</label><input type="tel" class="form-control" id="cliPhone" maxlength="20" autocomplete="tel" style="width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:8px;" required></div>
@@ -232,6 +240,7 @@
             </div>
             <button class="btn-block btn-checkout" id="btnConfirmarPedido" onclick="StoreApp.enviarPedido()" style="width:100%;padding:14px;border-radius:12px;font-weight:700;font-size:.92rem;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--brand);color:#fff;box-shadow:var(--sh-brand); margin-bottom:10px;">Confirmar</button>
             <button class="btn-block btn-ghost" onclick="StoreApp.cancelarCheckout()" style="width:100%;padding:14px;border-radius:12px;font-weight:700;font-size:.92rem;border:1px solid var(--line);cursor:pointer;background:transparent;color:var(--muted);">Volver</button>
+            </div>
         </div>
     </div>
 
@@ -1164,6 +1173,23 @@
                 const { error } = await window.supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/?registro=1` } });
                 if (error) throw error;
             } catch (e) { alert('Error: ' + e.message); }
+        }
+
+        async function loginConGoogleCliente() {
+            try {
+                await initSupabase();
+                const storeId = window.StoreApp?.currentStore || new URLSearchParams(window.location.search).get('tienda') || '';
+                const callback = new URL('/', window.location.origin);
+                callback.searchParams.set('cliente', '1');
+                if (storeId) callback.searchParams.set('tienda', storeId);
+                const { error } = await window.supabaseClient.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: { redirectTo: callback.toString(), queryParams: { prompt: 'select_account' } }
+                });
+                if (error) throw error;
+            } catch (e) {
+                alert('No se pudo iniciar la sesión de cliente: ' + e.message);
+            }
         }
 
         async function checkSession() {

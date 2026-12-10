@@ -53,7 +53,7 @@ window.StoreAPI = {
     async rateProduct(payload) {
         return await this.request('/api/product-ratings', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...authHeaders },
             body: JSON.stringify(payload)
         });
     },
@@ -77,17 +77,28 @@ window.StoreAPI = {
         }
     },
 
+    async getCustomerAuthHeaders() {
+        const client = window.supabaseClient;
+        if (!client?.auth) throw new Error('Inicia sesión con Google para continuar.');
+        const { data, error } = await client.auth.getSession();
+        const token = data?.session?.access_token;
+        if (error || !token) throw new Error('Necesitas una cuenta e iniciar sesión antes de realizar un pedido.');
+        return { Authorization: `Bearer ${token}` };
+    },
+
     async subirReceta(tienda, file) {
+        const authHeaders = await this.getCustomerAuthHeaders();
         const form = new FormData();
         form.append('tienda', tienda || this.storeId);
         form.append('receta', file, file.name || 'receta');
-        const res = await fetch('/api/recetas/subir', { method: 'POST', body: form, headers: { 'Accept': 'application/json' } });
+        const res = await fetch('/api/recetas/subir', { method: 'POST', body: form, headers: { 'Accept': 'application/json', ...authHeaders } });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success || !data.receta_url) throw new Error(data.error || 'No se pudo subir la receta');
         return data;
     },
 
     async crearPedido(payload) {
+        const authHeaders = await this.getCustomerAuthHeaders();
         const res = await fetch('/api/pedidos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

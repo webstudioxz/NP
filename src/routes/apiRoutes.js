@@ -9,6 +9,7 @@ import { getStoreConfig, sanitizePublicConfig } from '../controllers/storeContro
 import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
 import { rebuildImage } from '../utils/upload.js';
+import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
 
 const router = express.Router();
 
@@ -41,7 +42,7 @@ function limitRecipeUpload(req, res, next) {
     return next();
 }
 
-router.post('/recetas/subir', limitRecipeUpload, (req, res, next) => {
+router.post('/recetas/subir', limitRecipeUpload, requireSupabaseAuth, (req, res, next) => {
     recipeUpload.single('receta')(req, res, error => {
         if (error) return res.status(400).json({ success: false, error: 'La imagen debe ser JPG, PNG o WEBP y no superar 5 MB.' });
         next();
@@ -379,7 +380,7 @@ router.post('/product-ratings', limitProductRating, async (req, res) => {
     }
 });
 
-router.post('/pedidos', checkRateLimit, createOrder);
+router.post('/pedidos', checkRateLimit, requireSupabaseAuth, createOrder);
 
 router.get('/push/public-key', (req, res) => res.json({ publicKey: process.env.VAPID_PUBLIC_KEY }));
 

@@ -973,12 +973,32 @@ window.StoreApp = {
     // ============================================================
     // CHECKOUT
     // ============================================================
-    showCheckoutForm() {
+    async showCheckoutForm() {
         if (this.isBookingMode || this.storeReadOnly) return;
         if (!Cart.items.length) { StoreUI.showToast('Agrega productos', 'error'); return; }
+
+        const checkoutView = document.getElementById('checkoutFormView');
+        const authGate = document.getElementById('checkoutAuthGate');
+        const checkoutFields = document.getElementById('checkoutFields');
         document.getElementById('cartItemsView').style.display = 'none';
-        document.getElementById('checkoutFormView').style.display = 'block';
+        checkoutView.style.display = 'block';
         document.getElementById('orderSharePanel')?.remove();
+
+        let session = null;
+        try {
+            if (window.supabaseClient?.auth) {
+                const { data, error } = await window.supabaseClient.auth.getSession();
+                if (!error) session = data?.session || null;
+            }
+        } catch (_) {}
+
+        if (!session?.access_token) {
+            if (authGate) authGate.style.display = 'block';
+            if (checkoutFields) checkoutFields.style.display = 'none';
+            return;
+        }
+        if (authGate) authGate.style.display = 'none';
+        if (checkoutFields) checkoutFields.style.display = 'block';
         const req = Cart.items.some(item => {
             const p = this.products.find(x => String(x.id) === String(item.id));
             return p && (p.requiere_carnet === true || p.requiere_carnet === 'true');
