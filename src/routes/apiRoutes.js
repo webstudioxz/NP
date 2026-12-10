@@ -10,10 +10,9 @@ import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
 import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
-import { recordSentinelaEvent, recordSentinelaAgentEvent } from '../services/sentinela.js';
+import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
 import { generateCatalogReply } from '../services/agentConversationEngine.js';
-import { recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 
 const router = express.Router();
 
@@ -520,8 +519,22 @@ router.post('/mi-tienda/agente/conversaciones/:conversationId/mensajes', require
             .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'user').single();
         if (savedUserError) throw savedUserError;
 
+        const { data: recentMessages, error: recentMessagesError } = await supabase.from('agent_messages')
+            .select('sender_role,metadata')
+            .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', context.agent.agent_id)
+            .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(12);
+        if (recentMessagesError) throw recentMessagesError;
+        const previousProductMessage = (recentMessages || []).find(item =>
+            item.sender_role === 'assistant' &&
+            item.metadata && typeof item.metadata.matchedProductId === 'string' &&
+            /^\\d{1,20}$/.test(item.metadata.matchedProductId)
+        );
         const reply = await generateCatalogReply({
-            supabase, storeId: tienda, agentName: context.agent.display_name, message
+            supabase,
+            storeId: tienda,
+            agentName: context.agent.display_name,
+            message,
+            contextProductId: previousProductMessage?.metadata?.matchedProductId || null
         });
         const { error: assistantInsertError } = await supabase.from('agent_messages').upsert({
             conversation_id: conversationId, store_id: tienda, agent_id: context.agent.agent_id,
