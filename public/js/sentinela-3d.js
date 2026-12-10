@@ -206,18 +206,21 @@
   // Geometría cortical: dos hemisferios simétricos con pliegues y surcos visibles.
   // La malla se genera una sola vez; los eventos reales solo recorren sus conexiones.
   const neurons=[],edges=[],foldEdges=[],coreShell=[];
-  const brainRows=13,brainColumns=19;
+  const brainRows=19,brainColumns=29;
   const brainSurface=(side,row,column)=>{
     const v=-.94+(row/(brainRows-1))*1.88;
     const u=-Math.PI/2+(column/(brainColumns-1))*Math.PI;
     const radius=Math.sqrt(Math.max(.025,1-v*v));
-    const fold=1
-      +.075*Math.sin(u*8.5+v*10.5)
-      +.042*Math.sin(u*15-v*17)
-      +.022*Math.cos(u*23+v*8);
-    const lateral=.12+Math.cos(u)*.91*radius*fold;
-    const depth=Math.sin(u)*.73*radius*fold;
-    return {x:side*lateral,y:v*1.17,z:depth,phase:(row*brainColumns+column)/((brainRows*brainColumns)-1)};
+    // Surcos orgánicos y lóbulos asimétricos: evita el aspecto de una malla geométrica.
+    const lobe=1+.035*Math.sin(v*5.2+u*1.6)+.025*Math.cos(v*11.5-u*3.1);
+    const fold=lobe
+      +.105*Math.sin(u*8.5+v*10.5)
+      +.062*Math.sin(u*15-v*17)
+      +.032*Math.cos(u*23+v*8);
+    const lateral=.12+Math.cos(u)*1.04*radius*fold;
+    const depth=.035+Math.sin(u)*.82*radius*fold;
+    const vertical=v*1.29+.035*Math.sin(u*3+v*5)*radius;
+    return {x:side*lateral,y:vertical,z:depth,phase:(row*brainColumns+column)/((brainRows*brainColumns)-1)};
   };
   const brainIndex=(sideIndex,row,column)=>sideIndex*brainRows*brainColumns+row*brainColumns+column;
   for(let sideIndex=0;sideIndex<2;sideIndex++){
@@ -237,21 +240,23 @@
         foldEdges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row,column+1)]);
       }
     }
-    for(let column=2;column<brainColumns-1;column+=4){
+    for(let column=2;column<brainColumns-1;column+=3){
       for(let row=0;row<brainRows-1;row++){
         foldEdges.push([brainIndex(sideIndex,row,column),brainIndex(sideIndex,row+1,column)]);
       }
     }
   }
   // Puentes neuronales entre hemisferios, concentrados en el cuerpo calloso.
-  for(let row=3;row<brainRows-3;row+=2){
-    const left=brainIndex(0,row,Math.floor((brainColumns-1)/2));
-    const right=brainIndex(1,row,Math.floor((brainColumns-1)/2));
+  for(let row=2;row<brainRows-2;row+=2){
+    const mid=Math.floor((brainColumns-1)/2);
+    const left=brainIndex(0,row,mid);
+    const right=brainIndex(1,row,mid);
     edges.push([left,right]);
+    if(row+1<brainRows-1)edges.push([brainIndex(0,row+1,mid-1),brainIndex(1,row+1,mid+1)]);
   }
-  for(let i=0;i<48;i++){
-    const t=(i/47)*Math.PI*2;
-    coreShell.push({x:Math.cos(t)*.16,y:Math.sin(t)*.28,z:.02});
+  for(let i=0;i<64;i++){
+    const t=(i/63)*Math.PI*2;
+    coreShell.push({x:Math.cos(t)*.19,y:Math.sin(t)*.24,z:.035*Math.sin(t*2)});
   }
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
@@ -387,13 +392,14 @@
         addLine(lines,a,b,isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
       }
     }
-    for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.25,.69,.73],.18,.65);
-    for(const [a,b] of foldEdges)addLine(lines,neurons[a],neurons[b],[.48,.86,.86],.34,.95);
+    for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.18,.54,.67],.25,.72);
+    // Pliegues corticales con mayor contraste: la anatomía del cerebro domina la escena.
+    for(const [a,b] of foldEdges)addLine(lines,neurons[a],neurons[b],[.43,.91,.91],.58,1.25);
 
     // Núcleo cerebral y actividad neuronal volumétrica.
     for(let i=0;i<neurons.length;i++){
       const p=neurons[i],f=.55+.45*Math.sin(now/700+p.phase*6.28);
-      addPoint(points,p,[.28,.84,.84],1.7+f*1.2,.48+f*.45);
+      addPoint(points,p,[.31,.91,.91],2.0+f*1.45,.66+f*.3);
     }
     for(const p of coreShell)addPoint(points,p,[.52,.96,.93],2.5,.68);
     addPoint(points,{x:0,y:0,z:0},[.82,1,1],15,.95);
@@ -455,7 +461,7 @@
       systems.forEach(n=>{
         const el=document.createElement('span');el.dataset.system=n.id;
         el.textContent=n.label;
-        Object.assign(el.style,{position:'absolute',font:'800 8px system-ui',letterSpacing:'.025em',color:'#D9F1F3',whiteSpace:'nowrap',maxWidth:'112px',overflow:'hidden',textOverflow:'ellipsis',padding:'4px 6px',borderRadius:'6px',background:'rgba(8,24,42,.78)',border:'1px solid rgba(119,184,201,.18)',textShadow:'0 1px 4px #061421',transform:'translate(-50%, 0)'});
+        Object.assign(el.style,{position:'absolute',font:'800 9px system-ui',letterSpacing:'.045em',color:'#E4FAFC',whiteSpace:'nowrap',maxWidth:'140px',overflow:'hidden',textOverflow:'ellipsis',padding:'4px 6px',borderRadius:'6px',background:'rgba(5,20,34,.82)',border:'1px solid rgba(119,210,220,.30)',textShadow:'0 1px 4px #061421',transform:'translate(-50%, 0)'});
         layer.appendChild(el);
       });
     }
