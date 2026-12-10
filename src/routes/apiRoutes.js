@@ -524,17 +524,17 @@ router.post('/mi-tienda/agente/conversaciones/:conversationId/mensajes', require
             .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', context.agent.agent_id)
             .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(12);
         if (recentMessagesError) throw recentMessagesError;
-        const previousProductMessage = (recentMessages || []).find(item =>
-            item.sender_role === 'assistant' &&
-            item.metadata && typeof item.metadata.matchedProductId === 'string' &&
-            /^\d{1,20}$/.test(item.metadata.matchedProductId)
-        );
+        const lastAssistantMessage = (recentMessages || []).find(item => item.sender_role === 'assistant');
+        const previousProductId = typeof lastAssistantMessage?.metadata?.matchedProductId === 'string' &&
+            /^\d{1,20}$/.test(lastAssistantMessage.metadata.matchedProductId)
+            ? lastAssistantMessage.metadata.matchedProductId
+            : null;
         const reply = await generateCatalogReply({
             supabase,
             storeId: tienda,
             agentName: context.agent.display_name,
             message,
-            contextProductId: previousProductMessage?.metadata?.matchedProductId || null
+            contextProductId: previousProductId
         });
         const { error: assistantInsertError } = await supabase.from('agent_messages').upsert({
             conversation_id: conversationId, store_id: tienda, agent_id: context.agent.agent_id,
