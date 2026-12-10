@@ -214,14 +214,14 @@
     // El panel de administración inicia oculto: no detener el bucle si el canvas aún mide 0.
     if(canvas.getBoundingClientRect().width===0){raf=requestAnimationFrame(render);return;}
     const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;hitTargets=[];
-    rotation+=dt*(reducedMotion ? 0.035 : 0.13);
+    // Cámara fija: el movimiento lo producen únicamente los impulsos de telemetría real.
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
     const projection=perspective(Math.PI/4,Math.max(width/height,1.45),.1,60);
-    gl.uniformMatrix4fv(locations.mvp,false,multiply(projection,viewMatrix(rotation)));
+    gl.uniformMatrix4fv(locations.mvp,false,multiply(projection,viewMatrix(0)));
     gl.uniform1f(locations.pixelRatio,dpr);
 
     const lines=[],points=[];
@@ -282,7 +282,7 @@
     raf=requestAnimationFrame(render);
   }
   function projectToScreen(p){
-    const c=Math.cos(rotation),s=Math.sin(rotation);
+    const c=1,s=0;
     const x=p.x*c+p.z*s,z=-p.x*s+p.z*c;
     const y=p.y*Math.cos(-.12)-z*Math.sin(-.12);
     const zz=p.y*Math.sin(-.12)+z*Math.cos(-.12)-9.2;
