@@ -47,7 +47,7 @@
     const id = 'store:' + slug;
     let node = byId(id);
     if (node) { if (name) node.label = String(name).slice(0, 28); return node; }
-    if (dynamicStores.size >= 24) {
+    if (dynamicStores.size >= 100) {
       const oldest = dynamicStores.keys().next().value;
       const oldId = 'store:' + oldest;
       const oldUsers = [...dynamicUsers.entries()].filter(([, value]) => value.storeId === oldId).map(([key]) => key);
@@ -83,7 +83,7 @@
       const session = sessions.get(key);
       if (!session || nowTime() - session.lastSeen > 5 * 60 * 1000) removeUserNode(key);
     }
-    while (dynamicUsers.size >= 48) removeUserNode(dynamicUsers.keys().next().value);
+    while (dynamicUsers.size >= 128) removeUserNode(dynamicUsers.keys().next().value);
     const index = dynamicUsers.size;
     const angle = (stableHash(flowId) / 4294967296) * Math.PI * 2;
     const radius = .52 + (index % 3) * .12;
@@ -257,8 +257,10 @@
         const previous=latestBySession.get(flowId);
         if(previous)pulse(previous,target,'flow');
         else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');if(target!==storeNode.id)pulse(storeNode.id,target,'flow');}
-        if(item.origin==='server'&&/^order_/.test(String(item.event||'')))pulse('server','supabase','db');
-        pulse(target,'core','flow');
+        // Recorrido real de telemetría: etapa de tienda -> API -> registro Supabase -> Centinela.
+        pulse(target,'server','flow');
+        pulse('server','supabase',item.origin==='server'?'db':'flow');
+        pulse('supabase','core','db');
         latestBySession.set(flowId,target);
         const session=sessions.get(flowId)||{id:flowId,sessionId,history:[]};
         session.stage=target;
@@ -291,7 +293,7 @@
       pulse('server','supabase',item.severity==='info'?'db':'threat');
       pulse('supabase','core',item.severity==='info'?'db':'threat');
     }
-    if(seen.size>8000)seen=new Set(Array.from(seen).slice(-4000));
+    if(seen.size>16000)seen=new Set(Array.from(seen).slice(-8000));
     const empty=document.getElementById('sentinelMapEmpty');
     if(empty)empty.classList.toggle('is-hidden',seen.size>0);
   }
