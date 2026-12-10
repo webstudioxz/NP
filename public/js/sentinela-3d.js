@@ -387,7 +387,8 @@
         addLine(lines,a,b,isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
       }
     }
-    for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.25,.69,.73],.18,.65);\n    for(const [a,b] of foldEdges)addLine(lines,neurons[a],neurons[b],[.48,.86,.86],.34,.95);
+    for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.25,.69,.73],.18,.65);
+    for(const [a,b] of foldEdges)addLine(lines,neurons[a],neurons[b],[.48,.86,.86],.34,.95);
 
     // Núcleo cerebral y actividad neuronal volumétrica.
     for(let i=0;i<neurons.length;i++){
