@@ -117,7 +117,21 @@ window.StoreAPI = {
         let data;
         try { data = await res.json(); } catch (e) { throw new Error('Error de comunicación con el servidor'); }
 
-        if (!res.ok || data.success === false) throw new Error(data.error || data.message || 'Error al procesar el pedido');
+        if (!res.ok || data.success === false) {
+            const errorCode = typeof data.code === 'string' ? data.code : 'ORDER_REQUEST_FAILED';
+            // El 413 por límite de entrada ya queda diagnosticado por el servidor.
+            // Los demás fallos se envían a Sentinela sin datos personales ni contenido del formulario.
+            if (errorCode !== 'SENTINELA_INPUT_LIMIT') {
+                window.SentinelaClient?.track?.('checkout_error', {
+                    errorCode,
+                    httpStatus: res.status
+                });
+            }
+            const error = new Error(data.error || data.message || 'Error al procesar el pedido');
+            error.code = errorCode;
+            error.status = res.status;
+            throw error;
+        }
         return data;
     }
 };
