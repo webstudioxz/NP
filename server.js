@@ -206,6 +206,7 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
             error.code = 'SENTINELA_INPUT_LIMIT';
             error.limitReason = 'max_string_length';
             error.limitValue = 10000;
+            error.limitField = fieldPath.slice(0, 120);
             throw error;
         }
         return value;
@@ -348,6 +349,7 @@ app.use(async (req, res, next) => {
             userId: orderFlowDiagnostic ? sessionId : actor.id,
             details: {
                 method: req.method,
+                origin: orderFlowDiagnostic ? 'server' : undefined,
                 route: req.path,
                 session: sessionId,
                 store: orderFlowDiagnostic ? (storeContext?.id || req.body?.tienda || null) : storeContext,
@@ -359,7 +361,11 @@ app.use(async (req, res, next) => {
                 errorCode: orderFlowDiagnostic ? 'SENTINELA_INPUT_LIMIT' : null,
                 httpStatus: responseStatus,
                 limitReason: error?.limitReason || null,
+                limitField: error?.limitField || null,
                 limitValue: Number.isFinite(error?.limitValue) ? error.limitValue : null,
+                diagnosis: orderFlowDiagnostic && error?.limitReason === 'max_string_length'
+                    ? 'Un campo del pedido supera el límite permitido; revisar el nombre del campo indicado.'
+                    : null,
                 requestBlocked: true,
                 responseStatus,
                 blockScope: 'single_request',
