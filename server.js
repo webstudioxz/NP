@@ -262,7 +262,7 @@ app.use(async (req, res, next) => {
         }
 
         const violations = scanObject(scanInput);
-        const secretProbe = /(?:\/(?:\.env)(?:[/?#]|$)|\/proc\/self\/environ|\/etc\/passwd|process\.env|SUPABASE_(?:SERVICE_ROLE_KEY|ANON_KEY|ACCESS_TOKEN)|SERVICE_ROLE_KEY|ADMIN_PASSWORD|SUPERADMIN_EMAILS|OCR_SERVICE_TOKEN|SIGHTENGINE_SECRET|ALLOWED_ORIGINS|DATABASE_URL|JWT_SECRET|\/\.git(?:\/|$))/i.test(JSON.stringify(scanInput));
+        const secretProbe = /(?:\/\.env\b|\/\.git\b|\/proc\/self\/environ\b|\/etc\/passwd\b|\/api\/(?:env|secrets?|debug)\b|process\.env\b|SUPABASE_(?:SERVICE_ROLE_KEY|ANON_KEY|ACCESS_TOKEN)|SERVICE_ROLE_KEY|ADMIN_PASSWORD|SUPERADMIN_EMAILS|OCR_SERVICE_TOKEN|SIGHTENGINE_SECRET|ALLOWED_ORIGINS|DATABASE_URL|JWT_SECRET|VAPID_PRIVATE_KEY)/i.test(JSON.stringify(scanInput));
         if (secretProbe) violations.push({ type: 'secret_probe', field: 'request', sample: 'sensitive_resource_probe' });
         const criticalViolations = violations.filter(item => {
             if (!SENTINELA_CRITICAL_TYPES.has(item.type)) return false;
