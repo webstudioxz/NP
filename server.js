@@ -203,9 +203,7 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
         throw error;
     }
     if (typeof value === 'string') {
-        const imageContext = [...SENTINELA_IMAGE_FIELDS].some(field =>
-            fieldPath === field || fieldPath.endsWith('.' + field) || fieldPath.startsWith(field + '.') || fieldPath.includes('imagenes_servicio.')
-        );
+        const imageContext = /^body\.(?:image|imagen|imagen_proveedor|qr|qr_tarjeta|urlQrTarjeta|imagenes_servicio)(?:\.|$)/.test(fieldPath);
         if (imageContext && /^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(value)) return '[IMAGE_PAYLOAD_VALIDATED_BY_UPLOAD_PIPELINE]';
         if (value.length > 10000) {
             const error = new Error('Campo de texto demasiado grande');
