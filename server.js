@@ -249,6 +249,19 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
     return value;
 }
 
+async function resolveSentinelaActor(req) {
+    const authorization = req.headers.authorization || '';
+    const match = authorization.match(/^Bearer\\s+(.+)$/i);
+    if (!match) return { verified: false, id: null, email: null, role: 'anonymous' };
+    const token = match[1];
+    if (/^[a-f0-9]{64}$/i.test(token) && getAdminSession(token)) return { verified: true, id: null, email: null, role: 'superadmin' };
+    try {
+        const { data, error } = await supabase.auth.getUser(token);
+        if (error || !data?.user?.id) return { verified: false, id: null, email: null, role: 'invalid_token' };
+        return { verified: true, id: data.user.id, email: typeof data.user.email === 'string' ? data.user.email.slice(0, 254) : null, role: 'authenticated_user' };
+    } catch { return { verified: false, id: null, email: null, role: 'identity_check_unavailable' }; }
+}
+
 app.use(async (req, res, next) => {
     const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
     try {
@@ -259,12 +272,21 @@ app.use(async (req, res, next) => {
         if (mutating && req.body !== undefined) {
             const imageViolations = validateImagesInBody(req.body);
             if (imageViolations.length) {
+                const actor = await resolveSentinelaActor(req);
+                const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+                const persisted = ip !== 'unknown' ? await banIp(ip, 'Sentinela: imagen con contenido no permitido', 'sentinela-auto', 168) : false;
                 await logSecurityEvent({
-                    ip: req.ip || 'unknown', userAgent: req.headers['user-agent'],
-                    action: req.path, type: 'image_payload', severity: 'high', blocked: true,
-                    details: { method: req.method, violations: imageViolations.map(item => ({ field: item.field, reason: item.reason })) }
+                    ip, userAgent: req.headers['user-agent'], action: req.path,
+                    type: 'image_payload', severity: 'critical', blocked: true, userId: actor.id,
+                    details: { method: req.method, violations: imageViolations.map(item => ({ field: item.field, reason: item.reason })),
+                        requestBlocked: true, responseStatus: 403, blockScope: 'single_request_and_ip_7_days',
+                        ipBanApplied: ip !== 'unknown', ipBanPersisted: persisted, accountSuspended: false,
+                        actorUserId: actor.id, actorEmail: actor.email, actorRole: actor.role, identityVerified: actor.verified,
+                        identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
+                        learningStatus: 'rule_based_rule_trigger_recorded' }
                 });
-                return res.status(400).json({ success: false, error: 'Imagen inválida o no permitida.', code: 'INVALID_IMAGE' });
+                if (ip !== 'unknown') ipBanCheckCache.delete(ip);
+                return res.status(403).json({ success: false, error: 'Carga bloqueada por validación de seguridad.', code: 'SENTINELA_IMAGE_BLOCK', blocked: true });
             }
             scanInput.body = prepareSentinelaScan(req.body, 'body');
         }
@@ -284,11 +306,16 @@ app.use(async (req, res, next) => {
         const fields = [...new Set(criticalViolations.map(item => String(item.field || '').slice(0, 80)))];
         const suppliedSession = scanInput.body?.sessionId || scanInput.body?.session_id || req.headers['x-sentinela-session'];
         const session = typeof suppliedSession === 'string' && /^[0-9a-f-]{36}$/i.test(suppliedSession) ? suppliedSession : null;
-
+        const actor = await resolveSentinelaActor(req);
         await logSecurityEvent({
             ip, userAgent: req.headers['user-agent'], action: req.path,
-            type: 'sentinela_attack_probe', severity: 'critical', blocked: true, userId: session,
-            details: { method: req.method, detections, fields, session, response: 403, enforcement: 'automatic_ip_block' }
+            type: 'sentinela_attack_probe', severity: 'critical', blocked: true, userId: actor.id,
+            details: { method: req.method, detections, fields, session, actorUserId: actor.id, actorEmail: actor.email,
+                actorRole: actor.role, identityVerified: actor.verified,
+                identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
+                requestBlocked: true, responseStatus: 403, blockScope: 'single_request_and_ip_7_days',
+                ipBanApplied: ip !== 'unknown', accountSuspended: false,
+                learningStatus: 'rule_based_rule_trigger_recorded' }
         });
 
         const persisted = ip !== 'unknown'
