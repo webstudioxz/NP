@@ -1022,6 +1022,16 @@
             </article>
         </div>
 
+        <article class="sentinel-module sentinel-activity" id="sentinelStoreEcosystem">
+            <div class="sentinel-module-head"><span><i class="fas fa-shop"></i> Ecosistema por tienda</span><small>SEPARACIÓN MULTI-TENANT · DATOS OBSERVADOS</small></div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Tienda</th><th>Estado</th><th>Sesiones activas · 5 min</th><th>Eventos recientes</th><th>Última señal</th></tr></thead>
+                    <tbody id="sentinelStoreRows"><tr><td colspan="5" class="text-center text-muted py-4">Cargando actividad por tienda...</td></tr></tbody>
+                </table>
+            </div>
+            <p class="sentinel-module-note">Las sesiones se agrupan por identificador de tienda. Los eventos recientes corresponden a la ventana visible de telemetría; cero eventos no significa que la tienda esté desconectada.</p>
+        </article>
         <article class="sentinel-module sentinel-activity" id="sentinelSelectedSession" aria-live="polite">
             <div class="sentinel-module-head"><span><i class="fas fa-location-crosshairs"></i> Sesión seleccionada</span><small id="sentinelSelectedStatus">PULSA UN PUNTO DE USUARIO EN EL MAPA</small></div>
             <div id="sentinelSelectedDetails" class="sentinel-module-note">Selecciona un punto activo para consultar su recorrido real. La posición representa la etapa de navegación, no una ubicación física.</div>
@@ -1776,6 +1786,22 @@ async function loadSentinela() {
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
         document.getElementById('sentinelThreatCount').textContent = Number(data.threats?.length || 0).toLocaleString('es-ES');
         window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || []);
+        const storeRows = document.getElementById('sentinelStoreRows');
+        if (storeRows) {
+            const stores = Array.isArray(data.stores) ? data.stores : [];
+            const statusLabels = { active: 'ACTIVA', pending: 'PENDIENTE', rejected: 'RECHAZADA', paused: 'PAUSADA' };
+            storeRows.innerHTML = stores.length ? stores.map(store => {
+                const lastDate = store.lastSeen ? new Date(store.lastSeen) : null;
+                const lastTime = lastDate && !Number.isNaN(lastDate.getTime())
+                    ? lastDate.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+                    : 'Sin señal reciente';
+                const status = statusLabels[store.status] || 'SIN ESTADO';
+                return '<tr><td><strong>' + escapeHtml(store.name || store.id) + '</strong><small class="d-block text-muted">' + escapeHtml(store.id) + '</small></td>' +
+                    '<td>' + escapeHtml(status) + '</td><td>' + Number(store.activeSessions || 0).toLocaleString('es-ES') +
+                    '</td><td>' + Number(store.recentEvents || 0).toLocaleString('es-ES') +
+                    '</td><td><span>' + escapeHtml(store.lastEvent || '—') + '</span><small class="d-block text-muted">' + escapeHtml(lastTime) + '</small></td></tr>';
+            }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">No hay tiendas registradas en la consulta.</td></tr>';
+        }
         document.getElementById('sentinelUpdatedAt').textContent = data.updatedAt ? 'ACTUALIZADO ' + new Date(data.updatedAt).toLocaleTimeString('es-ES') : 'SIN DATOS';
 
         const latest = data.events?.[0];
