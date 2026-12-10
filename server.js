@@ -283,7 +283,7 @@ app.use(async (req, res, next) => {
                         ipBanApplied: ip !== 'unknown', ipBanPersisted: persisted, accountSuspended: false,
                         actorUserId: actor.id, actorEmail: actor.email, actorRole: actor.role, identityVerified: actor.verified,
                         identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
-                        learningStatus: 'rule_based_rule_trigger_recorded' }
+                        learningStatus: 'rule_based_no_adaptive_learning' }
                 });
                 if (ip !== 'unknown') ipBanCheckCache.delete(ip);
                 return res.status(403).json({ success: false, error: 'Carga bloqueada por validación de seguridad.', code: 'SENTINELA_IMAGE_BLOCK', blocked: true });
@@ -315,7 +315,7 @@ app.use(async (req, res, next) => {
                 identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
                 requestBlocked: true, responseStatus: 403, blockScope: 'single_request_and_ip_7_days',
                 ipBanApplied: ip !== 'unknown', accountSuspended: false,
-                learningStatus: 'rule_based_rule_trigger_recorded' }
+                learningStatus: 'rule_based_no_adaptive_learning' }
         });
 
         const persisted = ip !== 'unknown'
@@ -330,6 +330,7 @@ app.use(async (req, res, next) => {
         });
     } catch (error) {
         const ip = req.ip || 'unknown';
+        const actor = await resolveSentinelaActor(req);
         const tooLarge = error?.code === 'SENTINELA_INPUT_LIMIT';
         let storeContext = null;
         if (req.path === '/api/pedidos' && typeof req.body?.tienda === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(req.body.tienda)) {
@@ -342,9 +343,12 @@ app.use(async (req, res, next) => {
         await logSecurityEvent({
             ip, userAgent: req.headers['user-agent'], action: req.path,
             type: tooLarge ? 'sentinela_input_limit' : 'sentinela_scan_rejected',
-            severity: 'high', blocked: true,
+            severity: 'high', blocked: true, userId: actor.id,
             details: {
                 method: req.method,
+                actorUserId: actor.id, actorEmail: actor.email, actorRole: actor.role,
+                identityVerified: actor.verified,
+                identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
                 reason: error?.code || 'SCAN_ERROR',
                 limitReason: error?.limitReason || null,
                 limitValue: Number.isFinite(error?.limitValue) ? error.limitValue : null,
