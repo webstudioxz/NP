@@ -497,7 +497,7 @@
       const active=pulses.some(p=>p.from===n.id||p.to===n.id);
       const focused=n.id==='store:'+selectedStoreId;
       const selectedUser=n.kind==='user'&&n.flowId===selectedSession;
-      addPoint(points,n,(focused||selectedUser)?[.55,1,.94]:n.color,focused?17:selectedUser?15:active?12:8,(focused||selectedUser)?.99:active?.98:.82);
+      addPoint(points,n,(focused||selectedUser)?[.55,1,.94]:n.color,focused?17:selectedUser?15:active?12:8,(focused||selectedUser) ? .99 : active ? .98 : .82);
       if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:focused?28:20});
     }
     // Cada nodo dinámico de usuario representa una sesión real asociada a una tienda.
