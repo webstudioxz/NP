@@ -433,6 +433,8 @@
     }
 
     for(const n of systems){
+      if(selectedStoreId&&n.kind==='store'&&n.id!=='store:'+selectedStoreId)continue;
+      if(selectedStoreId&&n.kind==='user'&&dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId)continue;
       const active=pulses.some(p=>p.from===n.id||p.to===n.id);
       addPoint(points,n,n.color,active?12:8,active ? .98 : .82);
       if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:20});
@@ -441,6 +443,7 @@
     for(const [flowId,record] of dynamicUsers){
       const session=sessions.get(flowId);
       if(!session||nowTime()-session.lastSeen>5*60*1000){removeUserNode(flowId);continue;}
+      if(selectedStoreId&&record.storeId!=='store:'+selectedStoreId)continue;
       hitTargets.push({id:flowId,point:record.node,r:22,session:true});
     }
     // Impulsos interpolados entre sistemas a partir de eventos recibidos.
@@ -494,9 +497,9 @@
     }
     for(const el of layer.children){
       const n=byId(el.dataset.system);if(!n)continue;
-      if(n.kind==='user'&&n.flowId!==selectedSession){el.style.display='none';continue;}
+      if(n.kind==='user'&&selectedStoreId&&dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId){el.style.display='none';continue;}
+      if(n.kind==='user'&&!selectedStoreId&&n.flowId!==selectedSession){el.style.display='none';continue;}
       if(selectedStoreId&&n.kind==='store'&&n.id!=='store:'+selectedStoreId){el.style.display='none';continue;}
-      if(selectedStoreId&&n.kind==='user'&&dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId){el.style.display='none';continue;}
       el.style.display='';
       const p=projectToScreen(n);
       el.style.transform='translate(-50%, 0)';
@@ -515,6 +518,7 @@
     if(found.session){
       selectedSession=found.id;
       const session=sessions.get(found.id);
+      if(session?.store){selectedStoreId=session.store;window.dispatchEvent(new CustomEvent('sentinela:store-select',{detail:{storeId:session.store,store:session.storeName||session.store}}));}
       window.dispatchEvent(new CustomEvent('sentinela:session-select',{detail:{
         sessionId:session?.sessionId||found.id,flowId:found.id,session:session?{...session,history:session.history.slice().reverse()}:null
       }}));
