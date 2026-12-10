@@ -299,6 +299,7 @@
         .sentinel-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin:18px 0}
         .sentinel-kpis article{background:#fff;border:1px solid #E4EBEF;border-radius:14px;padding:17px 18px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:5px}
         .sentinel-kpis span{font-size:.7rem;color:#6B808B;font-weight:700}.sentinel-kpis strong{font-size:1.65rem;color:#173B4B;font-family:var(--font-display)}.sentinel-kpis small{font-size:.66rem;color:#91A0A8}
+        .sentinel-outbox{grid-column:1/-1}.sentinel-outbox-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 16px}.sentinel-outbox-stats article{border:1px solid #E4EBEF;border-radius:11px;padding:12px 14px;background:#F9FCFD}.sentinel-outbox-stats span{display:block;font-size:.64rem;font-weight:800;color:#718692;letter-spacing:.04em}.sentinel-outbox-stats strong{display:block;font-size:1.35rem;color:#173B4B}.sentinel-outbox-state{font-size:.68rem;color:#708591}.sentinel-outbox-table{font-size:.72rem}.sentinel-outbox-table td{vertical-align:middle}@media(max-width:575px){.sentinel-outbox-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
         .sentinel-map3d{height:620px;position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 48%,#102D43 0%,#081B2B 52%,#061421 100%);border:1px solid rgba(100,190,210,.18);box-shadow:inset 0 0 55px rgba(31,126,155,.13),0 16px 34px rgba(5,24,38,.14);isolation:isolate}
         #sentinelNeuralCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         .sentinel-map-legend{position:absolute;left:14px;bottom:12px;display:flex;gap:13px;flex-wrap:wrap;color:#A9C6D2;font-size:.58rem;letter-spacing:.04em;pointer-events:none}
@@ -1026,6 +1027,17 @@
         </div>
 
         <div class="sentinel-grid">
+            <article class="sentinel-module sentinel-outbox">
+                <div class="sentinel-module-head"><span><i class="fas fa-diagram-project"></i> Orquestador de comunicaciones · Cola persistente</span><small id="sentinelOutboxStatus" class="sentinel-outbox-state">CONSULTANDO ESTADO</small></div>
+                <div class="sentinel-outbox-stats">
+                    <article><span>PENDIENTES</span><strong id="sentinelOutboxPending">—</strong></article>
+                    <article><span>EN PROCESO</span><strong id="sentinelOutboxProcessing">—</strong></article>
+                    <article><span>COMPLETADOS</span><strong id="sentinelOutboxCompleted">—</strong></article>
+                    <article><span>FALLIDOS</span><strong id="sentinelOutboxFailed">—</strong></article>
+                </div>
+                <div class="table-responsive"><table class="table sentinel-outbox-table mb-0"><thead><tr><th>Evento</th><th>Tienda</th><th>Pedido</th><th>Estado actual</th><th>Intentos</th><th>Última actualización</th></tr></thead><tbody id="sentinelOutboxRows"><tr><td colspan="6" class="text-center text-muted py-3">Leyendo cola persistente...</td></tr></tbody></table></div>
+                <p class="sentinel-module-note mb-0">La cola registra eventos de pedido de forma transaccional. Un evento pendiente todavía no significa que se haya enviado un WhatsApp. La entrega solo se confirmará con respuesta del proveedor.</p>
+            </article>
             <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
                 <div class="sentinel-module-head"><span><i class="fas fa-brain"></i> Cerebro neuronal y ecosistema</span><div class="sentinel-brain-controls"><small id="sentinelMapMeta">VISTA GLOBAL</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar vista</button></div></div>
                 <nav class="sentinel-system-nav" aria-label="Navegación del ecosistema">
@@ -1038,6 +1050,7 @@
                     <button type="button" data-sentinel-system="store"><i class="fas fa-store"></i> Tiendas</button>
                     <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i> Productos</button>
                     <button type="button" data-sentinel-system="orders"><i class="fas fa-cart-shopping"></i> Pedidos</button>
+                    <button type="button" data-sentinel-system="communications"><i class="fas fa-diagram-project"></i> Comunicaciones</button>
                     <button type="button" data-sentinel-system="server"><i class="fas fa-server"></i> Servidor / API</button>
                     <button type="button" data-sentinel-system="supabase"><i class="fas fa-database"></i> Supabase</button>
                     <button type="button" data-sentinel-system="approvals"><i class="fas fa-clipboard-check"></i> Aprobaciones</button>
@@ -2100,8 +2113,42 @@ document.addEventListener('click', event => {
         document.querySelectorAll('[data-sentinel-store-row]').forEach(row => row.classList.remove('table-active'));
         const rows = document.getElementById('sentinelActivityRows');
         if (rows && sentinelaOverviewCache) renderSentinelaActivityRows(rows, sentinelaOverviewCache.events || []);
+        if (sentinelaOverviewCache) renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
     }
 });
+
+function renderSentinelOutbox(outbox) {
+    const totals = outbox?.totals || {};
+    const statusEl = document.getElementById('sentinelOutboxStatus');
+    const scopedStore = selectedSentinelStore
+        ? (sentinelaOverviewCache?.stores || []).find(item => item.id === selectedSentinelStore)
+        : null;
+    const scoped = scopedStore?.communication;
+    const values = selectedSentinelStore && scoped
+        ? scoped
+        : totals;
+    const labels = ['pending', 'processing', 'completed', 'failed'];
+    const ids = { pending: 'sentinelOutboxPending', processing: 'sentinelOutboxProcessing', completed: 'sentinelOutboxCompleted', failed: 'sentinelOutboxFailed' };
+    for (const key of labels) {
+        const el = document.getElementById(ids[key]);
+        if (el) el.textContent = outbox?.status === 'connected' ? Number(values[key] || 0).toLocaleString('es-ES') : '—';
+    }
+    if (statusEl) {
+        statusEl.textContent = outbox?.status !== 'connected'
+            ? 'COLA NO DISPONIBLE'
+            : selectedSentinelStore ? 'TIENDA · ÚLTIMOS 200 EVENTOS CONSULTADOS' : 'GLOBAL · CONTEO EXACTO POR ESTADO';
+    }
+    const host = document.getElementById('sentinelOutboxRows');
+    if (!host) return;
+    const items = Array.isArray(outbox?.recent) ? outbox.recent.filter(item => !selectedSentinelStore || item.storeId === selectedSentinelStore) : [];
+    const statusLabels = { pending: 'PENDIENTE', processing: 'EN PROCESO', completed: 'COMPLETADO', failed: 'FALLIDO', unknown: 'DESCONOCIDO' };
+    host.innerHTML = items.length ? items.slice(0, 40).map(item => {
+        const stamp = new Date(item.updatedAt || item.createdAt);
+        const time = Number.isNaN(stamp.getTime()) ? '—' : stamp.toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+        const store = (sentinelaOverviewCache?.stores || []).find(entry => entry.id === item.storeId);
+        return '<tr><td><strong>' + escapeHtml(item.event || '—') + '</strong></td><td>' + escapeHtml(store?.name || item.storeId || '—') + '<small class="d-block text-muted">' + escapeHtml(item.storeId || '') + '</small></td><td>' + escapeHtml(item.orderId || '—') + '</td><td>' + escapeHtml(statusLabels[item.status] || item.status) + (item.errorCode ? '<small class="d-block text-danger">' + escapeHtml(item.errorCode) + '</small>' : '') + '</td><td>' + Number(item.attempts || 0) + '</td><td>' + escapeHtml(time) + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" class="text-center text-muted py-3">' + (outbox?.status === 'connected' ? (selectedSentinelStore ? 'Esta tienda todavía no tiene eventos de comunicación en la consulta.' : 'Todavía no hay pedidos nuevos en la cola.') : 'No se pudo consultar la cola de comunicaciones.') + '</td></tr>';
+}
 
 function renderSentinelaActivityRows(rows, sourceEvents) {
     let events=selectedSentinelStore?sourceEvents.filter(item=>item.store===selectedSentinelStore):sourceEvents;
@@ -2123,6 +2170,7 @@ window.addEventListener('sentinela:store-select', event => {
     document.querySelectorAll('[data-sentinel-store-row]').forEach(row => row.classList.toggle('table-active', row.getAttribute('data-sentinel-store-row') === storeId));
     const rows = document.getElementById('sentinelActivityRows');
     if (rows && sentinelaOverviewCache) renderSentinelaActivityRows(rows, sentinelaOverviewCache.events || []);
+    if (sentinelaOverviewCache) renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
 });
 
 async function loadSentinela() {
@@ -2142,7 +2190,8 @@ async function loadSentinela() {
         document.getElementById('sentinelProducts').textContent = productCount.toLocaleString('es-ES');
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
         document.getElementById('sentinelThreatCount').textContent = Number(data.threats?.length || 0).toLocaleString('es-ES');
-        window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || []);
+        window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || [], data.communicationOutbox?.recent || []);
+        renderSentinelOutbox(data.communicationOutbox || {});
         // La vista inicial conserva el ecosistema completo; la tienda se abre por selección explícita.
         if (!selectedSentinelStore && !selectedSentinelSystem) renderSentinelaStoreDetail(null);
         else if (selectedSentinelSystem) renderSentinelaSystemDetail(selectedSentinelSystem);
