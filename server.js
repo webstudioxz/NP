@@ -1605,9 +1605,16 @@ app.post('/api/superadmin/pausar/:id', async (req, res) => {
 
 app.delete('/api/superadmin/tiendas/:id', async (req, res) => {
     try {
-        await borrarTodoDeTienda(req.params.id);
-        res.json({ success: true });
-    } catch (error) { res.status(500).json({ error: error.message }); }
+        const result = await borrarTodoDeTienda(req.params.id);
+        return res.json(result);
+    } catch (error) {
+        const status = error.code === 'INVALID_STORE_ID' ? 400
+            : error.code === 'STORE_NOT_FOUND' ? 404 : 500;
+        return res.status(status).json({
+            success: false,
+            error: status === 500 ? 'No se pudo completar la eliminación de la tienda. Revisa el estado y vuelve a intentarlo.' : error.message
+        });
+    }
 });
 
 app.post('/api/superadmin/tiendas/:id/tiempo', async (req, res) => {
@@ -2002,14 +2009,46 @@ app.put('/api/superadmin/privacidad', async (req, res) => {
 
 // ============ FUNCIÓN AUXILIAR BORRAR TIENDA ============
 async function borrarTodoDeTienda(slug) {
-    try {
-        await supabase.from('products').delete().eq('tienda', slug);
-        await supabase.from('bookings').delete().eq('tienda', slug);
-        await supabase.from('orders').delete().eq('tienda', slug);
-        await supabase.from('push_subscriptions').delete().eq('tienda_id', slug);
-        await supabase.from('stores').delete().eq('id', slug);
-        return true;
-    } catch (e) { console.error('Error borrando tienda:', e); return false; }
+    if (typeof slug !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(slug)) {
+        const error = new Error('Identificador de tienda inválido');
+        error.code = 'INVALID_STORE_ID';
+        throw error;
+    }
+
+    const { data: store, error: storeReadError } = await supabase
+        .from('stores').select('id').eq('id', slug).maybeSingle();
+    if (storeReadError) throw new Error('No se pudo verificar la tienda antes de eliminarla');
+    if (!store) {
+        const error = new Error('La tienda ya no existe o no está disponible');
+        error.code = 'STORE_NOT_FOUND';
+        throw error;
+    }
+
+    // Eliminar dependencias primero y detenerse ante cualquier error.
+    // La fila principal de la tienda solo se elimina cuando las dependencias terminaron.
+    const dependentDeletes = [
+        ['products', 'tienda'],
+        ['bookings', 'tienda'],
+        ['orders', 'tienda'],
+        ['push_subscriptions', 'tienda_id']
+    ];
+    for (const [table, column] of dependentDeletes) {
+        const { error } = await supabase.from(table).delete().eq(column, slug);
+        if (error) {
+            console.error('[Admin] No se pudo limpiar una dependencia de tienda:', table, error.code || 'DB_ERROR');
+            const failure = new Error('No se pudo completar la eliminación. La tienda se conservó para evitar dejarla parcialmente borrada.');
+            failure.code = 'STORE_CLEANUP_FAILED';
+            throw failure;
+        }
+    }
+
+    const { data: deleted, error: deleteError } = await supabase
+        .from('stores').delete().eq('id', slug).select('id');
+    if (deleteError) throw new Error('No se pudo eliminar el registro principal de la tienda');
+    if (!Array.isArray(deleted) || deleted.length !== 1) {
+        throw new Error('No se pudo confirmar la eliminación de la tienda');
+    }
+    return { success: true, storeId: slug };
 }
 
 // La ingestión pública de telemetría está deshabilitada por política de seguridad.
