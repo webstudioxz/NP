@@ -268,7 +268,7 @@
   }
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
-  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null;
+  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null;
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const nowTime=()=>Date.now();
   function resize(){
@@ -495,6 +495,8 @@
     for(const el of layer.children){
       const n=byId(el.dataset.system);if(!n)continue;
       if(n.kind==='user'&&n.flowId!==selectedSession){el.style.display='none';continue;}
+      if(selectedStoreId&&n.kind==='store'&&n.id!=='store:'+selectedStoreId){el.style.display='none';continue;}
+      if(selectedStoreId&&n.kind==='user'&&dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId){el.style.display='none';continue;}
       el.style.display='';
       const p=projectToScreen(n);
       el.style.transform='translate(-50%, 0)';
@@ -518,7 +520,13 @@
       }}));
     }else{
       const system=byId(found.id);
-      window.dispatchEvent(new CustomEvent('sentinela:system-select',{detail:{systemId:found.id,system:system?.label||found.id}}));
+      if(system?.kind==='store'){
+        selectedStoreId=system.id.slice(6);
+        selectedSession=null;
+        window.dispatchEvent(new CustomEvent('sentinela:store-select',{detail:{storeId:selectedStoreId,store:system.label}}));
+      }else{
+        window.dispatchEvent(new CustomEvent('sentinela:system-select',{detail:{systemId:found.id,system:system?.label||found.id}}));
+      }
     }
   }
   canvas.addEventListener('click',handleCanvasClick);
@@ -550,6 +558,12 @@
   });
 
   window.Sentinela3D={
+    selectStore(slug){
+      selectedStoreId=slug&&/^[a-zA-Z0-9_-]{1,80}$/.test(slug)?slug:null;
+      selectedSession=null;
+      if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
+      return selectedStoreId;
+    },
     update(events,threats,dbEvents,stores){
       ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[],Array.isArray(stores)?stores:[]);
       const status=document.getElementById('sentinelMapMeta');
@@ -557,7 +571,7 @@
         ?'CEREBRO 3D ACTIVO · '+threats.length+' ALERTAS REALES'
         :'CEREBRO 3D · TELEMETRÍA EN TIEMPO REAL';
     },
-    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
+    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;selectedStoreId=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
     renderer:'webgl-3d'
   };
 })();
