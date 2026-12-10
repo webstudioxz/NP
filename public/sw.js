@@ -4,14 +4,14 @@
 // Nunca sirve HTML ni respuestas API desde caché.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v16';
+const CACHE_NAME = 'tienda-fg-v17';
 const SHELL_ASSETS = [
     '/manifest-admin.json',
     '/css/admin.css',
     '/js/admin/api.js',
     '/js/admin/ui.js',
     '/js/admin/notifications.js',
-    '/js/sentinela-3d.js?v=20261210-store-approval-flow-9',
+    '/js/sentinela-3d.js?v=20261210-anatomical-cortex-2',
     '/js/sentinela-client.js?v=20261210-flow-errors-2'
 ];
 
