@@ -16,7 +16,11 @@
 
   const params = new URLSearchParams(location.search);
   const rawStore = params.get('tienda') || '';
-  const store = /^[a-zA-Z0-9_-]{1,80}$/.test(rawStore) ? rawStore : null;
+  const initialStore = /^[a-zA-Z0-9_-]{1,80}$/.test(rawStore) ? rawStore : null;
+  function currentStore() {
+    const candidate = initialStore || window.AdminApp?.tiendaActual || null;
+    return typeof candidate === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(candidate) ? candidate : null;
+  }
   const lastSentByContext = new Map();
 
   function send(event, extra = {}) {
@@ -35,7 +39,7 @@
       event,
       sessionId,
       route: location.pathname.slice(0, 100),
-      store,
+      store: currentStore(),
       category: typeof extra.category === 'string' ? extra.category.slice(0, 60) : null,
       productId: extra.productId == null ? null : String(extra.productId).slice(0, 40),
       errorCode: typeof extra.errorCode === 'string' && /^[A-Z0-9_]{1,48}$/.test(extra.errorCode) ? extra.errorCode : null,
@@ -61,7 +65,7 @@
 
   window.SentinelaClient = Object.freeze({
     track(event, extra = {}) {
-      if (event === 'checkout_error' || event === 'admin_page_view' || event === 'admin_section_view') send(event, extra);
+      if (['checkout_error', 'admin_page_view', 'admin_section_view', 'owner_page_view', 'owner_section_view'].includes(event)) send(event, extra);
     }
   });
 
@@ -69,9 +73,11 @@
     return String(value || '').trim().replace(/[<>\u0000-\u001F\u007F]/g, '').slice(0, 60);
   }
 
-  const isCentralAdmin = /^\/(admin|admin-cliente)(?:\/|$)/.test(location.pathname);
-  window.addEventListener('DOMContentLoaded', () => send(isCentralAdmin ? 'admin_page_view' : 'page_view'), { once: true });
-  if (document.readyState !== 'loading') send(isCentralAdmin ? 'admin_page_view' : 'page_view');
+  const isCentralAdmin = /^\/admin(?:\/|$)/.test(location.pathname);
+  const isOwnerPanel = /^\/admin-cliente(?:\/|$)/.test(location.pathname);
+  const initialPageEvent = isCentralAdmin ? 'admin_page_view' : (isOwnerPanel ? 'owner_page_view' : 'page_view');
+  window.addEventListener('DOMContentLoaded', () => send(initialPageEvent), { once: true });
+  if (document.readyState !== 'loading') send(initialPageEvent);
 
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
@@ -80,7 +86,7 @@
     const adminNav = target.closest('.nav-item');
     if (adminNav) {
       const label = cleanValue(adminNav.textContent || adminNav.getAttribute('aria-label') || 'sección administrativa');
-      send('admin_section_view', { category: label });
+      send(isOwnerPanel ? 'owner_section_view' : 'admin_section_view', { category: label });
       return;
     }
 
