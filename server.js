@@ -994,7 +994,7 @@ app.post('/api/push/test', requireAuth, async (req, res) => {
 // session_id para correlacionar la sesión autenticada con auth.sessions.
 function getVerifiedOwnerSession(req) {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\\s+([A-Za-z0-9._-]{40,4096})$/i);
+    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,4096})$/i);
     if (!match) return null;
     try {
         const parts = match[1].split('.');
