@@ -30,7 +30,7 @@
     {id:'orders',label:'PEDIDOS',x:-2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/order|pedido|checkout|purchase|compra/i},
     {id:'communications',label:'COMUNICACIONES',x:3.72,y:-2.28,z:.18,color:[.32,.82,.96],keys:/outbox|communication|comunicacion|orchestrator|distribution/i},
     {id:'server',label:'SERVIDOR / API',x:1.55,y:-.35,z:.16,color:[.96,.75,.39],keys:/server|servidor|api|request|route/i},
-    {id:'supabase',label:'SUPABASE',x:3.05,y:-1.25,z:.12,color:[.68,.55,.98],keys:/supabase|postgres|postgrest|storage|database|db/i},
+    {id:'supabase',label:'SUPABASE · NÚCLEO BD',x:0,y:0,z:.72,color:[.68,.55,.98],keys:/supabase|postgres|postgrest|storage|database|db/i},
     {id:'approvals',label:'APROBACIONES',x:2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
     {id:'security',label:'SEGURIDAD',x:0,y:-2.85,z:.38,color:[1,.28,.40],keys:/threat|attack|security|seguridad|blocked|bloqueo|sentinela|abuse/i}
   ];
