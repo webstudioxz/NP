@@ -323,11 +323,43 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref?.();
 
 export function getClientIp(req) {
-    // Express resuelve el proxy de confianza configurado en server.js.
-    // No se acepta X-Forwarded-For directamente desde el cliente.
+    // Render recibe el tráfico público a través de Cloudflare. Este encabezado
+    // lo establece la capa de entrada de Cloudflare y no se toma X-Forwarded-For
+    // directamente, porque el cliente puede introducir valores falsos allí.
+    const cloudflareIp = String(req.headers?.['cf-connecting-ip'] || '').trim();
+    if (isIP(cloudflareIp)) return cloudflareIp;
+
+    // Fallback para entornos locales o conexiones internas.
     const candidate = String(req.ip || req.socket?.remoteAddress || '').trim();
     const normalized = candidate.startsWith('::ffff:') ? candidate.slice(7) : candidate;
     return isIP(normalized) ? normalized : 'unknown';
+}
+
+export function isPublicClientIp(ip) {
+    if (typeof ip !== 'string' || !ip) return false;
+    let value = ip.trim().toLowerCase();
+    if (value.startsWith('::ffff:')) value = value.slice(7);
+
+    if (isIP(value) === 4) {
+        const octets = value.split('.').map(Number);
+        const [a, b, c] = octets;
+        if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+        if (a === 169 && b === 254) return false;
+        if (a === 172 && b >= 16 && b <= 31) return false;
+        if (a === 192 && b === 168) return false;
+        if (a === 100 && b >= 64 && b <= 127) return false;
+        if (a === 192 && b === 0 && (c === 0 || c === 2)) return false;
+        if (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) return false;
+        if (a === 203 && b === 0 && c === 113) return false;
+        return true;
+    }
+
+    if (isIP(value) === 6) {
+        // Solo se admiten direcciones IPv6 globales unicast (2000::/3).
+        if (!/^[23]/.test(value) || value.startsWith('2001:db8:')) return false;
+        return true;
+    }
+    return false;
 }
 
 export function rateLimit(action) {
@@ -381,7 +413,8 @@ export async function recordViolation(ip, type) {
 }
 
 export async function banIp(ip, reason, bannedBy = 'admin', durationHours = 24) {
-    if (!ip || ip === 'unknown') return false;
+    // Nunca persistir baneos contra proxies, redes privadas o direcciones reservadas.
+    if (!isPublicClientIp(ip)) return false;
     const expiresAt = Date.now() + durationHours * 60 * 60 * 1000;
     bannedIps.set(ip, { reason, bannedAt: Date.now(), expiresAt, bannedBy });
     if (supabaseClientRef) {
