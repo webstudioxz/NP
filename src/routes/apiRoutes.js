@@ -11,6 +11,7 @@ import { supabase } from '../config/supabase.js';
 import { isExpiredSubscription } from '../utils/subscription.js';
 import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
+import { getAdminSession } from '../middlewares/auth.js';
 
 import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
@@ -182,7 +183,32 @@ function limitSentinelaTelemetry(req, res, next) {
 
 router.post('/sentinela/event', limitSentinelaTelemetry, async (req, res) => {
     try {
-        const result = await recordSentinelaEvent(supabase, req.body);
+        // La telemetría puede ser pública, pero la identidad nunca se acepta
+        // desde req.body: se obtiene exclusivamente de una sesión validada.
+        let identity = { verified: false, actorUserId: null, actorRole: null };
+        const authorization = String(req.headers.authorization || '');
+        const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i)?.[1] || null;
+        if (token) {
+            const adminSession = await getAdminSession(token);
+            if (adminSession) {
+                identity = { verified: true, actorUserId: null, actorRole: 'superadmin' };
+            } else {
+                const { data, error } = await supabase.auth.getUser(token);
+                if (!error && data?.user?.id) {
+                    identity = {
+                        verified: true,
+                        actorUserId: data.user.id,
+                        actorRole: 'authenticated_user'
+                    };
+                }
+            }
+        }
+        const result = await recordSentinelaEvent(supabase, {
+            ...req.body,
+            identityVerified: identity.verified,
+            actorUserId: identity.actorUserId,
+            actorRole: identity.actorRole
+        });
         if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
         res.setHeader('Cache-Control', 'no-store');
         return res.json({ success: true, ignored: result.ignored === true });
