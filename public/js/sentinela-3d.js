@@ -373,9 +373,16 @@
         else if(item.origin==='server'&&/^order_/.test(String(item.event||'')))target='server';
       }
       if(!target)target=eventsToSystem([item.event,item.route].filter(Boolean).join(' '));
-      if(!target && !['db_operation','url_entry','url_response','api_request_started','api_request'].includes(item.event))continue;
+      if(item.event==='flow_stage') target = ({orders:'orders',products:'products',stores:'store',identity:'customer',communications:'communications',plans:'plans',security:'security',admin:'admin'})[item.department] || target;
+      if(!target && !['db_operation','url_entry','url_response','api_request_started','api_request','flow_stage'].includes(item.event))continue;
       // Las transiciones de infraestructura se dibujan incluso cuando el visitante
       // es anónimo y todavía no hay identidad correlacionada.
+      if(item.event==='flow_stage'){
+        const departmentNode = ({orders:'orders',products:'products',stores:'store',identity:'customer',communications:'communications',plans:'plans',security:'security',admin:'admin'})[item.department] || 'server';
+        if(item.flowState==='processing') pulse('server',departmentNode,'flow');
+        else pulse(departmentNode,'server',item.flowState==='rejected'||item.flowState==='failed'?'warning':'return');
+        continue;
+      }
       if(item.event==='db_operation'){
         const tableNode=ensureDatabaseTableNode(item.table);
         pulse('server','supabase','db');
