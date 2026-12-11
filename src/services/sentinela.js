@@ -464,6 +464,7 @@ export async function getSentinelaOverview(supabase) {
       id: row.id,
       timestamp: row.timestamp,
       event: row.action,
+      browserEvent: typeof details.browserEvent === 'string' && ALLOWED_EVENTS.has(details.browserEvent) ? details.browserEvent : null,
       severity: row.severity,
       flowId: typeof details.flowId === 'string' && UUID_RE.test(details.flowId) ? details.flowId : null,
       correlationSession: typeof details.correlationSession === 'string' && UUID_RE.test(details.correlationSession) ? details.correlationSession : (typeof details.session === 'string' && UUID_RE.test(details.session) ? details.session : null),
