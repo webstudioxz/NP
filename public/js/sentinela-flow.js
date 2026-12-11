@@ -11,6 +11,35 @@
     products: 'Productos', orders: 'Pedidos', communications: 'Comunicaciones',
     security: 'Seguridad', server: 'Servidor / API', web: 'Entrada web', data: 'Datos', plans: 'Planes'
   };
+  const stageLabels = {
+    order_received:'Pedido recibido',
+    order_payload_validated:'Datos del pedido validados',
+    order_store_verified:'Tienda verificada',
+    order_products_loaded:'Productos consultados',
+    order_totals_calculated:'Total calculado',
+    order_insert_started:'Inserción en base de datos',
+    order_persisted:'Pedido guardado',
+    order_duplicate_verified:'Solicitud duplicada verificada',
+    order_replay_response:'Respuesta recuperada',
+    order_response_ready:'Respuesta preparada',
+    order_processing_failed:'Error al procesar pedido',
+    order_invalid_store:'Tienda inválida',
+    order_invalid_request_id:'Identificador de solicitud inválido',
+    order_invalid_payment_method:'Método de pago inválido',
+    order_invalid_currency:'Moneda inválida',
+    order_incomplete_payload:'Datos incompletos',
+    order_payload_limit_rejected:'Límite de datos rechazado',
+    order_store_not_found:'Tienda no encontrada',
+    order_store_unavailable:'Tienda no disponible',
+    order_store_reservations_only:'Tienda configurada para reservas',
+    order_payment_method_not_allowed:'Pago no permitido',
+    order_invalid_product_quantity:'Producto o cantidad inválidos',
+    order_quantity_limit:'Límite de cantidad alcanzado',
+    order_product_store_mismatch:'Producto de otra tienda',
+    order_product_unavailable:'Producto no disponible',
+    order_invalid_product_price:'Precio inválido',
+    order_idempotency_conflict:'Conflicto de solicitud duplicada'
+  };
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   }[char]));
@@ -67,7 +96,7 @@
         if (step.event === 'api_request_started') return { name:'Entrada API', detail:(step.method || 'HTTP') + ' ' + (step.route || '/'), state:'done' };
         if (step.event === 'api_request') return { name:'Respuesta API', detail:'HTTP ' + (step.httpStatus || '—') + (step.durationMs ? ' · ' + step.durationMs + ' ms' : ''), state:(step.httpStatus || 0) >= 400 ? 'error' : 'done' };
         if (step.event === 'db_operation') return { name:(step.operation || 'query').toUpperCase() + ' · ' + (step.table || 'BD'), detail:(step.dbOutcome === 'error' ? 'Error ' + (step.dbErrorCode || '') : 'Confirmada') + (step.dbDurationMs != null ? ' · ' + step.dbDurationMs + ' ms' : ''), state:step.dbOutcome === 'error' ? 'error' : 'done' };
-        if (step.event === 'flow_stage') return { name:step.flowStage || 'Etapa interna', detail:step.flowState === 'rejected' ? 'Rechazada' : step.flowState === 'failed' ? 'Error' : step.flowState === 'processing' ? 'En proceso' : 'Completada', state:step.flowState === 'failed' || step.flowState === 'rejected' ? 'error' : 'done' };
+        if (step.event === 'flow_stage') return { name:stageLabels[step.flowStage] || String(step.flowStage || 'Etapa interna').replaceAll('_',' '), detail:step.flowState === 'rejected' ? 'Rechazada' : step.flowState === 'failed' ? 'Error' : step.flowState === 'processing' ? 'En proceso' : 'Completada', state:step.flowState === 'failed' || step.flowState === 'rejected' ? 'error' : 'done' };
         if (step.browserEvent) return { name:'Navegación · ' + step.browserEvent, detail:step.category || step.route || '/', state:'done' };
         return { name:step.event || 'Evento', detail:step.route || '', state:'done' };
       });
