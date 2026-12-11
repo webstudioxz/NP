@@ -347,25 +347,29 @@ async function resolveSentinelaActor(req) {
 }
 
 async function resolveSentinelaStoreContext(req, actorUserId, isAdmin) {
+    const path = String(req.originalUrl || req.path || '').split('?')[0];
+    const pathMatch = path.match(/^\\/api\\/(?:tienda|tiendas|store|stores|public-store|public)\\/([a-zA-Z0-9_-]{1,80})(?:\\/|$)/i);
     const candidates = [
         req.body?.tienda, req.body?.store, req.body?.storeId, req.body?.store_id,
         req.query?.tienda, req.query?.store, req.query?.storeId, req.query?.store_id,
+        pathMatch?.[1],
         ...Object.values(req.params || {})
     ];
-    const storeId = candidates.find(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value));
-    if (!storeId) return null;
-    try {
-        let query = supabase.from('stores').select('id,nombre,owner_id').eq('id', storeId);
-        if (actorUserId && !isAdmin) query = query.eq('owner_id', actorUserId);
-        const { data, error } = await query.maybeSingle();
-        if (error || !data) return null;
-        return {
-            id: data.id,
-            name: String(data.nombre || data.id).slice(0, 100),
-            verified: true,
-            ownerVerified: Boolean(actorUserId && data.owner_id === actorUserId)
-        };
-    } catch { return null; }
+    const storeIds = [...new Set(candidates.filter(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value)))];
+    for (const storeId of storeIds) {
+        try {
+            const { data, error } = await supabase.from('stores').select('id,nombre,owner_id').eq('id', storeId).maybeSingle();
+            if (error) continue;
+            if (!data) continue;
+            return {
+                id: data.id,
+                name: String(data.nombre || data.id).slice(0, 100),
+                verified: true,
+                ownerVerified: Boolean(actorUserId && data.owner_id === actorUserId)
+            };
+        } catch { /* Continúa con el siguiente candidato; no atribuye tiendas no verificadas. */ }
+    }
+    return null;
 }
 app.use(async (req, res, next) => {
     const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
@@ -427,7 +431,8 @@ app.use(async (req, res, next) => {
             serializedInput.includes('/etc/shadow') ||
             serializedInput.includes('/proc/self/environ') ||
             serializedInput.includes('\\\\windows\\\\system32');
-        const highConfidence = secretProbe ||
+        const hasScriptExecution = /<script\\b|javascript:|onerror\\s*=|onload\\s*=/i.test(serializedInput);
+        const highConfidence = secretProbe || hasScriptExecution ||
             criticalViolations.some(item => item.type === 'sql_injection') ||
             (criticalViolations.some(item => item.type === 'nosql_injection') && hasNoSqlOperator) ||
             (criticalViolations.some(item => item.type === 'shell_injection') && hasShellExecution) ||
