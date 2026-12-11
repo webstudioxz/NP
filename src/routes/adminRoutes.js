@@ -307,7 +307,7 @@ router.put('/platform-info', async (req, res) => {
 });
 
 // ============ SENTINELA: TELEMETRÍA Y SEGURIDAD ADMINISTRATIVA ============
-// Estas rutas quedan detrás de router.use(requireAuth).
+// Estas rutas quedan detrás del control requireAuth global montado en server.js.
 router.get('/sentinela/overview', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
