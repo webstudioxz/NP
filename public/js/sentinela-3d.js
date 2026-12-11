@@ -340,7 +340,10 @@
       const flowId=sessionId?(storeSlug?storeSlug+':'+sessionId:sessionId):'';
       const userNode=sessionId&&storeNode?ensureUserNode(flowId,sessionId,storeNode,item.actorUserId):null;
       let target=null;
-      if(storeNode){
+      if (item.event === 'admin_page_view' || item.event === 'admin_section_view') {
+        target = 'admin';
+      }
+      if(!target && storeNode){
         if(item.event==='page_view')target=storeNode.id;
         else if(['category_view','product_view','product_modal','cart_open'].includes(item.event))target='products';
         else if(['order_start','order_submitted','checkout_error'].includes(item.event))target='orders';
@@ -375,6 +378,8 @@
         session.store=storeSlug;
         session.storeName=item.storeName||storeSlug||null;
         session.actorUserId=item.identityVerified===true?item.actorUserId||null:null;
+        session.identityVerified=item.identityVerified===true;
+        session.actorRole=typeof item.actorRole==='string'?item.actorRole:null;
         session.category=item.category||null;
         session.productId=item.productId||null;
         session.history.push({event:session.lastEvent,timestamp:item.timestamp,route:session.route,store:session.store,storeName:session.storeName});
