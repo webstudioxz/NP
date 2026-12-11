@@ -5,7 +5,8 @@ import { randomUUID } from 'node:crypto';
 const ALLOWED_EVENTS = new Set([
   'page_view', 'category_view', 'product_view', 'product_modal',
   'cart_open', 'order_start', 'order_submitted', 'checkout_error',
-  'admin_page_view', 'admin_section_view'
+  'admin_page_view', 'admin_section_view',
+  'owner_page_view', 'owner_section_view'
 ]);
 const SLUG_RE = /^[a-zA-Z0-9_-]{1,80}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
