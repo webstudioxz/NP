@@ -988,18 +988,10 @@ app.post('/api/mi-tienda/pausar', requireOwnerOrAdmin, async (req, res) => {
 });
 
 app.delete('/api/mi-tienda/:slug', requireSupabaseAuth, async (req, res) => {
-    try {
-        const { slug } = req.params;
-        const { data: tienda, error } = await supabase.from('stores').select('id')
-            .eq('id', slug).eq('owner_id', req.user.id).maybeSingle();
-        if (error) throw error;
-        if (!tienda) return res.status(403).json({ success: false, error: 'No autorizado' });
-        const deleted = await borrarTodoDeTienda(slug);
-        if (!deleted) return res.status(500).json({ success: false, error: 'No se pudo eliminar la tienda completamente' });
-        res.json({ success: true });
-    } catch (error) {
-        res.status(500).json({ success: false, error: 'No se pudo eliminar la tienda' });
-    }
+    return res.status(410).json({
+        success: false,
+        error: 'La eliminación manual de tiendas está deshabilitada. Las tiendas vencidas siguen el proceso automático de pausa y plazo de gracia.'
+    });
 });
 
 app.put('/api/mi-tienda/branding-image', requireOwnerOrAdmin, async (req, res) => {

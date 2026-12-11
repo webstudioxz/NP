@@ -521,11 +521,6 @@
                         <button class="btn btn-success" id="btnReactivarTienda" onclick="reactivarTienda()" style="display:none;"><i class="fas fa-play"></i> Reactivar</button>
                     </div>
                 </div>
-                <hr>
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div><h6 class="fw-bold mb-1">Eliminar Tienda</h6><small class="text-muted">Irreversible.</small></div>
-                    <button class="btn btn-danger" onclick="eliminarMiTienda()">Eliminar</button>
-                </div>
             </div>
         </div>
     </div>
@@ -2062,16 +2057,6 @@
                 alert('✅ Tienda reactivada');
                 location.reload();
             }
-        } catch { alert('Error'); }
-    }
-
-    async function eliminarMiTienda() {
-        if (!confirm('⚠️ ¿Eliminar?')) return;
-        if (!confirm('¿Seguro?')) return;
-        try {
-            const res = await ownerApiFetch(`/api/mi-tienda/${encodeURIComponent(myStore.id)}`, { method: 'DELETE' });
-            const d = await res.json();
-            if (d.success) { alert('✅ Eliminada'); await supabaseClient.auth.signOut(); window.location.href = '/'; }
         } catch { alert('Error'); }
     }
 
