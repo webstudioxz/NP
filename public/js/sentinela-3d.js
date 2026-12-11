@@ -397,7 +397,9 @@
           setActiveDepartmentFlow(activeFlowKey,departmentNode,true);
           pulse('server',departmentNode,'flow');
         } else {
-          setActiveDepartmentFlow(activeFlowKey,departmentNode,false);
+          if(item.flowTerminal===true||item.flowState==='rejected'||item.flowState==='failed') {
+            setActiveDepartmentFlow(activeFlowKey,departmentNode,false);
+          }
           pulse(departmentNode,'server',item.flowState==='rejected'||item.flowState==='failed'?'warning':'return');
         }
         continue;
