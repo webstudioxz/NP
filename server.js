@@ -412,22 +412,84 @@ app.use(async (req, res, next) => {
         const suppliedSession = scanInput.body?.sessionId || scanInput.body?.session_id || req.headers['x-sentinela-session'];
         const session = typeof suppliedSession === 'string' && /^[0-9a-f-]{36}$/i.test(suppliedSession) ? suppliedSession : null;
         const actor = await resolveSentinelaActor(req);
-        const persisted = ip !== 'unknown'
+        const storeContext = await resolveSentinelaStoreContext(req, actor.id, actor.role === 'superadmin');
+        const serializedInput = JSON.stringify(scanInput);
+        const highConfidence = secretProbe ||
+            criticalViolations.some(item => item.type === 'sql_injection') ||
+            criticalViolations.some(item => item.type === 'nosql_injection' && /"\\$(where|ne|gt|gte|lt|lte|regex|or|and|function)"/i.test(serializedInput)) ||
+            criticalViolations.some(item => item.type === 'shell_injection' && /(?:[|;&`]|\\$\\(|\\$\\{)\\s*(?:cat|ls|rm|wget|curl|bash|sh|nc|python|perl|powershell)\\b|\\/bin\\/(?:bash|sh|zsh)/i.test(serializedInput)) ||
+            criticalViolations.some(item => item.type === 'path_traversal' && /(?:\\.\\.\\/){2,}|%2e%2e|\\/etc\\/(?:passwd|shadow)|\\/proc\\/self\\/environ|\\\\windows\\\\system32/i.test(serializedInput));
+        const ipBanPersisted = ip !== 'unknown'
             ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', 168)
             : false;
         if (ip !== 'unknown') ipBanCheckCache.delete(ip);
 
-        await logSecurityEvent({
-            ip, userAgent: req.headers['user-agent'], action: req.path,
-            type: 'sentinela_attack_probe', severity: 'critical', blocked: true, userId: actor.id,
-            details: { method: req.method, detections, fields, session, actorUserId: actor.id, actorEmail: actor.email,
-                actorRole: actor.role, identityVerified: actor.verified,
-                identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
-                requestBlocked: true, responseStatus: 403,
-                blockScope: persisted ? 'request_and_ip_7_days' : 'request_only_ip_ban_not_persisted',
-                ipBanApplied: persisted, ipBanPersisted: persisted, accountSuspended: false,
-                learningStatus: 'rule_based_no_adaptive_learning' }
-        });
+        const initialDetails = {
+            method: req.method, detections, fields, session,
+            actorUserId: actor.id, actorEmail: actor.email, actorRole: actor.role,
+            identityVerified: actor.verified,
+            identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
+            store: storeContext ? { id: storeContext.id, name: storeContext.name, verified: true } : null,
+            requestBlocked: true, responseStatus: 403,
+            highConfidenceEvidence: highConfidence,
+            blockScope: ipBanPersisted ? 'request_and_ip_7_days' : 'request_only_ip_ban_not_persisted',
+            ipBanApplied: ipBanPersisted, ipBanPersisted,
+            accountSuspended: false,
+            learningStatus: 'rule_based_high_confidence_gate'
+        };
+        const { data: securityEvent, error: securityEventError } = await supabase
+            .from('security_log')
+            .insert({
+                timestamp: new Date().toISOString(),
+                ip: ip || 'unknown',
+                user_agent: String(req.headers['user-agent'] || '').slice(0, 500),
+                action: req.path,
+                type: 'sentinela_attack_probe',
+                severity: 'critical',
+                details: JSON.stringify(initialDetails),
+                user_id: actor.id || session,
+                blocked: true
+            })
+            .select('id')
+            .single();
+
+        let accountSuspended = false;
+        const trustedAdmin = actor.role === 'superadmin' ||
+            SUPERADMIN_EMAILS.includes(String(actor.email || '').trim().toLowerCase());
+        if (!securityEventError && highConfidence && actor.verified && actor.id && !trustedAdmin) {
+            const reason = 'Ataque de alta confianza detectado por Sentinela: ' + detections.join(', ');
+            const { error: accountBanError } = await supabase.from('security_account_bans').upsert({
+                user_id: actor.id,
+                reason: reason.slice(0, 500),
+                detection_types: detections,
+                evidence_log_id: securityEvent.id,
+                banned_by: 'sentinela-auto',
+                active: true,
+                revoked_at: null,
+                revoked_by: null
+            }, { onConflict: 'user_id' });
+            if (!accountBanError) {
+                accountSuspended = true;
+                const { error: authBanError } = await supabase.auth.admin.updateUserById(actor.id, { ban_duration: '876000h' });
+                if (authBanError) console.error('[Sentinela] Bloqueo persistente de aplicación activo; Auth no confirmó el ban extendido:', authBanError.code || 'AUTH_BAN_FAILED');
+            } else {
+                console.error('[Sentinela] No se pudo persistir el bloqueo permanente de cuenta:', accountBanError.code || 'ACCOUNT_BAN_WRITE_FAILED');
+            }
+        }
+        if (securityEventError) {
+            console.error('[Sentinela] No se pudo persistir evidencia del ataque:', securityEventError.code || 'SECURITY_EVENT_WRITE_FAILED');
+        } else {
+            const finalDetails = {
+                ...initialDetails,
+                accountSuspended,
+                blockScope: accountSuspended ? 'request_and_permanent_account_ban' :
+                    (ipBanPersisted ? 'request_and_ip_7_days' : 'request_only'),
+                accountBanPersisted: accountSuspended
+            };
+            const { error: updateError } = await supabase.from('security_log')
+                .update({ details: JSON.stringify(finalDetails) }).eq('id', securityEvent.id);
+            if (updateError) console.error('[Sentinela] No se pudo actualizar el resultado de contención:', updateError.code || 'SECURITY_EVENT_UPDATE_FAILED');
+        }
 
         console.warn('[Sentinela] Solicitud crítica rechazada:', detections.join(','), 'persisted=' + persisted);
         return res.status(403).json({
