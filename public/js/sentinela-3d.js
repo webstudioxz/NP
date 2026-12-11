@@ -331,10 +331,10 @@
     const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
     if(!a||!b)return;
     const signalType=type||'flow';
-    pulses.push({a:{...a},b:{...b},from,to,type:signalType,t:0,duration:signalType==='threat'?2.3:1.7});
+    pulses.push({a:{...a},b:{...b},from,to,type:signalType,t:0,duration:signalType==='threat'?3.1:2.45});
     if(pulses.length>180)pulses.splice(0,pulses.length-180);
     // La corteza solo se activa cuando pulse() recibe un evento o transición real.
-    corticalWaves.push({side:stableHash(from+'>'+to+'>'+signalType)%2,t:0,type:signalType,duration:signalType==='threat'?2.1:1.35});
+    corticalWaves.push({side:stableHash(from+'>'+to+'>'+signalType)%2,t:0,type:signalType,duration:signalType==='threat'?2.8:1.9});
     if(corticalWaves.length>90)corticalWaves.splice(0,corticalWaves.length-90);
   }
   function setActiveDepartmentFlow(flowKey, departmentId, active) {
@@ -417,8 +417,8 @@
         }
         continue;
       }
-      if(item.event==='url_entry'){pulse('web','server','flow');continue;}
-      if(item.event==='url_response'){pulse('server','web','return');continue;}
+      if(item.event==='url_entry'){pulse('web','frontend','flow');pulse('frontend','server','flow');continue;}
+      if(item.event==='url_response'){pulse('server','frontend','return');pulse('frontend','web','return');continue;}
       if(item.event==='api_request_started'){pulse('frontend','server','flow');continue;}
       if(item.event==='api_request'){setActiveDepartmentFlow(item.flowId||String(item.id),'server',false);pulse('server','frontend','return');continue;}
       if(sessionId){
