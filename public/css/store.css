@@ -531,6 +531,14 @@ body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
 .profile-store-card>div span{color:#84909a;font-size:.72rem;}
 .profile-store-check{margin-left:auto;color:#5c9b76;}
 .profile-open-dashboard{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;background:linear-gradient(120deg,#164b68,#087fb6);color:#fff;font-weight:800;box-shadow:0 9px 20px rgba(12,65,94,.16);}
+.profile-store-list{width:100%;display:grid;gap:10px;margin-top:20px;text-align:left}
+.profile-store-list>.profile-entry-kicker{display:block;margin-bottom:2px}
+.profile-store-dashboard{justify-content:space-between;padding:12px 15px;text-align:left;gap:12px}
+.profile-store-dashboard>span:first-child{display:grid;gap:3px;min-width:0}
+.profile-store-dashboard strong{font-size:.88rem;overflow-wrap:anywhere}
+.profile-store-dashboard small{font-size:.7rem;font-weight:600;opacity:.82}
+.profile-store-dashboard>span:last-child{display:flex;align-items:center;gap:8px;flex:0 0 auto;font-size:.72rem}
+@media(max-width:420px){.profile-store-dashboard{align-items:flex-start;flex-direction:column}.profile-store-dashboard>span:last-child{align-self:flex-end}}
 .profile-account-guest{max-width:430px;align-items:flex-start;text-align:left;line-height:1.55;}
 
 /* Contacto público de la plataforma. Los datos llegan como texto validado por API. */
