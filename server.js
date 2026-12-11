@@ -1802,6 +1802,15 @@ app.post('/api/superadmin/tiendas/:id/cancelar', async (req, res) => {
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
 });
 
+app.get('/api/public/auth-config', (req, res) => {
+    const url = process.env.SUPABASE_URL || '';
+    const anonKey = process.env.SUPABASE_ANON_KEY || '';
+    if (!url || !anonKey) return res.status(503).json({ success: false, error: 'Falta configurar SUPABASE_URL o SUPABASE_ANON_KEY en Render.' });
+    return res.json({ url, anonKey });
+});
+
+app.get('/owner-auth-callback', (req, res) => sendHtml(res, 'owner-auth-callback.html'));
+
 app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
     try {
         const { email, nombre_negocio, nombre, icono, descripcion, categorias, telefono, email_contacto, ubicacion, apertura, cierre, tasaUSD, tasaEUR, tarjeta, whatsapp, tipo, plan, permanente, dias_laborables, notificaciones_modo } = req.body || {};
@@ -1820,16 +1829,25 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
         }
 
         let owner = null;
-        // Vincular exclusivamente una identidad real de Supabase Auth; nunca aceptar owner_id enviado por el navegador.
-        for (let page = 1; ; page++) {
-            const { data: userList, error: usersError } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
-            if (usersError) throw usersError;
-            const users = userList?.users || [];
-            owner = users.find(u => (u.email || '').trim().toLowerCase() === normalizedEmail) || null;
-            if (owner || users.length < 1000) break;
-        }
-        if (!owner?.id) {
-            return res.status(404).json({ success: false, error: 'No existe una cuenta registrada con ese correo. El propietario debe registrarse primero.' });
+        // La identidad se deriva del token verificado por Supabase; el navegador nunca puede enviar owner_id.
+        const ownerAccessToken = typeof req.body?.owner_access_token === 'string' ? req.body.owner_access_token.trim() : '';
+        if (ownerAccessToken) {
+            const { data: verified, error: verifyError } = await supabase.auth.getUser(ownerAccessToken);
+            if (verifyError || !verified?.user?.id || (verified.user.email || '').trim().toLowerCase() !== normalizedEmail) {
+                return res.status(401).json({ success: false, error: 'La cuenta Google no pudo verificarse o no coincide con el correo indicado. Repite el registro.' });
+            }
+            owner = verified.user;
+        } else {
+            for (let page = 1; ; page++) {
+                const { data: userList, error: usersError } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+                if (usersError) throw usersError;
+                const users = userList?.users || [];
+                owner = users.find(u => (u.email || '').trim().toLowerCase() === normalizedEmail) || null;
+                if (owner || users.length < 1000) break;
+            }
+            if (!owner?.id) {
+                return res.status(404).json({ success: false, error: 'No existe una cuenta con ese correo. Usa «Registrar propietario con Google» para crearla y continuar.' });
+            }
         }
 
         let slug = finalNombre.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '');
