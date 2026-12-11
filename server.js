@@ -755,6 +755,78 @@ app.post('/api/push/test', requireAuth, async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
+// ============ SEGURIDAD DE SESIONES DEL PROPIETARIO ============
+// El JWT se valida primero con requireSupabaseAuth. Solo entonces leemos
+// session_id para correlacionar la sesión autenticada con auth.sessions.
+function getVerifiedOwnerSession(req) {
+    const authorization = req.headers.authorization || '';
+    const match = authorization.match(/^Bearer\\s+([A-Za-z0-9._-]{40,4096})$/i);
+    if (!match) return null;
+    try {
+        const parts = match[1].split('.');
+        if (parts.length !== 3) return null;
+        const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+        if (claims.sub !== req.user?.id || typeof claims.session_id !== 'string' ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(claims.session_id)) {
+            return null;
+        }
+        return { accessToken: match[1], sessionId: claims.session_id };
+    } catch {
+        return null;
+    }
+}
+
+app.get('/api/mi-tienda/sesiones', requireSupabaseAuth, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    const current = getVerifiedOwnerSession(req);
+    if (!current) return res.status(401).json({ success: false, error: 'No se pudo identificar la sesión actual.' });
+    try {
+        const { data, error } = await supabase.rpc('owner_list_auth_sessions', { p_user_id: req.user.id });
+        if (error) throw error;
+        const sessions = (data || []).map(item => ({
+            id: item.session_id,
+            created_at: item.created_at,
+            last_active_at: item.updated_at,
+            user_agent: item.user_agent || null,
+            ip: item.ip || null,
+            tag: item.tag || null,
+            not_after: item.not_after || null,
+            assurance_level: item.aal || null,
+            current: item.session_id === current.sessionId
+        }));
+        return res.json({ success: true, current_session_id: current.sessionId, sessions });
+    } catch (error) {
+        console.error('[OwnerSessions] No se pudieron listar las sesiones:', error?.code || 'SESSION_LIST_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron consultar los dispositivos. Intenta nuevamente.' });
+    }
+});
+
+app.post('/api/mi-tienda/sesiones/revocar-otras', requireSupabaseAuth, async (req, res) => {
+    const current = getVerifiedOwnerSession(req);
+    if (!current) return res.status(401).json({ success: false, error: 'No se pudo identificar la sesión actual.' });
+    try {
+        const { error } = await supabase.auth.admin.signOut(current.accessToken, 'others');
+        if (error) throw error;
+        return res.json({ success: true, message: 'Se solicitó cerrar las demás sesiones. La sesión actual permanece abierta.' });
+    } catch (error) {
+        console.error('[OwnerSessions] No se pudieron revocar las otras sesiones:', error?.status || error?.code || 'SESSION_REVOKE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron cerrar las otras sesiones. Intenta nuevamente.' });
+    }
+});
+
+app.post('/api/mi-tienda/sesiones/revocar-todas', requireSupabaseAuth, async (req, res) => {
+    const current = getVerifiedOwnerSession(req);
+    if (!current) return res.status(401).json({ success: false, error: 'No se pudo identificar la sesión actual.' });
+    try {
+        const { error } = await supabase.auth.admin.signOut(current.accessToken, 'global');
+        if (error) throw error;
+        return res.json({ success: true, message: 'Todas las sesiones fueron enviadas a revocación. Vuelve a iniciar sesión.' });
+    } catch (error) {
+        console.error('[OwnerSessions] No se pudieron revocar todas las sesiones:', error?.status || error?.code || 'GLOBAL_SESSION_REVOKE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron cerrar todas las sesiones. Intenta nuevamente.' });
+    }
+});
+
 // ============ MI-TIENDA ============
 app.get('/api/mi-tienda', requireSupabaseAuth, async (req, res) => {
     try {
