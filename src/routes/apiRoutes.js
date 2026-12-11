@@ -506,7 +506,7 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         const isWebAction = action === 'web_enable' || action === 'web_disable';
         const isWhatsAppModeAction = action === 'whatsapp_auto' || action === 'whatsapp_manual' || action === 'whatsapp_paused';
         const update = action === 'pause'
-            ? { status: 'paused', web_chat_enabled: false, updated_at: new Date().toISOString() }
+            ? { status: 'paused', updated_at: new Date().toISOString() }
             : action === 'resume'
                 ? { status: 'registered', updated_at: new Date().toISOString() }
                 : isWhatsAppModeAction ? null : { web_chat_enabled: action === 'web_enable', updated_at: new Date().toISOString() };
