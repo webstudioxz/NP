@@ -305,7 +305,7 @@ async function getSupabaseSecurityLogs() {
           OR (source = 'postgres_logs' AND (lower(event_message) LIKE '%connection authorized%' OR lower(event_message) LIKE '%connection received%' OR lower(event_message) LIKE '%disconnection%'))
         )
     )
-    GROUP BY toStartOfMinute(latest_at), source, request_path, request_method, status_code
+    GROUP BY toStartOfMinute(timestamp), source, request_path, request_method, status_code
     ORDER BY latest_at DESC LIMIT 200`;
 
   try {
