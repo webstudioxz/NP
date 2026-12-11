@@ -32,7 +32,7 @@
       const key = item.flowId || ('event:' + item.id);
       const flow = flows.get(key) || { id:key, start:null, end:null, steps:[] };
       flow.steps.push(item);
-      if (item.event === 'url_entry' || item.event === 'api_request_started' || item.browserEvent) flow.start = item;
+      if (item.event === 'url_entry' || item.event === 'api_request_started' || item.browserEvent || (!flow.start && !flow.end)) flow.start = item;
       if (item.event === 'url_response' || item.event === 'api_request') flow.end = item;
       flows.set(key, flow);
     }
