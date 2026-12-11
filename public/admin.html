@@ -2554,6 +2554,13 @@ async function registrarPropietarioGoogle() {
     const status = document.getElementById('ownerGoogleStatus');
     button.disabled = true;
     status.textContent = 'Preparando registro seguro con Google...';
+    // Abrir la ventana durante el gesto del usuario para evitar que el navegador móvil la bloquee.
+    ownerGooglePopup = window.open('about:blank', 'np-owner-google', 'popup,width=520,height=680');
+    if (!ownerGooglePopup) {
+        button.disabled = false;
+        status.textContent = 'El navegador bloqueó la ventana emergente. Permite ventanas emergentes y vuelve a intentarlo.';
+        return;
+    }
     try {
         const configResponse = await fetch('/api/public/auth-config');
         const config = await configResponse.json();
@@ -2567,10 +2574,11 @@ async function registrarPropietarioGoogle() {
             options: { redirectTo: window.location.origin + '/owner-auth-callback', skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } }
         });
         if (error || !data?.url) throw error || new Error('Google no devolvió una URL de registro.');
-        ownerGooglePopup = window.open(data.url, 'np-owner-google', 'popup,width=520,height=680');
-        if (!ownerGooglePopup) throw new Error('El navegador bloqueó la ventana. Permite las ventanas emergentes y vuelve a intentarlo.');
+        ownerGooglePopup.location.href = data.url;
         status.textContent = 'Completa el acceso con Google en la ventana emergente.';
     } catch (error) {
+        ownerGooglePopup?.close();
+        ownerGooglePopup = null;
         status.textContent = error.message || 'No se pudo iniciar el registro con Google.';
     } finally {
         button.disabled = false;
