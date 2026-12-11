@@ -250,7 +250,7 @@ app.use((req, res, next) => {
 
     // Se inicia el registro sin bloquear la respuesta HTTP. La promesa se conserva
     // para garantizar que la señal de entrada preceda a la señal de salida.
-    const startWrite = supabase.from('security_log').insert({
+    const startWrite = Promise.resolve(supabase.from('security_log').insert({
         timestamp: new Date(startedAt).toISOString(),
         ip: null,
         user_agent: null,
@@ -260,7 +260,7 @@ app.use((req, res, next) => {
         details: JSON.stringify({ ...baseDetails, flowStage: 'request_received', flowState: 'processing', identityStatus: 'pending_verification' }),
         user_id: null,
         blocked: false
-    });
+    }));
     startWrite.then(({ error }) => {
         if (error) console.error('[Sentinela] No se pudo registrar entrada API:', error.code || 'API_FLOW_START_FAILED');
     }).catch(error => {
