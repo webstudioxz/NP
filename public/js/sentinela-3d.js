@@ -30,15 +30,17 @@
     {id:'orders',label:'PEDIDOS',x:-2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/order|pedido|checkout|purchase|compra/i},
     {id:'communications',label:'COMUNICACIONES',x:3.72,y:-2.28,z:.18,color:[.32,.82,.96],keys:/outbox|communication|comunicacion|orchestrator|distribution/i},
     {id:'server',label:'SERVIDOR / API',x:1.55,y:-.35,z:.16,color:[.96,.75,.39],keys:/server|servidor|api|request|route/i},
-    {id:'supabase',label:'SUPABASE · NÚCLEO BD',x:0,y:0,z:.72,color:[.68,.55,.98],keys:/supabase|postgres|postgrest|storage|database|db/i},
+    {id:'supabase',label:'SUPABASE · NÚCLEO BD',x:0,y:2.02,z:.18,color:[.68,.55,.98],layer:'datos',keys:/supabase|postgres|postgrest|storage|database|db/i},
     {id:'approvals',label:'APROBACIONES',x:2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
     {id:'security',label:'SEGURIDAD',x:0,y:-2.85,z:.38,color:[1,.28,.40],keys:/threat|attack|security|seguridad|blocked|bloqueo|sentinela|abuse/i}
   ];
+  // Topología por capas: entrada, identidad/administración, operación y persistencia.
+  // Las conexiones describen rutas posibles del sistema; los pulsos siguen llegando solo de telemetría.
   const flowEdges = [
-    ['web','frontend'],['frontend','server'],['core','customer'],['customer','google'],['core','staff'],['core','admin'],['admin','plans'],
-    ['core','store'],['store','products'],['products','orders'],['orders','communications'],
-    ['communications','server'],['core','server'],['server','supabase'],['server','approvals'],
-    ['core','security']
+    ['web','frontend'],['frontend','server'],['server','supabase'],
+    ['server','customer'],['customer','google'],['server','staff'],['server','admin'],['admin','plans'],
+    ['server','store'],['store','products'],['products','orders'],['orders','communications'],
+    ['communications','server'],['server','approvals'],['server','security'],['core','server']
   ];
   const dynamicStores = new Map();
   const dynamicTables = new Map();
@@ -220,6 +222,12 @@
     pushVertex(out,b,color,size,alpha);
   }
   function addPoint(out,p,color,size=3,alpha=1) { pushVertex(out,p,color,size,alpha); }
+  // En pantallas estrechas se comprime la topología (no la corteza) para mantener
+  // todos los departamentos dentro del mapa sin recortar nodos ni rutas.
+  function systemDisplayPoint(p){
+    if(width>=700)return p;
+    return {x:p.x*.70,y:p.y*.84,z:p.z};
+  }
 
   function multiply(a,b) {
     const o = new Float32Array(16);
@@ -526,20 +534,20 @@
       const branchAlpha=.24+.58*(1-Math.pow(1-branchProgress,3));
       for(const [from,to] of storeBranchEdges){
         const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
-        if(a&&b)addLine(lines,a,b,[.28,.88,1],branchAlpha,1.25+branchProgress*1.1);
+        if(a&&b)addLine(lines,systemDisplayPoint(a),systemDisplayPoint(b),[.28,.88,1],branchAlpha,1.25+branchProgress*1.1);
       }
       // El usuario se conecta exclusivamente con la tienda a la que pertenece.
       for(const [flowId,record] of dynamicUsers){
         if(record.storeId!=='store:'+selectedStoreId)continue;
         const store=byId(record.storeId);
-        if(store)addLine(lines,record.node,store,[.30,1,.83],.82,1.7);
+        if(store)addLine(lines,systemDisplayPoint(record.node),systemDisplayPoint(store),[.30,1,.83],.82,1.7);
       }
     }else{
       for(const [from,to] of flowEdges){
         const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
         if(a&&b){
           const isSecurity=from==='security'||to==='security';
-          addLine(lines,a,b,isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
+          addLine(lines,systemDisplayPoint(a),systemDisplayPoint(b),isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
         }
       }
     }
@@ -592,7 +600,7 @@
       const focused=n.id==='store:'+selectedStoreId;
       const focusedSystem=n.id===selectedSystemId;
       const selectedUser=n.kind==='user'&&n.flowId===selectedSession;
-      addPoint(points,n,(focused||focusedSystem||selectedUser)?[.55,1,.94]:activeFlowCount>0?[.34,1,.78]:n.color,focused?17:focusedSystem?15:selectedUser?15:activeFlowCount>0?13:active?12:8,(focused||focusedSystem||selectedUser||activeFlowCount>0) ? .99 : active ? .98 : .82);
+      addPoint(points,systemDisplayPoint(n),(focused||focusedSystem||selectedUser)?[.55,1,.94]:activeFlowCount>0?[.34,1,.78]:n.color,focused?17:focusedSystem?15:selectedUser?15:activeFlowCount>0?13:active?12:8,(focused||focusedSystem||selectedUser||activeFlowCount>0) ? .99 : active ? .98 : .82);
       if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:focused?28:20});
     }
     // Cada nodo dinámico de usuario representa una sesión real asociada a una tienda.
@@ -609,7 +617,7 @@
       const t=p.t*p.t*(3-2*p.t);
       const point={x:p.a.x+(p.b.x-p.a.x)*t,y:p.a.y+(p.b.y-p.a.y)*t,z:p.a.z+(p.b.z-p.a.z)*t};
       const color=p.type==='threat'?[1,.24,.39]:p.type==='warning'?[1,.68,.24]:p.type==='db'?[.72,.57,1]:p.type==='return'?[.30,.68,1]:[.36,1,.88];
-      addPoint(points,point,color,p.type==='threat'?13:10,1);
+      addPoint(points,systemDisplayPoint(point),color,p.type==='threat'?13:10,1);
     }
 
     bindBuffer(lineBuffer,lines);
@@ -624,10 +632,11 @@
     raf=requestAnimationFrame(render);
   }
   function projectToScreen(p){
+    const display=systemDisplayPoint(p);
     const c=1,s=0;
-    const x=p.x*c+p.z*s,z=-p.x*s+p.z*c;
-    const y=p.y*Math.cos(-.12)-z*Math.sin(-.12);
-    const zz=p.y*Math.sin(-.12)+z*Math.cos(-.12)-cameraDistance();
+    const x=display.x*c+display.z*s,z=-display.x*s+display.z*c;
+    const y=display.y*Math.cos(-.12)-z*Math.sin(-.12);
+    const zz=display.y*Math.sin(-.12)+z*Math.cos(-.12)-cameraDistance();
     const f=1/Math.tan(Math.PI/8),aspect=Math.max(.75,width/height);
     const ndcX=(x*f/aspect)/(-zz),ndcY=(y*f)/(-zz);
     return {x:(ndcX+1)*width/2,y:(1-ndcY)*height/2};
