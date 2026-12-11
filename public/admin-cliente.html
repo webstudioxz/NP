@@ -330,6 +330,20 @@
                 </div>
                 <p id="storeAgentWebStatus" class="small text-muted mt-3 mb-1">Atención en tienda pública: desactivada.</p>
                 <small id="storeAgentIdentity" class="text-muted d-block mt-2"></small>
+                <section id="whatsappAgentControls" class="border rounded-3 p-3 mt-3" style="display:none;">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <strong><i class="fab fa-whatsapp text-success me-1"></i> Preferencia del agente WhatsApp</strong>
+                        <span id="whatsappAgentConnection" class="badge bg-secondary">WhatsApp aún no conectado</span>
+                    </div>
+                    <p class="small text-muted mb-3">Elige cómo quieres que trabaje cuando la conexión oficial sea habilitada por la administración central. Estos controles no envían mensajes ni generan consumo mientras WhatsApp no esté conectado.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button id="whatsappModeAuto" class="btn btn-outline-success btn-sm" type="button" onclick="cambiarModoWhatsApp('whatsapp_auto')">Automático</button>
+                        <button id="whatsappModeManual" class="btn btn-outline-primary btn-sm" type="button" onclick="cambiarModoWhatsApp('whatsapp_manual')">Manual</button>
+                        <button id="whatsappModePaused" class="btn btn-outline-secondary btn-sm" type="button" onclick="cambiarModoWhatsApp('whatsapp_paused')">Pausado</button>
+                    </div>
+                    <p id="whatsappModeStatus" class="small mb-0 mt-3">Modo guardado: Pausado. Conexión pendiente de administración central.</p>
+                    <p class="small text-muted mb-0 mt-2">Consumo de WhatsApp: todavía no disponible; no hay conexión oficial activa.</p>
+                </section>
                 <section id="agentConversationPanel" class="agent-chat-panel mt-4" style="display:none;">
                     <div class="agent-chat-heading">
                         <div>
@@ -1017,6 +1031,8 @@
             const data = await response.json();
             if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo consultar el agente.');
             const identity = document.getElementById('storeAgentIdentity');
+            const whatsappControls = document.getElementById('whatsappAgentControls');
+            if (whatsappControls) whatsappControls.style.display = data.eligible && data.agent && data.agent.status === 'registered' ? 'block' : 'none';
             if (!data.eligible) {
                 status.className = 'badge bg-warning text-dark';
                 status.textContent = 'Requiere Premium activo';
@@ -1040,6 +1056,13 @@
                 return;
             }
             identity.textContent = 'ID del agente: ' + data.agent.id + ' · Versión: ' + data.agent.version;
+            const whatsappMode = data.agent.whatsappMode || 'paused';
+            const whatsappModeLabels = { automatic: 'Automático', manual: 'Manual', paused: 'Pausado' };
+            const whatsappModeStatus = document.getElementById('whatsappModeStatus');
+            if (whatsappModeStatus) whatsappModeStatus.textContent = 'Modo guardado: ' + whatsappModeLabels[whatsappMode] + '. WhatsApp aún no está conectado; esta es una preferencia preparada para la activación central.';
+            ['Auto','Manual','Paused'].forEach(suffix => { const button = document.getElementById('whatsappMode' + suffix); if (button) button.classList.remove('active'); });
+            const activeModeButton = document.getElementById(whatsappMode === 'automatic' ? 'whatsappModeAuto' : whatsappMode === 'manual' ? 'whatsappModeManual' : 'whatsappModePaused');
+            if (activeModeButton) activeModeButton.classList.add('active');
             if (data.agent.status === 'paused') {
                 status.className = 'badge bg-secondary';
                 status.textContent = 'Pausado';
@@ -1089,6 +1112,25 @@
             alert(error.message || 'No se pudo registrar el agente.');
         } finally {
             button.disabled = false;
+        }
+    }
+
+    async function cambiarModoWhatsApp(action) {
+        if (!myStore?.id) return;
+        const buttons = ['whatsappModeAuto','whatsappModeManual','whatsappModePaused'].map(id => document.getElementById(id)).filter(Boolean);
+        buttons.forEach(button => { button.disabled = true; });
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/agente', {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tienda: myStore.id, action })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo guardar el modo de WhatsApp.');
+            await cargarAgenteTienda();
+        } catch (error) {
+            alert(error.message || 'No se pudo guardar el modo de WhatsApp.');
+        } finally {
+            buttons.forEach(button => { button.disabled = false; });
         }
     }
 
