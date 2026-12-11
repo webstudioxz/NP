@@ -193,6 +193,9 @@
     <button class="nav-item" data-section="settings" onclick="showSection('settings', this)">
         <i class="fas fa-cog"></i> Configuración
     </button>
+    <button class="nav-item" data-section="security" onclick="showSection('security', this)">
+        <i class="fas fa-shield-alt"></i> Seguridad y dispositivos
+    </button>
     <button class="nav-item" id="notifBtn" onclick="AdminNotifications.toggle()" style="color: #F59E0B;">
         <i class="fas fa-bell-slash"></i> Notificaciones
     </button>
@@ -256,6 +259,27 @@
             </div>
         </div>
         <div id="reservasList"></div>
+    </div>
+
+    <div id="view-security" style="display:none;">
+        <div class="page-header">
+            <div><h1><i class="fas fa-shield-alt"></i> Seguridad y dispositivos</h1>
+            <p class="text-muted mb-0 mt-2">Consulta las sesiones abiertas de tu cuenta y cierra accesos que no reconozcas.</p></div>
+            <button class="btn btn-outline-primary" type="button" onclick="cargarSesiones()"><i class="fas fa-sync-alt me-1"></i> Actualizar</button>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="fas fa-laptop me-2"></i> Sesiones de tu cuenta</div>
+            <div class="card-body">
+                <div id="sessionsList" aria-live="polite"><div class="text-muted">Cargando sesiones...</div></div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button class="btn btn-warning" type="button" onclick="revocarOtrasSesiones()"><i class="fas fa-sign-out-alt me-1"></i> Cerrar las demás sesiones</button>
+                    <button class="btn btn-outline-danger" type="button" onclick="revocarTodasSesiones()"><i class="fas fa-lock me-1"></i> Cerrar todas las sesiones</button>
+                </div>
+                <div class="alert alert-info mt-3 mb-0 small">
+                    Si perdiste un dispositivo, usa «Cerrar las demás sesiones» desde un dispositivo seguro. Los tokens de acceso ya emitidos pueden seguir funcionando hasta su vencimiento; las operaciones sensibles deben validar también la vigencia de la sesión.
+                </div>
+            </div>
+        </div>
     </div>
 
     <div id="view-settings" style="display:none;">
@@ -1437,11 +1461,75 @@
         document.getElementById('view-orders').style.display = section === 'orders' ? 'block' : 'none';
         document.getElementById('view-reservas').style.display = section === 'reservas' ? 'block' : 'none';
         document.getElementById('view-settings').style.display = section === 'settings' ? 'block' : 'none';
+        document.getElementById('view-security').style.display = section === 'security' ? 'block' : 'none';
         document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
         if (section === 'orders') cargarPedidos();
         if (section === 'reservas') cargarReservas();
+        if (section === 'security') cargarSesiones();
         if (window.innerWidth < 992) cerrarMenu();
+    }
+
+    async function cargarSesiones() {
+        const container = document.getElementById('sessionsList');
+        if (!container) return;
+        container.innerHTML = '<div class="text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Consultando sesiones...</div>';
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/sesiones', { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron consultar las sesiones.');
+            if (!Array.isArray(data.sessions) || !data.sessions.length) {
+                container.innerHTML = '<div class="alert alert-light mb-0">No hay sesiones activas registradas.</div>';
+                return;
+            }
+            container.innerHTML = data.sessions.map(session => {
+                const agent = escapeHtml(session.user_agent || 'Dispositivo no identificado');
+                const ip = escapeHtml(session.ip || 'IP no disponible');
+                const created = session.created_at ? new Date(session.created_at).toLocaleString() : 'Fecha no disponible';
+                const active = session.last_active_at ? new Date(session.last_active_at).toLocaleString() : 'Actividad no disponible';
+                const badge = session.current
+                    ? '<span class="badge bg-success ms-2">Este dispositivo</span>'
+                    : '<span class="badge bg-secondary ms-2">Otra sesión</span>';
+                return `
+                    <div class="border rounded-3 p-3 mb-2">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <strong><i class="fas fa-laptop me-2 text-primary"></i>${agent}</strong>
+                            <span>${badge}</span>
+                        </div>
+                        <div class="small text-muted mt-2">IP: ${ip}</div>
+                        <div class="small text-muted">Inicio: ${escapeHtml(created)}</div>
+                        <div class="small text-muted">Última actividad: ${escapeHtml(active)}</div>
+                    </div>`;
+            }).join('');
+        } catch (error) {
+            container.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(error.message || 'No se pudieron consultar las sesiones.')}</div>`;
+        }
+    }
+
+    async function revocarOtrasSesiones() {
+        if (!confirm('Se cerrarán las demás sesiones de tu cuenta. Este dispositivo permanecerá conectado. ¿Continuar?')) return;
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/sesiones/revocar-otras', { method: 'POST' });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron cerrar las demás sesiones.');
+            alert('Se solicitó cerrar las demás sesiones. Actualiza la lista para comprobarlo.');
+            await cargarSesiones();
+        } catch (error) {
+            alert(error.message || 'No se pudieron cerrar las demás sesiones.');
+        }
+    }
+
+    async function revocarTodasSesiones() {
+        if (!confirm('Se cerrará la sesión de todos los dispositivos, incluido este. Tendrás que iniciar sesión nuevamente. ¿Continuar?')) return;
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/sesiones/revocar-todas', { method: 'POST' });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron cerrar todas las sesiones.');
+            await supabaseClient.auth.signOut({ scope: 'local' });
+            window.location.assign('/');
+        } catch (error) {
+            alert(error.message || 'No se pudieron cerrar todas las sesiones.');
+        }
     }
 
     async function cargarProductos() {
