@@ -8,6 +8,7 @@ import { createOrder } from '../controllers/orderController.js';
 import { getStoreConfig, sanitizePublicConfig } from '../controllers/storeController.js';
 import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
+import { isExpiredSubscription } from '../utils/subscription.js';
 import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
 
@@ -886,14 +887,10 @@ router.get('/tiendas/info', async (req, res) => {
             console.error('[GET /api/tiendas/info] Error consultando tiendas:', error.code || 'SUPABASE_ERROR');
             throw error;
         }
-        const ahora = Date.now();
         const visibles = (data || []).filter(t => {
             if (!t || typeof t.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(t.id)) return false;
             if (t.pausada === true || t.estado_pago === 'cancelado') return false;
-            if (t.fecha_vencimiento && !String(t.fecha_vencimiento).startsWith('9999')) {
-                const vencimiento = Date.parse(t.fecha_vencimiento);
-                if (!Number.isFinite(vencimiento) || vencimiento < ahora) return false;
-            }
+            if (isExpiredSubscription(t.fecha_vencimiento)) return false;
             return true;
         }).map(t => ({
             id: t.id,
@@ -934,9 +931,7 @@ router.get('/tiendas/:id', async (req, res) => {
         if (!data) return res.status(404).json({ error: 'Tienda no encontrada' });
 
         const ahora = new Date();
-        const vencida = data.fecha_vencimiento &&
-            !String(data.fecha_vencimiento).startsWith('9999') &&
-            new Date(data.fecha_vencimiento) < ahora;
+        const vencida = isExpiredSubscription(data.fecha_vencimiento, ahora.getTime());
 
         if (data.pausada === true || data.estado_pago === 'cancelado' || vencida) {
             // 🚨 FIX: Calcular pausada_mensaje según el motivo real de indisponibilidad.
@@ -1046,9 +1041,7 @@ router.post('/product-ratings', limitProductRating, requireSupabaseAuth, async (
         if (storeError) throw storeError;
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
 
-        const expired = store.fecha_vencimiento &&
-            !String(store.fecha_vencimiento).startsWith('9999') &&
-            Date.parse(store.fecha_vencimiento) < Date.now();
+        const expired = isExpiredSubscription(store.fecha_vencimiento);
         if (store.pausada === true || store.estado_pago === 'cancelado' || expired) {
             return res.status(403).json({ success: false, error: 'Esta tienda no admite valoraciones ahora' });
         }

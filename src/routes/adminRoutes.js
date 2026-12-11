@@ -10,6 +10,7 @@ import { getOrders, searchOrder, updateOrderStatus, deleteOrder, deleteAllOrders
 import { createStore, updateStore, deleteStore, getStoresInfo, getStoreById } from '../controllers/storeController.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { supabase } from '../config/supabase.js';
+import { calculateSubscriptionExpiry } from '../utils/subscription.js';
 import { isIP } from 'node:net';
 import {
     setSupabaseClient, getSecurityStats, banIp, unbanIp, isBanned
@@ -461,7 +462,7 @@ router.post('/solicitudes/:id/aprobar', async (req, res) => {
         const { data: request, error: claimError } = await supabase.from('solicitudes')
             .update({ estado: 'procesando' })
             .eq('id', id).eq('estado', 'pendiente')
-            .select('id,tipo,user_id,tienda_slug,plan_deseado,estado')
+            .select('id,tipo,user_id,tienda_slug,plan_deseado,meses,estado')
             .maybeSingle();
         if (claimError) throw claimError;
         if (!request) return res.status(409).json({ success: false, error: 'La solicitud ya fue procesada o está siendo atendida.' });
@@ -494,14 +495,19 @@ router.post('/solicitudes/:id/aprobar', async (req, res) => {
             throw new Error('La solicitud no contiene la identidad autenticada del propietario.');
         }
         const { data: store, error: storeError } = await supabase.from('stores')
-            .select('id,owner_id').eq('id', request.tienda_slug)
+            .select('id,owner_id,fecha_vencimiento').eq('id', request.tienda_slug)
             .eq('owner_id', request.user_id).maybeSingle();
         if (storeError) throw storeError;
         if (!store) throw new Error('La tienda ya no pertenece al usuario que realizó la solicitud.');
 
+        const mesesSolicitados = Number(request.meses || 1);
+        if (!Number.isSafeInteger(mesesSolicitados) || mesesSolicitados < 1 || mesesSolicitados > 12) throw new Error('La duración solicitada no es válida.');
+        const nuevaFechaVencimiento = calculateSubscriptionExpiry(store.fecha_vencimiento, mesesSolicitados);
         const { error: updateStoreError } = await supabase.from('stores').update({
             plan: plan.id,
             max_productos: Number(plan.max_productos),
+            fecha_vencimiento: nuevaFechaVencimiento.toISOString(),
+            estado_pago: 'activo',
             updated_at: new Date().toISOString()
         }).eq('id', store.id).eq('owner_id', store.owner_id);
         if (updateStoreError) throw updateStoreError;
@@ -512,7 +518,7 @@ router.post('/solicitudes/:id/aprobar', async (req, res) => {
         }).eq('id', id).eq('estado', 'procesando');
         if (approveError) throw approveError;
 
-        return res.json({ success: true, estado: 'aprobado', plan: plan.id, max_productos: Number(plan.max_productos) });
+        return res.json({ success: true, estado: 'aprobado', plan: plan.id, max_productos: Number(plan.max_productos), meses: mesesSolicitados, fecha_vencimiento: nuevaFechaVencimiento.toISOString() });
     } catch (error) {
         if (claimed) {
             await supabase.from('solicitudes').update({ estado: 'pendiente' }).eq('id', id).eq('estado', 'procesando');

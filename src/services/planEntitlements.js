@@ -1,3 +1,4 @@
+import { isExpiredSubscription } from '../utils/subscription.js';
 // Permisos de funciones por plan. La fuente de verdad es Supabase, nunca el navegador.
 const STORE_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
 const FEATURE_KEYS = Object.freeze(['whatsapp_agent']);
@@ -35,9 +36,7 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
   };
   const plan = storedPlan || fallbackPlans[store.plan] || null;
 
-  const expired = Boolean(store.fecha_vencimiento) &&
-    !String(store.fecha_vencimiento).startsWith('9999') &&
-    new Date(store.fecha_vencimiento).getTime() < Date.now();
+  const expired = isExpiredSubscription(store.fecha_vencimiento);
   const storeActive = store.activa === true &&
     store.pausada !== true &&
     store.estado_pago === 'activo' &&

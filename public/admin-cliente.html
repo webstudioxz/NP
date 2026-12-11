@@ -209,6 +209,7 @@
 
 <div class="main-content" id="app" style="display:none;">
 
+    <div id="ownerSubscriptionNotice" class="alert mt-3 mb-3 small" role="status" aria-live="polite" style="display:none;"></div>
     <div id="bannerAdminPaused" style="display:none;"></div>
 
     <div id="view-products">
@@ -658,6 +659,64 @@
     let supabaseClient;
     let currentUser;
     let myStore = null;
+
+    function getOwnerSubscriptionDays(value) {
+        if (!value || (typeof value === 'string' && value.startsWith('9999'))) return null;
+        if (Number.isInteger(myStore?.dias_restantes)) return myStore.dias_restantes;
+        const expiryMs = Date.parse(value);
+        if (!Number.isFinite(expiryMs)) return null;
+        return Math.ceil((expiryMs - Date.now()) / 86400000);
+    }
+
+    function formatOwnerSubscriptionExpiry(value) {
+        if (!value) return 'Sin fecha asignada';
+        if (typeof value === 'string' && value.startsWith('9999')) return 'Permanente · sin vencimiento';
+        const expiry = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+            ? (() => { const [year, month, day] = value.split('-').map(Number); return new Date(year, month - 1, day); })()
+            : new Date(value);
+        if (!Number.isFinite(expiry.getTime())) return 'Fecha no válida';
+        const dateLabel = expiry.toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' });
+        const days = getOwnerSubscriptionDays(value);
+        if (days === null) return 'Fecha no válida';
+        if (days < 0) return `Venció el ${dateLabel} · hace ${Math.abs(days)} días`;
+        if (days === 0) return `Vence hoy · ${dateLabel}`;
+        return `Vence ${dateLabel} · quedan ${days} días`;
+    }
+
+    function actualizarAvisoSuscripcionPropietario() {
+        const notice = document.getElementById('ownerSubscriptionNotice');
+        if (!notice || !myStore) return;
+        const expiry = myStore.fecha_vencimiento;
+        notice.style.display = 'none';
+        notice.textContent = '';
+        notice.className = 'alert mt-3 mb-0 small';
+        if (typeof expiry === 'string' && expiry.startsWith('9999')) return;
+        if (!expiry) {
+            notice.classList.add('alert-info');
+            notice.textContent = 'Tu tienda no tiene una fecha de vencimiento asignada. La Administración Central debe confirmar la duración de la suscripción.';
+            notice.style.display = 'block';
+            return;
+        }
+        const days = getOwnerSubscriptionDays(expiry);
+        if (days === null) {
+            notice.classList.add('alert-warning');
+            notice.textContent = 'No se pudo interpretar la fecha de vencimiento. Contacta con la Administración Central para verificar tu suscripción.';
+        } else if (days <= 0) {
+            notice.classList.add('alert-danger');
+            notice.textContent = days === 0
+                ? 'Tu suscripción vence hoy. Solicita la renovación a la Administración Central para evitar la pausa de la tienda.'
+                : 'Tu suscripción ya venció. Solicita la renovación a la Administración Central para recuperar la continuidad del servicio.';
+        } else if (days <= 7) {
+            notice.classList.add('alert-danger');
+            notice.textContent = `Tu suscripción vence en ${days} ${days === 1 ? 'día' : 'días'}. Solicita la renovación ahora para evitar la pausa de la tienda.`;
+        } else if (days <= 30) {
+            notice.classList.add('alert-warning');
+            notice.textContent = `Aviso: tu suscripción vence en ${days} días. Puedes solicitar la renovación desde este panel.`;
+        } else {
+            return;
+        }
+        notice.style.display = 'block';
+    }
     let myProducts = [];
     let pedidosGlobales = [];
     let reservasGlobales = [];
@@ -901,7 +960,8 @@
             document.getElementById('miUrlAdmin').value = `${baseUrl}/admin-cliente?tienda=${myStore.id}`;
             document.getElementById('badgePlan').innerText = (myStore.plan || 'prueba').toUpperCase();
             document.getElementById('maxProductos').innerText = `${myStore.max_productos || 10} productos`;
-            document.getElementById('fechaVencimiento').innerText = myStore.fecha_vencimiento ? new Date(myStore.fecha_vencimiento).toLocaleDateString() : 'Sin fecha';
+            document.getElementById('fechaVencimiento').innerText = formatOwnerSubscriptionExpiry(myStore.fecha_vencimiento);
+            actualizarAvisoSuscripcionPropietario();
 
             actualizarEstadoPausa();
             actualizarBadgeEstado();

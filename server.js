@@ -18,6 +18,7 @@ import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody, getClientIp, isPublicClientIp } from './security.js';
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
+import { addCalendarMonths, calculateSubscriptionExpiry, getSubscriptionDaysRemaining, isExpiredSubscription, isPermanentExpiry, PERMANENT_EXPIRY } from './src/utils/subscription.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -902,7 +903,8 @@ app.get('/api/mi-tienda', requireOwnerOrAdmin, async (req, res) => {
             : await supabase.from('stores').select('*').eq('owner_id', req.user.id).maybeSingle();
         if (error) throw error;
         if (!data) return res.status(404).json({ success: false, error: 'No encontrada' });
-        res.json({ success: true, store: data });
+        const diasRestantes = getSubscriptionDaysRemaining(data.fecha_vencimiento);
+        return res.json({ success: true, store: { ...data, dias_restantes: diasRestantes, suscripcion_permanente: isPermanentExpiry(data.fecha_vencimiento) } });
     } catch (error) {
         res.status(500).json({ success: false, error: 'No se pudo cargar la tienda' });
     }
@@ -1397,8 +1399,7 @@ app.get('/api/reservas/disponibles', checkAvailabilityRateLimit, async (req, res
             return res.status(500).json({ success: false, error: 'No se pudo consultar la disponibilidad' });
         }
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
-        const vencida = store.fecha_vencimiento && !String(store.fecha_vencimiento).startsWith('9999') &&
-            new Date(store.fecha_vencimiento) < new Date();
+        const vencida = isExpiredSubscription(store.fecha_vencimiento);
         if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || vencida) {
             return res.status(403).json({ success: false, error: 'La tienda no está disponible' });
         }
@@ -1490,9 +1491,7 @@ app.post('/api/reservas', requireSupabaseAuth, checkReservationRateLimit, async 
             .eq('id', tienda).maybeSingle();
         if (storeError) throw storeError;
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
-        const vencida = store.fecha_vencimiento &&
-            !String(store.fecha_vencimiento).startsWith('9999') &&
-            new Date(store.fecha_vencimiento) < new Date();
+        const vencida = isExpiredSubscription(store.fecha_vencimiento);
         if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || vencida) {
             return res.status(403).json({ success: false, error: 'La tienda no está disponible' });
         }
@@ -1766,7 +1765,9 @@ app.get('/api/superadmin/tiendas', async (req, res) => {
             let ownerEmail = null;
             if (t.owner_id) { try { const { data: u } = await supabase.auth.admin.getUserById(t.owner_id); if (u?.user) ownerEmail = u.user.email; } catch (e) {} }
             const esMia = t.es_superadmin === true || (!!ownerEmail && SUPERADMIN_EMAILS.includes(ownerEmail.toLowerCase()));
-            return { ...t, productos_count: count || 0, owner_email: ownerEmail, es_mia: !!esMia };
+            const permanente = isPermanentExpiry(t.fecha_vencimiento);
+            const diasRestantes = getSubscriptionDaysRemaining(t.fecha_vencimiento);
+            return { ...t, productos_count: count || 0, owner_email: ownerEmail, es_mia: !!esMia, suscripcion_permanente: permanente, dias_restantes: diasRestantes };
         }));
         res.json(tiendas);
     } catch (error) { res.status(500).json({ error: error.message }); }
@@ -1774,10 +1775,15 @@ app.get('/api/superadmin/tiendas', async (req, res) => {
 
 app.post('/api/superadmin/extender/:id', async (req, res) => {
     try {
-        const d = new Date(); d.setDate(d.getDate() + 30);
-        await supabase.from('stores').update({ fecha_vencimiento: d.toISOString(), estado_pago: 'activo' }).eq('id', req.params.id);
-        res.json({ success: true });
-    } catch (error) { res.status(500).json({ error: error.message }); }
+        const { data: store, error: readError } = await supabase.from('stores').select('id,fecha_vencimiento').eq('id', req.params.id).maybeSingle();
+        if (readError) throw readError;
+        if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada.' });
+        if (isPermanentExpiry(store.fecha_vencimiento)) return res.status(409).json({ success: false, error: 'La suscripción ya es permanente.' });
+        const nuevaFecha = calculateSubscriptionExpiry(store.fecha_vencimiento, 1);
+        const { error: updateError } = await supabase.from('stores').update({ fecha_vencimiento: nuevaFecha.toISOString(), estado_pago: 'activo' }).eq('id', store.id);
+        if (updateError) throw updateError;
+        return res.json({ success: true, nuevaFecha: nuevaFecha.toISOString() });
+    } catch (error) { res.status(500).json({ success: false, error: 'No se pudo extender la suscripción.' }); }
 });
 
 app.post('/api/superadmin/pausar/:id', async (req, res) => {
@@ -1904,13 +1910,35 @@ app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
 
 app.post('/api/superadmin/tiendas/:id/tiempo', async (req, res) => {
     try {
-        const { dias, horas } = req.body;
-        const { data: tienda } = await supabase.from('stores').select('fecha_vencimiento').eq('id', req.params.id).single();
-        let base = new Date();
-        if (tienda?.fecha_vencimiento && new Date(tienda.fecha_vencimiento) > base && !tienda.fecha_vencimiento.startsWith('9999')) base = new Date(tienda.fecha_vencimiento);
-        base.setDate(base.getDate() + parseInt(dias || 0));
-        base.setHours(base.getHours() + parseInt(horas || 0));
-        await supabase.from('stores').update({ fecha_vencimiento: base.toISOString(), estado_pago: 'activo' }).eq('id', req.params.id);
+        const mesesNumero = Number(req.body?.meses || 0);
+        const diasNumero = Number(req.body?.dias || 0);
+        const horasNumero = Number(req.body?.horas || 0);
+        if (!Number.isSafeInteger(mesesNumero) || !Number.isSafeInteger(diasNumero) || !Number.isSafeInteger(horasNumero) ||
+            mesesNumero < 0 || mesesNumero > 1200 || diasNumero < 0 || horasNumero < 0 ||
+            (mesesNumero === 0 && diasNumero === 0 && horasNumero === 0)) {
+            return res.status(400).json({ success: false, error: 'Indica una cantidad válida de meses, días u horas.' });
+        }
+        const { data: tienda, error: readError } = await supabase.from('stores').select('id,fecha_vencimiento').eq('id', req.params.id).maybeSingle();
+        if (readError) throw readError;
+        if (!tienda) return res.status(404).json({ success: false, error: 'Tienda no encontrada.' });
+        if (isPermanentExpiry(tienda.fecha_vencimiento)) return res.status(409).json({ success: false, error: 'La suscripción es permanente y no necesita extensión.' });
+        const now = new Date();
+        const base = mesesNumero > 0
+            ? calculateSubscriptionExpiry(tienda.fecha_vencimiento, mesesNumero, now)
+            : (() => {
+                const value = tienda.fecha_vencimiento;
+                if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                    const expiryDay = Date.parse(`${value}T00:00:00.000Z`);
+                    const todayDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+                    return Number.isFinite(expiryDay) && expiryDay >= todayDay ? new Date(expiryDay) : now;
+                }
+                const expiry = value ? new Date(value) : null;
+                return expiry && Number.isFinite(expiry.getTime()) && expiry > now ? expiry : now;
+            })();
+        base.setUTCDate(base.getUTCDate() + diasNumero);
+        base.setUTCHours(base.getUTCHours() + horasNumero);
+        const { error: updateError } = await supabase.from('stores').update({ fecha_vencimiento: base.toISOString(), estado_pago: 'activo' }).eq('id', tienda.id);
+        if (updateError) throw updateError;
         res.json({ success: true, nuevaFecha: base.toISOString() });
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
 });
@@ -1933,7 +1961,7 @@ app.get('/owner-auth-callback', (req, res) => sendHtml(res, 'owner-auth-callback
 
 app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
     try {
-        const { email, nombre_negocio, nombre, icono, descripcion, categorias, telefono, email_contacto, ubicacion, apertura, cierre, tasaUSD, tasaEUR, tarjeta, whatsapp, tipo, plan, permanente, dias_laborables, notificaciones_modo } = req.body || {};
+        const { email, nombre_negocio, nombre, icono, descripcion, categorias, telefono, email_contacto, ubicacion, apertura, cierre, tasaUSD, tasaEUR, tarjeta, whatsapp, tipo, plan, permanente, duracion_meses, dias_laborables, notificaciones_modo } = req.body || {};
         const finalNombre = typeof (nombre || nombre_negocio) === 'string' ? (nombre || nombre_negocio).trim() : '';
         if (!finalNombre) return res.status(400).json({ success: false, error: 'El nombre del negocio es obligatorio' });
 
@@ -1947,6 +1975,12 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
         if (tipo !== undefined && !['tienda', 'reserva'].includes(tipo)) {
             return res.status(400).json({ success: false, error: 'Tipo de negocio no válido' });
         }
+        const esPermanente = permanente === true;
+        const mesesSuscripcion = Number(duracion_meses);
+        if (!esPermanente && (!Number.isSafeInteger(mesesSuscripcion) || mesesSuscripcion < 1 || mesesSuscripcion > 1200)) {
+            return res.status(400).json({ success: false, error: 'La duración debe ser de al menos 1 mes y no superar 1200 meses, o seleccionar Permanente.' });
+        }
+        const fechaVencimiento = esPermanente ? PERMANENT_EXPIRY : addCalendarMonths(new Date(), mesesSuscripcion).toISOString();
 
         let owner = null;
         // La identidad se deriva del token verificado por Supabase; el navegador nunca puede enviar owner_id.
@@ -1974,7 +2008,6 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
         if (!slug) slug = 'tienda-' + Date.now();
         const { data: dup } = await supabase.from('stores').select('id').eq('id', slug).maybeSingle();
         if (dup) slug = slug + '-' + Math.floor(Math.random() * 1000);
-        const fv = new Date(); fv.setDate(fv.getDate() + 30);
         const usd = (parseFloat(tasaUSD) > 0) ? parseFloat(tasaUSD) : 25;
         const eur = (parseFloat(tasaEUR) > 0) ? parseFloat(tasaEUR) : 27;
         let cats = ['otros'];
@@ -1999,7 +2032,7 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
                 datos_bancarios: { numero_tarjeta: tarjeta || '', whatsapp_confirmacion: whatsapp || telefono || '' },
                 tasas: { CUP: 1, USD: 1 / usd, EUR: 1 / eur }
             },
-            owner_id: owner?.id || null, plan: plan || 'basico', fecha_vencimiento: permanente ? '9999-12-31T23:59:59.000Z' : fv.toISOString(),
+            owner_id: owner?.id || null, plan: plan || 'basico', fecha_vencimiento: fechaVencimiento,
             estado_pago: 'activo', max_productos: maxProd, activa: true, pausada: false,
             es_superadmin: !owner || SUPERADMIN_EMAILS.includes((owner.email || '').toLowerCase()),
             created_at: new Date(), updated_at: new Date()

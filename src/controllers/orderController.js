@@ -5,6 +5,7 @@
 import { supabase } from '../config/supabase.js';
 import { generarCodigoUnico } from '../utils/helpers.js';
 import { recordSentinelaBusinessEvent } from '../services/sentinela.js';
+import { isExpiredSubscription } from '../utils/subscription.js';
 
 // 🚨 Resuelve el WhatsApp al que debe ir el pedido.
 async function resolverContacto(tienda, items) {
@@ -98,9 +99,7 @@ export const createOrder = async (req, res) => {
             .eq('id', tienda).maybeSingle();
         if (storeError) throw storeError;
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
-        const vencida = store.fecha_vencimiento &&
-            !String(store.fecha_vencimiento).startsWith('9999') &&
-            new Date(store.fecha_vencimiento) < new Date();
+        const vencida = isExpiredSubscription(store.fecha_vencimiento);
         if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || vencida) {
             return res.status(403).json({ success: false, error: 'La tienda no está disponible para recibir pedidos' });
         }

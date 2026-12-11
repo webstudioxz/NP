@@ -258,7 +258,7 @@
             .admin-toast, #crearTiendaModal *, #editarTiendaModal * { transition-duration:.01ms !important; animation-duration:.01ms !important; }
         }
 
-    
+
         /* Sistema visual premium del panel central */
         :root { --primary:#176B87; --primary-dark:#104D65; --primary-light:#E8F3F7; --primary-gradient:linear-gradient(135deg,#176B87,#104D65); --bg-body:#F3F6F8; --bg-sidebar:#102A3A; --text-main:#172D3A; --text-secondary:#607583; --border-soft:#E6EDF1; --border-strong:#D6E1E7; --shadow-sm:0 3px 12px rgba(18,48,65,.045); --shadow-md:0 12px 30px rgba(18,48,65,.075); --shadow-lg:0 22px 55px rgba(18,48,65,.16); --radius:17px; }
         body { background:var(--bg-body); }
@@ -1134,7 +1134,7 @@
 <!-- MODAL: CREAR TIENDA -->
 
     <!-- SENTINELA: telemetría real, alimentada por eventos anónimos -->
-    
+
 
 <div class="modal fade" id="crearTiendaModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -1164,9 +1164,14 @@
                         <div class="col-md-6">
                             <label class="form-label">Suscripción</label>
                             <div class="form-check form-switch mt-2">
-                                <input class="form-check-input" type="checkbox" id="newPermanente" checked>
+                                <input class="form-check-input" type="checkbox" id="newPermanente" onchange="toggleNewSubscriptionDuration()">
                                 <label class="form-check-label fw-bold small" for="newPermanente">Permanente (sin vencimiento)</label>
                             </div>
+                        </div>
+                        <div class="col-md-6" id="newDuracionContainer">
+                            <label class="form-label" for="newDuracionMeses">Duración de la suscripción (meses)</label>
+                            <input type="number" class="form-control" id="newDuracionMeses" min="1" max="1200" step="1" value="1" inputmode="numeric">
+                            <small class="text-muted">Desde 1 mes. El vencimiento se calcula por meses calendario.</small>
                         </div>
                     </div>
                 </div>
@@ -1244,7 +1249,7 @@
             <div class="modal-header"><h5 class="fw-bold m-0"><i class="fas fa-edit me-2" style="color:var(--primary);"></i> Editar Tienda</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
                 <input type="hidden" id="editSlug">
-                
+
                 <div class="alert alert-info py-2 mb-4" style="font-size:0.85rem;">
                     <i class="fas fa-info-circle me-1"></i> Puedes cambiar el tipo de tienda sin perder los datos existentes.
                 </div>
@@ -1376,8 +1381,9 @@
                 <input type="hidden" id="tiempoSlug">
                 <div class="alert alert-info py-2" style="font-size:0.85rem;"><i class="fas fa-info-circle me-1"></i> Vence actualmente: <strong id="tiempoFechaActual">—</strong></div>
                 <div class="row g-3">
-                    <div class="col-6"><label class="form-label">Días</label><input type="number" id="tiempoDias" class="form-control" value="30" min="0"></div>
-                    <div class="col-6"><label class="form-label">Horas</label><input type="number" id="tiempoHoras" class="form-control" value="0" min="0"></div>
+                    <div class="col-12"><label class="form-label">Meses calendario</label><input type="number" id="tiempoMeses" class="form-control" value="1" min="0" max="1200" step="1"><small class="text-muted">Los meses se suman a la fecha de vencimiento vigente; mínimo 1 mes cuando uses esta opción.</small></div>
+                    <div class="col-6"><label class="form-label">Días adicionales</label><input type="number" id="tiempoDias" class="form-control" value="0" min="0" max="36500"></div>
+                    <div class="col-6"><label class="form-label">Horas adicionales</label><input type="number" id="tiempoHoras" class="form-control" value="0" min="0" max="876000"></div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -1669,25 +1675,38 @@ function showToast(msg, type = 'success') {
 function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
 
 function formatDate(d) {
-    if (!d) return '—';
+    if (!d) return 'Sin fecha asignada';
     if (typeof d === 'string' && d.startsWith('9999')) return 'Permanente';
-    return new Date(d).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+    const date = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)
+        ? (() => { const [year, month, day] = d.split('-').map(Number); return new Date(year, month - 1, day); })()
+        : new Date(d);
+    if (!Number.isFinite(date.getTime())) return 'Fecha no válida';
+    return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-function vencimientoBadge(fecha) {
-    if (!fecha) return '<span class="text-muted small">—</span>';
+function vencimientoBadge(fecha, diasRestantes = null) {
+    if (!fecha) return '<span class="badge-venc warning">Sin fecha asignada</span>';
     if (typeof fecha === 'string' && fecha.startsWith('9999')) return '<span class="badge-venc ok">∞ Permanente</span>';
-    const diff = Math.ceil((new Date(fecha) - new Date()) / (1000 * 60 * 60 * 24));
-    if (diff <= 0) return '<span class="badge-venc danger">Vencida</span>';
+    const fechaMs = new Date(fecha).getTime();
+    if (!Number.isFinite(fechaMs)) return '<span class="badge-venc danger">Fecha no válida</span>';
+    const diff = Number.isInteger(diasRestantes) ? diasRestantes : Math.ceil((fechaMs - Date.now()) / 86400000);
+    if (diff < 0) return '<span class="badge-venc danger">Vencida</span>';
+    if (diff === 0) return '<span class="badge-venc danger">Vence hoy</span>';
     if (diff <= 7) return `<span class="badge-venc danger">${diff} días</span>`;
     if (diff <= 30) return `<span class="badge-venc warning">${diff} días</span>`;
     return `<span class="badge-venc ok">${diff} días</span>`;
 }
 
 function isVencida(t) {
-    if (!t.fecha_vencimiento) return false;
-    if (typeof t.fecha_vencimiento === 'string' && t.fecha_vencimiento.startsWith('9999')) return false;
-    return new Date(t.fecha_vencimiento) < new Date();
+    if (!t.fecha_vencimiento || (typeof t.fecha_vencimiento === 'string' && t.fecha_vencimiento.startsWith('9999'))) return false;
+    if (Number.isInteger(t.dias_restantes)) return t.dias_restantes < 0;
+    if (typeof t.fecha_vencimiento === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.fecha_vencimiento)) {
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        return t.fecha_vencimiento < today;
+    }
+    const expiry = new Date(t.fecha_vencimiento);
+    return Number.isFinite(expiry.getTime()) && expiry < new Date();
 }
 
 // 🚨 FIX: Detecta tiendas pendientes de liberación por el admin.
@@ -2387,7 +2406,7 @@ function loadDashboard() {
             <td data-label="Tienda"><div class="d-flex align-items-center gap-2"><span class="store-icon">${icon}</span><div><div class="fw-bold">${name} ${t.configuracion?.tipo === 'reserva' ? '<span class="badge bg-warning text-dark ms-1" style="font-size:0.6rem;">RESERVA</span>' : ''}</div><small class="text-muted">${id}</small></div></div></td>
             <td data-label="Dueño">${t.es_mia ? '<span class="badge-mia"><i class="fas fa-crown"></i> Mía</span>' : (ownerEmail || '<span class="text-muted">Sin cuenta</span>')}</td>
             <td data-label="Plan"><span class="badge-plan badge-${plan}">${plan.toUpperCase()}</span></td>
-            <td data-label="Vence">${formatDate(t.fecha_vencimiento)}</td>
+            <td data-label="Vence"><div>${formatDate(t.fecha_vencimiento)}</div>${vencimientoBadge(t.fecha_vencimiento, t.dias_restantes)}</td>
             <td data-label="Estado">${estadoBadgeTienda(t)}</td>
         </tr>`;
     }).join('');
@@ -2455,7 +2474,7 @@ function renderTiendas() {
             </td>
             <td data-label="Dueño / Cuenta">${t.es_mia ? '<span class="badge-mia"><i class="fas fa-crown"></i> Mía</span>' : (t.owner_email ? `<span class="small">${ownerEmail}</span>` : '<span class="text-muted small">Sin cuenta</span>')}</td>
             <td data-label="Plan"><span class="badge-plan badge-${plan}">${plan.toUpperCase()}</span></td>
-            <td data-label="Vence"><div class="small">${formatDate(t.fecha_vencimiento)}</div>${vencimientoBadge(t.fecha_vencimiento)}</td>
+            <td data-label="Vence"><div class="small">${formatDate(t.fecha_vencimiento)}</div>${vencimientoBadge(t.fecha_vencimiento, t.dias_restantes)}</td>
             <td data-label="Productos" class="text-center"><span class="fw-bold">${t.productos_count || 0}</span></td>
             <td data-label="Estado">${estadoBadgeTienda(t)}</td>
             <td data-label="Acciones" class="text-end">
@@ -2492,13 +2511,23 @@ function renderTiendas() {
     }).join('');
 }
 
+function toggleNewSubscriptionDuration() {
+    const permanent = document.getElementById('newPermanente').checked;
+    const input = document.getElementById('newDuracionMeses');
+    const container = document.getElementById('newDuracionContainer');
+    if (input) input.disabled = permanent;
+    if (container) container.style.opacity = permanent ? '0.55' : '1';
+}
+
 function abrirCrearTienda() {
     document.getElementById('newEmail').value = '';
     document.getElementById('newEmail').readOnly = false;
     ownerGoogleAccessToken = null;
     const ownerGoogleStatus = document.getElementById('ownerGoogleStatus');
     if (ownerGoogleStatus) ownerGoogleStatus.textContent = '';
-    document.getElementById('newPermanente').checked = true;
+    document.getElementById('newPermanente').checked = false;
+    document.getElementById('newDuracionMeses').value = '1';
+    toggleNewSubscriptionDuration();
     document.getElementById('newNombre').value = '';
     document.getElementById('newIcono').value = '🛒';
     document.getElementById('newDescripcion').value = '';
@@ -2592,6 +2621,14 @@ async function crearTienda() {
     if (!email) { showToast('❌ El correo del propietario es obligatorio', 'error'); document.getElementById('newEmail').focus(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('❌ Introduce un correo válido', 'error'); document.getElementById('newEmail').focus(); return; }
 
+    const permanente = document.getElementById('newPermanente').checked;
+    const duracionMeses = Number(document.getElementById('newDuracionMeses').value);
+    if (!permanente && (!Number.isSafeInteger(duracionMeses) || duracionMeses < 1 || duracionMeses > 1200)) {
+        showToast('Indica una duración válida: mínimo 1 mes y máximo 1200.', 'error');
+        document.getElementById('newDuracionMeses').focus();
+        return;
+    }
+
     const payload = {
         email,
         owner_access_token: ownerGoogleAccessToken || undefined,
@@ -2611,7 +2648,8 @@ async function crearTienda() {
         tarjeta: document.getElementById('newTarjeta').value.trim(),
         whatsapp: document.getElementById('newWhatsApp').value.trim(),
         plan: document.getElementById('newPlan').value,
-        permanente: document.getElementById('newPermanente').checked,
+        permanente,
+        duracion_meses: duracionMeses,
         notificaciones_modo: document.getElementById('newNotifModo').value
     };
 
@@ -2656,7 +2694,7 @@ async function abrirEditarTienda(slug) {
         const cfg = s.configuracion || {};
         document.getElementById('editConfigCompleta').value = JSON.stringify(cfg, null, 2);
         document.getElementById('editConfigAvanzada').open = false;
-        
+
         document.getElementById('editSlug').value = s.id;
         document.getElementById('editNombre').value = s.nombre || '';
         document.getElementById('editIcono').value = s.icono || '🏬';
@@ -2679,7 +2717,7 @@ async function abrirEditarTienda(slug) {
         document.getElementById('editTarjeta').value = cfg.datos_bancarios?.numero_tarjeta || '';
         document.getElementById('editWhatsApp').value = cfg.datos_bancarios?.whatsapp_confirmacion || '';
         document.getElementById('editQrTarjeta').value = cfg.datos_bancarios?.qr_tarjeta || '';
-        
+
         document.getElementById('editTipo').value = cfg.tipo || 'tienda';
         document.getElementById('editWhatsappPorProducto').checked = cfg.whatsapp_por_producto === true;
         document.getElementById('editNotifModo').value = cfg.notificaciones_modo || 'admin';
@@ -2718,7 +2756,7 @@ async function guardarEdicionTienda() {
         const value = configuracionCompleta[key];
         return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
     };
-    
+
     const btn = document.getElementById('btnGuardarTienda');
     const orig = btn.innerHTML;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
@@ -2799,9 +2837,9 @@ async function guardarEdicionTienda() {
 
 async function togglePausar(slug, pausar) {
     try {
-        const res = await api(`/api/superadmin/pausar/${slug}`, { 
-            method: 'POST', 
-            body: JSON.stringify({ pausar }) 
+        const res = await api(`/api/superadmin/pausar/${slug}`, {
+            method: 'POST',
+            body: JSON.stringify({ pausar })
         });
         const data = await res.json();
         if (data.success) { showToast(pausar ? '⏸️ Tienda pausada' : '▶️ Tienda reactivada'); await loadTiendas(); }
@@ -2966,25 +3004,29 @@ function abrirTiempoModal(slug) {
     const t = allTiendas.find(x => x.id === slug);
     document.getElementById('tiempoSlug').value = slug;
     document.getElementById('tiempoFechaActual').innerText = t ? formatDate(t.fecha_vencimiento) : '—';
-    document.getElementById('tiempoDias').value = 30;
+    document.getElementById('tiempoMeses').value = 1;
+    document.getElementById('tiempoDias').value = 0;
     document.getElementById('tiempoHoras').value = 0;
     bootstrap.Modal.getOrCreateInstance(document.getElementById('tiempoModal')).show();
 }
 
 async function guardarTiempo() {
     const slug = document.getElementById('tiempoSlug').value;
-    const dias = parseInt(document.getElementById('tiempoDias').value) || 0;
-    const horas = parseInt(document.getElementById('tiempoHoras').value) || 0;
-    if (dias === 0 && horas === 0) { showToast('⚠️ Indica al menos 1 día o 1 hora', 'warning'); return; }
+    const meses = Number(document.getElementById('tiempoMeses').value) || 0;
+    const dias = Number(document.getElementById('tiempoDias').value) || 0;
+    const horas = Number(document.getElementById('tiempoHoras').value) || 0;
+    if (![meses, dias, horas].every(Number.isSafeInteger) || meses < 0 || meses > 1200 || dias < 0 || horas < 0 || (meses === 0 && dias === 0 && horas === 0)) {
+        showToast('Indica meses, días u horas válidos.', 'warning'); return;
+    }
     try {
-        const res = await api(`/api/superadmin/tiendas/${slug}/tiempo`, { 
-            method: 'POST', 
-            body: JSON.stringify({ dias, horas }) 
+        const res = await api(`/api/superadmin/tiendas/${slug}/tiempo`, {
+            method: 'POST',
+            body: JSON.stringify({ meses, dias, horas })
         });
         const data = await res.json();
         if (data.success) {
             bootstrap.Modal.getInstance(document.getElementById('tiempoModal')).hide();
-            showToast(`✅ Añadido: ${dias}d ${horas}h`);
+            showToast(`✅ Añadido: ${meses} meses, ${dias} días y ${horas} horas`);
             await loadTiendas();
         } else { showToast('❌ ' + (data.error || 'Error'), 'error'); }
     } catch { showToast('❌ Error de conexión', 'error'); }
@@ -3887,7 +3929,7 @@ async function loadPlanes() {
         const res = await api('/api/superadmin/planes');
         const planesData = await res.json();
         window.allPlanes = planesData;
-        
+
         if (!planesData.length) {
             cont.innerHTML = '<div class="alert alert-info">No hay planes configurados.</div>';
             return;
@@ -3907,9 +3949,9 @@ async function loadPlanes() {
                 </div>
             </div>
         `).join('');
-    } catch (e) { 
+    } catch (e) {
         console.error(e);
-        cont.innerHTML = '<div class="alert alert-danger">Error cargando planes</div>'; 
+        cont.innerHTML = '<div class="alert alert-danger">Error cargando planes</div>';
     }
 }
 
@@ -3982,9 +4024,9 @@ async function loadPrivacidad() {
         if (updated && p.actualizado) {
             updated.textContent = new Date(p.actualizado).toLocaleString('es-ES');
         }
-    } catch (e) { 
+    } catch (e) {
         console.error(e);
-        showToast('❌ Error cargando privacidad', 'error'); 
+        showToast('❌ Error cargando privacidad', 'error');
     }
 }
 
