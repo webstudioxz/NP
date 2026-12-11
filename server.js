@@ -991,6 +991,12 @@ app.put('/api/mi-tienda/branding-image', requireOwnerOrAdmin, async (req, res) =
         const { data: store, error: readError } = await getAccessibleStore(req, slug, 'id, configuracion');
         if (readError || !store) return res.status(404).json({ success: false, error: 'No se encontró tu tienda.' });
         uploadedUrl = await uploadDataImage(dataUrl);
+        if (!uploadedUrl) {
+            return res.status(422).json({
+                success: false,
+                error: 'La imagen no pudo validarse o publicarse. Comprueba que sea JPG, PNG o WebP y vuelve a intentarlo.'
+            });
+        }
         const current = store.configuracion || {};
         const currentBranding = current.branding && typeof current.branding === 'object' ? current.branding : {};
         const previousUrl = currentBranding.owner_image_url || '';
