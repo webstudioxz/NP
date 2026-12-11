@@ -224,7 +224,6 @@ app.use((req, res, next) => {
     if (!pathname.startsWith('/api/') ||
         pathname === '/api/health' ||
         pathname === '/api/sentinela/event' ||
-        (req.method === 'GET' && pathname === '/api/admin/sentinela/overview') ||
         (req.method === 'GET' && pathname.startsWith('/api/admin/sentinela/threats/'))) return next();
 
     const startedAt = Date.now();
