@@ -1,3 +1,5 @@
+import { getClientIp } from '../../security.js';
+
 // Limitador provisional por proceso. La siguiente fase lo migrará a un contador
 // compartido y atómico para que también cubra reinicios y varias instancias.
 export const rateLimitStore = new Map();
@@ -15,7 +17,7 @@ function cleanupExpired(now = Date.now()) {
 setInterval(() => cleanupExpired(), 60000).unref?.();
 
 export const checkRateLimit = (req, res, next) => {
-    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const ip = getClientIp(req);
     const now = Date.now();
     let record = rateLimitStore.get(ip);
 
