@@ -15,7 +15,7 @@ import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth, getAdminSession } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
-import { isBanned, getLocalBan, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody } from './security.js';
+import { isBanned, getLocalBan, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody, getClientIp, isPublicClientIp } from './security.js';
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
@@ -163,7 +163,7 @@ setInterval(() => {
 }, 5 * 60 * 1000);
 
 const checkAvailabilityRateLimit = (req, res, next) => {
-    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const ip = getClientIp(req);
     const now = Date.now();
     let attempt = availabilityAttempts.get(ip);
     if (!attempt || attempt.resetAt <= now) {
@@ -189,7 +189,7 @@ const checkAvailabilityRateLimit = (req, res, next) => {
 };
 
 const checkReservationRateLimit = (req, res, next) => {
-    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const ip = getClientIp(req);
     const now = Date.now();
     let attempt = reservationAttempts.get(ip);
     if (!attempt || attempt.resetAt <= now) {
@@ -293,7 +293,7 @@ app.use(async (req, res, next) => {
             const imageViolations = validateImagesInBody(req.body);
             if (imageViolations.length) {
                 const actor = await resolveSentinelaActor(req);
-                const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+                const ip = getClientIp(req);
                 const persisted = ip !== 'unknown' ? await banIp(ip, 'Sentinela: imagen con contenido no permitido', 'sentinela-auto', 168) : false;
                 await logSecurityEvent({
                     ip, userAgent: req.headers['user-agent'], action: req.path,
@@ -321,7 +321,7 @@ app.use(async (req, res, next) => {
         });
         if (!criticalViolations.length) return next();
 
-        const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+        const ip = getClientIp(req);
         const detections = [...new Set(criticalViolations.map(item => item.type))];
         const fields = [...new Set(criticalViolations.map(item => String(item.field || '').slice(0, 80)))];
         const suppliedSession = scanInput.body?.sessionId || scanInput.body?.session_id || req.headers['x-sentinela-session'];
@@ -350,7 +350,7 @@ app.use(async (req, res, next) => {
             code: 'SENTINELA_SECURITY_BLOCK', blocked: true
         });
     } catch (error) {
-        const ip = req.ip || 'unknown';
+        const ip = getClientIp(req);
         const actor = await resolveSentinelaActor(req);
         const tooLarge = error?.code === 'SENTINELA_INPUT_LIMIT';
         let storeContext = null;
@@ -413,8 +413,10 @@ app.use(async (req, res, next) => {
 // Caché negativa breve para no consultar Supabase en cada recurso estático.
 const ipBanCheckCache = new Map();
 app.use(async (req, res, next) => {
-    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-    if (ip === 'unknown') return next();
+    const ip = getClientIp(req);
+    // Las IP privadas vistas entre proxies no identifican al visitante y pueden
+    // ser compartidas por todos. Nunca aplicar bloqueos globales sobre ellas.
+    if (!isPublicClientIp(ip)) return next();
     const localBan = getLocalBan(ip);
     if (localBan) {
         return res.status(403).json({ success: false, error: 'Acceso temporalmente bloqueado.', banned: true });
@@ -422,14 +424,20 @@ app.use(async (req, res, next) => {
     const now = Date.now();
     let cached = ipBanCheckCache.get(ip);
     if (!cached || cached.expiresAt <= now) {
+        const pending = isBanned(ip).then(ban => {
+            const result = { ban: ban || false, expiresAt: Date.now() + 30000 };
+            ipBanCheckCache.set(ip, result);
+            return result;
+        }).catch(error => {
+            ipBanCheckCache.delete(ip);
+            throw error;
+        });
+        cached = { pending, expiresAt: Number.POSITIVE_INFINITY };
+        ipBanCheckCache.set(ip, cached);
+    }
+    if (cached.pending) {
         try {
-            const ban = await isBanned(ip);
-            cached = { ban: ban || false, expiresAt: now + 30000 };
-            if (ipBanCheckCache.size > 10000) {
-                for (const [key, value] of ipBanCheckCache) if (value.expiresAt <= now) ipBanCheckCache.delete(key);
-                if (ipBanCheckCache.size > 10000) ipBanCheckCache.clear();
-            }
-            ipBanCheckCache.set(ip, cached);
+            cached = await cached.pending;
         } catch (error) {
             console.error('[Sentinela] No se pudo verificar la lista de bloqueos:', error?.code || 'SECURITY_DB_UNAVAILABLE');
             if (req.path.startsWith('/api/')) {
@@ -475,7 +483,7 @@ app.use(async (req, res, next) => {
 
     if (publicPurchase || publicSentinelaTelemetry || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || pushOperations || createStore || adminOperation) return next();
 
-    const ip = req.ip || 'unknown';
+    const ip = getClientIp(req);
     await logSecurityEvent({
         ip, userAgent: req.headers['user-agent'],
         action: pathname, type: 'unauthorized_mutation', severity: 'high', blocked: true,
@@ -629,7 +637,7 @@ setInterval(() => {
 
 app.post('/api/pagos/generar', async (req, res) => {
     try {
-        const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+        const ip = getClientIp(req);
         if (!allowRequest(paymentAttempts, ip, 5, 15 * 60 * 1000)) {
             return res.status(429).json({ success: false, error: 'Demasiadas solicitudes de pago. Intenta más tarde.' });
         }
@@ -667,7 +675,7 @@ app.post('/api/pagos/generar', async (req, res) => {
 // Solo devuelve valido:true si el ticket existe y está en estado 'pendiente'.
 app.get('/api/pagos/check/:codigo', async (req, res) => {
     try {
-        const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+        const ip = getClientIp(req);
         if (!allowRequest(paymentCheckAttempts, ip, 30, 5 * 60 * 1000)) {
             return res.status(429).json({ valido: false });
         }
