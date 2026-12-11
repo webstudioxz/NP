@@ -1842,12 +1842,16 @@ app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
     try {
         const storeId = String(req.params.id || '').trim();
         const planId = typeof req.body?.plan === 'string' ? req.body.plan.trim() : '';
+        const duracionMeses = Number(req.body?.duracion_meses);
         if (!storeId || storeId.length > 120 || !planId || planId.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(planId)) {
             return res.status(400).json({ success: false, error: 'Identificador de tienda o plan inválido.' });
         }
+        if (!Number.isSafeInteger(duracionMeses) || duracionMeses < 1 || duracionMeses > 1200) {
+            return res.status(400).json({ success: false, error: 'La duración debe ser de al menos 1 mes y no superar 1200 meses.' });
+        }
 
         const { data: store, error: storeReadError } = await supabase.from('stores')
-            .select('id, nombre, plan, max_productos')
+            .select('id, nombre, plan, max_productos, fecha_vencimiento')
             .eq('id', storeId)
             .maybeSingle();
         if (storeReadError) throw storeReadError;
@@ -1879,9 +1883,11 @@ app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
             return res.status(400).json({ success: false, error: 'El límite de productos configurado para este plan no es válido.' });
         }
 
+        const nuevaFechaVencimiento = calculateSubscriptionExpiry(store.fecha_vencimiento, duracionMeses).toISOString();
         const { error: updateError } = await supabase.from('stores').update({
             plan: selectedPlan.id,
             max_productos: maxProductos,
+            fecha_vencimiento: nuevaFechaVencimiento,
             updated_at: new Date().toISOString()
         }).eq('id', storeId);
         if (updateError) throw updateError;
@@ -1891,7 +1897,8 @@ app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
             plan: selectedPlan.id,
             planNombre: selectedPlan.nombre || selectedPlan.id,
             max_productos: maxProductos,
-            fecha_vencimiento_conservada: true,
+            duracion_meses: duracionMeses,
+            fecha_vencimiento: nuevaFechaVencimiento,
             estado_pago_conservado: true
         });
     } catch (error) {
