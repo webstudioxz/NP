@@ -65,24 +65,31 @@ async function processNextEvent() {
   const event = Array.isArray(data) ? data[0] : data;
   if (!event) return false;
 
-  if (event.event_type !== 'order.created') {
+  const isOrderEvent = event.event_type === 'order.created';
+  const isAgentMessageEvent = event.event_type === 'agent.message.received';
+  if (!isOrderEvent && !isAgentMessageEvent) {
     await failClaim(event, 'UNSUPPORTED_EVENT_TYPE', false);
     return true;
   }
   if (!STORE_ID_RE.test(String(event.store_id || '')) ||
-      !Number.isSafeInteger(Number(event.order_id)) || Number(event.order_id) <= 0) {
+      (isOrderEvent && (!Number.isSafeInteger(Number(event.order_id)) || Number(event.order_id) <= 0)) ||
+      (isAgentMessageEvent && event.order_id !== null)) {
     await failClaim(event, 'INVALID_EVENT_REFERENCE', false);
     return true;
   }
 
   try {
-    // Datos mínimos: nunca se leen ni se envían nombre, teléfono o dirección del cliente.
-    const { data: order, error: orderError } = await supabase.from('orders')
-      .select('id,tienda,total,moneda').eq('id', Number(event.order_id)).eq('tienda', event.store_id).maybeSingle();
-    if (orderError) throw orderError;
-    if (!order) {
-      await failClaim(event, 'ORDER_NOT_FOUND_OR_STORE_MISMATCH', false);
-      return true;
+    let order = null;
+    if (isOrderEvent) {
+      // Datos mínimos: nunca se leen ni se envían nombre, teléfono o dirección del cliente.
+      const { data, error: orderError } = await supabase.from('orders')
+        .select('id,tienda,total,moneda').eq('id', Number(event.order_id)).eq('tienda', event.store_id).maybeSingle();
+      if (orderError) throw orderError;
+      order = data;
+      if (!order) {
+        await failClaim(event, 'ORDER_NOT_FOUND_OR_STORE_MISMATCH', false);
+        return true;
+      }
     }
 
     const { data: store, error: storeError } = await supabase.from('stores')
@@ -101,7 +108,7 @@ async function processNextEvent() {
     let deliveryAlreadyExisted = false;
     let { data: delivery, error: deliveryError } = await supabase.from('communication_deliveries')
       .insert({
-        outbox_id: event.id, store_id: event.store_id, order_id: Number(event.order_id),
+        outbox_id: event.id, store_id: event.store_id, order_id: isOrderEvent ? Number(event.order_id) : null,
         channel: 'owner_push', status: shouldPush ? 'processing' : 'skipped',
         idempotency_key: deliveryKey, attempt_count: shouldPush ? 1 : 0,
         started_at: shouldPush ? new Date().toISOString() : null,
@@ -162,8 +169,10 @@ async function processNextEvent() {
 
     if (shouldPush && !['sent', 'partial', 'skipped', 'uncertain'].includes(delivery.status)) {
       const result = await sendPushToAll({
-        title: 'Nuevo pedido recibido',
-        body: `Pedido #${order.id} · Total: ${Number(order.total || 0).toFixed(2)} ${String(order.moneda || 'CUP').slice(0, 3)}`,
+        title: isOrderEvent ? 'Nuevo pedido recibido' : 'Nuevo mensaje para tu agente',
+        body: isOrderEvent
+          ? `Pedido #${order.id} · Total: ${Number(order.total || 0).toFixed(2)} ${String(order.moneda || 'CUP').slice(0, 3)}`
+          : 'Un cliente ha enviado un mensaje a la atención de tu tienda.',
         url: `/admin-cliente?tienda=${event.store_id}`,
         tienda: event.store_id
       });

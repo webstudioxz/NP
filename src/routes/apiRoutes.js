@@ -656,6 +656,19 @@ function serializeAgentMessage(message) {
     };
 }
 
+async function enqueueAgentOwnerNotification({ tienda, conversationId, requestId }) {
+    const { error } = await supabase.from('communication_outbox').upsert({
+        store_id: tienda,
+        order_id: null,
+        event_type: 'agent.message.received',
+        channel: 'orchestrator',
+        status: 'pending',
+        idempotency_key: `agent:${tienda}:${conversationId}:${requestId}`,
+        payload: { conversation_id: conversationId }
+    }, { onConflict: 'idempotency_key', ignoreDuplicates: true });
+    if (error) throw error;
+}
+
 async function processAgentConversationMessage({ tienda, conversationId, agent, message, requestId, channel, actorUserId = null }) {
     const { data: priorReply, error: priorReplyError } = await supabase.from('agent_messages')
         .select('id,sender_role,content,intent,created_at')
@@ -666,6 +679,9 @@ async function processAgentConversationMessage({ tienda, conversationId, agent, 
             .select('id,sender_role,content,intent,created_at')
             .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', agent.agent_id).eq('request_id', requestId).eq('sender_role', 'user').maybeSingle();
         if (priorUserError) throw priorUserError;
+        if (channel === 'storefront_web' && priorUser) {
+            await enqueueAgentOwnerNotification({ tienda, conversationId, requestId });
+        }
         return { duplicate: true, messages: [priorUser, priorReply].filter(Boolean), sentinelaRecorded: true };
     }
     const { error: userInsertError } = await supabase.from('agent_messages').upsert({
@@ -701,6 +717,9 @@ async function processAgentConversationMessage({ tienda, conversationId, agent, 
         .select('id,sender_role,content,intent,created_at')
         .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', agent.agent_id).eq('request_id', requestId).eq('sender_role', 'assistant').single();
     if (savedReplyError) throw savedReplyError;
+    if (channel === 'storefront_web') {
+        await enqueueAgentOwnerNotification({ tienda, conversationId, requestId });
+    }
     const now = new Date().toISOString();
     const { error: updateConversationError } = await supabase.from('agent_conversations')
         .update({ last_message_at: now, updated_at: now })
