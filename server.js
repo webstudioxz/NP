@@ -853,26 +853,41 @@ app.get('/api/mi-tienda', requireOwnerOrAdmin, async (req, res) => {
 // Devuelve exclusivamente las tiendas vinculadas a la identidad autenticada.
 // Se usa en Perfil para que el propietario pueda elegir entre sus negocios
 // comerciales y de reservas sin mezclar sus administraciones.
-app.get('/api/mis-tiendas', requireSupabaseAuth, async (req, res) => {
+app.get('/api/mis-tiendas', requireOwnerOrAdmin, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     try {
-        const { data: ownedStores, error } = await supabase.from('stores')
-            .select('id, nombre, configuracion')
-            .eq('owner_id', req.user.id);
-        if (error) throw error;
-        let stores = (ownedStores || []).map(store => ({ ...store, admin_managed: false }));
-        if (req.isCentralAdmin === true) {
-            const { data: centralStores, error: centralError } = await supabase.from('stores')
+        let stores = [];
+        if (req.isAdminSession === true) {
+            const { data, error } = await supabase.from('stores')
                 .select('id, nombre, configuracion')
                 .is('owner_id', null);
-            if (centralError) throw centralError;
-            stores = stores.concat((centralStores || []).map(store => ({ ...store, admin_managed: true })));
+            if (error) throw error;
+            stores = (data || []).map(store => ({ ...store, admin_managed: true }));
+        } else {
+            const { data: ownedStores, error } = await supabase.from('stores')
+                .select('id, nombre, configuracion')
+                .eq('owner_id', req.user.id);
+            if (error) throw error;
+            stores = (ownedStores || []).map(store => ({ ...store, admin_managed: false }));
+            if (req.isCentralAdmin === true) {
+                const { data: centralStores, error: centralError } = await supabase.from('stores')
+                    .select('id, nombre, configuracion')
+                    .is('owner_id', null);
+                if (centralError) throw centralError;
+                stores = stores.concat((centralStores || []).map(store => ({ ...store, admin_managed: true })));
+            }
         }
-        stores = stores.filter(store => store && typeof store.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(store.id));
+        const uniqueStores = new Map();
+        for (const store of stores) {
+            if (store && typeof store.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(store.id)) {
+                uniqueStores.set(store.id, store);
+            }
+        }
+        stores = [...uniqueStores.values()];
         stores.sort((a, b) => String(a.nombre || a.id).localeCompare(String(b.nombre || b.id), 'es'));
         return res.json({ success: true, stores });
     } catch (error) {
-        console.error('[MiTiendas] No se pudieron consultar las tiendas del propietario:', error?.code || 'OWNER_STORES_QUERY_FAILED');
+        console.error('[MiTiendas] No se pudieron consultar las tiendas autorizadas:', error?.code || 'AUTHORIZED_STORES_QUERY_FAILED');
         return res.status(503).json({ success: false, error: 'No se pudieron consultar tus tiendas.' });
     }
 });
