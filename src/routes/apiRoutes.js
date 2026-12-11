@@ -556,9 +556,13 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                         : action === 'web_disable' ? 'agent_web_chat_disabled'
                             : action === 'whatsapp_auto' ? 'agent_whatsapp_mode_automatic'
                                 : action === 'whatsapp_manual' ? 'agent_whatsapp_mode_manual' : 'agent_whatsapp_mode_paused';
-            await recordSentinelaAgentEvent(supabase, {
+            const telemetryResult = await recordSentinelaAgentEvent(supabase, {
                 event, storeId: tienda, agentId: agent.agent_id, actorUserId: req.user.id
             });
+            if (!telemetryResult?.ok) {
+                sentinelaRecorded = false;
+                console.error('[StoreAgent] Evento rechazado por Centinela:', event);
+            }
         } catch (telemetryError) {
             sentinelaRecorded = false;
             console.error('[StoreAgent] Cambio de estado sin telemetría:', telemetryError.code || 'AGENT_TELEMETRY_FAILED');
