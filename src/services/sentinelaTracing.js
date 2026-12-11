@@ -227,6 +227,25 @@ export function sentinelaRequestContext(rawClient) {
           });
         });
       }
+      if (route.startsWith('/api/')) {
+        // Cada petición HTTP a la API queda registrada aunque no llegue a consultar la BD
+        // (por ejemplo, 401, 403, 404, 409 o 429).
+        void recordSentinelaStage({
+          stage: 'api_request_received',
+          state: 'processing',
+          department: departmentFor(null, route)
+        });
+        res.once('finish', () => {
+          const status = res.statusCode;
+          void recordSentinelaStage({
+            stage: status >= 500 ? 'api_response_failed' : status >= 400 ? 'api_response_rejected' : 'api_response_completed',
+            state: status >= 500 ? 'failed' : status >= 400 ? 'rejected' : 'completed',
+            department: departmentFor(null, route),
+            errorCode: status >= 500 ? 'HTTP_SERVER_ERROR' : status >= 400 ? 'HTTP_REQUEST_REJECTED' : null,
+            terminal: true
+          });
+        });
+      }
       next();
     });
   };
