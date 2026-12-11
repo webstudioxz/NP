@@ -275,7 +275,7 @@ app.use((req, res, next) => {
 });
 
 // Sentinela Shield — inspección activa de ruta, query y cuerpos.
-const SENTINELA_CRITICAL_TYPES = new Set(['sql_injection', 'nosql_injection', 'xss', 'path_traversal', 'shell_injection', 'secret_probe']);
+const SENTINELA_CRITICAL_TYPES = new Set(['sql_injection', 'nosql_injection', 'xss', 'path_traversal', 'shell_injection', 'secret_probe', 'database_schema_probe']);
 
 function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes: 0 }) {
     if (depth > 12 || ++budget.nodes > 5000) {
@@ -405,6 +405,11 @@ app.use(async (req, res, next) => {
         const violations = scanObject(scanInput);
         const secretProbe = /(?:\/\.env\b|\/\.git\b|\/proc\/self\/environ\b|\/etc\/passwd\b|\/api\/(?:env|secrets?|debug)\b|process\.env\b|SUPABASE_(?:SERVICE_ROLE_KEY|ANON_KEY|ACCESS_TOKEN)|SERVICE_ROLE_KEY|ADMIN_PASSWORD|SUPERADMIN_EMAILS|OCR_SERVICE_TOKEN|SIGHTENGINE_SECRET|ALLOWED_ORIGINS|DATABASE_URL|JWT_SECRET|VAPID_PRIVATE_KEY)/i.test(JSON.stringify(scanInput));
         if (secretProbe) violations.push({ type: 'secret_probe', field: 'request', sample: 'sensitive_resource_probe' });
+        // Reconocimiento explícito de catálogos/metadatos internos de PostgreSQL.
+        // Se inspeccionan ruta y query, no el texto libre de formularios de clientes.
+        const schemaProbeInput = String(scanInput.path || '') + ' ' + JSON.stringify(scanInput.query || {});
+        const schemaProbe = /(?:^|[\/?&="])(?:pg_catalog|information_schema|pg_policies|pg_tables|pg_class|pg_roles|pg_authid|pg_stat_activity|pg_settings|pg_proc|pg_namespace|pg_attribute|pg_indexes)(?:[\/?&="]|$)/i.test(schemaProbeInput);
+        if (schemaProbe) violations.push({ type: 'database_schema_probe', field: 'path_or_query', sample: 'postgres_metadata_enumeration' });
         const criticalViolations = violations.filter(item => {
             if (!SENTINELA_CRITICAL_TYPES.has(item.type)) return false;
             if (item.type !== 'sql_injection') return true;
@@ -444,7 +449,7 @@ app.use(async (req, res, next) => {
         ].some(marker => requestPathLower.includes(marker)) ||
             ['PROCESS.ENV', 'SUPABASE_SERVICE_ROLE_KEY', 'SERVICE_ROLE_KEY', 'ADMIN_PASSWORD', 'JWT_SECRET', 'VAPID_PRIVATE_KEY']
                 .some(marker => queryPayloadUpper.includes(marker));
-        const highConfidence = highConfidenceSecretProbe || hasScriptExecution ||
+        const highConfidence = highConfidenceSecretProbe || schemaProbe || hasScriptExecution ||
             criticalViolations.some(item => item.type === 'sql_injection') ||
             (criticalViolations.some(item => item.type === 'nosql_injection') && hasNoSqlOperator) ||
             (criticalViolations.some(item => item.type === 'shell_injection') && hasShellExecution) ||
@@ -526,7 +531,7 @@ app.use(async (req, res, next) => {
                 accountSuspended,
                 blockScope: accountSuspended ? 'request_and_permanent_account_ban' :
                     (ipBanPersisted ? (anonymousPermanentSourceBan
-                        ? 'request_and_persistent_anonymous_source_ban_100_years'
+                        ? 'request_and_permanent_anonymous_source_ban'
                         : 'request_and_ip_7_days') : 'request_only'),
                 anonymousSourceBan: anonymousPermanentSourceBan && ipBanPersisted,
                 anonymousSourceBanPermanent: anonymousPermanentSourceBan && ipBanPersisted,
