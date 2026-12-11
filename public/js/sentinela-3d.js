@@ -396,15 +396,14 @@
         const previous=latestBySession.get(flowId);
         // Solo los eventos de navegador activan el recorrido usuario -> módulo.
         if(item.origin==='server'){
-          // Los eventos internos del servidor no generan rutas visuales genéricas.
-          // Solo las etapas URL, API y BD instrumentadas arriba mueven los impulsos.
+          // Un evento del servidor sin transición instrumentada no genera pulsos.
         }else{
-          if(previous)pulse(previous,'core','flow');
-          else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');pulse(storeNode.id,'core','flow');}
-          else pulse(target,'core','flow');
-          pulse('core',target,'flow');
-          if(target!=='server')pulse(target,'server','flow');
-          pulse('server','supabase','flow');
+          // La navegación cambia el módulo visible; no se dibuja una petición de red
+          // hasta que el backend registre api_request_started.
+          if(previous)pulse(previous,target,'flow');
+          else if(userNode&&storeNode)pulse(userNode.id,storeNode.id,'flow');
+          else if(storeNode)pulse(storeNode.id,target,'flow');
+          else pulse('web',target,'flow');
         }
         latestBySession.set(flowId,target);
         const session=sessions.get(flowId)||{id:flowId,sessionId,history:[]};
