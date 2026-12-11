@@ -1019,7 +1019,8 @@
         </div>
 
         <div class="sentinel-kpis">
-            <article><span>Visitantes activos · 5 min</span><strong id="sentinelActiveUsers">—</strong><small>Sesiones anónimas únicas</small></article>
+            <article><span>Usuarios autenticados activos · 5 min</span><strong id="sentinelActiveUsers">—</strong><small>Identidades verificadas</small></article>
+            <article><span>Visitantes activos · 5 min</span><strong id="sentinelActiveVisitors">—</strong><small>Sesiones anónimas únicas</small></article>
             <article><span>Eventos · 24 horas</span><strong id="sentinelEvents24h">—</strong><small>Registros confirmados en Supabase</small></article>
             <article><span>Productos vistos</span><strong id="sentinelProducts">—</strong><small>Vistas y aperturas de producto</small></article>
             <article><span>Pedidos iniciados</span><strong id="sentinelOrders">—</strong><small>Inicio y envío de checkout</small></article>
@@ -1073,8 +1074,8 @@
             <div class="sentinel-module-head"><span><i class="fas fa-shop"></i> Ecosistema por tienda</span><small>SEPARACIÓN MULTI-TENANT · DATOS OBSERVADOS</small></div>
             <div class="table-responsive">
                 <table class="table mb-0">
-                    <thead><tr><th>Tienda</th><th>Estado</th><th>Sesiones activas · 5 min</th><th>Eventos recientes</th><th>Última señal</th></tr></thead>
-                    <tbody id="sentinelStoreRows"><tr><td colspan="5" class="text-center text-muted py-4">Cargando actividad por tienda...</td></tr></tbody>
+                    <thead><tr><th>Tienda</th><th>Estado</th><th>Usuarios autenticados · 5 min</th><th>Visitantes · 5 min</th><th>Sesiones · 5 min</th><th>Eventos recientes</th><th>Última señal</th></tr></thead>
+                    <tbody id="sentinelStoreRows"><tr><td colspan="7" class="text-center text-muted py-4">Cargando actividad por tienda...</td></tr></tbody>
                 </table>
             </div>
             <p class="sentinel-module-note">Las sesiones se agrupan por identificador de tienda. Los eventos recientes corresponden a la ventana visible de telemetría; cero eventos no significa que la tienda esté desconectada.</p>
@@ -1087,8 +1088,8 @@
             <div class="sentinel-module-head"><span><i class="fas fa-wave-square"></i> Actividad reciente</span><small id="sentinelUpdatedAt">SIN ACTUALIZAR</small></div>
             <div class="table-responsive">
                 <table class="table mb-0">
-                    <thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Ruta</th><th>Método HTTP</th><th>Resultado / latencia</th><th>Sesión</th></tr></thead>
-                    <tbody id="sentinelActivityRows"><tr><td colspan="7" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody>
+                    <thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Usuario / identidad</th><th>Ruta</th><th>Método HTTP</th><th>Resultado / latencia</th><th>Sesión</th></tr></thead>
+                    <tbody id="sentinelActivityRows"><tr><td colspan="8" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody>
                 </table>
             </div>
         </article>
@@ -2227,14 +2228,17 @@ function renderSentinelaActivityRows(rows, sourceEvents) {
         const date = new Date(item.timestamp);
         const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
         const session = String(item.session || '').slice(0,8);
+        const identity = item.identityVerified === true && item.actorUserId
+            ? (String(item.actorRole || 'usuario verificado') + ' · ' + String(item.actorUserId).slice(0,8))
+            : (item.identityStatus === 'visitor_or_anonymous' ? 'Visitante / anónimo' : 'Identidad no atribuida');
         const isApiRequest = item.event === 'api_request' && item.origin === 'server';
         const method = isApiRequest && item.method ? item.method : '—';
         const status = Number.isInteger(item.httpStatus) ? item.httpStatus : null;
         const resultLabel = status === null ? '—' : status >= 500 ? 'ERROR' : status >= 400 ? 'RECHAZADO' : 'OK';
         const latency = Number.isFinite(item.durationMs) ? ` · ${Math.round(item.durationMs)} ms` : '';
         const resultTone = status >= 500 ? 'text-danger' : status >= 400 ? 'text-warning-emphasis' : 'text-success';
-        return `<tr><td data-label="Hora">${time}</td><td data-label="Evento"><strong>${escapeHtml(eventLabels[item.event] || item.event)}</strong>${item.agentId ? `<small class="d-block text-muted">Agente ${escapeHtml(String(item.agentId).slice(0,8))} · ${escapeHtml(item.agentStatus || 'estado desconocido')} · motor catálogo ${item.catalogEngineEnabled ? 'activo' : 'inactivo'} · WhatsApp ${item.whatsappCloudEnabled ? 'conectado' : 'desconectado'}</small>` : ''}${item.conversationId ? `<small class="d-block text-muted">Conversación ${escapeHtml(String(item.conversationId).slice(0,8))} · intención ${escapeHtml(item.agentIntent || 'sin clasificar')}${item.matchedProductId ? ' · producto #' + escapeHtml(item.matchedProductId) : ''} · ${escapeHtml(item.agentChannel || 'canal no identificado')}</small>` : ''}${item.errorCode ? `<small class="d-block text-warning-emphasis">${escapeHtml(item.errorCode)} · HTTP ${Number(item.httpStatus || 0)}${item.limitField ? ' · ' + escapeHtml(item.limitField) : ''}</small>` : ''} </td><td data-label="Tienda">${escapeHtml(item.storeName || item.store || (isApiRequest ? 'API global' : '—'))}</td><td data-label="Ruta">${escapeHtml(item.route || '/')}</td><td data-label="Método HTTP"><span class="sentinel-session-tag">${escapeHtml(method)}</span></td><td data-label="Resultado / latencia"><strong class="${resultTone}">${escapeHtml(resultLabel)}${status === null ? '' : ' · HTTP ' + status}</strong><small class="d-block text-muted">${escapeHtml(latency)}</small></td><td data-label="Sesión"><span class="sentinel-session-tag">${escapeHtml(session || (isApiRequest ? 'petición sin sesión atribuida' : '—'))}</span></td></tr>`;
-    }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">' + (selectedSentinelStore ? 'No hay eventos visibles para esta tienda en la ventana consultada.' : selectedSentinelSystem ? 'No hay eventos de este subsistema en la ventana consultada.' : 'Todavía no hay actividad. Abre una tienda pública para generar los primeros eventos.') + '</td></tr>';
+        return `<tr><td data-label="Hora">${time}</td><td data-label="Evento"><strong>${escapeHtml(eventLabels[item.event] || item.event)}</strong>${item.agentId ? `<small class="d-block text-muted">Agente ${escapeHtml(String(item.agentId).slice(0,8))} · ${escapeHtml(item.agentStatus || 'estado desconocido')} · motor catálogo ${item.catalogEngineEnabled ? 'activo' : 'inactivo'} · WhatsApp ${item.whatsappCloudEnabled ? 'conectado' : 'desconectado'}</small>` : ''}${item.conversationId ? `<small class="d-block text-muted">Conversación ${escapeHtml(String(item.conversationId).slice(0,8))} · intención ${escapeHtml(item.agentIntent || 'sin clasificar')}${item.matchedProductId ? ' · producto #' + escapeHtml(item.matchedProductId) : ''} · ${escapeHtml(item.agentChannel || 'canal no identificado')}</small>` : ''}${item.errorCode ? `<small class="d-block text-warning-emphasis">${escapeHtml(item.errorCode)} · HTTP ${Number(item.httpStatus || 0)}${item.limitField ? ' · ' + escapeHtml(item.limitField) : ''}</small>` : ''} </td><td data-label="Tienda">${escapeHtml(item.storeName || item.store || (isApiRequest ? 'API global' : '—'))}</td><td data-label="Usuario / identidad">${escapeHtml(identity)}</td><td data-label="Ruta">${escapeHtml(item.route || '/')}</td><td data-label="Método HTTP"><span class="sentinel-session-tag">${escapeHtml(method)}</span></td><td data-label="Resultado / latencia"><strong class="${resultTone}">${escapeHtml(resultLabel)}${status === null ? '' : ' · HTTP ' + status}</strong><small class="d-block text-muted">${escapeHtml(latency)}</small></td><td data-label="Sesión"><span class="sentinel-session-tag">${escapeHtml(session || (isApiRequest ? 'petición sin sesión atribuida' : '—'))}</span></td></tr>`;
+    }).join('') : '<tr><td colspan="8" class="text-center text-muted py-4">' + (selectedSentinelStore ? 'No hay eventos visibles para esta tienda en la ventana consultada.' : selectedSentinelSystem ? 'No hay eventos de este subsistema en la ventana consultada.' : 'Todavía no hay actividad. Abre una tienda pública para generar los primeros eventos.') + '</td></tr>';
 }
 
 window.addEventListener('sentinela:store-select', event => {
@@ -2261,6 +2265,7 @@ async function loadSentinela() {
         const productCount = (counts.product_view || 0) + (counts.product_modal || 0);
         const orderCount = (counts.order_start || 0) + (counts.order_submitted || 0);
         document.getElementById('sentinelActiveUsers').textContent = Number(data.activeUsers || 0).toLocaleString('es-ES');
+        document.getElementById('sentinelActiveVisitors').textContent = Number(data.activeVisitors || 0).toLocaleString('es-ES');
         document.getElementById('sentinelEvents24h').textContent = Number(data.events24h || 0).toLocaleString('es-ES');
         document.getElementById('sentinelProducts').textContent = productCount.toLocaleString('es-ES');
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
@@ -2281,10 +2286,12 @@ async function loadSentinela() {
                     : 'Sin señal reciente';
                 const status = statusLabels[store.status] || 'SIN ESTADO';
                 return '<tr data-sentinel-store-row="' + escapeHtml(store.id) + '"><td><button type="button" class="btn btn-link p-0 text-start fw-bold" data-sentinel-store="' + escapeHtml(store.id) + '">' + escapeHtml(store.name || store.id) + '</button><small class="d-block text-muted">' + escapeHtml(store.id) + '</small></td>' +
-                    '<td>' + escapeHtml(status) + '</td><td>' + Number(store.activeSessions || 0).toLocaleString('es-ES') +
+                    '<td>' + escapeHtml(status) + '</td><td>' + Number(store.activeUsers || 0).toLocaleString('es-ES') +
+                    '</td><td>' + Number(store.activeVisitors || 0).toLocaleString('es-ES') +
+                    '</td><td>' + Number(store.activeSessions || 0).toLocaleString('es-ES') +
                     '</td><td>' + Number(store.recentEvents || 0).toLocaleString('es-ES') +
                     '</td><td><span>' + escapeHtml(store.lastEvent || '—') + '</span><small class="d-block text-muted">' + escapeHtml(lastTime) + '</small></td></tr>';
-            }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">No hay tiendas registradas en la consulta.</td></tr>';
+            }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">No hay tiendas registradas en la consulta.</td></tr>';
         }
         document.getElementById('sentinelUpdatedAt').textContent = data.updatedAt ? 'ACTUALIZADO ' + new Date(data.updatedAt).toLocaleTimeString('es-ES') : 'SIN DATOS';
 
