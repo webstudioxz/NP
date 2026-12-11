@@ -2034,15 +2034,17 @@
         const meses = prompt('¿Cuántos meses?', '1') || '1';
         const codigoPago = prompt('Código de pago (opcional)', '') || '';
         try {
-            const res = await fetch('/api/solicitar-upgrade-plan', {
+            const cantidadMeses = Number.parseInt(meses, 10);
+            if (!Number.isInteger(cantidadMeses) || cantidadMeses < 1 || cantidadMeses > 12) {
+                alert('Selecciona una duración entre 1 y 12 meses.');
+                return;
+            }
+            const res = await ownerApiFetch('/api/solicitar-upgrade-plan', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    user_id: currentUser?.id || null,
-                    email: currentUser?.email || '',
                     tienda_slug: myStore.id,
-                    plan_actual: myStore.plan || 'prueba',
                     plan_deseado: planDeseado,
-                    meses: parseInt(meses) || 1,
+                    meses: cantidadMeses,
                     codigo_pago: codigoPago || null
                 })
             });

@@ -1073,6 +1073,66 @@ router.post('/product-ratings', limitProductRating, requireSupabaseAuth, async (
 // o con sesión inválida no deben agotar el límite de compradores legítimos.
 router.post('/pedidos', requireSupabaseAuth, checkRateLimit, createOrder);
 
+router.post('/solicitar-upgrade-plan', requireSupabaseAuth, async (req, res) => {
+    const tiendaSlug = typeof req.body?.tienda_slug === 'string' ? req.body.tienda_slug.trim() : '';
+    const planDeseado = typeof req.body?.plan_deseado === 'string' ? req.body.plan_deseado.trim().toLowerCase() : '';
+    const meses = Number(req.body?.meses);
+    const codigoPago = typeof req.body?.codigo_pago === 'string' ? req.body.codigo_pago.trim() : '';
+
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaSlug) || !/^[a-z0-9_-]{1,40}$/.test(planDeseado)) {
+        return res.status(400).json({ success: false, error: 'La tienda o el plan seleccionado no son válidos.' });
+    }
+    if (!Number.isInteger(meses) || meses < 1 || meses > 12 || codigoPago.length > 100) {
+        return res.status(400).json({ success: false, error: 'Revisa la duración o el código de pago.' });
+    }
+
+    try {
+        let storeQuery = supabase.from('stores')
+            .select('id,nombre,plan,owner_id')
+            .eq('id', tiendaSlug);
+        if (req.isCentralAdmin !== true) storeQuery = storeQuery.eq('owner_id', req.user.id);
+        const { data: store, error: storeError } = await storeQuery.maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ success: false, error: 'No tienes acceso a esta tienda.' });
+
+        const { data: plan, error: planError } = await supabase.from('plans')
+            .select('id,nombre,activo,requiere_pago')
+            .eq('id', planDeseado).maybeSingle();
+        if (planError) throw planError;
+        if (!plan || plan.activo !== true || plan.requiere_pago !== true || plan.id === store.plan) {
+            return res.status(400).json({ success: false, error: 'El plan elegido no está disponible para solicitarlo.' });
+        }
+
+        const { data: pending, error: pendingError } = await supabase.from('solicitudes')
+            .select('id').eq('tipo', 'upgrade_plan').eq('tienda_slug', tiendaSlug)
+            .eq('estado', 'pendiente').limit(1);
+        if (pendingError) throw pendingError;
+        if (pending?.length) return res.status(409).json({ success: false, error: 'Esta tienda ya tiene una solicitud de cambio de plan pendiente.' });
+
+        const { data: solicitud, error: insertError } = await supabase.from('solicitudes').insert({
+            tipo: 'upgrade_plan',
+            user_id: req.user.id,
+            email: req.user.email || null,
+            tienda_actual: store.nombre || store.id,
+            tienda_slug: store.id,
+            plan_actual: store.plan || 'prueba',
+            plan_deseado: plan.id,
+            meses,
+            codigo_pago: codigoPago || null,
+            motivo: 'Solicitud de cambio de plan desde el panel del propietario',
+            estado: 'pendiente',
+            ip_solicitante: String(req.ip || '').slice(0, 128),
+            user_agent: String(req.get('user-agent') || '').slice(0, 500)
+        }).select('id,estado,created_at').single();
+        if (insertError) throw insertError;
+
+        return res.status(201).json({ success: true, solicitud });
+    } catch (error) {
+        console.error('[PlanRequest] No se pudo registrar la solicitud:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo registrar la solicitud. Inténtalo nuevamente.' });
+    }
+});
+
 router.get('/push/public-key', (req, res) => res.json({ publicKey: process.env.VAPID_PUBLIC_KEY }));
 
 

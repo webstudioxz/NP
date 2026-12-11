@@ -434,4 +434,92 @@ router.get('/security/check/:ip', async (req, res) => {
     }
 });
 
+// Solicitudes del propietario: consulta y aprobación exclusivamente desde Admin Central.
+router.get('/solicitudes', async (_req, res) => {
+    try {
+        const { data, error } = await supabase.from('solicitudes')
+            .select('id,tipo,user_id,email,tienda_actual,tienda_slug,plan_actual,plan_deseado,meses,codigo_pago,motivo,estado,created_at,processed_at,motivo_admin')
+            .order('created_at', { ascending: false }).limit(200);
+        if (error) throw error;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, solicitudes: data || [] });
+    } catch (error) {
+        console.error('[admin:solicitudes] Error consultando solicitudes:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, solicitudes: [], error: 'No se pudieron cargar las solicitudes.' });
+    }
+});
+
+router.post('/solicitudes/:id/aprobar', async (req, res) => {
+    const id = Number(req.params.id);
+    const accion = req.body?.accion;
+    if (!Number.isSafeInteger(id) || id < 1 || !['aprobar', 'rechazar'].includes(accion)) {
+        return res.status(400).json({ success: false, error: 'Solicitud o acción inválida.' });
+    }
+
+    let claimed = false;
+    try {
+        const { data: request, error: claimError } = await supabase.from('solicitudes')
+            .update({ estado: 'procesando' })
+            .eq('id', id).eq('estado', 'pendiente')
+            .select('id,tipo,user_id,tienda_slug,plan_deseado,estado')
+            .maybeSingle();
+        if (claimError) throw claimError;
+        if (!request) return res.status(409).json({ success: false, error: 'La solicitud ya fue procesada o está siendo atendida.' });
+        claimed = true;
+
+        if (accion === 'rechazar') {
+            const { error: rejectError } = await supabase.from('solicitudes').update({
+                estado: 'rechazado', processed_at: new Date().toISOString(),
+                motivo_admin: 'Solicitud rechazada por Administración Central'
+            }).eq('id', id).eq('estado', 'procesando');
+            if (rejectError) throw rejectError;
+            return res.json({ success: true, estado: 'rechazado' });
+        }
+
+        if (request.tipo !== 'upgrade_plan') {
+            await supabase.from('solicitudes').update({ estado: 'pendiente' }).eq('id', id).eq('estado', 'procesando');
+            return res.status(409).json({ success: false, error: 'Este tipo de solicitud requiere un flujo de aprobación diferente.' });
+        }
+
+        const { data: plan, error: planError } = await supabase.from('plans')
+            .select('id,nombre,max_productos,activo,requiere_pago')
+            .eq('id', request.plan_deseado).maybeSingle();
+        if (planError) throw planError;
+        if (!plan || plan.activo !== true || plan.requiere_pago !== true ||
+            !Number.isSafeInteger(Number(plan.max_productos)) || Number(plan.max_productos) < 1) {
+            throw new Error('El plan solicitado ya no está disponible o tiene límites inválidos.');
+        }
+
+        if (typeof request.user_id !== 'string' || !request.user_id) {
+            throw new Error('La solicitud no contiene la identidad autenticada del propietario.');
+        }
+        const { data: store, error: storeError } = await supabase.from('stores')
+            .select('id,owner_id').eq('id', request.tienda_slug)
+            .eq('owner_id', request.user_id).maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) throw new Error('La tienda ya no pertenece al usuario que realizó la solicitud.');
+
+        const { error: updateStoreError } = await supabase.from('stores').update({
+            plan: plan.id,
+            max_productos: Number(plan.max_productos),
+            updated_at: new Date().toISOString()
+        }).eq('id', store.id).eq('owner_id', store.owner_id);
+        if (updateStoreError) throw updateStoreError;
+
+        const { error: approveError } = await supabase.from('solicitudes').update({
+            estado: 'aprobado', processed_at: new Date().toISOString(),
+            motivo_admin: `Plan ${plan.nombre || plan.id} asignado por Administración Central`
+        }).eq('id', id).eq('estado', 'procesando');
+        if (approveError) throw approveError;
+
+        return res.json({ success: true, estado: 'aprobado', plan: plan.id, max_productos: Number(plan.max_productos) });
+    } catch (error) {
+        if (claimed) {
+            await supabase.from('solicitudes').update({ estado: 'pendiente' }).eq('id', id).eq('estado', 'procesando');
+        }
+        console.error('[admin:solicitudes] Error procesando solicitud:', error.code || error.message || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo procesar la solicitud. Sigue pendiente para revisarla nuevamente.' });
+    }
+});
+
 export default router;
