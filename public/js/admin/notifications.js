@@ -91,26 +91,19 @@ window.AdminNotifications = {
             await reg.update();
             await navigator.serviceWorker.ready;
 
-            // 2. Eliminar suscripción vieja del navegador (para evitar error p256dh)
+            // Una suscripción del navegador puede servir a varias tiendas de la misma cuenta.
+            // Nunca se elimina para registrar otra tienda: cada asociación se guarda en el servidor.
             let subscription = await reg.pushManager.getSubscription();
-            if (subscription) {
-                console.log('🗑️ Eliminando suscripción vieja...');
-                await subscription.unsubscribe();
+            if (!subscription) {
+                const res = await fetch('/api/push/public-key', { cache: 'no-store' });
+                const { publicKey } = await res.json();
+                if (!publicKey) throw new Error('El servicio de notificaciones no está configurado (VAPID).');
+                const convertedKey = this.urlBase64ToUint8Array(publicKey);
+                subscription = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: convertedKey
+                });
             }
-
-            // 3. Obtener llave VAPID
-            const res = await fetch('/api/push/public-key');
-            const { publicKey } = await res.json();
-            if (!publicKey) return AdminUI.showToast('❌ Error VAPID', 'error');
-
-            const convertedKey = this.urlBase64ToUint8Array(publicKey);
-            
-            // 4. Crear nueva suscripción
-            console.log('🔄 Creando nueva suscripción...');
-            subscription = await reg.pushManager.subscribe({ 
-                userVisibleOnly: true, 
-                applicationServerKey: convertedKey 
-            });
 
             const subJSON = subscription.toJSON();
             console.log('📦 Datos:', subJSON);
@@ -160,15 +153,28 @@ window.AdminNotifications = {
                 return;
             }
             const subscription = await reg.pushManager.getSubscription();
-            if (subscription) await subscription.unsubscribe();
+            const tiendaId = this.getTiendaId();
+            if (subscription?.endpoint) {
+                const authHeaders = await this.getAuthHeaders();
+                const response = await fetch('/api/push/subscribe', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json', ...authHeaders },
+                    body: JSON.stringify({ endpoint: subscription.endpoint, tienda_id: tiendaId || null })
+                });
+                if (!response.ok) throw new Error('No se pudo desactivar la notificación de esta tienda.');
+            }
+            // La suscripción local se conserva para no desconectar otras tiendas del mismo navegador.
             this.updateButtonState(false);
-            AdminUI.showToast('🔕 Desactivadas', 'warning');
-        } catch (e) {}
+            AdminUI.showToast('🔕 Notificaciones desactivadas para esta tienda', 'warning');
+        } catch (e) {
+            AdminUI.showToast(e.message || 'No se pudo desactivar la notificación.', 'error');
+        }
     },
 
     async toggle() {
         if (!this.isSupported()) return;
-        if (await this.isSubscribed()) await this.unsubscribe();
+        const tiendaId = this.getTiendaId();
+        if (await this.isRegisteredForTienda(tiendaId)) await this.unsubscribe();
         else await this.subscribe();
     },
 

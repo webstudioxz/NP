@@ -423,6 +423,9 @@ router.get('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
 });
 
 router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
+    if (req.isCentralAdmin !== true) {
+        return res.status(403).json({ success: false, error: 'El registro y la activación del agente se gestionan desde Administración Central.' });
+    }
     const tienda = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
         return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });

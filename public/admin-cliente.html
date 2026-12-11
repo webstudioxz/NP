@@ -326,16 +326,13 @@
         <div class="card" id="cardStoreAgent">
             <div class="card-header"><i class="fas fa-robot"></i> Agente inteligente de esta tienda</div>
             <div class="card-body">
-                <p class="text-muted small mb-3">El agente tiene identidad y conversaciones separadas por tienda. Puedes activar la atención web pública cuando quieras. WhatsApp oficial y respuestas con IA generativa siguen pendientes.</p>
+                <p class="text-muted small mb-3">La identidad del agente, su conexión y el número oficial se administran desde Administración Central. Aquí puedes consultar el estado y elegir el modo de atención cuando la conexión esté habilitada.</p>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                     <strong>Estado:</strong>
                     <span id="storeAgentStatus" class="badge bg-secondary">Consultando…</span>
                 </div>
                 <p id="storeAgentDescription" class="small text-muted mb-3">Verificando el permiso Premium y el registro del agente.</p>
                 <div class="d-flex flex-wrap gap-2">
-                    <button id="storeAgentRegister" class="btn btn-primary" type="button" onclick="registrarAgenteTienda()" style="display:none;">
-                        <i class="fas fa-plus me-1"></i> Registrar agente
-                    </button>
                     <button id="storeAgentPause" class="btn btn-outline-secondary" type="button" onclick="cambiarEstadoAgente('pause')" style="display:none;">
                         <i class="fas fa-pause me-1"></i> Pausar agente
                     </button>
@@ -1062,7 +1059,7 @@
         const status = document.getElementById('storeAgentStatus');
         const description = document.getElementById('storeAgentDescription');
         if (!myStore?.id || !status || !description) return;
-        ['storeAgentRegister','storeAgentPause','storeAgentResume','storeAgentWebEnable','storeAgentWebDisable','storeAgentUpgrade'].forEach(id => {
+        ['storeAgentPause','storeAgentResume','storeAgentWebEnable','storeAgentWebDisable','storeAgentUpgrade'].forEach(id => {
             const button = document.getElementById(id);
             if (button) button.style.display = 'none';
         });
@@ -1088,11 +1085,10 @@
             }
             if (!data.agent) {
                 status.className = 'badge bg-secondary';
-                status.textContent = 'Sin registrar';
-                description.textContent = 'Puedes crear la identidad aislada de esta tienda. Esto todavía no conecta WhatsApp ni inicia respuestas automáticas.';
-                document.getElementById('storeAgentRegister').style.display = 'inline-block';
+                status.textContent = 'Pendiente de Central';
+                description.textContent = 'El agente todavía no está provisionado. Administración Central debe registrar su identidad y asignar el número correspondiente; no necesitas introducir números ni activar el agente desde aquí.';
                 document.getElementById('agentConversationPanel').style.display = 'none';
-                identity.textContent = '';
+                identity.textContent = 'Pendiente de preparación por Administración Central.';
                 return;
             }
             identity.textContent = 'ID del agente: ' + data.agent.id + ' · Versión: ' + data.agent.version;
@@ -1130,28 +1126,6 @@
             status.className = 'badge bg-danger';
             status.textContent = 'No disponible';
             description.textContent = error.message || 'No se pudo verificar el agente.';
-        }
-    }
-
-    async function registrarAgenteTienda() {
-        if (!myStore?.id) return;
-        const button = document.getElementById('storeAgentRegister');
-        button.disabled = true;
-        try {
-            const response = await ownerApiFetch('/api/mi-tienda/agente', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tienda: myStore.id })
-            });
-            const data = await response.json();
-            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo registrar el agente.');
-            await cargarAgenteTienda();
-            if (data.created) await crearConversacionAgente();
-            alert(data.created ? 'Agente registrado. Se abrió el laboratorio de conversación en modo de prueba.' : 'El agente de esta tienda ya estaba registrado.');
-        } catch (error) {
-            alert(error.message || 'No se pudo registrar el agente.');
-        } finally {
-            button.disabled = false;
         }
     }
 

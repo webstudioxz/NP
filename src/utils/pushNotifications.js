@@ -52,7 +52,9 @@ export async function sendPushToAll(payload) {
         } catch (error) {
             failedCount++;
             if (error?.statusCode === 410 || error?.statusCode === 404) {
-                const { error: deleteError } = await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+                let cleanup = supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+                cleanup = payload.tienda ? cleanup.eq('tienda_id', payload.tienda) : cleanup.is('tienda_id', null);
+                const { error: deleteError } = await cleanup;
                 if (deleteError) {
                     console.error('[PUSH] No se pudo limpiar una suscripción expirada', deleteError.code || 'SUBSCRIPTION_CLEANUP_FAILED');
                 }

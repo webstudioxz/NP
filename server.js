@@ -751,11 +751,43 @@ app.post('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
             p256dh: keys.p256dh,
             auth: keys.auth,
             tienda_id: targetStore
-        }, { onConflict: 'endpoint' });
+        }, { onConflict: 'endpoint,tienda_id' });
         if (error) throw error;
         res.json({ success: true });
     } catch (error) {
+        console.error('[PUSH] No se pudo registrar la suscripción:', error.code || 'SUBSCRIPTION_SAVE_FAILED');
         res.status(500).json({ success: false, error: 'No se pudo registrar la suscripción' });
+    }
+});
+
+app.delete('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
+    try {
+        const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint.trim() : '';
+        const tiendaId = typeof req.body?.tienda_id === 'string' ? req.body.tienda_id.trim() : null;
+        if (!endpoint || endpoint.length > 2048) return res.status(400).json({ success: false, error: 'Suscripción inválida' });
+        let parsedEndpoint;
+        try { parsedEndpoint = new URL(endpoint); } catch { return res.status(400).json({ success: false, error: 'Suscripción inválida' }); }
+        if (parsedEndpoint.protocol !== 'https:' || parsedEndpoint.username || parsedEndpoint.password) {
+            return res.status(400).json({ success: false, error: 'Suscripción inválida' });
+        }
+        let query = supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
+        if (req.isAdminSession) {
+            if (tiendaId) return res.status(403).json({ success: false, error: 'El administrador central solo puede gestionar sus notificaciones centrales' });
+            query = query.is('tienda_id', null);
+        } else {
+            if (!tiendaId || !/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaId)) return res.status(400).json({ success: false, error: 'Falta la tienda del propietario' });
+            const { data: store, error: storeError } = await supabase.from('stores').select('id')
+                .eq('id', tiendaId).eq('owner_id', req.user.id).maybeSingle();
+            if (storeError) throw storeError;
+            if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+            query = query.eq('tienda_id', tiendaId);
+        }
+        const { error } = await query;
+        if (error) throw error;
+        return res.json({ success: true });
+    } catch (error) {
+        console.error('[PUSH] No se pudo desactivar la suscripción:', error.code || 'SUBSCRIPTION_DELETE_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudo desactivar la suscripción' });
     }
 });
 
