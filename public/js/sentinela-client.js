@@ -139,6 +139,21 @@
     if (/(pedido|order|checkout|compra)/.test(signature)) send('order_submitted');
   }, true);
 
-  window.addEventListener('popstate', () => send('page_view'));
-  window.addEventListener('hashchange', () => send('page_view'));
+  let lastNavigationUrl = location.pathname + location.search + location.hash;
+  function trackHistoryNavigation() {
+    const nextUrl = location.pathname + location.search + location.hash;
+    if (nextUrl === lastNavigationUrl) return;
+    lastNavigationUrl = nextUrl;
+    send('page_view');
+  }
+  for (const method of ['pushState', 'replaceState']) {
+    const original = history[method].bind(history);
+    history[method] = (...args) => {
+      const result = original(...args);
+      trackHistoryNavigation();
+      return result;
+    };
+  }
+  window.addEventListener('popstate', trackHistoryNavigation);
+  window.addEventListener('hashchange', trackHistoryNavigation);
 })();
