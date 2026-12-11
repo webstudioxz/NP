@@ -357,20 +357,21 @@ async function resolveSentinelaStoreContext(req, actorUserId, isAdmin) {
         ...Object.values(req.params || {})
     ];
     const storeIds = [...new Set(candidates.filter(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value)))];
-    for (const storeId of storeIds) {
-        try {
-            const { data, error } = await supabase.from('stores').select('id,nombre,owner_id').eq('id', storeId).maybeSingle();
-            if (error) continue;
-            if (!data) continue;
-            return {
-                id: data.id,
-                name: String(data.nombre || data.id).slice(0, 100),
-                verified: true,
-                ownerVerified: Boolean(actorUserId && data.owner_id === actorUserId)
-            };
-        } catch { /* Continúa con el siguiente candidato; no atribuye tiendas no verificadas. */ }
-    }
-    return null;
+    if (!storeIds.length) return null;
+    try {
+        const { data, error } = await supabase.from('stores')
+            .select('id,nombre,owner_id')
+            .in('id', storeIds);
+        if (error || !Array.isArray(data) || !data.length) return null;
+        const store = storeIds.map(id => data.find(row => row.id === id)).find(Boolean);
+        if (!store) return null;
+        return {
+            id: store.id,
+            name: String(store.nombre || store.id).slice(0, 100),
+            verified: true,
+            ownerVerified: Boolean(actorUserId && store.owner_id === actorUserId)
+        };
+    } catch { return null; }
 }
 app.use(async (req, res, next) => {
     const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
