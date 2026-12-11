@@ -476,7 +476,7 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 displayName: agent.display_name, version: agent.agent_version,
                 runtimeEnabled: agent.runtime_enabled === true,
                 webChatEnabled: agent.web_chat_enabled === true,
-                whatsappMode: isWhatsAppModeAction ? (action === 'whatsapp_auto' ? 'automatic' : action === 'whatsapp_manual' ? 'manual' : 'paused') : undefined,
+                whatsappMode: 'paused',
                 whatsappConnected: false,
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
@@ -570,6 +570,8 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 displayName: agent.display_name, version: agent.agent_version,
                 runtimeEnabled: agent.runtime_enabled === true,
                 webChatEnabled: agent.web_chat_enabled === true,
+                whatsappMode: isWhatsAppModeAction ? (action === 'whatsapp_auto' ? 'automatic' : action === 'whatsapp_manual' ? 'manual' : 'paused') : undefined,
+                whatsappConnected: false,
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
             },
