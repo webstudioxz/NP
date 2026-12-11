@@ -332,10 +332,9 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
 }
 
 async function resolveSentinelaActor(req) {
-    const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\\s+(.+)$/i);
-    if (!match) return { verified: false, id: null, email: null, role: 'anonymous' };
-    const token = match[1];
+    const authorization = String(req.headers.authorization || '');
+    const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+    if (!token) return { verified: false, id: null, email: null, role: 'anonymous' };
     if (/^[A-Za-z0-9._-]{40,1024}$/i.test(token) && await getAdminSession(token)) return { verified: true, id: null, email: null, role: 'superadmin' };
     try {
         const { data, error } = await supabase.auth.getUser(token);
@@ -348,11 +347,13 @@ async function resolveSentinelaActor(req) {
 
 async function resolveSentinelaStoreContext(req, actorUserId, isAdmin) {
     const path = String(req.originalUrl || req.path || '').split('?')[0];
-    const pathMatch = path.match(/^\\/api\\/(?:tienda|tiendas|store|stores|public-store|public)\\/([a-zA-Z0-9_-]{1,80})(?:\\/|$)/i);
+    const pathParts = path.split('/').filter(Boolean);
+    const storeRouteNames = new Set(['tienda', 'tiendas', 'store', 'stores', 'public-store', 'public']);
+    const pathStoreCandidate = pathParts[0] === 'api' && storeRouteNames.has(pathParts[1]) ? pathParts[2] : null;
     const candidates = [
         req.body?.tienda, req.body?.store, req.body?.storeId, req.body?.store_id,
         req.query?.tienda, req.query?.store, req.query?.storeId, req.query?.store_id,
-        pathMatch?.[1],
+        pathStoreCandidate,
         ...Object.values(req.params || {})
     ];
     const storeIds = [...new Set(candidates.filter(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value)))];
@@ -431,7 +432,10 @@ app.use(async (req, res, next) => {
             serializedInput.includes('/etc/shadow') ||
             serializedInput.includes('/proc/self/environ') ||
             serializedInput.includes('\\\\windows\\\\system32');
-        const hasScriptExecution = /<script\\b|javascript:|onerror\\s*=|onload\\s*=/i.test(serializedInput);
+        const lowerSerializedInput = serializedInput.toLowerCase();
+        const hasScriptExecution = lowerSerializedInput.includes('<script') ||
+            lowerSerializedInput.includes('javascript:') ||
+            /onerror\\s*=|onload\\s*=/i.test(lowerSerializedInput);
         const highConfidence = secretProbe || hasScriptExecution ||
             criticalViolations.some(item => item.type === 'sql_injection') ||
             (criticalViolations.some(item => item.type === 'nosql_injection') && hasNoSqlOperator) ||
