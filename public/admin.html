@@ -2887,54 +2887,76 @@ async function confirmarPausa() {
 // 🚨 FIX: Estas funciones faltaban completamente — el botón "Ajustar plan de pago"
 // del dropdown llamaba a abrirCambiarPlanModal() pero la función no existía,
 // ni existía el modal cambiarPlanModal. Por eso el botón no hacía nada al clicarlo.
-function abrirCambiarPlanModal(slug, nombre, planActual) {
+async function abrirCambiarPlanModal(slug, nombre, planActual) {
     document.getElementById('cambiarPlanSlug').value = slug;
     document.getElementById('cambiarPlanTiendaNombre').innerText = nombre;
-    const planTexto = { prueba: 'Prueba', basico: 'Básico', pro: 'Pro', premium: 'Premium' };
-    document.getElementById('cambiarPlanActual').innerText = planTexto[planActual] || planActual || 'Prueba';
-    document.getElementById('cambiarPlanSeleccionado').value = planActual || 'prueba';
-    const planes = [
-        { id: 'prueba', nombre: 'Prueba', max: 5, precio: 'Gratis', desc: '5 productos · 1 mes gratis' },
-        { id: 'basico', nombre: 'Básico', max: 10, precio: '1000 CUP', desc: '10 productos · Por mes' },
-        { id: 'pro', nombre: 'Pro', max: 20, precio: '1500 CUP', desc: '20 productos · Por mes · Notificaciones push' },
-        { id: 'premium', nombre: 'Premium', max: 100, precio: '2500 CUP', desc: '100 productos · Por mes · Funciones avanzadas' }
-    ];
+    document.getElementById('cambiarPlanActual').innerText = planActual || 'Sin plan';
+    document.getElementById('cambiarPlanSeleccionado').value = '';
     const cont = document.getElementById('cambiarPlanOpciones');
-    cont.innerHTML = planes.map(p => `
-        <div class="plan-option ${p.id === planActual ? 'selected' : ''}" onclick="seleccionarPlan('${p.id}')">
-            <div class="plan-radio"></div>
-            <div class="plan-info">
-                <div class="name">${p.nombre}${p.id === planActual ? ' <span class="badge bg-secondary ms-1" style="font-size:0.62rem;">Actual</span>' : ''}</div>
-                <div class="meta">${p.desc}</div>
-            </div>
-            <div class="plan-price-tag">${p.precio}</div>
-        </div>
-    `).join('');
+    cont.innerHTML = '<div class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> Cargando catálogo de planes...</div>';
     bootstrap.Modal.getOrCreateInstance(document.getElementById('cambiarPlanModal')).show();
+
+    try {
+        const res = await api('/api/superadmin/planes');
+        if (!res.ok) throw new Error('No se pudo consultar el catálogo de planes');
+        const planes = await res.json();
+        allPlanes = Array.isArray(planes) ? planes.filter(p => p && p.id && p.activo !== false) : [];
+        if (!allPlanes.length) {
+            cont.innerHTML = '<div class="alert alert-warning mb-0">No hay planes activos disponibles. Configura uno desde Administración de planes.</div>';
+            return;
+        }
+        cont.innerHTML = allPlanes.map(p => {
+            const id = String(p.id);
+            const nombrePlan = escapeHtml(p.nombre || id);
+            const max = Number(p.max_productos || 0);
+            const dias = Number(p.duracion_dias || 30);
+            const precio = Number(p.precio || 0);
+            const caracteristicas = Array.isArray(p.caracteristicas) ? p.caracteristicas.map(escapeHtml).join(' · ') : '';
+            const descripcion = [max > 0 ? `${max} productos` : '', dias > 0 ? `${dias} días` : '', caracteristicas].filter(Boolean).join(' · ');
+            const precioTexto = precio === 0 ? 'Gratis' : `$${precio.toFixed(2)}`;
+            return `<button type="button" class="plan-option text-start w-100 ${id === planActual ? 'selected' : ''}" data-plan-id="${escapeHtml(id)}">
+                <div class="plan-radio"></div>
+                <div class="plan-info"><div class="name">${nombrePlan}${id === planActual ? ' <span class="badge bg-secondary ms-1" style="font-size:0.62rem;">Actual</span>' : ''}</div>
+                <div class="meta">${escapeHtml(descripcion || 'Plan configurado')}</div></div>
+                <div class="plan-price-tag">${precioTexto}</div>
+            </button>`;
+        }).join('');
+        cont.querySelectorAll('[data-plan-id]').forEach(option => {
+            option.addEventListener('click', () => seleccionarPlan(option.dataset.planId));
+        });
+        const actual = allPlanes.find(p => String(p.id) === String(planActual));
+        if (actual) seleccionarPlan(String(actual.id));
+    } catch (error) {
+        cont.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(error.message || 'Error cargando planes')}</div>`;
+    }
 }
 
 function seleccionarPlan(planId) {
+    if (!allPlanes.some(plan => String(plan.id) === String(planId) && plan.activo !== false)) return;
     document.getElementById('cambiarPlanSeleccionado').value = planId;
-    document.querySelectorAll('#cambiarPlanOpciones .plan-option').forEach(el => el.classList.remove('selected'));
-    const opts = document.querySelectorAll('#cambiarPlanOpciones .plan-option');
-    const idx = ['prueba','basico','pro','premium'].indexOf(planId);
-    if (opts[idx]) opts[idx].classList.add('selected');
+    document.querySelectorAll('#cambiarPlanOpciones .plan-option').forEach(el => {
+        el.classList.toggle('selected', el.dataset.planId === String(planId));
+    });
 }
 
 async function guardarCambiarPlan() {
     const slug = document.getElementById('cambiarPlanSlug').value;
     const nuevoPlan = document.getElementById('cambiarPlanSeleccionado').value;
-    if (!slug || !nuevoPlan) { showToast('⚠️ Selecciona un plan', 'warning'); return; }
+    if (!slug || !nuevoPlan) { showToast('⚠️ Selecciona un plan activo', 'warning'); return; }
+    if (!allPlanes.some(plan => String(plan.id) === String(nuevoPlan) && plan.activo !== false)) {
+        showToast('❌ El plan seleccionado ya no está disponible', 'error');
+        return;
+    }
     try {
-        const res = await api(`/api/superadmin/tiendas/${slug}/plan`, {
+        const res = await api(`/api/superadmin/tiendas/${encodeURIComponent(slug)}/plan`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ plan: nuevoPlan })
         });
         const data = await res.json();
-        if (data.success) {
-            bootstrap.Modal.getInstance(document.getElementById('cambiarPlanModal')).hide();
-            showToast(`✅ Plan cambiado a ${nuevoPlan.toUpperCase()}`);
+        if (res.ok && data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('cambiarPlanModal'))?.hide();
+            showToast(`Plan cambiado a ${(data.planNombre || nuevoPlan).toString()}`);
             await loadTiendas();
         } else { showToast('❌ ' + (data.error || 'Error al cambiar el plan'), 'error'); }
     } catch (e) { showToast('❌ Error de conexión: ' + e.message, 'error'); }

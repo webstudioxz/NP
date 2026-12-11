@@ -1782,6 +1782,68 @@ app.delete('/api/superadmin/tiendas/:id', async (req, res) => {
     }
 });
 
+app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
+    try {
+        const storeId = String(req.params.id || '').trim();
+        const planId = typeof req.body?.plan === 'string' ? req.body.plan.trim() : '';
+        if (!storeId || storeId.length > 120 || !planId || planId.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(planId)) {
+            return res.status(400).json({ success: false, error: 'Identificador de tienda o plan inválido.' });
+        }
+
+        const { data: store, error: storeReadError } = await supabase.from('stores')
+            .select('id, nombre, plan, max_productos')
+            .eq('id', storeId)
+            .maybeSingle();
+        if (storeReadError) throw storeReadError;
+        if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada.' });
+
+        const { data: configuredPlans, error: plansError } = await supabase.from('plans')
+            .select('id, nombre, max_productos, activo')
+            .eq('id', planId)
+            .limit(1);
+        if (plansError) throw plansError;
+
+        let selectedPlan = configuredPlans?.[0] || null;
+        if (!selectedPlan && (!configuredPlans || configuredPlans.length === 0)) {
+            const fallbackPlans = {
+                prueba: { id: 'prueba', nombre: 'Prueba', max_productos: 5, activo: true },
+                basico: { id: 'basico', nombre: 'Básico', max_productos: 10, activo: true },
+                pro: { id: 'pro', nombre: 'Pro', max_productos: 20, activo: true },
+                premium: { id: 'premium', nombre: 'Premium', max_productos: 100, activo: true }
+            };
+            const { data: anyPlan, error: anyPlanError } = await supabase.from('plans').select('id').limit(1);
+            if (anyPlanError) throw anyPlanError;
+            if (!anyPlan?.length) selectedPlan = fallbackPlans[planId] || null;
+        }
+        if (!selectedPlan) return res.status(404).json({ success: false, error: 'El plan seleccionado no existe.' });
+        if (selectedPlan.activo === false) return res.status(409).json({ success: false, error: 'No se puede asignar un plan inactivo.' });
+
+        const maxProductos = Number(selectedPlan.max_productos);
+        if (!Number.isSafeInteger(maxProductos) || maxProductos < 1 || maxProductos > 100000) {
+            return res.status(400).json({ success: false, error: 'El límite de productos configurado para este plan no es válido.' });
+        }
+
+        const { error: updateError } = await supabase.from('stores').update({
+            plan: selectedPlan.id,
+            max_productos: maxProductos,
+            updated_at: new Date().toISOString()
+        }).eq('id', storeId);
+        if (updateError) throw updateError;
+
+        return res.json({
+            success: true,
+            plan: selectedPlan.id,
+            planNombre: selectedPlan.nombre || selectedPlan.id,
+            max_productos: maxProductos,
+            fecha_vencimiento_conservada: true,
+            estado_pago_conservado: true
+        });
+    } catch (error) {
+        console.error('[Superadmin] Error cambiando plan:', error.message);
+        return res.status(500).json({ success: false, error: 'No se pudo actualizar el plan de la tienda.' });
+    }
+});
+
 app.post('/api/superadmin/tiendas/:id/tiempo', async (req, res) => {
     try {
         const { dias, horas } = req.body;
