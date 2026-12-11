@@ -449,8 +449,14 @@ app.use(async (req, res, next) => {
             (criticalViolations.some(item => item.type === 'nosql_injection') && hasNoSqlOperator) ||
             (criticalViolations.some(item => item.type === 'shell_injection') && hasShellExecution) ||
             (criticalViolations.some(item => item.type === 'path_traversal') && hasSensitiveTraversal);
+        // Una explotación de alta confianza desde un visitante anónimo implica
+        // contención persistente del origen. No se usa una lista de testers autorizados:
+        // las pruebas externas no autorizan a extraer datos ni a explotar producción.
+        // security_bans almacena expires_at; 876000h equivale a 100 años.
+        const anonymousPermanentSourceBan = highConfidence && !actor.verified && ip !== 'unknown';
+        const sourceBanHours = anonymousPermanentSourceBan ? 876000 : 168;
         const ipBanPersisted = ip !== 'unknown'
-            ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', 168)
+            ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', sourceBanHours)
             : false;
         if (ip !== 'unknown') ipBanCheckCache.delete(ip);
 
@@ -462,8 +468,12 @@ app.use(async (req, res, next) => {
             store: storeContext ? { id: storeContext.id, name: storeContext.name, verified: true } : null,
             requestBlocked: true, responseStatus: 403,
             highConfidenceEvidence: highConfidence,
-            blockScope: ipBanPersisted ? 'request_and_ip_7_days' : 'request_only_ip_ban_not_persisted',
+            blockScope: ipBanPersisted
+                ? (anonymousPermanentSourceBan ? 'request_and_persistent_anonymous_source_ban_100_years' : 'request_and_ip_7_days')
+                : 'request_only_ip_ban_not_persisted',
             ipBanApplied: ipBanPersisted, ipBanPersisted,
+            anonymousSourceBan: anonymousPermanentSourceBan && ipBanPersisted,
+            anonymousSourceBanPermanent: anonymousPermanentSourceBan && ipBanPersisted,
             accountSuspended: false,
             learningStatus: 'rule_based_high_confidence_gate'
         };
@@ -513,7 +523,11 @@ app.use(async (req, res, next) => {
                 ...initialDetails,
                 accountSuspended,
                 blockScope: accountSuspended ? 'request_and_permanent_account_ban' :
-                    (ipBanPersisted ? 'request_and_ip_7_days' : 'request_only'),
+                    (ipBanPersisted ? (anonymousPermanentSourceBan
+                        ? 'request_and_persistent_anonymous_source_ban_100_years'
+                        : 'request_and_ip_7_days') : 'request_only'),
+                anonymousSourceBan: anonymousPermanentSourceBan && ipBanPersisted,
+                anonymousSourceBanPermanent: anonymousPermanentSourceBan && ipBanPersisted,
                 accountBanPersisted: accountSuspended
             };
             const { error: updateError } = await supabase.from('security_log')
