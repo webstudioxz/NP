@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { supabase } from '../config/supabase.js';
+import { recordSentinelaStage } from '../services/sentinelaTracing.js';
 
 function getSigningKey() {
     const secret = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || '';
@@ -78,12 +79,33 @@ export const requireAuth = (req, res, next) => {
     const authorization = req.headers.authorization || '';
     const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
     const token = match ? match[1] : null;
-    getAdminSession(token).then(session => {
-        if (!session) return res.status(401).json({ success: false, error: 'No autorizado' });
+    getAdminSession(token).then(async session => {
+        if (!session) {
+            await recordSentinelaStage({
+                stage: 'admin_session_rejected',
+                state: 'rejected',
+                department: 'identity',
+                errorCode: token ? 'ADMIN_SESSION_INVALID_OR_REVOKED' : 'ADMIN_SESSION_MISSING',
+                terminal: true
+            });
+            return res.status(401).json({ success: false, error: 'No autorizado' });
+        }
         req.admin = Object.freeze({ role: 'superadmin' });
+        await recordSentinelaStage({
+            stage: 'admin_session_verified',
+            state: 'completed',
+            department: 'identity'
+        });
         return next();
-    }).catch(error => {
+    }).catch(async error => {
         console.error('[security] No se pudo validar la sesión administrativa:', error?.code || 'SESSION_DB_ERROR');
+        await recordSentinelaStage({
+            stage: 'admin_session_validation_failed',
+            state: 'failed',
+            department: 'identity',
+            errorCode: 'ADMIN_SESSION_VALIDATION_FAILED',
+            terminal: true
+        });
         if (!res.headersSent) return res.status(503).json({ success: false, error: 'No se pudo verificar la sesión. Intenta nuevamente.' });
     });
 };
