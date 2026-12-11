@@ -148,15 +148,16 @@ export function sentinelaRequestContext(rawClient) {
     const isDocumentNavigation = req.method === 'GET' &&
       !route.startsWith('/api/') &&
       String(req.headers.accept || '').includes('text/html');
-    const headerSession = String(req.headers['x-sentinela-session'] || '');
-    const cookieSession = String(req.headers.cookie || '').split(';')
+    const correlationAllowed = String(req.headers.dnt || '') !== '1';
+    const headerSession = correlationAllowed ? String(req.headers['x-sentinela-session'] || '') : '';
+    const cookieSession = correlationAllowed ? String(req.headers.cookie || '').split(';')
       .map(value => value.trim())
-      .find(value => value.startsWith('sentinela_session='))?.slice('sentinela_session='.length) || '';
+      .find(value => value.startsWith('sentinela_session='))?.slice('sentinela_session='.length) || '' : '';
     const candidateSession = UUID_RE.test(headerSession) ? headerSession : cookieSession;
     const visitorSession = UUID_RE.test(candidateSession)
       ? candidateSession
-      : (isDocumentNavigation ? randomUUID() : null);
-    if (isDocumentNavigation && !UUID_RE.test(candidateSession)) {
+      : (isDocumentNavigation && correlationAllowed ? randomUUID() : null);
+    if (isDocumentNavigation && correlationAllowed && !UUID_RE.test(candidateSession)) {
       // Cookie técnico de correlación, no es una credencial ni concede acceso.
       res.append('Set-Cookie', 'sentinela_session=' + visitorSession + '; Path=/; Max-Age=1800; SameSite=Lax; Secure');
     }
