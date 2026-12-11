@@ -1157,7 +1157,9 @@
                         <div class="col-md-6">
                             <label class="form-label" for="newEmail">Correo de la cuenta del propietario <span class="text-danger">*</span></label>
                             <input type="email" id="newEmail" class="form-control" placeholder="propietario@email.com" autocomplete="email" maxlength="254" required>
-                            <small class="text-muted">Obligatorio. Debe coincidir con una cuenta ya registrada en la plataforma. Este correo vincula el propietario real y habilita el acceso independiente al panel, las notificaciones y las funciones de su negocio.</small>
+                            <small class="text-muted d-block mb-2">Introduce el correo que usará el propietario para administrar este negocio. Si todavía no tiene cuenta, puede registrarse con Google desde aquí.</small>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="btnOwnerGoogle" onclick="registrarPropietarioGoogle()"><i class="fab fa-google me-2"></i> Registrar propietario con Google</button>
+                            <div id="ownerGoogleStatus" class="small mt-2 text-muted" aria-live="polite"></div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Suscripción</label>
@@ -2492,6 +2494,10 @@ function renderTiendas() {
 
 function abrirCrearTienda() {
     document.getElementById('newEmail').value = '';
+    document.getElementById('newEmail').readOnly = false;
+    ownerGoogleAccessToken = null;
+    const ownerGoogleStatus = document.getElementById('ownerGoogleStatus');
+    if (ownerGoogleStatus) ownerGoogleStatus.textContent = '';
     document.getElementById('newPermanente').checked = true;
     document.getElementById('newNombre').value = '';
     document.getElementById('newIcono').value = '🛒';
@@ -2513,6 +2519,64 @@ function abrirCrearTienda() {
     bootstrap.Modal.getOrCreateInstance(document.getElementById('crearTiendaModal')).show();
 }
 
+let ownerGoogleAccessToken = null;
+let ownerGooglePopup = null;
+
+window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin || event.source !== ownerGooglePopup) return;
+    if (event.data?.type !== 'NP_OWNER_GOOGLE_AUTH') return;
+    if (!event.data.access_token || !event.data.email) {
+        document.getElementById('ownerGoogleStatus').textContent = 'No se pudo validar la cuenta de Google.';
+        return;
+    }
+    const expectedEmail = document.getElementById('newEmail').value.trim().toLowerCase();
+    const googleEmail = String(event.data.email).trim().toLowerCase();
+    if (expectedEmail && expectedEmail !== googleEmail) {
+        ownerGoogleAccessToken = null;
+        document.getElementById('ownerGoogleStatus').textContent = 'El correo de Google no coincide con el correo indicado. Corrige el correo o vuelve a registrarte.';
+        ownerGooglePopup?.close();
+        return;
+    }
+    ownerGoogleAccessToken = event.data.access_token;
+    document.getElementById('newEmail').value = googleEmail;
+    document.getElementById('newEmail').readOnly = true;
+    document.getElementById('ownerGoogleStatus').textContent = 'Cuenta Google verificada: ' + googleEmail + '. Ya puedes crear el negocio.';
+    ownerGooglePopup?.close();
+});
+
+async function registrarPropietarioGoogle() {
+    const email = document.getElementById('newEmail').value.trim().toLowerCase();
+    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        showToast('Introduce un correo válido o déjalo vacío para elegirlo con Google.', 'error');
+        return;
+    }
+    const button = document.getElementById('btnOwnerGoogle');
+    const status = document.getElementById('ownerGoogleStatus');
+    button.disabled = true;
+    status.textContent = 'Preparando registro seguro con Google...';
+    try {
+        const configResponse = await fetch('/api/public/auth-config');
+        const config = await configResponse.json();
+        if (!configResponse.ok || !config.url || !config.anonKey) throw new Error(config.error || 'Autenticación Google no configurada en el servidor.');
+        const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+        const authClient = createClient(config.url, config.anonKey, {
+            auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: false, detectSessionInUrl: true }
+        });
+        const { data, error } = await authClient.auth.signInWithOAuth({
+            provider: 'google',
+            options: { redirectTo: window.location.origin + '/owner-auth-callback', skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } }
+        });
+        if (error || !data?.url) throw error || new Error('Google no devolvió una URL de registro.');
+        ownerGooglePopup = window.open(data.url, 'np-owner-google', 'popup,width=520,height=680');
+        if (!ownerGooglePopup) throw new Error('El navegador bloqueó la ventana. Permite las ventanas emergentes y vuelve a intentarlo.');
+        status.textContent = 'Completa el acceso con Google en la ventana emergente.';
+    } catch (error) {
+        status.textContent = error.message || 'No se pudo iniciar el registro con Google.';
+    } finally {
+        button.disabled = false;
+    }
+}
+
 async function crearTienda() {
     const email = document.getElementById('newEmail').value.trim();
     const nombre = document.getElementById('newNombre').value.trim();
@@ -2522,6 +2586,7 @@ async function crearTienda() {
 
     const payload = {
         email,
+        owner_access_token: ownerGoogleAccessToken || undefined,
         nombre,
         nombre_negocio: nombre,
         icono: document.getElementById('newIcono').value.trim() || '🛒',
