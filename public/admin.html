@@ -1074,7 +1074,7 @@
             <div class="table-responsive">
                 <table class="table mb-0">
                     <thead><tr><th>Tienda</th><th>Estado</th><th>Sesiones activas · 5 min</th><th>Eventos recientes</th><th>Última señal</th></tr></thead>
-                    <tbody id="sentinelStoreRows"><tr><td colspan="5" class="text-center text-muted py-4">Cargando actividad por tienda...</td></tr></tbody>
+                    <tbody id="sentinelStoreRows"><tr><td colspan="7" class="text-center text-muted py-4">Cargando actividad por tienda...</td></tr></tbody>
                 </table>
             </div>
             <p class="sentinel-module-note">Las sesiones se agrupan por identificador de tienda. Los eventos recientes corresponden a la ventana visible de telemetría; cero eventos no significa que la tienda esté desconectada.</p>
@@ -1087,7 +1087,7 @@
             <div class="sentinel-module-head"><span><i class="fas fa-wave-square"></i> Actividad reciente</span><small id="sentinelUpdatedAt">SIN ACTUALIZAR</small></div>
             <div class="table-responsive">
                 <table class="table mb-0">
-                    <thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Ruta</th><th>Sesión</th></tr></thead>
+                    <thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Ruta</th><th>Método HTTP</th><th>Resultado / latencia</th><th>Sesión</th></tr></thead>
                     <tbody id="sentinelActivityRows"><tr><td colspan="5" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody>
                 </table>
             </div>
@@ -2222,12 +2222,18 @@ function renderSentinelOutbox(outbox) {
 function renderSentinelaActivityRows(rows, sourceEvents) {
     let events=selectedSentinelStore?sourceEvents.filter(item=>item.store===selectedSentinelStore):sourceEvents;
     if(selectedSentinelSystem)events=getSentinelSystemEvents(selectedSentinelSystem,events);
-    const eventLabels = { page_view:'Visita', category_view:'Categoría', product_view:'Producto', product_modal:'Modal producto', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout', store_registration_pending:'Registro de tienda pendiente', store_approved:'Tienda aprobada por Central', store_rejected:'Tienda rechazada', store_deleted:'Tienda eliminada', agent_registered:'Agente registrado', agent_paused:'Agente pausado', agent_resumed:'Agente reanudado', agent_web_chat_enabled:'Atención web activada', agent_web_chat_disabled:'Atención web desactivada', agent_message_received:'Mensaje recibido por agente', agent_intent_detected:'Intención identificada', agent_response_generated:'Respuesta generada' };
+    const eventLabels = { api_request:'Solicitud real a la API', page_view:'Visita', category_view:'Categoría', product_view:'Producto', product_modal:'Modal producto', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout', store_registration_pending:'Registro de tienda pendiente', store_approved:'Tienda aprobada por Central', store_rejected:'Tienda rechazada', store_deleted:'Tienda eliminada', agent_registered:'Agente registrado', agent_paused:'Agente pausado', agent_resumed:'Agente reanudado', agent_web_chat_enabled:'Atención web activada', agent_web_chat_disabled:'Atención web desactivada', agent_message_received:'Mensaje recibido por agente', agent_intent_detected:'Intención identificada', agent_response_generated:'Respuesta generada' };
     rows.innerHTML = events.length ? events.slice(0,60).map(item => {
         const date = new Date(item.timestamp);
         const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
         const session = String(item.session || '').slice(0,8);
-        return `<tr><td data-label="Hora">${time}</td><td data-label="Evento"><strong>${escapeHtml(eventLabels[item.event] || item.event)}</strong>${item.agentId ? `<small class="d-block text-muted">Agente ${escapeHtml(String(item.agentId).slice(0,8))} · ${escapeHtml(item.agentStatus || 'estado desconocido')} · motor catálogo ${item.catalogEngineEnabled ? 'activo' : 'inactivo'} · WhatsApp ${item.whatsappCloudEnabled ? 'conectado' : 'desconectado'}</small>` : ''}${item.conversationId ? `<small class="d-block text-muted">Conversación ${escapeHtml(String(item.conversationId).slice(0,8))} · intención ${escapeHtml(item.agentIntent || 'sin clasificar')}${item.matchedProductId ? ' · producto #' + escapeHtml(item.matchedProductId) : ''} · ${escapeHtml(item.agentChannel || 'canal no identificado')}</small>` : ''}${item.errorCode ? `<small class="d-block text-warning-emphasis">${escapeHtml(item.errorCode)} · HTTP ${Number(item.httpStatus || 0)}${item.limitField ? ' · ' + escapeHtml(item.limitField) : ''}</small>` : ''} </td><td data-label="Tienda">${escapeHtml(item.storeName || item.store || '—')}</td><td data-label="Ruta">${escapeHtml(item.route || '/')}</td><td data-label="Sesión"><span class="sentinel-session-tag">${escapeHtml(session || '—')}</span></td></tr>`;
+        const isApiRequest = item.event === 'api_request' && item.origin === 'server';
+        const method = isApiRequest && item.method ? item.method : '—';
+        const status = Number.isInteger(item.httpStatus) ? item.httpStatus : null;
+        const resultLabel = status === null ? '—' : status >= 500 ? 'ERROR' : status >= 400 ? 'RECHAZADO' : 'OK';
+        const latency = Number.isFinite(item.durationMs) ? ` · ${Math.round(item.durationMs)} ms` : '';
+        const resultTone = status >= 500 ? 'text-danger' : status >= 400 ? 'text-warning-emphasis' : 'text-success';
+        return `<tr><td data-label="Hora">${time}</td><td data-label="Evento"><strong>${escapeHtml(eventLabels[item.event] || item.event)}</strong>${item.agentId ? `<small class="d-block text-muted">Agente ${escapeHtml(String(item.agentId).slice(0,8))} · ${escapeHtml(item.agentStatus || 'estado desconocido')} · motor catálogo ${item.catalogEngineEnabled ? 'activo' : 'inactivo'} · WhatsApp ${item.whatsappCloudEnabled ? 'conectado' : 'desconectado'}</small>` : ''}${item.conversationId ? `<small class="d-block text-muted">Conversación ${escapeHtml(String(item.conversationId).slice(0,8))} · intención ${escapeHtml(item.agentIntent || 'sin clasificar')}${item.matchedProductId ? ' · producto #' + escapeHtml(item.matchedProductId) : ''} · ${escapeHtml(item.agentChannel || 'canal no identificado')}</small>` : ''}${item.errorCode ? `<small class="d-block text-warning-emphasis">${escapeHtml(item.errorCode)} · HTTP ${Number(item.httpStatus || 0)}${item.limitField ? ' · ' + escapeHtml(item.limitField) : ''}</small>` : ''} </td><td data-label="Tienda">${escapeHtml(item.storeName || item.store || (isApiRequest ? 'API global' : '—'))}</td><td data-label="Ruta">${escapeHtml(item.route || '/')}</td><td data-label="Método HTTP"><span class="sentinel-session-tag">${escapeHtml(method)}</span></td><td data-label="Resultado / latencia"><strong class="${resultTone}">${escapeHtml(resultLabel)}${status === null ? '' : ' · HTTP ' + status}</strong><small class="d-block text-muted">${escapeHtml(latency)}</small></td><td data-label="Sesión"><span class="sentinel-session-tag">${escapeHtml(session || (isApiRequest ? 'petición sin sesión atribuida' : '—'))}</span></td></tr>`;
     }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">' + (selectedSentinelStore ? 'No hay eventos visibles para esta tienda en la ventana consultada.' : selectedSentinelSystem ? 'No hay eventos de este subsistema en la ventana consultada.' : 'Todavía no hay actividad. Abre una tienda pública para generar los primeros eventos.') + '</td></tr>';
 }
 
@@ -2297,7 +2303,7 @@ async function loadSentinela() {
             }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">' + (supabaseStatus === 'connected' ? 'No hay eventos de Supabase en la ventana consultada.' : 'Añade el token de auditoría para habilitar esta vista.') + '</td></tr>';
         }
 
-        const labels = { page_view:'Inicio', category_view:'Categoría', product_view:'Producto', product_modal:'Modal', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout', store_registration_pending:'Tienda pendiente', store_approved:'Tienda aprobada', store_rejected:'Tienda rechazada', store_deleted:'Tienda eliminada' };
+        const labels = { api_request:'API', page_view:'Inicio', category_view:'Categoría', product_view:'Producto', product_modal:'Modal', cart_open:'Carrito', order_start:'Inicio pedido', order_submitted:'Pedido enviado', checkout_error:'Error checkout', store_registration_pending:'Tienda pendiente', store_approved:'Tienda aprobada', store_rejected:'Tienda rechazada', store_deleted:'Tienda eliminada' };
         const barHost = document.getElementById('sentinelEventBars');
         const barEntries = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);
         const max = Math.max(1,...barEntries.map(entry=>entry[1]));
@@ -2362,7 +2368,7 @@ function showSection(section) {
         loadSentinela();
         window.sentinelaRefreshTimer = setInterval(() => {
             if (document.getElementById('view-sentinela')?.style.display !== 'none') loadSentinela();
-        }, 10000);
+        }, 5000);
     }
     if (window.innerWidth < 768) document.getElementById('sidebar')?.classList.remove('active');
 }
