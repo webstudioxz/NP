@@ -25,14 +25,14 @@
       .filter(item => item && (
         item.event === 'url_entry' || item.event === 'url_response' ||
         item.event === 'api_request_started' || item.event === 'api_request' ||
-        item.event === 'db_operation'
+        item.event === 'db_operation' || item.browserEvent
       ));
     const flows = new Map();
     for (const item of apiEvents) {
       const key = item.flowId || ('event:' + item.id);
       const flow = flows.get(key) || { id:key, start:null, end:null, steps:[] };
       flow.steps.push(item);
-      if (item.event === 'url_entry' || item.event === 'api_request_started') flow.start = item;
+      if (item.event === 'url_entry' || item.event === 'api_request_started' || item.browserEvent) flow.start = item;
       if (item.event === 'url_response' || item.event === 'api_request') flow.end = item;
       flows.set(key, flow);
     }
@@ -40,7 +40,7 @@
       (Date.parse(b.end?.timestamp || b.start?.timestamp || b.steps[0]?.timestamp) || 0) -
       (Date.parse(a.end?.timestamp || a.start?.timestamp || a.steps[0]?.timestamp) || 0)
     ).slice(0,10);
-    const active = recent.filter(flow => flow.start && !flow.end).length;
+    const active = recent.filter(flow => flow.start && !flow.end && (flow.start.event === 'api_request_started' || flow.start.event === 'url_entry')).length;
     if (count) count.textContent = active
       ? active + ' SOLICITUD(ES) EN PROCESO'
       : 'CICLOS REGISTRADOS · SIN SOLICITUD ACTIVA';
@@ -53,7 +53,7 @@
       const processing = Boolean(flow.start && !flow.end && (flow.start.event === 'api_request_started' || flow.start.event === 'url_entry'));
       const state = processing ? 'processing' : (flow.end?.flowState || 'completed');
       const department = departmentNames[item.department] || (item.event === 'url_entry' || item.event === 'url_response' ? 'Entrada web' : 'Servidor / API');
-      const route = safe(item.method || 'HTTP') + ' ' + safe(item.route || '/');
+      const route = safe(item.method || item.browserEvent || item.event || 'HTTP') + ' ' + safe(item.route || '/');
       const identity = flow.end?.identityVerified
         ? safe(flow.end.actorRole || 'Identidad verificada')
         : flow.end ? 'Visitante / identidad no verificada' : 'Verificación pendiente';
@@ -67,6 +67,7 @@
         if (step.event === 'api_request_started') return { name:'Entrada API', detail:(step.method || 'HTTP') + ' ' + (step.route || '/'), state:'done' };
         if (step.event === 'api_request') return { name:'Respuesta API', detail:'HTTP ' + (step.httpStatus || '—') + (step.durationMs ? ' · ' + step.durationMs + ' ms' : ''), state:(step.httpStatus || 0) >= 400 ? 'error' : 'done' };
         if (step.event === 'db_operation') return { name:(step.operation || 'query').toUpperCase() + ' · ' + (step.table || 'BD'), detail:(step.dbOutcome === 'error' ? 'Error ' + (step.dbErrorCode || '') : 'Confirmada') + (step.dbDurationMs != null ? ' · ' + step.dbDurationMs + ' ms' : ''), state:step.dbOutcome === 'error' ? 'error' : 'done' };
+        if (step.browserEvent) return { name:'Navegación · ' + step.browserEvent, detail:step.category || step.route || '/', state:'done' };
         return { name:step.event || 'Evento', detail:step.route || '', state:'done' };
       });
       const stageHtml = stageItems.map((stage,index) => {
@@ -83,7 +84,7 @@
         '<div class="sentinel-flow-meta mt-1"><span>' + safe(identity) + '</span><span>' + safe(formatTime(item.timestamp)) + '</span></div>' +
         '<div class="sentinel-flow-track">' + stageHtml + '</div>' +
         '<div class="sentinel-flow-meta mt-2"><span>Correlación · ' + safe(String(flow.id).slice(0,12)) + '</span><span>' +
-        (flow.end?.store ? 'Tienda · ' + safe(flow.end.storeName || flow.end.store) : 'Tienda no atribuida') +
+        (flow.end?.store ? 'Tienda · ' + safe(flow.end.storeName || flow.end.store) : (item.correlationSession ? 'Sesión · ' + safe(String(item.correlationSession).slice(0,12)) : 'Tienda no atribuida')) +
         '</span></div></article>';
     }).join('') + '</div>';
   }
