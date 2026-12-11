@@ -11,14 +11,15 @@ import { supabase } from '../config/supabase.js';
 import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
 
+import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
+import { getStorePlanEntitlements } from '../services/planEntitlements.js';
+import { generateCatalogReply } from '../services/agentConversationEngine.js';
+
 async function getAgentAccessibleStore(req, storeId, columns = 'id') {
     let query = supabase.from('stores').select(columns).eq('id', storeId);
     if (req.isCentralAdmin !== true) query = query.eq('owner_id', req.user.id);
     return query.maybeSingle();
 }
-import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
-import { getStorePlanEntitlements } from '../services/planEntitlements.js';
-import { generateCatalogReply } from '../services/agentConversationEngine.js';
 
 const router = express.Router();
 
