@@ -38,7 +38,21 @@
     order_product_store_mismatch:'Producto de otra tienda',
     order_product_unavailable:'Producto no disponible',
     order_invalid_product_price:'Precio inválido',
-    order_idempotency_conflict:'Conflicto de solicitud duplicada'
+    order_idempotency_conflict:'Conflicto de solicitud duplicada',
+    api_request_received:'Petición API recibida',
+    api_response_completed:'Respuesta API correcta',
+    api_response_rejected:'Respuesta API rechazada',
+    api_response_failed:'Error de respuesta API',
+    admin_session_verified:'Sesión administrativa verificada',
+    admin_session_rejected:'Sesión administrativa rechazada',
+    admin_session_validation_failed:'Error verificando sesión administrativa',
+    user_session_missing:'Sesión de usuario ausente',
+    user_session_rejected:'Sesión de usuario rechazada',
+    user_session_verified:'Sesión de usuario verificada',
+    user_session_validation_failed:'Error verificando sesión de usuario',
+    account_security_check_failed:'Error comprobando seguridad de cuenta',
+    account_access_blocked:'Acceso bloqueado por seguridad',
+    account_security_verified:'Seguridad de cuenta verificada'
   };
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
