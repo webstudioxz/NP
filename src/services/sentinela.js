@@ -466,19 +466,35 @@ export async function getSentinelaOverview(supabase) {
       identityVerified: details.identityVerified === true,
       actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
       actorRole: typeof details.actorRole === 'string' ? details.actorRole.slice(0, 32) : null,
-      session: details.session || row.user_id || null
+      identityStatus: typeof details.identityStatus === 'string' ? details.identityStatus.slice(0, 40) : (details.identityVerified === true ? 'verified' : 'visitor_or_anonymous'),
+      session: details.session || (details.identityVerified === true ? null : row.user_id || null)
     };
   });
 
-  const activeSessions = new Set((activeResult.data || []).map(row => row.user_id).filter(Boolean));
+  const activeSessionIds = new Set();
+  const activeActorIds = new Set();
+  const activeVisitorSessionIds = new Set();
   const activeSessionsByStore = new Map();
+  const activeUsersByStore = new Map();
+  const activeVisitorsByStore = new Map();
   for (const row of activeResult.data || []) {
-    if (!row.user_id) continue;
     const details = parseDetails(row.details);
+    const actorId = details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null;
+    const sessionKey = typeof details.session === 'string' ? details.session : (actorId ? 'user:' + actorId : row.user_id);
+    if (sessionKey) activeSessionIds.add(String(sessionKey));
+    if (actorId) activeActorIds.add(actorId);
+    else if (sessionKey) activeVisitorSessionIds.add(String(sessionKey));
     const storeId = typeof details.store === 'string' && SLUG_RE.test(details.store) ? details.store : null;
     if (!storeId) continue;
     if (!activeSessionsByStore.has(storeId)) activeSessionsByStore.set(storeId, new Set());
-    activeSessionsByStore.get(storeId).add(String(details.session || row.user_id));
+    activeSessionsByStore.get(storeId).add(String(sessionKey || row.user_id));
+    if (actorId) {
+      if (!activeUsersByStore.has(storeId)) activeUsersByStore.set(storeId, new Set());
+      activeUsersByStore.get(storeId).add(actorId);
+    } else {
+      if (!activeVisitorsByStore.has(storeId)) activeVisitorsByStore.set(storeId, new Set());
+      activeVisitorsByStore.get(storeId).add(String(sessionKey || row.user_id));
+    }
   }
   const recentByStore = new Map();
   for (const item of recent) {
@@ -498,7 +514,9 @@ export async function getSentinelaOverview(supabase) {
 
   return {
     status: 'connected',
-    activeUsers: activeSessions.size,
+    activeUsers: activeActorIds.size,
+    activeSessions: activeSessionIds.size,
+    activeVisitors: activeVisitorSessionIds.size,
     events24h: countResult.count || 0,
     events: recent.slice(0, 250),
     stores: (storesResult.data || []).filter(row => typeof row.id === 'string' && SLUG_RE.test(row.id)).map(row => {
@@ -509,6 +527,8 @@ export async function getSentinelaOverview(supabase) {
         createdAt: row.created_at || null,
         status: row.estado_pago === 'cancelado' ? 'rejected' : (row.activa === false ? 'pending' : 'active'),
         activeSessions: activeSessionsByStore.get(row.id)?.size || 0,
+        activeUsers: activeUsersByStore.get(row.id)?.size || 0,
+        activeVisitors: activeVisitorsByStore.get(row.id)?.size || 0,
         communication: outboxByStore.get(row.id) || { recentEvents: 0, pending: 0, processing: 0, completed: 0, failed: 0, lastEventAt: null },
         ...activity
       };
