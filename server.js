@@ -268,7 +268,7 @@ async function resolveSentinelaActor(req) {
     const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) return { verified: false, id: null, email: null, role: 'anonymous' };
     const token = match[1];
-    if (/^[A-Za-z0-9._-]{40,1024}$/i.test(token) && getAdminSession(token)) return { verified: true, id: null, email: null, role: 'superadmin' };
+    if (/^[A-Za-z0-9._-]{40,1024}$/i.test(token) && await getAdminSession(token)) return { verified: true, id: null, email: null, role: 'superadmin' };
     try {
         const { data, error } = await supabase.auth.getUser(token);
         if (error || !data?.user?.id) return { verified: false, id: null, email: null, role: 'invalid_token' };
@@ -858,11 +858,16 @@ app.get('/api/mis-tiendas', requireOwnerOrAdmin, async (req, res) => {
     try {
         let stores = [];
         if (req.isAdminSession === true) {
+            // La sesión central puede seleccionar tiendas propias y tiendas creadas
+            // desde el panel central. La autorización de cada operación se vuelve
+            // a comprobar con getAccessibleStore y el mismo token administrativo.
             const { data, error } = await supabase.from('stores')
-                .select('id, nombre, configuracion')
-                .is('owner_id', null);
+                .select('id, nombre, configuracion, owner_id');
             if (error) throw error;
-            stores = (data || []).map(store => ({ ...store, admin_managed: true }));
+            stores = (data || []).map(({ owner_id, ...store }) => ({
+                ...store,
+                admin_managed: owner_id == null
+            }));
         } else {
             const { data: ownedStores, error } = await supabase.from('stores')
                 .select('id, nombre, configuracion')
