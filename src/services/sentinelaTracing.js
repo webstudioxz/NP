@@ -1,0 +1,220 @@
+// Trazabilidad de ejecución del Centinela.
+// Correlaciona cada petición HTTP con las consultas PostgREST ejecutadas dentro de ella.
+// No captura SQL, valores de filtros, cuerpos, credenciales, IP ni datos personales.
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomUUID } from 'node:crypto';
+
+const requestTrace = new AsyncLocalStorage();
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SAFE_TABLE_RE = /^[a-zA-Z0-9_.-]{1,100}$/;
+
+function cleanRoute(value) {
+  return typeof value === 'string' ? value.split('?')[0].slice(0, 140) : '/';
+}
+
+function departmentFor(table, route = '') {
+  const value = String(table || route).toLowerCase();
+  if (/security_log|audit_log|blocked_ips|failed_attempts|sentinela|security/.test(value)) return 'security';
+  if (/order|pedido|booking|reservation|cart/.test(value)) return 'orders';
+  if (/product|inventory|category|rating/.test(value)) return 'products';
+  if (/store|tienda|store_config/.test(value)) return 'stores';
+  if (/auth|session|user|profile/.test(value)) return 'identity';
+  if (/communication|notification|push|outbox|delivery/.test(value)) return 'communications';
+  if (/plan|subscription|payment|invoice/.test(value)) return 'plans';
+  return 'data';
+}
+
+function operationName(method, current) {
+  if (['insert', 'upsert', 'update', 'delete'].includes(method)) return method;
+  if (method === 'select' && !current) return 'select';
+  return current || 'query';
+}
+
+function recordDatabaseOperation(rawClient, metadata, result, error, durationMs) {
+  const context = requestTrace.getStore();
+  if (!context || !context.flowId || metadata.table === 'security_log') return;
+  const code = error?.code || result?.error?.code || null;
+  const failed = Boolean(error || result?.error);
+  const details = {
+    origin: 'server',
+    flowId: context.flowId,
+    correlationSession: context.visitorSession || null,
+    flowStage: 'database_operation',
+    flowState: failed ? 'failed' : 'completed',
+    department: departmentFor(metadata.table, context.route),
+    route: context.route,
+    httpMethod: context.method,
+    table: metadata.table,
+    operation: metadata.operation,
+    dbOutcome: failed ? 'error' : 'success',
+    dbDurationMs: Math.max(0, Math.min(durationMs, 600000)),
+    dbErrorCode: typeof code === 'string' ? code.slice(0, 48) : null,
+    affectedRows: Array.isArray(result?.data) ? result.data.length : null
+  };
+  const entry = {
+    timestamp: new Date().toISOString(),
+    ip: null,
+    user_agent: null,
+    action: 'db_operation',
+    type: 'sentinela_navigation',
+    severity: failed ? 'medium' : 'info',
+    details: JSON.stringify(details),
+    user_id: null,
+    blocked: false
+  };
+  try {
+    Promise.resolve(rawClient.from('security_log').insert(entry)).then(({ error: logError }) => {
+      if (logError) console.error('[Sentinela] No se pudo registrar operación de BD:', logError.code || 'DB_TRACE_WRITE_FAILED');
+    }).catch(logError => {
+      console.error('[Sentinela] Error registrando operación de BD:', logError?.code || 'DB_TRACE_WRITE_FAILED');
+    });
+  } catch (logError) {
+    console.error('[Sentinela] Error iniciando registro de BD:', logError?.code || 'DB_TRACE_WRITE_FAILED');
+  }
+}
+
+function wrapQueryBuilder(builder, rawClient, metadata) {
+  if (!builder || typeof builder !== 'object' || typeof builder.then !== 'function') return builder;
+  return new Proxy(builder, {
+    get(target, property) {
+      if (property === 'then') {
+        return (onFulfilled, onRejected) => {
+          const startedAt = Date.now();
+          const execution = new Promise((resolve, reject) => {
+            try {
+              Reflect.apply(target.then, target, [
+                value => {
+                  recordDatabaseOperation(rawClient, metadata, value, null, Date.now() - startedAt);
+                  resolve(value);
+                },
+                error => {
+                  recordDatabaseOperation(rawClient, metadata, null, error, Date.now() - startedAt);
+                  reject(error);
+                }
+              ]);
+            } catch (error) {
+              recordDatabaseOperation(rawClient, metadata, null, error, Date.now() - startedAt);
+              reject(error);
+            }
+          });
+          return execution.then(onFulfilled, onRejected);
+        };
+      }
+      const value = Reflect.get(target, property, target);
+      if (typeof value !== 'function') return value;
+      return (...args) => {
+        const nextOperation = operationName(String(property), metadata.operation);
+        const next = Reflect.apply(value, target, args);
+        return wrapQueryBuilder(next, rawClient, { ...metadata, operation: nextOperation });
+      };
+    }
+  });
+}
+
+export function instrumentSupabaseClient(rawClient) {
+  if (!rawClient || rawClient.__sentinelaInstrumented) return rawClient;
+  return new Proxy(rawClient, {
+    get(target, property) {
+      if (property === '__sentinelaInstrumented') return true;
+      if (property === 'from') {
+        return relation => {
+          const table = typeof relation === 'string' && SAFE_TABLE_RE.test(relation) ? relation : 'unknown';
+          return wrapQueryBuilder(Reflect.apply(target.from, target, [relation]), target, {
+            table,
+            operation: null
+          });
+        };
+      }
+      if (property === 'rpc') {
+        return (name, args, options) => wrapQueryBuilder(
+          Reflect.apply(target.rpc, target, [name, args, options]),
+          target,
+          { table: 'rpc:' + String(name || 'unknown').slice(0, 80), operation: 'rpc' }
+        );
+      }
+      const value = Reflect.get(target, property, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    }
+  });
+}
+
+export function getSentinelaTraceContext() {
+  return requestTrace.getStore() || null;
+}
+
+export function sentinelaRequestContext(rawClient) {
+  return (req, res, next) => {
+    const route = cleanRoute(req.originalUrl || req.path);
+    const visitorSession = String(req.headers['x-sentinela-session'] || '');
+    const context = {
+      flowId: randomUUID(),
+      route,
+      method: String(req.method || 'GET').slice(0, 10),
+      visitorSession: UUID_RE.test(visitorSession) ? visitorSession : null,
+      startedAt: Date.now()
+    };
+    requestTrace.run(context, () => {
+      const isDocumentNavigation = req.method === 'GET' &&
+        !route.startsWith('/api/') &&
+        String(req.headers.accept || '').includes('text/html');
+      if (isDocumentNavigation) {
+        const details = JSON.stringify({
+          origin: 'server',
+          flowId: context.flowId,
+          correlationSession: context.visitorSession,
+          flowStage: 'url_entry',
+          flowState: 'processing',
+          department: 'web',
+          route,
+          method: context.method
+        });
+        Promise.resolve(rawClient.from('security_log').insert({
+          timestamp: new Date(context.startedAt).toISOString(),
+          ip: null,
+          user_agent: null,
+          action: 'url_entry',
+          type: 'sentinela_navigation',
+          severity: 'info',
+          details,
+          user_id: null,
+          blocked: false
+        })).then(({ error }) => {
+          if (error) console.error('[Sentinela] No se pudo registrar entrada URL:', error.code || 'URL_TRACE_WRITE_FAILED');
+        }).catch(error => {
+          console.error('[Sentinela] Error registrando entrada URL:', error?.code || 'URL_TRACE_WRITE_FAILED');
+        });
+        res.once('finish', () => {
+          const status = res.statusCode;
+          const responseDetails = JSON.stringify({
+            origin: 'server',
+            flowId: context.flowId,
+            correlationSession: context.visitorSession,
+            flowStage: 'document_response',
+            flowState: status >= 500 ? 'failed' : status >= 400 ? 'rejected' : 'completed',
+            department: 'web',
+            route,
+            method: context.method,
+            httpStatus: status,
+            durationMs: Math.max(0, Date.now() - context.startedAt)
+          });
+          Promise.resolve(rawClient.from('security_log').insert({
+            timestamp: new Date().toISOString(),
+            ip: null,
+            user_agent: null,
+            action: 'url_response',
+            type: 'sentinela_navigation',
+            severity: status >= 500 ? 'high' : status >= 400 ? 'medium' : 'info',
+            details: responseDetails,
+            user_id: null,
+            blocked: false
+          })).then(({ error }) => {
+            if (error) console.error('[Sentinela] No se pudo registrar respuesta URL:', error.code || 'URL_TRACE_RESPONSE_FAILED');
+          }).catch(error => {
+            console.error('[Sentinela] Error registrando respuesta URL:', error?.code || 'URL_TRACE_RESPONSE_FAILED');
+          });
+        });
+      }
+      next();
+    });
+  };
+}
