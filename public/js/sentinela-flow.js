@@ -86,7 +86,14 @@
       (Date.parse(b.end?.timestamp || b.start?.timestamp || b.steps[0]?.timestamp) || 0) -
       (Date.parse(a.end?.timestamp || a.start?.timestamp || a.steps[0]?.timestamp) || 0)
     ).slice(0,10);
-    const active = recent.filter(flow => flow.start && !flow.end && (flow.start.event === 'api_request_started' || flow.start.event === 'url_entry')).length;
+    const active = recent.filter(flow => {
+      if (flow.end) return false;
+      const latest = [...flow.steps].sort((a,b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)).at(-1);
+      return Boolean(latest && (
+        latest.event === 'api_request_started' || latest.event === 'url_entry' ||
+        (latest.event === 'flow_stage' && latest.flowState === 'processing')
+      ));
+    }).length;
     if (count) count.textContent = active
       ? active + ' SOLICITUD(ES) EN PROCESO'
       : 'CICLOS REGISTRADOS · SIN SOLICITUD ACTIVA';
@@ -96,7 +103,11 @@
     }
     host.innerHTML = '<div class="sentinel-flow-list">' + recent.map(flow => {
       const item = flow.end || flow.start;
-      const processing = Boolean(flow.start && !flow.end && (flow.start.event === 'api_request_started' || flow.start.event === 'url_entry'));
+      const latestStep = [...flow.steps].sort((a,b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)).at(-1);
+      const processing = Boolean(!flow.end && latestStep && (
+        latestStep.event === 'api_request_started' || latestStep.event === 'url_entry' ||
+        (latestStep.event === 'flow_stage' && latestStep.flowState === 'processing')
+      ));
       const state = processing ? 'processing' : (flow.end?.flowState || 'completed');
       const department = departmentNames[item.department] || (item.event === 'url_entry' || item.event === 'url_response' ? 'Entrada web' : 'Servidor / API');
       const route = safe(item.method || item.browserEvent || item.event || 'HTTP') + ' ' + safe(item.route || '/');
