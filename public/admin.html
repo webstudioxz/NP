@@ -1142,12 +1142,22 @@
             <div class="modal-header"><h5 class="fw-bold m-0"><i class="fas fa-plus-circle me-2" style="color:var(--primary);"></i> Nueva Tienda</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
                 <div class="form-section">
+                    <div class="form-section-title"><i class="fas fa-store"></i> Nombre del negocio</div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-bold" for="newNombre">Nombre comercial del negocio <span class="text-danger">*</span></label>
+                            <input type="text" id="newNombre" class="form-control" placeholder="Ej.: Óptica Rodny" maxlength="100" autocomplete="organization" required>
+                            <small class="text-muted">Este nombre identificará la tienda y se utilizará para generar su dirección web.</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-section">
                     <div class="form-section-title"><i class="fas fa-user-shield"></i> Cuenta del Dueño</div>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Correo del propietario (opcional)</label>
                             <input type="email" id="newEmail" class="form-control" placeholder="usuario@email.com">
-                            <small class="text-muted">Si lo introduces, debe pertenecer a una cuenta registrada. Si lo dejas vacío, la tienda quedará sin propietario y bajo gestión central.</small>
+                            <small class="text-muted">Opcional. Si asignas un correo, debe pertenecer a una cuenta ya registrada. Si lo dejas vacío, la tienda se crea sin asignar a otro propietario y queda bajo tu administración central.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Suscripción</label>
@@ -1161,8 +1171,7 @@
                 <div class="form-section">
                     <div class="form-section-title"><i class="fas fa-store"></i> Información del Negocio</div>
                     <div class="row g-3">
-                        <div class="col-md-8"><label class="form-label">Nombre Comercial *</label><input type="text" id="newNombre" class="form-control" placeholder="Ej: Barbería Pacho"></div>
-                        <div class="col-md-4"><label class="form-label">Icono</label><input type="text" id="newIcono" class="form-control" maxlength="4" placeholder="🏬" value="🛒"></div>
+                        <div class="col-md-4"><label class="form-label" for="newIcono">Icono</label><input type="text" id="newIcono" class="form-control" maxlength="4" placeholder="🏬" value="🛒"></div>
                         <div class="col-12"><label class="form-label">Descripción</label><textarea id="newDescripcion" class="form-control" rows="2" placeholder="Bienvenido a mi tienda..."></textarea></div>
                         <div class="col-md-8"><label class="form-label">Categorías (separadas por coma)</label><input type="text" id="newCategorias" class="form-control" placeholder="ropa, accesorios, otros"></div>
                         <div class="col-md-4"><label class="form-label">Tipo de Negocio</label><select id="newTipo" class="form-select"><option value="tienda">🛒 Tienda</option><option value="reserva">📅 Reservas</option></select></div>
