@@ -704,6 +704,20 @@
       }
     }
   }
+  // Reactiva el render cuando el Panel Central revela una sección que estaba oculta.
+  // Evita conservar el tamaño cero calculado durante el arranque inicial.
+  function refreshVisibleLayout(){
+    requestAnimationFrame(()=>{
+      resize();
+      if(!document.hidden && width>0 && height>0 && !raf){
+        lastFrame=0;
+        raf=requestAnimationFrame(render);
+      }
+    });
+  }
+  window.addEventListener('sentinela:activate',refreshVisibleLayout);
+  window.Sentinela3DRefreshLayout=refreshVisibleLayout;
+
   canvas.addEventListener('click',handleCanvasClick);
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();if(raf)cancelAnimationFrame(raf);raf=0;});
   canvas.addEventListener('webglcontextrestored',()=>{lastFrame=0;if(!raf)raf=requestAnimationFrame(render);});
@@ -775,6 +789,7 @@
         :'CEREBRO 3D · TELEMETRÍA EN TIEMPO REAL';
     },
     reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;selectedStoreId=null;selectedSystemId=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
+    refreshLayout:refreshVisibleLayout,
     renderer:'webgl-3d'
   };
 })();
