@@ -388,7 +388,7 @@ router.get('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
         if (!entitlements.exists) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
         const { data: agent, error } = await supabase.from('store_agents')
-            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,web_chat_enabled,created_at,updated_at,last_activity_at')
+            .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,web_chat_enabled,settings,created_at,updated_at,last_activity_at')
             .eq('store_id', tienda).maybeSingle();
         if (error) throw error;
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
@@ -401,6 +401,8 @@ router.get('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 displayName: agent.display_name, version: agent.agent_version,
                 runtimeEnabled: agent.runtime_enabled === true,
                 webChatEnabled: agent.web_chat_enabled === true,
+                whatsappMode: ['automatic', 'manual', 'paused'].includes(agent.settings?.whatsapp_mode) ? agent.settings.whatsapp_mode : 'paused',
+                whatsappConnected: false,
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
             } : null,
@@ -474,6 +476,8 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
                 displayName: agent.display_name, version: agent.agent_version,
                 runtimeEnabled: agent.runtime_enabled === true,
                 webChatEnabled: agent.web_chat_enabled === true,
+                whatsappMode: isWhatsAppModeAction ? (action === 'whatsapp_auto' ? 'automatic' : action === 'whatsapp_manual' ? 'manual' : 'paused') : undefined,
+                whatsappConnected: false,
                 createdAt: agent.created_at, updatedAt: agent.updated_at,
                 lastActivityAt: agent.last_activity_at
             },
@@ -489,7 +493,7 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
 router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
     const tienda = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
     const action = req.body?.action;
-    const allowedActions = ['pause', 'resume', 'web_enable', 'web_disable'];
+    const allowedActions = ['pause', 'resume', 'web_enable', 'web_disable', 'whatsapp_auto', 'whatsapp_manual', 'whatsapp_paused'];
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) || !allowedActions.includes(action)) {
         return res.status(400).json({ success: false, error: 'Acción o tienda inválida' });
     }
@@ -500,12 +504,24 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
             return res.status(403).json({ success: false, code: 'PLAN_FEATURE_REQUIRED', error: 'El agente requiere un plan Premium activo y pagado.' });
         }
         const isWebAction = action === 'web_enable' || action === 'web_disable';
+        const isWhatsAppModeAction = action === 'whatsapp_auto' || action === 'whatsapp_manual' || action === 'whatsapp_paused';
         const update = action === 'pause'
             ? { status: 'paused', web_chat_enabled: false, updated_at: new Date().toISOString() }
             : action === 'resume'
                 ? { status: 'registered', updated_at: new Date().toISOString() }
-                : { web_chat_enabled: action === 'web_enable', updated_at: new Date().toISOString() };
-        let query = supabase.from('store_agents').update(update).eq('store_id', tienda);
+                : isWhatsAppModeAction ? null : { web_chat_enabled: action === 'web_enable', updated_at: new Date().toISOString() };
+        let query;
+        if (isWhatsAppModeAction) {
+            const currentSettings = await supabase.from('store_agents').select('settings,status').eq('store_id', tienda).maybeSingle();
+            if (currentSettings.error) throw currentSettings.error;
+            if (!currentSettings.data) return res.status(404).json({ success: false, error: 'Primero debes registrar el agente.' });
+            if (currentSettings.data.status !== 'registered') return res.status(409).json({ success: false, error: 'Reanuda el agente antes de cambiar su modo.' });
+            const whatsappMode = action === 'whatsapp_auto' ? 'automatic' : action === 'whatsapp_manual' ? 'manual' : 'paused';
+            const mergedSettings = { ...(currentSettings.data.settings || {}), whatsapp_mode: whatsappMode };
+            query = supabase.from('store_agents').update({ settings: mergedSettings, updated_at: new Date().toISOString() }).eq('store_id', tienda);
+        } else {
+            query = supabase.from('store_agents').update(update).eq('store_id', tienda);
+        }
         if (action === 'pause') query = query.eq('status', 'registered');
         if (action === 'resume') query = query.eq('status', 'paused');
         if (isWebAction) query = query.eq('status', 'registered');
@@ -527,7 +543,7 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
             const alreadyApplied = action === 'pause' ? current.data.status === 'paused'
                 : action === 'resume' ? current.data.status === 'registered'
                     : action === 'web_enable' ? current.data.web_chat_enabled === true
-                        : current.data.web_chat_enabled === false;
+                        : action === 'web_disable' ? current.data.web_chat_enabled === false : false;
             if (alreadyApplied) return res.status(200).json({ success: true, unchanged: true, agent: { id: current.data.agent_id, status: current.data.status, webChatEnabled: current.data.web_chat_enabled === true } });
             return res.status(409).json({ success: false, error: 'No se pudo aplicar el cambio solicitado.' });
         }
@@ -536,7 +552,10 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         try {
             const event = action === 'pause' ? 'agent_paused'
                 : action === 'resume' ? 'agent_resumed'
-                    : action === 'web_enable' ? 'agent_web_chat_enabled' : 'agent_web_chat_disabled';
+                    : action === 'web_enable' ? 'agent_web_chat_enabled'
+                        : action === 'web_disable' ? 'agent_web_chat_disabled'
+                            : action === 'whatsapp_auto' ? 'agent_whatsapp_mode_automatic'
+                                : action === 'whatsapp_manual' ? 'agent_whatsapp_mode_manual' : 'agent_whatsapp_mode_paused';
             await recordSentinelaAgentEvent(supabase, {
                 event, storeId: tienda, agentId: agent.agent_id, actorUserId: req.user.id
             });
