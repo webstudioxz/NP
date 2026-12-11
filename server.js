@@ -337,7 +337,9 @@ async function resolveSentinelaActor(req) {
         const adminSession = await getAdminSession(token);
         if (adminSession) {
             // nonce es identificador opaco de correlación; nunca se guarda el token.
-            return { verified: true, id: null, email: null, role: 'superadmin', sessionId: 'admin:' + adminSession.nonce };
+            const digest = crypto.createHash('sha256').update('sentinela-admin-session:' + adminSession.nonce).digest('hex').slice(0, 32);
+            const sessionId = digest.slice(0, 8) + '-' + digest.slice(8, 12) + '-4' + digest.slice(13, 16) + '-a' + digest.slice(17, 20) + '-' + digest.slice(20);
+            return { verified: true, id: null, email: null, role: 'superadmin', sessionId };
         }
     }
     try {
