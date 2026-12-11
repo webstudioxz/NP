@@ -9,6 +9,8 @@ export const createSupabaseAuthMiddleware = (client) => async (req, res, next) =
             return res.status(401).json({ success: false, error: 'Sesión inválida o expirada' });
         }
         req.user = data.user;
+        const centralAdmins = (process.env.SUPERADMIN_EMAILS || '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
+        req.isCentralAdmin = centralAdmins.includes(String(data.user.email || '').trim().toLowerCase());
         return next();
     } catch (error) {
         console.error('[Auth] No se pudo validar la sesión de Supabase:', error.message);
