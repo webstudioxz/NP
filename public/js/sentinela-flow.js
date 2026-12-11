@@ -7,9 +7,9 @@
   window.__sentinelaFlowTraceLoaded = true;
 
   const departmentNames = {
-    identity: 'Identidad', admin: 'Administración', store: 'Tiendas',
+    identity: 'Identidad', admin: 'Administración', store: 'Tiendas', stores: 'Tiendas',
     products: 'Productos', orders: 'Pedidos', communications: 'Comunicaciones',
-    security: 'Seguridad', server: 'Servidor / API'
+    security: 'Seguridad', server: 'Servidor / API', web: 'Entrada web', data: 'Datos', plans: 'Planes'
   };
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
