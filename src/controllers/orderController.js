@@ -76,7 +76,6 @@ export const createOrder = async (req, res) => {
             return rejectOrder(400, 'Identificador de tienda inválido', 'order_invalid_store');
         }
         const tienda = tiendaRaw.trim();
-        await recordSentinelaStage({ stage: 'order_payload_validated', state: 'completed', department: 'orders' });
         const codigoSolicitado = req.body?.codigoCliente;
         if (codigoSolicitado !== undefined && (typeof codigoSolicitado !== 'string' || !/^[A-F0-9]{16}$/i.test(codigoSolicitado))) {
             return rejectOrder(400, 'Identificador de solicitud inválido', 'order_invalid_request_id');
@@ -99,6 +98,7 @@ export const createOrder = async (req, res) => {
         if (nombre.length > 60 || telefono.length > 20 || direccion.length > 200 || carnet.length > 30 || /[\u0000-\u001F]/.test(nombre + telefono + direccion + carnet)) {
             return rejectOrder(400, 'Uno de los datos supera el límite permitido', 'order_payload_limit_rejected');
         }
+        await recordSentinelaStage({ stage: 'order_payload_validated', state: 'completed', department: 'orders' });
 
         // La tienda debe existir y estar disponible. No se confía en el estado del navegador.
         const { data: store, error: storeError } = await supabase.from('stores')
