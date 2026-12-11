@@ -250,7 +250,7 @@ export async function recordSentinelaStage(input = {}) {
     orderId,
     table: typeof input.table === 'string' && SAFE_TABLE_RE.test(input.table) ? input.table : null,
     operation: ['select','insert','upsert','update','delete','rpc'].includes(input.operation) ? input.operation : null,
-    errorCode: typeof input.errorCode === 'string' && /^[A-Z0-9_]{1,48}$/.test(input.errorCode) ? input.errorCode : null
+    errorCode: typeof input.errorCode === 'string' && /^[a-zA-Z0-9_]{1,48}$/.test(input.errorCode) ? input.errorCode.toUpperCase() : null
   });
   try {
     const { error } = await context.logClient.from('security_log').insert({
