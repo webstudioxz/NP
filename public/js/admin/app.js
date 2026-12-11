@@ -291,27 +291,59 @@ window.StoreApp = {
         try {
             const { data: { user } } = await window.supabaseClient.auth.getUser();
             if (user) {
-                const res = await fetch(`/api/mi-tienda?owner_id=${user.id}`);
-                const storeData = await res.json();
-                
+                const response = await fetch('/api/mis-tiendas', { cache: 'no-store' });
+                const storeData = await response.json();
+                if (!response.ok || !storeData.success) throw new Error(storeData.error || 'No se pudieron cargar las tiendas.');
+
+                const stores = Array.isArray(storeData.stores) ? storeData.stores : [];
+                const escapeText = value => String(value || '').replace(/[&<>"']/g, char => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                })[char]);
                 let storeBtn = '';
-                if (storeData.success && storeData.store) {
-                    storeBtn = `<a href="/admin-cliente?tienda=${storeData.store.id}" class="btn btn-primary w-100 mt-3" style="padding:12px;border-radius:12px;font-weight:700;">Ir a mi Panel de Administración</a>`;
+
+                if (stores.length) {
+                    storeBtn = `
+                        <div style="width:100%;text-align:left;margin-top:8px;">
+                            <h3 style="font-size:.9rem;font-weight:800;color:var(--ink);margin:0 0 12px;">Tus plataformas de administración</h3>
+                            <div style="display:grid;gap:10px;">
+                                ${stores.map(store => {
+                                    const id = String(store.id || '');
+                                    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id)) return '';
+                                    const name = escapeText(store.nombre || id);
+                                    const isReservation = store.configuracion?.tipo === 'reserva';
+                                    const typeLabel = isReservation ? 'Plataforma de reservas' : 'Tienda de ventas';
+                                    const accessLabel = store.admin_managed ? ' · Administración Central' : '';
+                                    const actionLabel = isReservation ? 'Administrar reservas' : 'Administrar tienda';
+                                    const icon = isReservation ? 'fa-calendar-check' : 'fa-store';
+                                    return `
+                                        <a href="/admin-cliente?tienda=${encodeURIComponent(id)}"
+                                           class="btn btn-outline-primary w-100"
+                                           style="padding:13px 14px;border-radius:12px;text-align:left;display:flex;align-items:center;gap:12px;">
+                                            <i class="fas ${icon}" style="font-size:1.1rem;"></i>
+                                            <span style="display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1;">
+                                                <strong style="font-size:.9rem;">${name}</strong>
+                                                <small style="font-weight:500;opacity:.8;">${typeLabel}${accessLabel}</small>
+                                            </span>
+                                            <span style="font-size:.78rem;font-weight:800;white-space:nowrap;">${actionLabel} <i class="fas fa-arrow-right"></i></span>
+                                        </a>`;
+                                }).join('')}
+                            </div>
+                        </div>`;
                 } else {
                     storeBtn = `<button class="btn btn-outline-primary w-100 mt-3" onclick="document.getElementById('productModal').classList.remove('active'); openOverlay('plans')" style="padding:12px;border-radius:12px;font-weight:700;">Crear mi Tienda</button>`;
                 }
 
                 modalBody.innerHTML = `
-                    <div style="padding: 32px 24px; text-align: center; display:flex;flex-direction:column;justify-content:center;height:100%;">
+                    <div style="padding:32px 24px;text-align:center;display:flex;flex-direction:column;justify-content:center;max-height:100%;overflow:auto;">
                         <div style="width:80px;height:80px;border-radius:50%;background:var(--brand-tint);color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 16px;"><i class="fas fa-user"></i></div>
-                        <h2 style="font-family:var(--font-display);font-weight:800;margin-bottom:4px;color:var(--ink);">${user.email.split('@')[0]}</h2>
-                        <p style="color:var(--muted);margin-bottom:24px;">${user.email}</p>
+                        <h2 style="font-family:var(--font-display);font-weight:800;margin-bottom:4px;color:var(--ink);">${escapeText(user.email.split('@')[0])}</h2>
+                        <p style="color:var(--muted);margin-bottom:20px;">${escapeText(user.email)}</p>
                         ${storeBtn}
                     </div>
                 `;
             } else {
                 modalBody.innerHTML = `
-                    <div style="padding: 32px 24px; text-align: center; display:flex;flex-direction:column;justify-content:center;height:100%;">
+                    <div style="padding:32px 24px;text-align:center;display:flex;flex-direction:column;justify-content:center;height:100%;">
                         <div style="width:80px;height:80px;border-radius:50%;background:#EEF2F7;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 16px;"><i class="fas fa-user-lock"></i></div>
                         <h2 style="font-family:var(--font-display);font-weight:800;margin-bottom:16px;color:var(--ink);">Inicia sesión</h2>
                         <button onclick="loginConGoogle()" class="btn btn-primary" style="padding:14px;border-radius:12px;width:100%;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;"><img src="https://www.google.com/favicon.ico" style="width:20px;"> Entrar con Google</button>
