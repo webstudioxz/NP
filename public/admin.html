@@ -306,6 +306,26 @@
         .sentinel-map-legend span{display:flex;align-items:center;gap:5px}.sentinel-map-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}.legend-user{background:#54D7C8;box-shadow:0 0 9px #54D7C8}.legend-flow{background:#55BDEB;box-shadow:0 0 9px #55BDEB}.legend-threat{background:#FF657B;box-shadow:0 0 9px #FF657B}
         .sentinel-map-empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#8EAFBF;font-size:.72rem;text-align:center;pointer-events:none;width:80%;text-shadow:0 1px 8px #061421}
         .sentinel-map-empty.is-hidden{display:none}
+        .sentinel-flow-trace{position:relative;margin:14px 0 2px;padding:14px;border:1px solid rgba(76,185,214,.2);border-radius:12px;background:linear-gradient(135deg,rgba(7,23,39,.97),rgba(12,34,54,.94));color:#E4F4FC;overflow:hidden}
+        .sentinel-flow-trace-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:11px;font-size:.76rem}
+        .sentinel-flow-trace-head i{color:#59D7E8;margin-right:7px}.sentinel-flow-trace-head span{color:#75D9C3;font-size:.58rem;font-weight:800;letter-spacing:.08em}
+        .sentinel-flow-list{display:grid;gap:9px}
+        .sentinel-flow-card{padding:11px 12px;border:1px solid rgba(120,173,205,.18);border-radius:9px;background:rgba(4,17,31,.7)}
+        .sentinel-flow-card.is-processing{border-color:rgba(67,219,192,.55);box-shadow:inset 0 0 22px rgba(67,219,192,.06)}
+        .sentinel-flow-card.is-failed,.sentinel-flow-card.is-rejected{border-color:rgba(255,99,120,.4)}
+        .sentinel-flow-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#B7CEDD;font-size:.65rem}
+        .sentinel-flow-meta strong{color:#F2FAFF}.sentinel-flow-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+        .sentinel-flow-step{position:relative;min-width:0;padding:8px 6px 7px;border:1px solid rgba(117,158,184,.17);border-radius:7px;background:rgba(12,34,52,.72);text-align:center;color:#829EAF;font-size:.58rem}
+        .sentinel-flow-step b{display:block;margin-bottom:3px;color:#AFC8D8;font-size:.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .sentinel-flow-step.is-done{border-color:rgba(57,214,174,.42);color:#70E5C5}.sentinel-flow-step.is-done b{color:#A7F4DE}
+        .sentinel-flow-step.is-current{border-color:#42D9C3;color:#E6FFF8;box-shadow:0 0 14px rgba(66,217,195,.16)}
+        .sentinel-flow-step.is-current:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#4CE5D0,transparent);background-size:200% 100%;animation:sentinelFlowTravel 1.15s linear infinite}
+        .sentinel-flow-step.is-error{border-color:rgba(255,94,118,.6);color:#FF9EAE}.sentinel-flow-step.is-error b{color:#FFB5C0}
+        .sentinel-flow-empty{padding:12px;border:1px dashed rgba(128,174,198,.25);border-radius:8px;color:#8DAABD;font-size:.68rem}
+        .sentinel-flow-footnote{display:block;margin-top:10px;color:#91AFC0;font-size:.58rem;line-height:1.5}
+        @keyframes sentinelFlowTravel{from{background-position:100% 0}to{background-position:-100% 0}}
+        @media(max-width:575px){.sentinel-flow-trace{padding:10px}.sentinel-flow-track{gap:4px}.sentinel-flow-step{padding:7px 3px;font-size:.53rem}.sentinel-flow-step b{font-size:.55rem}}
+
         .sentinel-event-bars{display:flex;flex-direction:column;gap:12px;min-height:180px}.sentinel-event-bar{display:grid;grid-template-columns:105px 1fr 30px;align-items:center;gap:8px;font-size:.68rem;color:#607783}.sentinel-event-bar-track{height:8px;background:#EDF2F4;border-radius:99px;overflow:hidden}.sentinel-event-bar-fill{height:100%;background:linear-gradient(90deg,#2B8295,#70B7B9);border-radius:99px}.sentinel-event-bar b{text-align:right;color:#294C5B}.sentinel-no-data{margin:auto;color:#91A0A8;font-size:.78rem}
         .sentinel-activity{margin-top:18px}.sentinel-activity .table{font-size:.75rem}.sentinel-activity .table td{max-width:220px;overflow-wrap:anywhere}.sentinel-session-tag{font-family:monospace;color:#6B8792;font-size:.67rem}
 
@@ -1062,6 +1082,11 @@
                     <div class="sentinel-map-legend"><span><i class="legend-user"></i> Sesiones reales</span><span><i class="legend-flow"></i> Impulsos observados</span><span><i class="legend-threat"></i> Amenazas</span></div>
                     <div class="sentinel-map-empty" id="sentinelMapEmpty">Esperando señales reales de navegación y seguridad...</div>
                 </div>
+                <section class="sentinel-flow-trace" aria-live="polite" aria-label="Recorridos API en vivo">
+                    <div class="sentinel-flow-trace-head"><strong><i class="fas fa-route"></i> Recorridos de solicitudes en vivo</strong><span id="sentinelFlowLiveCount">ESPERANDO SEÑALES</span></div>
+                    <div id="sentinelFlowTrace"><div class="sentinel-flow-empty">Esperando solicitudes API reales...</div></div>
+                    <small class="sentinel-flow-footnote">La entrada y la respuesta se registran con el mismo identificador de correlación. El departamento se asigna por la ruta HTTP observada; las etapas internas de cada servicio se incorporarán mediante instrumentación específica.</small>
+                </section>
                 <p class="sentinel-module-note" id="sentinelMapNote">El cerebro es el núcleo coordinador. Las ramas internas muestran identidad, usuarios y administración; las externas conectan tiendas, productos, pedidos, comunicaciones, servidor y datos. Seguridad opera por un canal independiente. Solo se animan eventos registrados; la posición representa el flujo técnico, no una ubicación física.</p>
             </article>
             <article class="sentinel-module">
@@ -2273,6 +2298,7 @@ async function loadSentinela() {
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
         document.getElementById('sentinelThreatCount').textContent = Number(data.threats?.length || 0).toLocaleString('es-ES');
         window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || [], data.communicationOutbox?.recent || []);
+        window.dispatchEvent(new CustomEvent('sentinela:flow-update', { detail: { events: data.events || [] } }));
         renderSentinelOutbox(data.communicationOutbox || {});
         // La vista inicial conserva el ecosistema completo; la tienda se abre por selección explícita.
         if (!selectedSentinelStore && !selectedSentinelSystem) renderSentinelaStoreDetail(null);
@@ -4111,6 +4137,7 @@ window.addEventListener('load', bootstrapAdminPanel);
 </script>
 
 <script src="/js/sentinela-3d.js?v=20261211-supabase-activity-1" defer></script>
+<script src="/js/sentinela-flow.js?v=20261211-flow-trace-1" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
 (() => {
