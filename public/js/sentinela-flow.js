@@ -22,19 +22,24 @@
 
   function render(events) {
     const apiEvents = (Array.isArray(events) ? events : [])
-      .filter(item => item && (item.event === 'api_request_started' || item.event === 'api_request'));
+      .filter(item => item && (
+        item.event === 'url_entry' || item.event === 'url_response' ||
+        item.event === 'api_request_started' || item.event === 'api_request' ||
+        item.event === 'db_operation'
+      ));
     const flows = new Map();
     for (const item of apiEvents) {
       const key = item.flowId || ('event:' + item.id);
-      const flow = flows.get(key) || { id:key, start:null, end:null };
-      if (item.event === 'api_request_started') flow.start = item;
-      else flow.end = item;
+      const flow = flows.get(key) || { id:key, start:null, end:null, steps:[] };
+      flow.steps.push(item);
+      if (item.event === 'url_entry' || item.event === 'api_request_started') flow.start = item;
+      if (item.event === 'url_response' || item.event === 'api_request') flow.end = item;
       flows.set(key, flow);
     }
     const recent = [...flows.values()].sort((a,b) =>
-      (Date.parse(b.end?.timestamp || b.start?.timestamp) || 0) -
-      (Date.parse(a.end?.timestamp || a.start?.timestamp) || 0)
-    ).slice(0,8);
+      (Date.parse(b.end?.timestamp || b.start?.timestamp || b.steps[0]?.timestamp) || 0) -
+      (Date.parse(a.end?.timestamp || a.start?.timestamp || a.steps[0]?.timestamp) || 0)
+    ).slice(0,10);
     const active = recent.filter(flow => flow.start && !flow.end).length;
     if (count) count.textContent = active
       ? active + ' SOLICITUD(ES) EN PROCESO'
@@ -45,9 +50,9 @@
     }
     host.innerHTML = '<div class="sentinel-flow-list">' + recent.map(flow => {
       const item = flow.end || flow.start;
-      const processing = Boolean(flow.start && !flow.end);
+      const processing = Boolean(flow.start && !flow.end && (flow.start.event === 'api_request_started' || flow.start.event === 'url_entry'));
       const state = processing ? 'processing' : (flow.end?.flowState || 'completed');
-      const department = departmentNames[item.department] || 'Servidor / API';
+      const department = departmentNames[item.department] || (item.event === 'url_entry' || item.event === 'url_response' ? 'Entrada web' : 'Servidor / API');
       const route = safe(item.method || 'HTTP') + ' ' + safe(item.route || '/');
       const identity = flow.end?.identityVerified
         ? safe(flow.end.actorRole || 'Identidad verificada')
@@ -55,18 +60,22 @@
       const duration = Number.isFinite(flow.end?.durationMs)
         ? ' · ' + flow.end.durationMs + ' ms' : '';
       const status = flow.end?.httpStatus ? 'HTTP ' + flow.end.httpStatus : 'En curso';
-      const stages = [
-        {name:'Entrada API',done:true,current:false},
-        {name:'Identidad',done:Boolean(flow.end),current:processing},
-        {name:department,done:Boolean(flow.end),current:false},
-        {name:'Respuesta',done:Boolean(flow.end),current:false}
-      ];
-      const stageHtml = stages.map((stage,index) => {
-        const error = Boolean(flow.end && index === 3 && flow.end.httpStatus >= 400);
+      const sortedSteps = [...flow.steps].sort((a,b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+      const stageItems = sortedSteps.map(step => {
+        if (step.event === 'url_entry') return { name:'Entrada URL', detail:step.route || '/', state:'done' };
+        if (step.event === 'url_response') return { name:'Respuesta web', detail:'HTTP ' + (step.httpStatus || '—'), state:(step.httpStatus || 0) >= 400 ? 'error' : 'done' };
+        if (step.event === 'api_request_started') return { name:'Entrada API', detail:(step.method || 'HTTP') + ' ' + (step.route || '/'), state:'done' };
+        if (step.event === 'api_request') return { name:'Respuesta API', detail:'HTTP ' + (step.httpStatus || '—') + (step.durationMs ? ' · ' + step.durationMs + ' ms' : ''), state:(step.httpStatus || 0) >= 400 ? 'error' : 'done' };
+        if (step.event === 'db_operation') return { name:(step.operation || 'query').toUpperCase() + ' · ' + (step.table || 'BD'), detail:(step.dbOutcome === 'error' ? 'Error ' + (step.dbErrorCode || '') : 'Confirmada') + (step.dbDurationMs != null ? ' · ' + step.dbDurationMs + ' ms' : ''), state:step.dbOutcome === 'error' ? 'error' : 'done' };
+        return { name:step.event || 'Evento', detail:step.route || '', state:'done' };
+      });
+      const stageHtml = stageItems.map((stage,index) => {
+        const isLast = index === stageItems.length - 1;
+        const isCurrent = processing && isLast;
         return '<div class="sentinel-flow-step ' +
-          (error ? 'is-error' : stage.current ? 'is-current' : stage.done ? 'is-done' : '') +
-          '"><b>' + safe(stage.name) + '</b>' +
-          (error ? 'Error / rechazo' : stage.current ? 'Procesando' : stage.done ? 'Registrado' : 'Pendiente') +
+          (stage.state === 'error' ? 'is-error' : isCurrent ? 'is-current' : 'is-done') +
+          '"><b>' + safe(stage.name) + '</b>' + safe(stage.detail) +
+          (isCurrent ? '<span class="sentinel-flow-pulse"> · En curso</span>' : '') +
           '</div>';
       }).join('');
       return '<article class="sentinel-flow-card ' + (processing ? 'is-processing' : 'is-' + safe(state)) + '">' +
