@@ -23,6 +23,22 @@
   }
   const lastSentByContext = new Map();
 
+  // La sesión del navegador solo sirve para correlación; no autentica al visitante.
+  // Se adjunta únicamente a llamadas same-origin /api y nunca contiene datos personales.
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = (input, init = {}) => {
+    try {
+      const targetUrl = new URL(typeof input === 'string' ? input : input.url, location.href);
+      if (targetUrl.origin === location.origin && targetUrl.pathname.startsWith('/api/')) {
+        const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+        headers.set('X-Sentinela-Session', sessionId);
+        init = { ...init, headers };
+      }
+    } catch {}
+    return nativeFetch(input, init);
+  };
+
+
   function send(event, extra = {}) {
     const now = Date.now();
     const priorityEvent = event === 'checkout_error' || event === 'order_submitted';
