@@ -513,6 +513,40 @@ export async function getSentinelaOverview(supabase) {
     };
   });
 
+  // Las operaciones DB heredan la tienda e identidad únicamente desde la
+  // respuesta API verificada que comparte el mismo flowId.
+  const verifiedContextByFlow = new Map();
+  for (const item of recent) {
+    if (!item.flowId || (!item.storeVerified && !item.identityVerified)) continue;
+    const current = verifiedContextByFlow.get(item.flowId) || {};
+    if (item.storeVerified && item.store) {
+      current.store = item.store;
+      current.storeName = item.storeName || item.store;
+      current.storeVerified = true;
+    }
+    if (item.identityVerified) {
+      current.identityVerified = true;
+      current.actorUserId = item.actorUserId || null;
+      current.actorRole = item.actorRole || null;
+    }
+    verifiedContextByFlow.set(item.flowId, current);
+  }
+  for (const item of recent) {
+    const verified = item.flowId ? verifiedContextByFlow.get(item.flowId) : null;
+    if (!verified) continue;
+    if (!item.store && verified.store) {
+      item.store = verified.store;
+      item.storeName = verified.storeName;
+      item.storeVerified = true;
+    }
+    if (!item.identityVerified && verified.identityVerified) {
+      item.identityVerified = true;
+      item.actorUserId = verified.actorUserId;
+      item.actorRole = verified.actorRole;
+      item.identityStatus = 'verified_by_correlated_api_response';
+    }
+  }
+
   const activeSessionIds = new Set();
   const activeActorIds = new Set();
   const activeVisitorSessionIds = new Set();
