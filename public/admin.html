@@ -1155,9 +1155,9 @@
                     <div class="form-section-title"><i class="fas fa-user-shield"></i> Cuenta del Dueño</div>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label">Correo del propietario (opcional)</label>
-                            <input type="email" id="newEmail" class="form-control" placeholder="usuario@email.com">
-                            <small class="text-muted">Opcional. Si asignas un correo, debe pertenecer a una cuenta ya registrada. Si lo dejas vacío, la tienda se crea sin asignar a otro propietario y queda bajo tu administración central.</small>
+                            <label class="form-label" for="newEmail">Correo de la cuenta del propietario <span class="text-danger">*</span></label>
+                            <input type="email" id="newEmail" class="form-control" placeholder="propietario@email.com" autocomplete="email" maxlength="254" required>
+                            <small class="text-muted">Obligatorio. Debe coincidir con una cuenta ya registrada en la plataforma. Este correo vincula el propietario real y habilita el acceso independiente al panel, las notificaciones y las funciones de su negocio.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Suscripción</label>
@@ -2517,10 +2517,11 @@ async function crearTienda() {
     const email = document.getElementById('newEmail').value.trim();
     const nombre = document.getElementById('newNombre').value.trim();
     if (!nombre) { showToast('❌ El nombre del negocio es obligatorio', 'error'); return; }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('❌ Introduce un correo válido o déjalo vacío', 'error'); return; }
+    if (!email) { showToast('❌ El correo del propietario es obligatorio', 'error'); document.getElementById('newEmail').focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('❌ Introduce un correo válido', 'error'); document.getElementById('newEmail').focus(); return; }
 
     const payload = {
-        email: email || null,
+        email,
         nombre,
         nombre_negocio: nombre,
         icono: document.getElementById('newIcono').value.trim() || '🛒',
