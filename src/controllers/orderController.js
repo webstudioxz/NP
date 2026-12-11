@@ -6,6 +6,7 @@ import { supabase } from '../config/supabase.js';
 import { generarCodigoUnico } from '../utils/helpers.js';
 import { recordSentinelaBusinessEvent } from '../services/sentinela.js';
 import { isExpiredSubscription } from '../utils/subscription.js';
+import { recordSentinelaStage } from '../services/sentinelaTracing.js';
 
 // 🚨 Resuelve el WhatsApp al que debe ir el pedido.
 async function resolverContacto(tienda, items) {
@@ -65,32 +66,38 @@ async function resolverContacto(tienda, items) {
 
 export const createOrder = async (req, res) => {
     try {
+        await recordSentinelaStage({ stage: 'order_received', state: 'processing', department: 'orders' });
+        const rejectOrder = async (status, error, stage) => {
+            await recordSentinelaStage({ stage, state: 'rejected', department: 'orders', errorCode: stage });
+            return res.status(status).json({ success: false, error });
+        };
         const tiendaRaw = req.body?.tienda;
         if (typeof tiendaRaw !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaRaw)) {
-            return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+            return rejectOrder(400, 'Identificador de tienda inválido', 'order_invalid_store');
         }
         const tienda = tiendaRaw.trim();
+        await recordSentinelaStage({ stage: 'order_payload_validated', state: 'completed', department: 'orders' });
         const codigoSolicitado = req.body?.codigoCliente;
         if (codigoSolicitado !== undefined && (typeof codigoSolicitado !== 'string' || !/^[A-F0-9]{16}$/i.test(codigoSolicitado))) {
-            return res.status(400).json({ success: false, error: 'Identificador de solicitud inválido' });
+            return rejectOrder(400, 'Identificador de solicitud inválido', 'order_invalid_request_id');
         }
         const nombre = String(req.body.nombre || '').trim();
         const telefono = String(req.body.telefono || '').trim();
         const direccion = String(req.body.direccion || '').trim();
         const carnet = String(req.body.carnet || '').trim();
         const metodoPago = typeof req.body?.metodoPago === 'string' ? req.body.metodoPago.trim() : 'Efectivo';
-        if (!metodoPago || metodoPago.length > 40) return res.status(400).json({ success: false, error: 'Método de pago inválido' });
+        if (!metodoPago || metodoPago.length > 40) return rejectOrder(400, 'Método de pago inválido', 'order_invalid_payment_method');
         if (req.body?.moneda !== undefined && !['CUP', 'USD', 'EUR'].includes(req.body.moneda)) {
-            return res.status(400).json({ success: false, error: 'Moneda no válida' });
+            return rejectOrder(400, 'Moneda no válida', 'order_invalid_currency');
         }
         const moneda = req.body?.moneda || 'CUP';
         const incomingItems = Array.isArray(req.body.items) ? req.body.items : [];
 
         if (!nombre || !telefono || !direccion || !incomingItems.length || incomingItems.length > 30) {
-            return res.status(400).json({ success: false, error: 'Datos del pedido incompletos o inválidos' });
+            return rejectOrder(400, 'Datos del pedido incompletos o inválidos', 'order_incomplete_payload');
         }
         if (nombre.length > 60 || telefono.length > 20 || direccion.length > 200 || carnet.length > 30 || /[\u0000-\u001F]/.test(nombre + telefono + direccion + carnet)) {
-            return res.status(400).json({ success: false, error: 'Uno de los datos supera el límite permitido' });
+            return rejectOrder(400, 'Uno de los datos supera el límite permitido', 'order_payload_limit_rejected');
         }
 
         // La tienda debe existir y estar disponible. No se confía en el estado del navegador.
@@ -98,20 +105,21 @@ export const createOrder = async (req, res) => {
             .select('id, configuracion, activa, pausada, estado_pago, fecha_vencimiento')
             .eq('id', tienda).maybeSingle();
         if (storeError) throw storeError;
-        if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
+        if (store) await recordSentinelaStage({ stage: 'order_store_verified', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, table: 'stores', operation: 'select' });
+        if (!store) return rejectOrder(404, 'Tienda no encontrada', 'order_store_not_found');
         const vencida = isExpiredSubscription(store.fecha_vencimiento);
         if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || vencida) {
-            return res.status(403).json({ success: false, error: 'La tienda no está disponible para recibir pedidos' });
+            return rejectOrder(403, 'La tienda no está disponible para recibir pedidos', 'order_store_unavailable');
         }
         if (store.configuracion?.tipo === 'reserva') {
-            return res.status(400).json({ success: false, error: 'Esta tienda gestiona reservas, no pedidos' });
+            return rejectOrder(400, 'Esta tienda gestiona reservas, no pedidos', 'order_store_reservations_only');
         }
 
         const allowedMethods = Array.isArray(store.configuracion?.metodos_pago) && store.configuracion.metodos_pago.length
             ? store.configuracion.metodos_pago
             : ['Efectivo'];
         if (!allowedMethods.includes(metodoPago)) {
-            return res.status(400).json({ success: false, error: 'Método de pago no válido' });
+            return rejectOrder(400, 'Método de pago no válido', 'order_payment_method_not_allowed');
         }
 
         // Recuperar precios y datos oficiales desde la base de datos. Se ignoran
@@ -121,12 +129,12 @@ export const createOrder = async (req, res) => {
             const id = Number(item?.id);
             const qty = Number(item?.qty);
             if (!Number.isSafeInteger(id) || id < 1 || !Number.isInteger(qty) || qty < 1 || qty > 3) {
-                return res.status(400).json({ success: false, error: 'Producto o cantidad inválidos' });
+                return rejectOrder(400, 'Producto o cantidad inválidos', 'order_invalid_product_quantity');
             }
             const key = String(id);
             const totalQty = (requestedById.get(key)?.qty || 0) + qty;
             if (totalQty > 3) {
-                return res.status(400).json({ success: false, error: 'Máximo 3 unidades por producto' });
+                return rejectOrder(400, 'Máximo 3 unidades por producto', 'order_quantity_limit');
             }
             requestedById.set(key, { id, qty: totalQty });
         }
@@ -136,9 +144,10 @@ export const createOrder = async (req, res) => {
             .select('id, tienda, nombre, precio, descuento, imagen, disponible')
             .eq('tienda', tienda).in('id', ids);
         if (productsError) throw productsError;
+        await recordSentinelaStage({ stage: 'order_products_loaded', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, table: 'products', operation: 'select' });
         const productMap = new Map((products || []).map(product => [String(product.id), product]));
         if (productMap.size !== ids.length) {
-            return res.status(400).json({ success: false, error: 'Uno o más productos no pertenecen a esta tienda' });
+            return rejectOrder(400, 'Uno o más productos no pertenecen a esta tienda', 'order_product_store_mismatch');
         }
 
         const items = [];
@@ -146,12 +155,12 @@ export const createOrder = async (req, res) => {
         for (const requested of normalized) {
             const product = productMap.get(String(requested.id));
             if (!product || !(product.disponible === true || product.disponible === 'true')) {
-                return res.status(400).json({ success: false, error: 'Uno o más productos no están disponibles' });
+                return rejectOrder(400, 'Uno o más productos no están disponibles', 'order_product_unavailable');
             }
             const price = Number(product.precio);
             const discount = Number(product.descuento || 0);
             if (!Number.isFinite(price) || price < 0 || !Number.isFinite(discount) || discount < 0 || discount > 100) {
-                return res.status(400).json({ success: false, error: 'El precio de un producto no es válido' });
+                return rejectOrder(400, 'El precio de un producto no es válido', 'order_invalid_product_price');
             }
             const finalPrice = Math.round(price * (1 - discount / 100) * 100) / 100;
             total += finalPrice * requested.qty;
@@ -170,6 +179,7 @@ export const createOrder = async (req, res) => {
         const configuredRate = moneda === 'CUP' ? 1 : Number(currencyConfig?.tasas?.[moneda]);
         const totalDisplay = Math.round(total * (Number.isFinite(configuredRate) && configuredRate > 0 ? configuredRate : 1) * 100) / 100;
 
+        await recordSentinelaStage({ stage: 'order_totals_calculated', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true });
         const contacto = await resolverContacto(tienda, items);
         const codigoCliente = (codigoSolicitado || generarCodigoUnico()).toUpperCase();
         const orderDataToInsert = {
@@ -192,6 +202,7 @@ export const createOrder = async (req, res) => {
 
         // codigo_cliente tiene una restricción UNIQUE. PostgreSQL arbitra las
         // solicitudes simultáneas con la misma clave: solo una inserta el pedido.
+        await recordSentinelaStage({ stage: 'order_insert_started', state: 'processing', department: 'orders', storeId: store.id, storeVerified: true, table: 'orders', operation: 'insert' });
         const { data: insertedOrder, error: insertError } = await supabase
             .from('orders').insert(orderDataToInsert).select().single();
 
@@ -210,14 +221,16 @@ export const createOrder = async (req, res) => {
                 existingOrder.metodo_pago === metodoPago && existingOrder.moneda === moneda &&
                 JSON.stringify(existingOrder.items) === JSON.stringify(items);
             if (!sameRequest) {
-                return res.status(409).json({ success: false, error: 'Esta solicitud ya fue utilizada con otros datos. Verifica el pedido anterior antes de intentar nuevamente.' });
+                return rejectOrder(409, 'Esta solicitud ya fue utilizada con otros datos. Verifica el pedido anterior antes de intentar nuevamente.', 'order_idempotency_conflict');
             }
             orderData = existingOrder;
             replayed = true;
+            await recordSentinelaStage({ stage: 'order_duplicate_verified', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, orderId: orderData.id, table: 'orders', operation: 'select' });
         } else if (insertError) {
             throw insertError;
         }
         if (!orderData) throw new Error('No se pudo guardar el pedido');
+        if (!replayed) await recordSentinelaStage({ stage: 'order_persisted', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, orderId: orderData.id, table: 'orders', operation: 'insert' });
 
         // Evento comercial emitido por el servidor tras validar y guardar el pedido.
         const sentinelaSessionId = typeof req.body?._sentinelaSessionId === 'string' ? req.body._sentinelaSessionId : null;
@@ -235,6 +248,7 @@ export const createOrder = async (req, res) => {
         }
 
         if (replayed) {
+            await recordSentinelaStage({ stage: 'order_replay_response', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, orderId: orderData.id });
             return res.json({
                 success: true,
                 orderId: orderData.id,
@@ -252,6 +266,7 @@ export const createOrder = async (req, res) => {
         // El aviso al propietario se procesa desde communication_outbox.
         // WhatsApp continúa siendo una apertura manual desde el dispositivo del cliente.
 
+        await recordSentinelaStage({ stage: 'order_response_ready', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, orderId: orderData.id });
         res.json({
             success: true,
             orderId: orderData.id,
@@ -264,6 +279,7 @@ export const createOrder = async (req, res) => {
             items: orderData.items || []
         });
     } catch (error) {
+        await recordSentinelaStage({ stage: 'order_processing_failed', state: 'failed', department: 'orders', errorCode: /^[A-Z0-9_]{1,48}$/.test(String(error?.code || '')) ? error.code : 'ORDER_PROCESSING_FAILED' });
         console.error('❌ Error creando pedido:', error);
         res.status(500).json({ success: false, error: 'No se pudo procesar el pedido' });
     }
