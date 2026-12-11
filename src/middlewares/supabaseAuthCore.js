@@ -1,6 +1,11 @@
 export const createSupabaseAuthMiddleware = (client) => async (req, res, next) => {
-    const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+(.+)$/i);
+    const authorization = typeof req.headers.authorization === 'string'
+        ? req.headers.authorization
+        : '';
+    // Supabase access tokens are sent as a single Bearer value. Bound the
+    // input before forwarding it to the auth service to reject oversized or
+    // malformed Authorization headers without changing valid JWT handling.
+    const match = /^Bearer[ \t]+([^\s]{1,8192})$/i.exec(authorization);
     if (!match) return res.status(401).json({ success: false, error: 'Sesión requerida' });
 
     try {
