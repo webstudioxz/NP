@@ -1809,7 +1809,10 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
         if (!finalNombre) return res.status(400).json({ success: false, error: 'El nombre del negocio es obligatorio' });
 
         const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-        if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        if (!normalizedEmail) {
+            return res.status(400).json({ success: false, error: 'El correo del propietario es obligatorio para vincular la tienda a una cuenta.' });
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
             return res.status(400).json({ success: false, error: 'El correo del propietario no es válido' });
         }
         if (tipo !== undefined && !['tienda', 'reserva'].includes(tipo)) {
@@ -1817,16 +1820,16 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
         }
 
         let owner = null;
-        if (normalizedEmail) {
-            // Buscar por páginas para no asumir que el usuario está entre los primeros 1.000.
-            for (let page = 1; ; page++) {
-                const { data: userList, error: usersError } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
-                if (usersError) throw usersError;
-                const users = userList?.users || [];
-                owner = users.find(u => (u.email || '').toLowerCase() === normalizedEmail) || null;
-                if (owner || users.length < 1000) break;
-            }
-            if (!owner) return res.status(404).json({ success: false, error: 'Usuario no encontrado. Comprueba que el propietario tenga una cuenta registrada.' });
+        // Vincular exclusivamente una identidad real de Supabase Auth; nunca aceptar owner_id enviado por el navegador.
+        for (let page = 1; ; page++) {
+            const { data: userList, error: usersError } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+            if (usersError) throw usersError;
+            const users = userList?.users || [];
+            owner = users.find(u => (u.email || '').trim().toLowerCase() === normalizedEmail) || null;
+            if (owner || users.length < 1000) break;
+        }
+        if (!owner?.id) {
+            return res.status(404).json({ success: false, error: 'No existe una cuenta registrada con ese correo. El propietario debe registrarse primero.' });
         }
 
         let slug = finalNombre.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '');
