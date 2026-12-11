@@ -2328,7 +2328,9 @@ async function loadSentinela() {
                 const pattern = Array.isArray(item.detections) && item.detections.length
                     ? item.detections.join(', ')
                     : (item.type || 'alerta');
-                return `<tr><td>${time}</td><td><strong>${escapeHtml(pattern)}</strong><span class="badge bg-danger ms-1">${escapeHtml(item.severity || 'high')}</span></td><td>${escapeHtml(item.action || '—')}</td><td><span class="sentinel-session-tag">${escapeHtml(actor)}</span></td><td><span class="sentinel-session-tag">${escapeHtml(item.source || 'unknown')}</span></td><td>${item.blocked ? 'Solicitud bloqueada' : 'Registrado'} ${investigable ? `<button type="button" class="btn btn-sm btn-outline-primary ms-2" data-sentinel-investigate="${escapeHtml(threatId)}">Investigar</button>` : '<small class="text-muted">Auditoría externa</small>'}</td></tr>`;
+                const containment = item.accountSuspended === true ? 'Cuenta bloqueada permanentemente'
+                    : item.blocked ? 'Solicitud bloqueada' : 'Registrado';
+                return `<tr><td>${time}</td><td><strong>${escapeHtml(pattern)}</strong><span class="badge bg-danger ms-1">${escapeHtml(item.severity || 'high')}</span></td><td>${escapeHtml(item.action || '—')}</td><td><span class="sentinel-session-tag">${escapeHtml(actor)}</span></td><td><span class="sentinel-session-tag">${escapeHtml(item.source || 'unknown')}</span></td><td>${escapeHtml(containment)} ${investigable ? `<button type="button" class="btn btn-sm btn-outline-primary ms-2" data-sentinel-investigate="${escapeHtml(threatId)}">Investigar</button>` : '<small class="text-muted">Auditoría externa</small>'}</td></tr>`;
             }).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos ni abusos registrados.</td></tr>';
         }
 
