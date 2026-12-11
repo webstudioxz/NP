@@ -2071,28 +2071,55 @@
     async function solicitarUpgradePlan() {
         if (!currentUser || !myStore) return;
         const planes = [
-            { id: 'basico', nombre: 'Básico (1000 CUP/mes, 10 productos)' },
-            { id: 'pro', nombre: 'Pro (1500 CUP/mes, 20 productos)' },
-            { id: 'premium', nombre: 'Premium (2500 CUP/mes, 100 productos)' }
+            { id: 'basico', nombre: 'Básico (10 productos)' },
+            { id: 'pro', nombre: 'Pro (20 productos)' },
+            { id: 'premium', nombre: 'Premium (100 productos)' }
         ];
-        const opciones = planes.map((p, i) => `${i + 1}. ${p.nombre}`).join('\n');
-        const sel = prompt('¿A qué plan quieres cambiar?\n\n' + opciones);
-        const idx = Number.parseInt(sel, 10) - 1;
-        if (!Number.isInteger(idx) || idx < 0 || idx >= planes.length) { alert('Selección inválida'); return; }
-        const planDeseado = planes[idx].id;
-        const duraciones = [
-            { meses: 1, texto: '1 mes' },
-            { meses: 3, texto: '3 meses' },
-            { meses: 6, texto: '6 meses' },
-            { meses: 12, texto: '1 año (12 meses)' },
-            { meses: 0, texto: 'Permanente' }
-        ];
-        const opcionesDuracion = duraciones.map((item, i) => `${i + 1}. ${item.texto}`).join('\n');
-        const seleccionDuracion = prompt('Selecciona la duración del servicio:\n\n' + opcionesDuracion, '1');
-        const indiceDuracion = Number.parseInt(seleccionDuracion, 10) - 1;
-        if (!Number.isInteger(indiceDuracion) || indiceDuracion < 0 || indiceDuracion >= duraciones.length) return;
-        const cantidadMeses = duraciones[indiceDuracion].meses;
-        const codigoPago = prompt('Código de pago (opcional)', '') || '';
+        const dialog = document.createElement('dialog');
+        dialog.setAttribute('aria-labelledby', 'upgradePlanTitle');
+        dialog.style.cssText = 'border:0;border-radius:16px;padding:24px;width:min(440px,calc(100% - 28px));box-shadow:0 20px 60px rgba(0,0,0,.25);';
+        dialog.innerHTML = `
+            <form id="upgradePlanForm">
+                <h3 id="upgradePlanTitle" style="font-size:1.2rem;font-weight:700;margin:0 0 18px;">Solicitar cambio de plan</h3>
+                <label for="upgradePlanChoice" style="display:block;font-weight:600;margin-bottom:6px;">Plan</label>
+                <select id="upgradePlanChoice" class="form-select" required style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:14px;">
+                    ${planes.map(plan => `<option value="${plan.id}">${plan.nombre}</option>`).join('')}
+                </select>
+                <label for="upgradeDurationChoice" style="display:block;font-weight:600;margin-bottom:6px;">Duración</label>
+                <select id="upgradeDurationChoice" class="form-select" required style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:14px;">
+                    <option value="1">1 mes</option>
+                    <option value="3">3 meses</option>
+                    <option value="6">6 meses</option>
+                    <option value="12">1 año (12 meses)</option>
+                    <option value="0">Permanente</option>
+                </select>
+                <label for="upgradePaymentCode" style="display:block;font-weight:600;margin-bottom:6px;">Código de pago (opcional)</label>
+                <input id="upgradePaymentCode" maxlength="100" class="form-control" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:20px;" placeholder="Código o referencia">
+                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                    <button id="cancelUpgradePlan" type="button" class="btn btn-light">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Enviar solicitud</button>
+                </div>
+            </form>`;
+        document.body.appendChild(dialog);
+        const form = dialog.querySelector('#upgradePlanForm');
+        dialog.querySelector('#cancelUpgradePlan').addEventListener('click', () => dialog.close('cancel'));
+        const result = await new Promise(resolve => {
+            dialog.addEventListener('close', () => resolve(dialog.returnValue));
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                dialog.close('submit');
+            });
+            dialog.showModal();
+        });
+        if (result !== 'submit') { dialog.remove(); return; }
+        const planDeseado = dialog.querySelector('#upgradePlanChoice').value;
+        const cantidadMeses = Number(dialog.querySelector('#upgradeDurationChoice').value);
+        const codigoPago = dialog.querySelector('#upgradePaymentCode').value.trim();
+        dialog.remove();
+        if (!['basico', 'pro', 'premium'].includes(planDeseado) || ![0, 1, 3, 6, 12].includes(cantidadMeses)) {
+            alert('Selecciona un plan y una duración válidos.');
+            return;
+        }
         try {
             const res = await ownerApiFetch('/api/solicitar-upgrade-plan', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -2105,11 +2132,11 @@
             });
             const data = await res.json();
             if (data.success) {
-                alert('✅ Solicitud enviada. El administrador la procesará pronto.');
+                alert('Solicitud enviada. Administración Central recibirá la notificación y podrá revisar el plan y la duración.');
             } else {
-                alert('❌ ' + (data.error || 'Error'));
+                alert(data.error || 'No se pudo enviar la solicitud.');
             }
-        } catch (e) { alert('❌ Error de conexión'); }
+        } catch (e) { alert(e.message || 'Error de conexión. Inténtalo nuevamente.'); }
     }
 
     window.addEventListener('load', checkAuth);
