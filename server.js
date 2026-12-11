@@ -435,7 +435,7 @@ app.use(async (req, res, next) => {
         const lowerSerializedInput = serializedInput.toLowerCase();
         const hasScriptExecution = lowerSerializedInput.includes('<script') ||
             lowerSerializedInput.includes('javascript:') ||
-            /onerror\s*=|onload\\s*=/i.test(lowerSerializedInput);
+            /onerror\s*=|onload\s*=/i.test(lowerSerializedInput);
         const highConfidence = secretProbe || hasScriptExecution ||
             criticalViolations.some(item => item.type === 'sql_injection') ||
             (criticalViolations.some(item => item.type === 'nosql_injection') && hasNoSqlOperator) ||
