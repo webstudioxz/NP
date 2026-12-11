@@ -452,9 +452,11 @@ app.use(async (req, res, next) => {
         // Una explotación de alta confianza desde un visitante anónimo implica
         // contención persistente del origen. No se usa una lista de testers autorizados:
         // las pruebas externas no autorizan a extraer datos ni a explotar producción.
-        // security_bans almacena expires_at; 876000h equivale a 100 años.
+        // security_bans requiere expires_at; se fija al 1 de enero de 9999 para que el bloqueo sea, en la práctica, indefinido.
         const anonymousPermanentSourceBan = highConfidence && !actor.verified && ip !== 'unknown';
-        const sourceBanHours = anonymousPermanentSourceBan ? 876000 : 168;
+        const sourceBanHours = anonymousPermanentSourceBan
+            ? Math.ceil((Date.UTC(9999, 0, 1) - Date.now()) / 3600000)
+            : 168;
         const ipBanPersisted = ip !== 'unknown'
             ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', sourceBanHours)
             : false;
@@ -469,7 +471,7 @@ app.use(async (req, res, next) => {
             requestBlocked: true, responseStatus: 403,
             highConfidenceEvidence: highConfidence,
             blockScope: ipBanPersisted
-                ? (anonymousPermanentSourceBan ? 'request_and_persistent_anonymous_source_ban_100_years' : 'request_and_ip_7_days')
+                ? (anonymousPermanentSourceBan ? 'request_and_permanent_anonymous_source_ban' : 'request_and_ip_7_days')
                 : 'request_only_ip_ban_not_persisted',
             ipBanApplied: ipBanPersisted, ipBanPersisted,
             anonymousSourceBan: anonymousPermanentSourceBan && ipBanPersisted,
