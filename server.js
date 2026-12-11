@@ -1883,7 +1883,9 @@ app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
             return res.status(400).json({ success: false, error: 'El límite de productos configurado para este plan no es válido.' });
         }
 
-        const nuevaFechaVencimiento = calculateSubscriptionExpiry(store.fecha_vencimiento, duracionMeses).toISOString();
+        const nuevaFechaVencimiento = (isPermanentExpiry(store.fecha_vencimiento)
+            ? addCalendarMonths(new Date(), duracionMeses)
+            : calculateSubscriptionExpiry(store.fecha_vencimiento, duracionMeses)).toISOString();
         const { error: updateError } = await supabase.from('stores').update({
             plan: selectedPlan.id,
             max_productos: maxProductos,
