@@ -787,12 +787,22 @@
         window.supabaseClient = supabaseClient;
     }
 
-    // Las operaciones privadas envían el access token de Supabase para validar
-    // la identidad del propietario en el servidor.
+    // El servidor valida el token central o, en su defecto, la sesión del propietario.
     async function ownerApiFetch(url, options = {}) {
-        const { data: { session }, error } = await supabaseClient.auth.getSession();
-        if (error || !session?.access_token) throw new Error('Sesión no válida. Inicia sesión nuevamente.');
-        const headers = { ...(options.headers || {}), Authorization: `Bearer ${session.access_token}` };
+        let accessToken = '';
+        try {
+            const centralToken = localStorage.getItem('superadminToken') || '';
+            const centralExpiry = Number(localStorage.getItem('superadminExpiry') || 0);
+            if (centralToken && Number.isFinite(centralExpiry) && centralExpiry > Date.now()) {
+                accessToken = centralToken;
+            }
+        } catch (_) {}
+        if (!accessToken) {
+            const { data: { session }, error } = await supabaseClient.auth.getSession();
+            if (error || !session?.access_token) throw new Error('Sesión no válida. Inicia sesión nuevamente.');
+            accessToken = session.access_token;
+        }
+        const headers = { ...(options.headers || {}), Authorization: `Bearer ${accessToken}` };
         return fetch(url, { ...options, headers });
     }
 
@@ -816,12 +826,18 @@
     async function checkAuth() {
         await initSupabase();
         const { data: { session } } = await supabaseClient.auth.getSession();
-        if (!session || !session.user) {
-            document.getElementById('loader').innerHTML = '<p class="text-danger">Inicia sesión con Google.</p>';
+        let hasCentralSession = false;
+        try {
+            const centralToken = localStorage.getItem('superadminToken') || '';
+            const centralExpiry = Number(localStorage.getItem('superadminExpiry') || 0);
+            hasCentralSession = Boolean(centralToken && Number.isFinite(centralExpiry) && centralExpiry > Date.now());
+        } catch (_) {}
+        if (!hasCentralSession && (!session || !session.user)) {
+            document.getElementById('loader').innerHTML = '<p class="text-danger">Inicia sesión con Google o accede desde la Administración Central.</p>';
             setTimeout(() => window.location.href = '/', 2000);
             return;
         }
-        currentUser = session.user;
+        currentUser = session?.user || null;
         const urlParams = new URLSearchParams(window.location.search);
         const tiendaSlug = urlParams.get('tienda');
         try {
@@ -971,7 +987,7 @@
                 if (!removed.ok || !removedData.success) throw new Error(removedData.error || 'No se pudo eliminar la fotografía.');
                 myStore.configuracion = removedData.configuracion;
             }
-            const res = await ownerApiFetch('/api/mi-tienda/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, configuracion: { branding: { owner_image_url: ownerImage, logo_url: logo, tagline } } }) });
+            const res = await ownerApiFetch('/api/mi-tienda/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, configuracion: { branding: { owner_image_url: ownerImage, logo_url: logo, tagline } } }) });
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.error || 'No se pudo guardar la identidad.');
             myStore.configuracion = data.configuracion;
@@ -994,7 +1010,7 @@
         try {
             const res = await ownerApiFetch('/api/mi-tienda/config', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, configuracion: { horario: { apertura, cierre, dias, intervalo } } })
+                body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, configuracion: { horario: { apertura, cierre, dias, intervalo } } })
             });
             const data = await res.json();
             if (data.success) { myStore.configuracion = data.configuracion; alert('✅ Horario guardado'); }
@@ -1032,7 +1048,7 @@
             const res = await ownerApiFetch('/api/mi-tienda/config', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    owner_id: currentUser.id,
+                    owner_id: currentUser?.id || null,
                     slug: myStore.id,
                     configuracion: { notificaciones_modo: modo } // 🚨 Solo guarda el modo
                 })
@@ -1347,7 +1363,7 @@
         try {
             const res = await ownerApiFetch('/api/mi-tienda/config', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, configuracion: { tasas: { CUP: 1, USD: 1 / usd, EUR: 1 / eur }, metodos_pago: metodos, datos_bancarios } })
+                body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, configuracion: { tasas: { CUP: 1, USD: 1 / usd, EUR: 1 / eur }, metodos_pago: metodos, datos_bancarios } })
             });
             const data = await res.json();
             if (data.success) { myStore.configuracion = data.configuracion; alert('✅ Guardado'); }
@@ -1365,7 +1381,7 @@
         try {
             const res = await ownerApiFetch('/api/mi-tienda/config', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, configuracion: { gestor_venta } })
+                body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, configuracion: { gestor_venta } })
             });
             const data = await res.json();
             if (data.success) { myStore.configuracion = data.configuracion; alert('✅ Guardado'); }
@@ -1654,7 +1670,7 @@
         const permitirWhatsApp = myStore.configuracion?.whatsapp_por_producto === true;
 
         const payload = {
-            tienda: myStore.id, owner_id: currentUser.id,
+            tienda: myStore.id, owner_id: currentUser?.id || null,
             nombre, descripcion: document.getElementById('prodDesc').value,
             precio,
             descuento: isReservaStore ? 0 : (parseInt(document.getElementById('prodDiscount').value) || 0),
@@ -1710,7 +1726,7 @@
         try {
             const res = await ownerApiFetch('/api/mi-tienda/categorias', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, categorias: cats })
+                body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, categorias: cats })
             });
             if (!res.ok) throw new Error();
             myStore.categorias = cats;
@@ -1729,7 +1745,7 @@
         try {
             const res = await ownerApiFetch('/api/mi-tienda/categorias', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, categorias: cats })
+                body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, categorias: cats })
             });
             if (!res.ok) throw new Error();
             // El servidor valida la propiedad de la tienda antes de cambiar categorías.
@@ -1975,7 +1991,7 @@
         try {
             const res = await ownerApiFetch('/api/mi-tienda/pausar', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, pausar: true, mensaje })
+                body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, pausar: true, mensaje })
             });
             const d = await res.json();
             if (d.success) {
@@ -1996,7 +2012,7 @@
         try {
             const res = await ownerApiFetch('/api/mi-tienda/pausar', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ owner_id: currentUser.id, slug: myStore.id, pausar: false })
+                body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, pausar: false })
             });
             const d = await res.json();
             if (d.success) {
@@ -2047,7 +2063,7 @@
             const res = await fetch('/api/solicitar-upgrade-plan', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    user_id: currentUser.id,
+                    user_id: currentUser?.id || null,
                     email: currentUser.email,
                     tienda_slug: myStore.id,
                     plan_actual: myStore.plan || 'prueba',
