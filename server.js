@@ -420,7 +420,7 @@ app.use(async (req, res, next) => {
             serializedInput.includes('$(') || serializedInput.includes('${') ||
             serializedInput.includes('/bin/bash') || serializedInput.includes('/bin/sh') ||
             serializedInput.includes('/bin/zsh') ||
-            /(?:cat|wget|curl|nc)\\s+\\/etc\\//i.test(serializedInput);
+            ['cat /etc/', 'wget http', 'curl http', 'nc -e'].some(marker => serializedInput.toLowerCase().includes(marker));
         const hasSensitiveTraversal = serializedInput.includes('../..') ||
             serializedInput.toLowerCase().includes('%2e%2e') ||
             serializedInput.includes('/etc/passwd') ||
