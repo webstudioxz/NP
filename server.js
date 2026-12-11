@@ -17,6 +17,7 @@ import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody, getClientIp, isPublicClientIp } from './security.js';
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
+import { instrumentSupabaseClient, sentinelaRequestContext, getSentinelaTraceContext } from './src/services/sentinelaTracing.js';
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
 import { addCalendarMonths, calculateSubscriptionExpiry, getSubscriptionDaysRemaining, isExpiredSubscription, isPermanentExpiry, PERMANENT_EXPIRY } from './src/utils/subscription.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
@@ -63,10 +64,10 @@ app.use((req, res, next) => {
     next();
 });
 
-const supabase = createClient(
+const supabase = instrumentSupabaseClient(createClient(
     process.env.SUPABASE_URL || 'https://placeholder.supabase.co',
     process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder'
-);
+));
 setSupabaseClient(supabase);
 
 const SUPERADMIN_EMAILS = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
@@ -212,6 +213,9 @@ app.use('/api/pedidos', express.json({ limit: '128kb' }), express.urlencoded({ e
 app.use(express.json({ limit: '7mb', strict: true }));
 app.use(express.urlencoded({ extended: true, limit: '256kb', parameterLimit: 200 }));
 
+// Contexto único por petición: URL, API y consultas de BD comparten correlación.
+app.use(sentinelaRequestContext(supabase));
+
 // SENTINELA_API_ACTIVITY_CAPTURE
 // Captura entrada y salida de cada solicitud API con un identificador de correlación.
 // No almacena cuerpos, tokens, IP, user-agent ni datos personales.
@@ -224,7 +228,8 @@ app.use((req, res, next) => {
         (req.method === 'GET' && pathname.startsWith('/api/admin/sentinela/threats/'))) return next();
 
     const startedAt = Date.now();
-    const flowId = crypto.randomUUID();
+    const traceContext = getSentinelaTraceContext();
+    const flowId = traceContext?.flowId || crypto.randomUUID();
     const department = /\/security|\/sentinela|\/dispositivos/i.test(pathname) ? 'security'
         : /\/pedido|\/order|\/checkout/i.test(pathname) ? 'orders'
         : /\/producto|\/product|\/catalog/i.test(pathname) ? 'products'
@@ -240,7 +245,8 @@ app.use((req, res, next) => {
         department,
         route: pathname.slice(0, 140),
         method: req.method,
-        requestClass
+        requestClass,
+        correlationSession: traceContext?.visitorSession || null
     };
 
     // Se inicia el registro sin bloquear la respuesta HTTP. La promesa se conserva
@@ -276,6 +282,7 @@ app.use((req, res, next) => {
             const details = {
                 ...baseDetails,
                 flowStage: 'response_sent',
+                correlationSession: traceContext?.visitorSession || null,
                 flowState: statusCode >= 500 ? 'failed' : statusCode >= 400 ? 'rejected' : 'completed',
                 httpStatus: statusCode,
                 durationMs: Math.max(0, Date.now() - startedAt),
