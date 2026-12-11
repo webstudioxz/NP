@@ -185,26 +185,30 @@ router.post('/sentinela/event', limitSentinelaTelemetry, async (req, res) => {
     try {
         // La telemetría puede ser pública, pero la identidad nunca se acepta
         // desde req.body: se obtiene exclusivamente de una sesión validada.
-        let identity = { verified: false, actorUserId: null, actorRole: null };
+        let identity = { verified: false, actorUserId: null, actorRole: null, sessionId: null };
         const authorization = String(req.headers.authorization || '');
         const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i)?.[1] || null;
         if (token) {
             const adminSession = await getAdminSession(token);
             if (adminSession) {
-                identity = { verified: true, actorUserId: null, actorRole: 'superadmin' };
+                const digest = createHash('sha256').update('sentinela-admin-session:' + adminSession.nonce).digest('hex').slice(0, 32);
+                const sessionId = digest.slice(0, 8) + '-' + digest.slice(8, 12) + '-4' + digest.slice(13, 16) + '-a' + digest.slice(17, 20) + '-' + digest.slice(20);
+                identity = { verified: true, actorUserId: null, actorRole: 'superadmin', sessionId };
             } else {
                 const { data, error } = await supabase.auth.getUser(token);
                 if (!error && data?.user?.id) {
                     identity = {
                         verified: true,
                         actorUserId: data.user.id,
-                        actorRole: 'authenticated_user'
+                        actorRole: 'authenticated_user',
+                        sessionId: null
                     };
                 }
             }
         }
         const result = await recordSentinelaEvent(supabase, {
             ...req.body,
+            ...(identity.sessionId ? { sessionId: identity.sessionId } : {}),
             identityVerified: identity.verified,
             actorUserId: identity.actorUserId,
             actorRole: identity.actorRole
