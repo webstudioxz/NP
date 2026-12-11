@@ -825,11 +825,20 @@ window.StoreApp = {
             try { currentUser = user || null; } catch (_) {}
 
             let accountStores = [];
-            if (user) {
-                if (!session?.access_token) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
+            let centralToken = '';
+            let hasCentralSession = false;
+            try {
+                centralToken = localStorage.getItem('superadminToken') || '';
+                const centralExpiry = Number(localStorage.getItem('superadminExpiry') || 0);
+                hasCentralSession = Boolean(centralToken && Number.isFinite(centralExpiry) && centralExpiry > Date.now());
+            } catch (_) {}
+
+            if (user || hasCentralSession) {
+                const accessToken = hasCentralSession ? centralToken : session?.access_token;
+                if (!accessToken) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
                 const response = await fetch('/api/mis-tiendas', {
                     cache: 'no-store',
-                    headers: { Authorization: `Bearer ${session.access_token}` }
+                    headers: { Authorization: `Bearer ${accessToken}` }
                 });
                 if (!response.ok) {
                     const errorData = await response.json().catch(() => ({}));
@@ -847,7 +856,7 @@ window.StoreApp = {
             const escape = value => StoreUtils.escapeHtml(String(value ?? ''));
             const accountName = user
                 ? (user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Usuario registrado')
-                : 'Invitado';
+                : (hasCentralSession ? 'Administración Central' : 'Invitado');
             const accountEmail = user?.email || '';
             const avatarRaw = user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '';
             const avatarUrl = avatarRaw ? StoreUtils.safeImageUrl(avatarRaw, '') : '';
@@ -861,9 +870,10 @@ window.StoreApp = {
                     const storeName = escape(store.nombre || storeId);
                     const storeType = store.configuracion?.tipo === 'reserva' ? 'Reservas' : 'Tienda comercial';
                     const buttonLabel = accountStores.length === 1 ? 'Entrar a mi panel' : 'Administrar esta tienda';
+                    const storeAccess = store.admin_managed === true ? 'Administración central' : 'Cuenta propietaria';
                     return `
                         <button type="button" class="profile-open-dashboard profile-store-dashboard" data-store-id="${escape(storeId)}">
-                            <span><strong>${storeName}</strong><small>${storeType}</small></span>
+                            <span><strong>${storeName}</strong><small>${storeType} · ${storeAccess}</small></span>
                             <span>${buttonLabel} <i class="fas fa-arrow-right"></i></span>
                         </button>`;
                 }).join('');
@@ -891,7 +901,9 @@ window.StoreApp = {
 
             const accountLine = user
                 ? `<p class="profile-account-line"><i class="fas fa-circle-check"></i> Sesión iniciada como ${escape(accountEmail || 'usuario registrado')}</p>`
-                : '<p class="profile-account-line profile-account-guest"><i class="fas fa-user-lock"></i> No has iniciado sesión. La creación del negocio requiere autenticación.</p>';
+                : (hasCentralSession
+                    ? '<p class="profile-account-line"><i class="fas fa-shield-halved"></i> Sesión de Administración Central verificada.</p>'
+                    : '<p class="profile-account-line profile-account-guest"><i class="fas fa-user-lock"></i> No has iniciado sesión. La creación del negocio requiere autenticación.</p>');
             modalBody.innerHTML = `
                 <section class="profile-entry profile-entry-restricted" role="dialog" aria-labelledby="profileRestrictedTitle" aria-describedby="profileRestrictedDescription">
                     <button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button>
