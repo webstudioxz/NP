@@ -76,7 +76,10 @@
       const flow = flows.get(key) || { id:key, start:null, end:null, steps:[] };
       flow.steps.push(item);
       if (item.event === 'url_entry' || item.event === 'api_request_started' || item.browserEvent || (!flow.start && !flow.end)) flow.start = item;
+      // La respuesta API enriquecida tiene prioridad sobre la etapa genérica.
+      // Si solo existe una etapa terminal instrumentada, también cierra el ciclo.
       if (item.event === 'url_response' || item.event === 'api_request') flow.end = item;
+      else if (item.event === 'flow_stage' && item.flowTerminal === true && !flow.end) flow.end = item;
       flows.set(key, flow);
     }
     const recent = [...flows.values()].sort((a,b) =>
