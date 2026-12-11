@@ -477,6 +477,7 @@ export async function getSentinelaOverview(supabase) {
 
       flowStage: typeof details.flowStage === 'string' ? details.flowStage.slice(0, 40) : null,
       flowState: ['processing', 'completed', 'rejected', 'failed'].includes(details.flowState) ? details.flowState : null,
+      flowTerminal: details.flowTerminal === true,
       department: typeof details.department === 'string' ? details.department.slice(0, 32) : null,
       route: details.route || '/',
       store: typeof details.store === 'string' ? details.store : null,
