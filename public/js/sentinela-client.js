@@ -7,11 +7,13 @@
   const SESSION_KEY = 'sentinela_session_v1';
   let sessionId = '';
   try {
-    sessionId = sessionStorage.getItem(SESSION_KEY) || '';
-    if (!/^[0-9a-f-]{36}$/i.test(sessionId)) {
-      sessionId = crypto.randomUUID();
-      sessionStorage.setItem(SESSION_KEY, sessionId);
-    }
+    const cookieSession = document.cookie.split(';')
+      .map(value => value.trim())
+      .find(value => value.startsWith('sentinela_session='))?.slice('sentinela_session='.length) || '';
+    const storedSession = sessionStorage.getItem(SESSION_KEY) || '';
+    sessionId = /^[0-9a-f-]{36}$/i.test(cookieSession) ? cookieSession : storedSession;
+    if (!/^[0-9a-f-]{36}$/i.test(sessionId)) sessionId = crypto.randomUUID();
+    sessionStorage.setItem(SESSION_KEY, sessionId);
   } catch { return; }
 
   const params = new URLSearchParams(location.search);
