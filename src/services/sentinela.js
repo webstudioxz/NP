@@ -263,50 +263,35 @@ async function getSupabaseSecurityLogs() {
   const end = new Date(now).toISOString();
   const start = new Date(now - 10 * 60 * 1000).toISOString();
   const sql = `SELECT
-      concat(toString(toUnixTimestamp(toStartOfMinute(timestamp))), ':', source, ':',
-        request_method, ':', request_path, ':', status_code) AS id,
-      max(timestamp) AS latest_at,
+      id,
+      timestamp,
       source,
-      if(source = 'edge_logs',
-        if(toInt32OrZero(status_code) >= 500, 'ERROR',
-          if(toInt32OrZero(status_code) IN (401,403,429), 'WARN', 'INFO')),
-        max(severity_text)) AS severity_text,
-      any(event_message) AS event_message,
-      request_path,
-      request_method,
-      status_code,
-      max(db_severity) AS db_severity,
-      max(sql_state) AS sql_state,
-      max(connection_from) AS connection_from,
-      count() AS request_count
-    FROM (
-      SELECT timestamp, source, severity_text, event_message,
-        log_attributes['request.path'] AS request_path,
-        log_attributes['request.method'] AS request_method,
-        log_attributes['response.status_code'] AS status_code,
-        log_attributes['parsed.error_severity'] AS db_severity,
-        log_attributes['parsed.sql_state_code'] AS sql_state,
-        log_attributes['parsed.connection_from'] AS connection_from
-      FROM logs
-      WHERE timestamp >= now() - INTERVAL 10 MINUTE
-        AND source IN ('edge_logs','postgres_logs','postgrest_logs','auth_logs','auth_audit_logs','storage_logs','pgbouncer_logs')
-        AND (
-          source = 'edge_logs'
-          OR severity_text IN ('ERROR','WARN','WARNING','FATAL','PANIC')
-          OR lower(event_message) LIKE '%invalid jwt%'
-          OR lower(event_message) LIKE '%invalid login%'
-          OR lower(event_message) LIKE '%password authentication failed%'
-          OR lower(event_message) LIKE '%permission denied%'
-          OR lower(event_message) LIKE '%invalid credentials%'
-          OR toInt32OrZero(log_attributes['response.status_code']) IN (401,403,429)
-          OR toInt32OrZero(log_attributes['response.status_code']) >= 500
-          OR source = 'auth_audit_logs'
-          OR (source = 'auth_logs' AND (lower(event_message) LIKE '%login%' OR lower(event_message) LIKE '%sign%'))
-          OR (source = 'postgres_logs' AND (lower(event_message) LIKE '%connection authorized%' OR lower(event_message) LIKE '%connection received%' OR lower(event_message) LIKE '%disconnection%'))
-        )
-    )
-    GROUP BY toStartOfMinute(timestamp), source, request_path, request_method, status_code
-    ORDER BY latest_at DESC LIMIT 200`;
+      severity_text,
+      event_message,
+      log_attributes['request.path'] AS request_path,
+      log_attributes['request.method'] AS request_method,
+      log_attributes['response.status_code'] AS status_code,
+      log_attributes['parsed.error_severity'] AS db_severity,
+      log_attributes['parsed.sql_state_code'] AS sql_state,
+      log_attributes['parsed.connection_from'] AS connection_from
+    FROM logs
+    WHERE timestamp >= now() - INTERVAL 10 MINUTE
+      AND source IN ('edge_logs','postgres_logs','postgrest_logs','auth_logs','auth_audit_logs','storage_logs','pgbouncer_logs')
+      AND (
+        source = 'edge_logs'
+        OR severity_text IN ('ERROR','WARN','WARNING','FATAL','PANIC')
+        OR lower(event_message) LIKE '%invalid jwt%'
+        OR lower(event_message) LIKE '%invalid login%'
+        OR lower(event_message) LIKE '%password authentication failed%'
+        OR lower(event_message) LIKE '%permission denied%'
+        OR lower(event_message) LIKE '%invalid credentials%'
+        OR toInt32OrZero(log_attributes['response.status_code']) IN (401,403,429)
+        OR toInt32OrZero(log_attributes['response.status_code']) >= 500
+        OR source = 'auth_audit_logs'
+        OR (source = 'auth_logs' AND (lower(event_message) LIKE '%login%' OR lower(event_message) LIKE '%sign%'))
+        OR (source = 'postgres_logs' AND (lower(event_message) LIKE '%connection authorized%' OR lower(event_message) LIKE '%connection received%' OR lower(event_message) LIKE '%disconnection%'))
+      )
+    ORDER BY timestamp DESC LIMIT 200`;
 
   try {
     const params = new URLSearchParams({ sql, iso_timestamp_start: start, iso_timestamp_end: end });
@@ -328,7 +313,7 @@ async function getSupabaseSecurityLogs() {
       const source = String(row.source || 'supabase');
       const path = typeof row.request_path === 'string' ? row.request_path.slice(0, 180) : '';
       const method = typeof row.request_method === 'string' ? row.request_method.slice(0, 10) : '';
-      const requestCount = Math.max(1, Math.min(1000000, Number(row.request_count) || 1));
+      const requestCount = 1;
       const connection = typeof row.connection_from === 'string' ? row.connection_from : '';
       const maskedSource = connection.includes('.')
         ? connection.split('.').slice(0, 3).join('.') + '.x'
@@ -339,7 +324,7 @@ async function getSupabaseSecurityLogs() {
           ? 'high' : 'info';
       return {
         id: 'db-' + String(row.id || randomUUID()),
-        timestamp: row.latest_at || row.timestamp,
+        timestamp: row.timestamp,
         type: 'supabase_' + source,
         severity,
         action: (path ? (method ? method + ' ' : '') + path : source).slice(0, 200),
@@ -605,7 +590,7 @@ export async function getSentinelaOverview(supabase) {
         learningStatus: typeof details.learningStatus === 'string' ? details.learningStatus : null
       };
     }).concat(supabaseLogs.events.filter(item => item.severity !== 'info')),
-    supabaseActivity: supabaseLogs.events.slice(0, 120),
+    supabaseActivity: supabaseLogs.events.slice(0, 200),
     supabaseLogStatus: supabaseLogs.status,
     eventCounts,
     communicationOutbox: {
