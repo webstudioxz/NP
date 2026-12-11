@@ -526,7 +526,9 @@ export async function getSentinelaOverview(supabase) {
     if (actorId) {
       if (!activeUsersByStore.has(storeId)) activeUsersByStore.set(storeId, new Set());
       activeUsersByStore.get(storeId).add(actorId);
-    } else {
+    } else if (details.identityVerified !== true) {
+      // Una sesión central verificada puede no tener actorUserId (superadmin).
+      // No debe contabilizarse como visitante anónimo de la tienda.
       if (!activeVisitorsByStore.has(storeId)) activeVisitorsByStore.set(storeId, new Set());
       activeVisitorsByStore.get(storeId).add(String(sessionKey || row.user_id));
     }
