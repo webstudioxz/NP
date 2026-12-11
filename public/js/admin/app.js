@@ -292,11 +292,25 @@ window.StoreApp = {
             const { data: { user } } = await window.supabaseClient.auth.getUser();
             if (user) {
                 const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
-                if (sessionError || !session?.access_token) throw new Error('Inicia sesión nuevamente para consultar tus tiendas.');
-                const response = await fetch('/api/mis-tiendas', {
-                    cache: 'no-store',
-                    headers: { Authorization: `Bearer ${session.access_token}` }
-                });
+                const adminToken = localStorage.getItem('adminToken');
+                let response = null;
+
+                // La Administración Central usa una sesión independiente de Supabase.
+                if (adminToken) {
+                    response = await fetch('/api/mis-tiendas', {
+                        cache: 'no-store',
+                        headers: { Authorization: `Bearer ${adminToken}` }
+                    });
+                }
+
+                // Si no hay sesión central válida, usar la sesión habitual del propietario.
+                if (!response || response.status === 401) {
+                    if (sessionError || !session?.access_token) throw new Error('Inicia sesión nuevamente para consultar tus tiendas.');
+                    response = await fetch('/api/mis-tiendas', {
+                        cache: 'no-store',
+                        headers: { Authorization: `Bearer ${session.access_token}` }
+                    });
+                }
                 const storeData = await response.json();
                 if (!response.ok || !storeData.success) throw new Error(storeData.error || 'No se pudieron cargar las tiendas.');
 
