@@ -1475,16 +1475,20 @@
 <div class="modal fade" id="urlsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header"><h5 class="fw-bold m-0"><i class="fas fa-link me-2" style="color:var(--primary);"></i> URLs de la Tienda</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h5 class="fw-bold m-0"><i class="fas fa-link me-2" style="color:var(--primary);"></i> Enlaces de la Tienda</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label">🌐 URL Pública</label>
-                    <div class="d-flex gap-2"><input type="text" id="urlPublica" class="form-control" readonly><button class="btn btn-primary" onclick="copiarCampo('urlPublica')"><i class="fas fa-copy"></i></button></div>
+                    <div class="fw-bold mb-2" id="urlsStoreName">Tienda</div>
+                    <label class="form-label" for="urlPublica">🌐 Enlace público</label>
+                    <div class="d-flex gap-2"><input type="text" id="urlPublica" class="form-control" readonly><button class="btn btn-primary" onclick="copiarCampo('urlPublica')" aria-label="Copiar enlace público"><i class="fas fa-copy"></i></button></div>
+                    <small class="text-muted d-block mt-1">Este enlace puede compartirse con cualquier cliente.</small>
                 </div>
                 <div class="mb-0">
-                    <label class="form-label">🔒 URL Admin</label>
-                    <div class="d-flex gap-2"><input type="text" id="urlAdmin" class="form-control" readonly><button class="btn btn-primary" onclick="copiarCampo('urlAdmin')"><i class="fas fa-copy"></i></button></div>
+                    <label class="form-label" for="urlAdmin" id="urlAdminLabel">🔒 Enlace de administración</label>
+                    <div class="d-flex gap-2"><input type="text" id="urlAdmin" class="form-control" readonly><button class="btn btn-primary" id="btnCopiarUrlAdmin" onclick="copiarCampo('urlAdmin')" aria-label="Copiar enlace de administración"><i class="fas fa-copy"></i></button></div>
+                    <div id="urlAdminHelp" class="alert alert-info py-2 mt-2 mb-0" style="font-size:.78rem;" role="status"></div>
                 </div>
+                <p class="text-muted small mt-3 mb-0"><i class="fas fa-shield-alt me-1"></i> El enlace no concede permisos por sí solo. El servidor verifica la cuenta y la autorización antes de abrir el panel.</p>
             </div>
         </div>
     </div>
@@ -3052,16 +3056,59 @@ async function eliminarProductoAdmin(id, slug) {
 }
 
 function abrirUrlsModal(slug) {
+    const tienda = allTiendas.find(item => String(item.id) === String(slug));
+    if (!tienda) {
+        showToast('No se pudo localizar la tienda seleccionada.', 'error');
+        return;
+    }
+
     const base = window.location.origin;
-    document.getElementById('urlPublica').value = `${base}/?tienda=${slug}`;
-    document.getElementById('urlAdmin').value = `${base}/admin-cliente?tienda=${slug}`;
+    const storeId = String(tienda.id || '');
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) {
+        showToast('El identificador de la tienda no es válido.', 'error');
+        return;
+    }
+
+    const hasOwner = Boolean(tienda.owner_email);
+    document.getElementById('urlsStoreName').textContent = tienda.nombre || storeId;
+    document.getElementById('urlPublica').value = `${base}/?tienda=${encodeURIComponent(storeId)}`;
+
+    const adminInput = document.getElementById('urlAdmin');
+    const adminLabel = document.getElementById('urlAdminLabel');
+    const adminHelp = document.getElementById('urlAdminHelp');
+    const copyAdmin = document.getElementById('btnCopiarUrlAdmin');
+
+    if (hasOwner) {
+        adminInput.value = `${base}/admin-cliente?tienda=${encodeURIComponent(storeId)}`;
+        adminLabel.textContent = '🔒 Enlace de administración del propietario';
+        adminHelp.className = 'alert alert-info py-2 mt-2 mb-0';
+        adminHelp.textContent = `Asignado a ${tienda.owner_email}. El propietario debe iniciar sesión con esa cuenta; el enlace no sustituye la autenticación.`;
+        copyAdmin.disabled = false;
+        copyAdmin.title = 'Copiar enlace de administración del propietario';
+    } else {
+        adminInput.value = `${base}/admin.html`;
+        adminLabel.textContent = '🔒 Administración Central';
+        adminHelp.className = 'alert alert-warning py-2 mt-2 mb-0';
+        adminHelp.textContent = 'Esta tienda no tiene propietario individual. Su administración permanece exclusivamente en el panel central; no compartas este enlace como acceso de propietario.';
+        copyAdmin.disabled = false;
+        copyAdmin.title = 'Copiar enlace de Administración Central';
+    }
+
     bootstrap.Modal.getOrCreateInstance(document.getElementById('urlsModal')).show();
 }
 
-function copiarCampo(id) {
+async function copiarCampo(id) {
     const input = document.getElementById(id);
-    input.select();
-    navigator.clipboard.writeText(input.value).then(() => showToast('✅ URL copiada'));
+    if (!input?.value) return;
+    try {
+        await navigator.clipboard.writeText(input.value);
+        showToast('Enlace copiado');
+    } catch {
+        input.focus();
+        input.select();
+        const copied = document.execCommand('copy');
+        showToast(copied ? 'Enlace copiado' : 'No se pudo copiar. Selecciona y copia el enlace.', copied ? 'success' : 'error');
+    }
 }
 
 async function eliminarTienda(slug, nombre) {
