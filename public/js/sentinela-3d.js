@@ -376,31 +376,29 @@
         else if(item.origin==='server'&&/^order_/.test(String(item.event||'')))target='server';
       }
       if(!target)target=eventsToSystem([item.event,item.route].filter(Boolean).join(' '));
-      if(!target)continue;
+      if(!target && !['db_operation','url_entry','url_response','api_request_started','api_request'].includes(item.event))continue;
+      // Las transiciones de infraestructura se dibujan incluso cuando el visitante
+      // es anónimo y todavía no hay identidad correlacionada.
+      if(item.event==='db_operation'){
+        const tableNode=ensureDatabaseTableNode(item.table);
+        pulse('server','supabase','db');
+        pulse('supabase',tableNode.id,'db');
+        if(item.dbOutcome==='error'){
+          pulse(tableNode.id,'security','threat');
+        }else{
+          pulse(tableNode.id,'supabase','return');
+          pulse('supabase','server','return');
+        }
+        continue;
+      }
+      if(item.event==='url_entry'){pulse('web','server','flow');continue;}
+      if(item.event==='url_response'){pulse('server','web','return');continue;}
+      if(item.event==='api_request_started'){pulse('frontend','server','flow');continue;}
+      if(item.event==='api_request'){pulse('server','frontend','return');continue;}
       if(sessionId){
         const previous=latestBySession.get(flowId);
-        // El cerebro participa ANTES de coordinar la siguiente etapa:
-        // evento de cliente -> núcleo analítico -> módulo especializado.
-        if(item.event==='db_operation'){
-          const tableNode=ensureDatabaseTableNode(item.table);
-          pulse('server','supabase','db');
-          pulse('supabase',tableNode.id,'db');
-          if(item.dbOutcome==='error'){
-            pulse(tableNode.id,'security','threat');
-          }else{
-            pulse(tableNode.id,'supabase','return');
-            pulse('supabase','server','return');
-          }
-        }else if(item.event==='url_entry'){
-          pulse('web','server','flow');
-        }else if(item.event==='url_response'){
-          pulse('server','web','return');
-        }else if(item.event==='api_request_started'){
-          pulse('frontend','server','flow');
-        }else if(item.event==='api_request'){
-          pulse('server','frontend','return');
-        }else if(item.origin==='server'){
-          // Otros eventos del servidor no se convierten en accesos ficticios a BD.
+        // Solo los eventos de navegador activan el recorrido usuario -> módulo.
+        if(item.origin==='server'){
           pulse('server','core','flow');
         }else{
           if(previous)pulse(previous,'core','flow');
