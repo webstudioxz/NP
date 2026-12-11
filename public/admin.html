@@ -1087,7 +1087,7 @@
                     <div id="sentinelFlowTrace"><div class="sentinel-flow-empty">Esperando solicitudes API reales...</div></div>
                     <small class="sentinel-flow-footnote">La entrada y la respuesta se registran con el mismo identificador de correlación. El departamento se asigna por la ruta HTTP observada; las etapas internas de cada servicio se incorporarán mediante instrumentación específica.</small>
                 </section>
-                <p class="sentinel-module-note" id="sentinelMapNote">El cerebro es el núcleo coordinador. Las ramas internas muestran identidad, usuarios y administración; las externas conectan tiendas, productos, pedidos, comunicaciones, servidor y datos. Seguridad opera por un canal independiente. Solo se animan eventos registrados; la posición representa el flujo técnico, no una ubicación física.</p>
+                <p class="sentinel-module-note" id="sentinelMapNote">Supabase/PostgreSQL es el núcleo de persistencia: recibe y devuelve las operaciones de datos observadas. Las ramas representan la entrada URL, navegador, frontend, API, autenticación, departamentos de tienda y tablas consultadas. Cada impulso corresponde a una transición instrumentada; una conexión estructural no significa que haya ocurrido una petición. Seguridad mantiene su canal independiente.</p>
             </article>
             <article class="sentinel-module">
                 <div class="sentinel-module-head"><span><i class="fas fa-chart-line"></i> Distribución de eventos</span><small>ÚLTIMOS 250</small></div>
