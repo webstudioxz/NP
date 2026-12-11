@@ -573,7 +573,7 @@
     <div class="sidebar-section-label">Operaciones</div>
     <button class="nav-item" data-section="tiendas" onclick="showSection('tiendas')"><span class="icon"><i class="fas fa-store"></i></span> Tiendas</button>
     <button class="nav-item" data-section="pedidos" onclick="showSection('pedidos')"><span class="icon"><i class="fas fa-receipt"></i></span> Pedidos globales</button>
-    <button class="nav-item" data-section="solicitudes" onclick="showSection('solicitudes')"><span class="icon"><i class="fas fa-inbox"></i></span> Solicitudes</button>
+    <button class="nav-item" data-section="solicitudes" onclick="showSection('solicitudes')"><span class="icon"><i class="fas fa-inbox"></i></span> Solicitudes <span id="solicitudesPendingBadge" class="badge bg-danger ms-2" hidden>0</span></button>
 
     <div class="sidebar-section-label">Gestión comercial</div>
     <button class="nav-item" data-section="pagos" onclick="showSection('pagos')"><span class="icon"><i class="fas fa-money-bill-wave"></i></span> Pagos pendientes</button>
@@ -1625,6 +1625,7 @@
 const TOKEN_KEY = 'superadminToken';
 const EXPIRY_KEY = 'superadminExpiry';
 let allTiendas = [];
+let allSolicitudes = [];
 let allUsuarios = [];
 let currentImageMode = 'url';
 let uploadedImageBase64 = null;
@@ -1809,6 +1810,9 @@ async function showApp() {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
     await refreshAllData();
+    await loadSolicitudes();
+    if (window.solicitudesRefreshTimer) clearInterval(window.solicitudesRefreshTimer);
+    window.solicitudesRefreshTimer = setInterval(() => loadSolicitudes(), 30000);
     let savedSection = null;
     try { savedSection = sessionStorage.getItem('centralPanelSection'); } catch (_) {}
     const initialSection = savedSection && document.getElementById(`view-${savedSection}`) ? savedSection : 'dashboard';
@@ -2454,6 +2458,8 @@ function renderTiendas() {
         const storeIdArg = jsArg(t.id);
         const storeNameArg = jsArg(t.nombre);
         const plan = ['prueba', 'basico', 'pro', 'premium'].includes(String(t.plan || '').toLowerCase()) ? String(t.plan || 'prueba').toLowerCase() : 'prueba';
+        const solicitudPlan = allSolicitudes.find(item => item.tipo === 'upgrade_plan' && item.estado === 'pendiente' && item.tienda_slug === t.id);
+        const solicitudPlanInfo = solicitudPlan ? `<div style="font-size:0.72rem;color:#92400E;margin-top:4px;"><i class="fas fa-bell"></i> <strong>Solicitud pendiente:</strong> ${escapeHtml(String(solicitudPlan.plan_deseado || '').toUpperCase())} · ${Number(solicitudPlan.meses) === 0 ? 'Permanente' : ({1:'1 mes',3:'3 meses',6:'6 meses',12:'1 año'}[Number(solicitudPlan.meses)] || `${escapeHtml(solicitudPlan.meses)} meses`)} <button type="button" class="btn btn-link btn-sm p-0 ms-1" onclick="showSection('solicitudes')">Ver</button></div>` : '';
         const notifBadge = modoNotif === 'ambos' ? '<span class="badge bg-success" style="font-size:0.55rem;">🔔📱</span>'
             : modoNotif === 'whatsapp' ? '<span class="badge bg-success" style="font-size:0.55rem;">📱</span>'
             : '<span class="badge bg-secondary" style="font-size:0.55rem;">🔔</span>';
@@ -2476,6 +2482,7 @@ function renderTiendas() {
                         </div>
                         ${pausadaInfo}
                         ${pendienteInfo}
+                        ${solicitudPlanInfo}
                     </div>
                 </div>
             </td>
@@ -2941,10 +2948,13 @@ async function abrirCambiarPlanModal(slug, nombre, planActual) {
     const duracionSelect = document.getElementById('cambiarPlanDuracionMeses');
     duracionContainer.hidden = true;
     duracionSelect.disabled = true;
-    duracionSelect.innerHTML = Array.from({ length: 1200 }, (_, index) => {
-        const meses = index + 1;
-        return '<option value="' + meses + '">' + meses + (meses === 1 ? ' mes' : ' meses') + '</option>';
-    }).join('');
+    duracionSelect.innerHTML = [
+        { value: 1, label: '1 mes' },
+        { value: 3, label: '3 meses' },
+        { value: 6, label: '6 meses' },
+        { value: 12, label: '1 año (12 meses)' },
+        { value: 0, label: 'Permanente' }
+    ].map(option => `<option value="${option.value}">${option.label}</option>`).join('');
     duracionSelect.value = '1';
     const cont = document.getElementById('cambiarPlanOpciones');
     cont.innerHTML = '<div class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> Cargando catálogo de planes...</div>';
@@ -3002,8 +3012,8 @@ async function guardarCambiarPlan() {
     const nuevoPlan = document.getElementById('cambiarPlanSeleccionado').value;
     const duracionMeses = Number(document.getElementById('cambiarPlanDuracionMeses').value);
     if (!slug || !nuevoPlan) { showToast('Selecciona un plan activo', 'warning'); return; }
-    if (!Number.isSafeInteger(duracionMeses) || duracionMeses < 1 || duracionMeses > 1200) {
-        showToast('Indica una duración válida: mínimo 1 mes y máximo 1200.', 'error');
+    if (![0, 1, 3, 6, 12].includes(duracionMeses)) {
+        showToast('Selecciona 1, 3, 6 o 12 meses, o Permanente.', 'error');
         document.getElementById('cambiarPlanDuracionMeses').focus();
         return;
     }
@@ -3875,7 +3885,13 @@ async function loadSolicitudes() {
     try {
         const res = await api('/api/admin/solicitudes');
         const data = await res.json();
-        if (!data.success || !data.solicitudes.length) {
+        const solicitudes = Array.isArray(data.solicitudes) ? data.solicitudes : [];
+        allSolicitudes = solicitudes;
+        const pendientes = solicitudes.filter(item => item.estado === 'pendiente').length;
+        const badge = document.getElementById('solicitudesPendingBadge');
+        if (badge) { badge.textContent = String(pendientes); badge.hidden = pendientes === 0; }
+        if (document.getElementById('view-tiendas')?.style.display !== 'none') renderTiendas();
+        if (!data.success || !solicitudes.length) {
             tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4"><i class="fas fa-inbox fa-2x mb-2 d-block"></i> No hay solicitudes.' + (data.warning ? '<br><small>' + data.warning + '</small>' : '') + '</td></tr>';
             return;
         }
@@ -3886,7 +3902,7 @@ async function loadSolicitudes() {
         const estadoLabels = {
             pendiente: 'warning', aprobado: 'success', rechazado: 'danger'
         };
-        tbody.innerHTML = data.solicitudes.map(s => {
+        tbody.innerHTML = solicitudes.map(s => {
             const tipo = ['multi_tienda', 'upgrade_plan'].includes(s.tipo) ? s.tipo : 'otro';
             const t = tipoLabels[tipo] || { label: 'Solicitud', color: 'secondary', icon: 'fa-question' };
             const estColor = estadoLabels[s.estado] || 'secondary';
@@ -3899,13 +3915,14 @@ async function loadSolicitudes() {
             const planDeseado = escapeHtml((s.plan_deseado || '—').toUpperCase());
             const codigoPago = escapeHtml(s.codigo_pago || '');
             const id = Number.isSafeInteger(Number(s.id)) ? Number(s.id) : 0;
-            const meses = Math.max(1, Math.min(12, Number.parseInt(s.meses, 10) || 1));
+            const meses = Number.parseInt(s.meses, 10);
+            const duracionTexto = meses === 0 ? 'Permanente' : ({ 1: '1 mes', 3: '3 meses', 6: '6 meses', 12: '1 año' }[meses] || `${meses} meses`);
             const fecha = s.created_at ? new Date(s.created_at).toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—';
             let detalle = '';
             if (tipo === 'multi_tienda') {
                 detalle = `Tienda actual: <code>${tiendaActual}</code>${motivo ? '<br><small>' + motivo + '</small>' : ''}`;
             } else if (tipo === 'upgrade_plan') {
-                detalle = `Tienda: <code>${tiendaSlug}</code><br>De <strong>${planActual}</strong> a <strong>${planDeseado}</strong> (${meses}m)${codigoPago ? '<br><small>Ticket: ' + codigoPago + '</small>' : ''}`;
+                detalle = `Tienda: <strong>${tiendaActual}</strong> <code>${tiendaSlug}</code><br>De <strong>${planActual}</strong> a <strong>${planDeseado}</strong> (${duracionTexto})${codigoPago ? '<br><small>Ticket: ' + codigoPago + '</small>' : ''}`;
             }
             return `<tr>
                 <td><small>${fecha}</small></td>

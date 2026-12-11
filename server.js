@@ -1846,8 +1846,8 @@ app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
         if (!storeId || storeId.length > 120 || !planId || planId.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(planId)) {
             return res.status(400).json({ success: false, error: 'Identificador de tienda o plan inválido.' });
         }
-        if (!Number.isSafeInteger(duracionMeses) || duracionMeses < 1 || duracionMeses > 1200) {
-            return res.status(400).json({ success: false, error: 'La duración debe ser de al menos 1 mes y no superar 1200 meses.' });
+        if (![0, 1, 3, 6, 12].includes(duracionMeses)) {
+            return res.status(400).json({ success: false, error: 'Selecciona 1, 3, 6 o 12 meses, o Permanente.' });
         }
 
         const { data: store, error: storeReadError } = await supabase.from('stores')
@@ -1883,9 +1883,11 @@ app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
             return res.status(400).json({ success: false, error: 'El límite de productos configurado para este plan no es válido.' });
         }
 
-        const nuevaFechaVencimiento = (isPermanentExpiry(store.fecha_vencimiento)
-            ? addCalendarMonths(new Date(), duracionMeses)
-            : calculateSubscriptionExpiry(store.fecha_vencimiento, duracionMeses)).toISOString();
+        const nuevaFechaVencimiento = duracionMeses === 0
+            ? '9999-12-31'
+            : (isPermanentExpiry(store.fecha_vencimiento)
+                ? addCalendarMonths(new Date(), duracionMeses)
+                : calculateSubscriptionExpiry(store.fecha_vencimiento, duracionMeses)).toISOString().slice(0, 10);
         const { error: updateError } = await supabase.from('stores').update({
             plan: selectedPlan.id,
             max_productos: maxProductos,
@@ -1900,6 +1902,7 @@ app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
             planNombre: selectedPlan.nombre || selectedPlan.id,
             max_productos: maxProductos,
             duracion_meses: duracionMeses,
+            permanente: duracionMeses === 0,
             fecha_vencimiento: nuevaFechaVencimiento,
             estado_pago_conservado: true
         });

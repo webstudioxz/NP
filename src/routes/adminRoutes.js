@@ -10,7 +10,7 @@ import { getOrders, searchOrder, updateOrderStatus, deleteOrder, deleteAllOrders
 import { createStore, updateStore, deleteStore, getStoresInfo, getStoreById } from '../controllers/storeController.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { supabase } from '../config/supabase.js';
-import { calculateSubscriptionExpiry } from '../utils/subscription.js';
+import { calculateSubscriptionExpiry, PERMANENT_EXPIRY } from '../utils/subscription.js';
 import { isIP } from 'node:net';
 import {
     setSupabaseClient, getSecurityStats, banIp, unbanIp, isBanned
@@ -500,13 +500,15 @@ router.post('/solicitudes/:id/aprobar', async (req, res) => {
         if (storeError) throw storeError;
         if (!store) throw new Error('La tienda ya no pertenece al usuario que realizó la solicitud.');
 
-        const mesesSolicitados = Number(request.meses || 1);
-        if (!Number.isSafeInteger(mesesSolicitados) || mesesSolicitados < 1 || mesesSolicitados > 12) throw new Error('La duración solicitada no es válida.');
-        const nuevaFechaVencimiento = calculateSubscriptionExpiry(store.fecha_vencimiento, mesesSolicitados);
+        const mesesSolicitados = Number(request.meses);
+        if (![0, 1, 3, 6, 12].includes(mesesSolicitados)) throw new Error('La duración solicitada no es válida.');
+        const nuevaFechaVencimiento = mesesSolicitados === 0
+            ? new Date(PERMANENT_EXPIRY)
+            : calculateSubscriptionExpiry(store.fecha_vencimiento, mesesSolicitados);
         const { error: updateStoreError } = await supabase.from('stores').update({
             plan: plan.id,
             max_productos: Number(plan.max_productos),
-            fecha_vencimiento: nuevaFechaVencimiento.toISOString(),
+            fecha_vencimiento: mesesSolicitados === 0 ? '9999-12-31' : nuevaFechaVencimiento.toISOString().slice(0, 10),
             estado_pago: 'activo',
             updated_at: new Date().toISOString()
         }).eq('id', store.id).eq('owner_id', store.owner_id);
@@ -518,7 +520,7 @@ router.post('/solicitudes/:id/aprobar', async (req, res) => {
         }).eq('id', id).eq('estado', 'procesando');
         if (approveError) throw approveError;
 
-        return res.json({ success: true, estado: 'aprobado', plan: plan.id, max_productos: Number(plan.max_productos), meses: mesesSolicitados, fecha_vencimiento: nuevaFechaVencimiento.toISOString() });
+        return res.json({ success: true, estado: 'aprobado', plan: plan.id, max_productos: Number(plan.max_productos), meses: mesesSolicitados, permanente: mesesSolicitados === 0, fecha_vencimiento: mesesSolicitados === 0 ? '9999-12-31' : nuevaFechaVencimiento.toISOString().slice(0, 10) });
     } catch (error) {
         if (claimed) {
             await supabase.from('solicitudes').update({ estado: 'pendiente' }).eq('id', id).eq('estado', 'procesando');

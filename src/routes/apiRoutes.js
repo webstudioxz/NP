@@ -1095,8 +1095,8 @@ router.post('/solicitar-upgrade-plan', requireSupabaseAuth, async (req, res) => 
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaSlug) || !/^[a-z0-9_-]{1,40}$/.test(planDeseado)) {
         return res.status(400).json({ success: false, error: 'La tienda o el plan seleccionado no son válidos.' });
     }
-    if (!Number.isInteger(meses) || meses < 1 || meses > 12 || codigoPago.length > 100) {
-        return res.status(400).json({ success: false, error: 'Revisa la duración o el código de pago.' });
+    if (![0, 1, 3, 6, 12].includes(meses) || codigoPago.length > 100) {
+        return res.status(400).json({ success: false, error: 'Selecciona 1, 3, 6 o 12 meses, o Permanente; revisa también el código de pago.' });
     }
 
     try {
