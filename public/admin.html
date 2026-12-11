@@ -2337,7 +2337,7 @@ async function loadSentinela() {
         renderSentinelaActivityRows(rows, data.events || []);
         if (selectedSentinelStore) renderSentinelaStoreDetail(selectedSentinelStore);
     } catch (error) {
-        rows.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">No se pudo conectar con Sentinela. Comprueba la sesión y vuelve a actualizar.</td></tr>';
+        rows.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">No se pudo conectar con Sentinela. Comprueba la sesión y vuelve a actualizar.</td></tr>';
         console.error('[Sentinela UI]', error);
     }
 }
