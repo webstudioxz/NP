@@ -33,22 +33,25 @@ window.AdminNotifications = {
         } catch (e) { return false; }
     },
 
-    // 🚨 Pregunta al servidor si hay suscripción para esta tienda
-    async isRegisteredForTienda(tiendaId) {
+    // Comprueba si el endpoint sigue registrado en alguna tienda del navegador.
+    async getSubscriptionStatus(tiendaId) {
         try {
             const reg = await navigator.serviceWorker.getRegistration();
             const subscription = await reg?.pushManager.getSubscription();
-            if (!subscription?.endpoint) return false;
-            const params = new URLSearchParams({
-                tienda: tiendaId || '',
-                endpoint: subscription.endpoint
-            });
+            if (!subscription?.endpoint) return { subscribed: false, known: false };
+            const params = new URLSearchParams({ tienda: tiendaId || '', endpoint: subscription.endpoint });
             const authHeaders = await this.getAuthHeaders();
             const res = await fetch(`/api/push/check?${params.toString()}`, { headers: authHeaders, cache: 'no-store' });
-            if (!res.ok) return false;
-            const data = await res.json();
-            return !!data.subscribed;
-        } catch (e) { return false; }
+            if (!res.ok) return { subscribed: false, known: false, checkFailed: true };
+            return await res.json();
+        } catch (e) {
+            return { subscribed: false, known: false, checkFailed: true };
+        }
+    },
+
+    async isRegisteredForTienda(tiendaId) {
+        const status = await this.getSubscriptionStatus(tiendaId);
+        return status.subscribed === true;
     },
 
     // 🚨 Re-sincroniza la suscripción del navegador con el servidor
@@ -93,7 +96,18 @@ window.AdminNotifications = {
 
             // Una suscripción del navegador puede servir a varias tiendas de la misma cuenta.
             // Nunca se elimina para registrar otra tienda: cada asociación se guarda en el servidor.
+            const tiendaId = this.getTiendaId();
             let subscription = await reg.pushManager.getSubscription();
+            if (subscription) {
+                const status = await this.getSubscriptionStatus(tiendaId);
+                if (status.checkFailed) throw new Error('No se pudo comprobar la suscripción. Inténtalo nuevamente.');
+                // Si el servidor ya no conoce este endpoint, pudo haber vencido (410).
+                // Solo entonces se reemplaza localmente; endpoints asociados a otras tiendas se conservan.
+                if (!status.known) {
+                    await subscription.unsubscribe();
+                    subscription = null;
+                }
+            }
             if (!subscription) {
                 const res = await fetch('/api/push/public-key', { cache: 'no-store' });
                 const { publicKey } = await res.json();
@@ -112,8 +126,7 @@ window.AdminNotifications = {
                 throw new Error('El navegador no generó las llaves (p256dh)');
             }
 
-            // 5. Obtener tienda_id (null para Admin Central, slug para tienda)
-            const tiendaId = this.getTiendaId();
+            // Registrar la asociación de este endpoint con la tienda actual.
             console.log(`🎯 [PUSH] Registrando para: ${tiendaId || 'ADMIN CENTRAL'}`);
 
             // 6. Enviar al servidor
@@ -202,18 +215,19 @@ window.AdminNotifications = {
                 return;
             }
             const tiendaId = this.getTiendaId();
-            const registeredForTienda = await this.isRegisteredForTienda(tiendaId);
-            if (registeredForTienda) {
+            const status = await this.getSubscriptionStatus(tiendaId);
+            if (status.subscribed) {
                 this.updateButtonState(true);
-            } else {
-                // El navegador tiene suscripción pero NO está en el servidor para esta tienda
-                // → re-sincronizar automáticamente sin pedir permiso
+            } else if (status.checkFailed) {
+                this.updateButtonState(false);
+            } else if (status.known) {
+                // El endpoint sigue vigente en otra tienda: asociarlo a esta tienda no desconecta las demás.
                 console.log(`🔄 Re-sincronizando suscripción para: ${tiendaId || 'ADMIN CENTRAL'}`);
                 const ok = await this.syncSubscription(tiendaId);
                 this.updateButtonState(ok);
-                if (ok) {
-                    AdminUI.showToast(tiendaId ? `🔔 Suscripción sincronizada para ${tiendaId}` : `🔔 Suscripción sincronizada para Admin Central`, 'success');
-                }
+            } else {
+                // El servidor ya no reconoce el endpoint: no volver a registrar uno posiblemente vencido.
+                this.updateButtonState(false);
             }
         } catch (e) {
             this.updateButtonState(false);

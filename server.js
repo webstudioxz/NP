@@ -712,11 +712,15 @@ app.get('/api/push/check', requireOwnerOrAdmin, async (req, res) => {
         } else if (tienda && !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
             return res.status(400).json({ subscribed: false });
         }
-        let query = supabase.from('push_subscriptions').select('id').eq('endpoint', endpoint);
-        query = tienda ? query.eq('tienda_id', tienda) : query.is('tienda_id', null);
-        const { data, error } = await query.limit(1);
-        if (error) throw error;
-        return res.json({ subscribed: !!(data && data.length > 0) });
+        let scopedQuery = supabase.from('push_subscriptions').select('id').eq('endpoint', endpoint);
+        scopedQuery = tienda ? scopedQuery.eq('tienda_id', tienda) : scopedQuery.is('tienda_id', null);
+        const [{ data: scoped, error: scopedError }, { data: known, error: knownError }] = await Promise.all([
+            scopedQuery.limit(1),
+            supabase.from('push_subscriptions').select('id').eq('endpoint', endpoint).limit(1)
+        ]);
+        if (scopedError) throw scopedError;
+        if (knownError) throw knownError;
+        return res.json({ subscribed: !!(scoped && scoped.length > 0), known: !!(known && known.length > 0) });
     } catch (e) {
         return res.status(503).json({ subscribed: false });
     }
