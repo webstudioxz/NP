@@ -82,8 +82,14 @@ async function logStoreFlowEvent(input) {
 // y valida con Supabase la identidad de los propietarios.
 const requireOwnerOrAdmin = async (req, res, next) => {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
-    const adminSession = match ? await getAdminSession(match[1]) : null;
+    const match = authorization.match(/^Bearer\\s+([A-Za-z0-9._-]{40,1024})$/i);
+    let adminSession = null;
+    try {
+        adminSession = match ? await getAdminSession(match[1]) : null;
+    } catch (error) {
+        console.error('[security] No se pudo validar la sesión administrativa:', error?.code || 'SESSION_DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo verificar la sesión. Intenta nuevamente.' });
+    }
     if (adminSession) {
         req.isAdminSession = true;
         req.admin = Object.freeze({ role: 'superadmin' });
@@ -94,7 +100,7 @@ const requireOwnerOrAdmin = async (req, res, next) => {
         if (req.isAdminSession) req.admin = Object.freeze({ role: 'superadmin' });
         return next();
     });
-};
+};;
 
 
 
