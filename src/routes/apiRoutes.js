@@ -10,6 +10,12 @@ import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
 import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
+
+async function getAgentAccessibleStore(req, storeId, columns = 'id') {
+    let query = supabase.from('stores').select(columns).eq('id', storeId);
+    if (req.isCentralAdmin !== true) query = query.eq('owner_id', req.user.id);
+    return query.maybeSingle();
+}
 import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
 import { generateCatalogReply } from '../services/agentConversationEngine.js';
@@ -385,7 +391,7 @@ router.get('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
     }
     try {
-        const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
+        const entitlements = await getStorePlanEntitlements(supabase, tienda, req.isCentralAdmin === true ? null : req.user.id);
         if (!entitlements.exists) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
         const { data: agent, error } = await supabase.from('store_agents')
             .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,web_chat_enabled,settings,created_at,updated_at,last_activity_at')
@@ -421,13 +427,12 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
     }
     try {
-        const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
+        const entitlements = await getStorePlanEntitlements(supabase, tienda, req.isCentralAdmin === true ? null : req.user.id);
         if (!entitlements.exists) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
         if (entitlements.features?.whatsapp_agent !== true) {
             return res.status(403).json({ success: false, code: 'PLAN_FEATURE_REQUIRED', error: 'El agente WhatsApp requiere un plan Premium activo y pagado.' });
         }
-        const { data: store, error: storeError } = await supabase.from('stores')
-            .select('nombre').eq('id', tienda).eq('owner_id', req.user.id).maybeSingle();
+        const { data: store, error: storeError } = await getAgentAccessibleStore(req, tienda, 'nombre');
         if (storeError) throw storeError;
         if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
 
@@ -498,7 +503,7 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         return res.status(400).json({ success: false, error: 'Acción o tienda inválida' });
     }
     try {
-        const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
+        const entitlements = await getStorePlanEntitlements(supabase, tienda, req.isCentralAdmin === true ? null : req.user.id);
         if (!entitlements.exists) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
         if (entitlements.features?.whatsapp_agent !== true) {
             return res.status(403).json({ success: false, code: 'PLAN_FEATURE_REQUIRED', error: 'El agente requiere un plan Premium activo y pagado.' });
@@ -593,7 +598,7 @@ const AGENT_CONVERSATION_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[8
 const agentMessageAttempts = new Map();
 
 async function getAgentConversationContext(req, tienda) {
-    const entitlements = await getStorePlanEntitlements(supabase, tienda, req.user.id);
+    const entitlements = await getStorePlanEntitlements(supabase, tienda, req.isCentralAdmin === true ? null : req.user.id);
     if (!entitlements.exists) return { error: 'No autorizado para esta tienda', status: 403 };
     if (entitlements.features?.whatsapp_agent !== true) {
         return { error: 'El laboratorio conversacional requiere Premium activo y pagado.', status: 403 };
@@ -604,8 +609,7 @@ async function getAgentConversationContext(req, tienda) {
     if (agentError) throw agentError;
     if (!agent) return { error: 'Primero debes registrar el agente de esta tienda.', status: 404 };
     if (agent.status !== 'registered') return { error: 'El agente está pausado o requiere revisión.', status: 409 };
-    const { data: store, error: storeError } = await supabase.from('stores')
-        .select('nombre').eq('id', tienda).eq('owner_id', req.user.id).maybeSingle();
+    const { data: store, error: storeError } = await getAgentAccessibleStore(req, tienda, 'nombre');
     if (storeError) throw storeError;
     if (!store) return { error: 'No autorizado para esta tienda', status: 403 };
     return { entitlements, agent, store };
