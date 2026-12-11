@@ -25,7 +25,7 @@
       .filter(item => item && (
         item.event === 'url_entry' || item.event === 'url_response' ||
         item.event === 'api_request_started' || item.event === 'api_request' ||
-        item.event === 'db_operation' || item.browserEvent
+        item.event === 'db_operation' || item.event === 'flow_stage' || item.browserEvent
       ));
     const flows = new Map();
     for (const item of apiEvents) {
@@ -67,6 +67,7 @@
         if (step.event === 'api_request_started') return { name:'Entrada API', detail:(step.method || 'HTTP') + ' ' + (step.route || '/'), state:'done' };
         if (step.event === 'api_request') return { name:'Respuesta API', detail:'HTTP ' + (step.httpStatus || '—') + (step.durationMs ? ' · ' + step.durationMs + ' ms' : ''), state:(step.httpStatus || 0) >= 400 ? 'error' : 'done' };
         if (step.event === 'db_operation') return { name:(step.operation || 'query').toUpperCase() + ' · ' + (step.table || 'BD'), detail:(step.dbOutcome === 'error' ? 'Error ' + (step.dbErrorCode || '') : 'Confirmada') + (step.dbDurationMs != null ? ' · ' + step.dbDurationMs + ' ms' : ''), state:step.dbOutcome === 'error' ? 'error' : 'done' };
+        if (step.event === 'flow_stage') return { name:step.flowStage || 'Etapa interna', detail:step.flowState === 'rejected' ? 'Rechazada' : step.flowState === 'failed' ? 'Error' : step.flowState === 'processing' ? 'En proceso' : 'Completada', state:step.flowState === 'failed' || step.flowState === 'rejected' ? 'error' : 'done' };
         if (step.browserEvent) return { name:'Navegación · ' + step.browserEvent, detail:step.category || step.route || '/', state:'done' };
         return { name:step.event || 'Evento', detail:step.route || '', state:'done' };
       });
