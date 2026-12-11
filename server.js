@@ -709,13 +709,16 @@ app.get('/api/push/check', requireOwnerOrAdmin, async (req, res) => {
         if (parsedEndpoint.protocol !== 'https:' || parsedEndpoint.username || parsedEndpoint.password) {
             return res.status(400).json({ subscribed: false });
         }
-        if (!req.isAdminSession) {
-            if (!tienda || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) return res.status(400).json({ subscribed: false });
+        if (tienda) {
+            if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) return res.status(400).json({ subscribed: false });
+            // Un correo de superadmin también puede ser propietario. En el panel
+            // de tienda se valida siempre la propiedad real, no solo el rol global.
+            if (!req.user?.id) return res.status(403).json({ subscribed: false });
             const { data: store, error: storeError } = await supabase.from('stores').select('id')
                 .eq('id', tienda).eq('owner_id', req.user.id).maybeSingle();
             if (storeError) throw storeError;
             if (!store) return res.status(403).json({ subscribed: false });
-        } else if (tienda && !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+        } else if (!req.isAdminSession) {
             return res.status(400).json({ subscribed: false });
         }
         let scopedQuery = supabase.from('push_subscriptions').select('id').eq('endpoint', endpoint);
@@ -745,15 +748,19 @@ app.post('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
         }
 
         let targetStore = null;
-        if (req.isAdminSession) {
-            if (tienda_id) return res.status(403).json({ success: false, error: 'El administrador central solo puede registrar notificaciones centrales' });
-        } else {
-            if (!tienda_id) return res.status(400).json({ success: false, error: 'Falta la tienda del propietario' });
+        if (tienda_id) {
+            // Incluso si el usuario tiene rol de superadmin, desde el panel
+            // propietario solo puede registrar en una tienda que realmente posee.
+            if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda_id) || !req.user?.id) {
+                return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+            }
             const { data: store, error: storeError } = await supabase.from('stores').select('id')
                 .eq('id', tienda_id).eq('owner_id', req.user.id).maybeSingle();
             if (storeError) throw storeError;
             if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
             targetStore = store.id;
+        } else if (!req.isAdminSession) {
+            return res.status(400).json({ success: false, error: 'Falta la tienda del propietario' });
         }
 
         const { error } = await supabase.from('push_subscriptions').upsert({
@@ -781,16 +788,19 @@ app.delete('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
             return res.status(400).json({ success: false, error: 'Suscripción inválida' });
         }
         let query = supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
-        if (req.isAdminSession) {
-            if (tiendaId) return res.status(403).json({ success: false, error: 'El administrador central solo puede gestionar sus notificaciones centrales' });
-            query = query.is('tienda_id', null);
-        } else {
-            if (!tiendaId || !/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaId)) return res.status(400).json({ success: false, error: 'Falta la tienda del propietario' });
+        if (tiendaId) {
+            if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaId) || !req.user?.id) {
+                return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+            }
             const { data: store, error: storeError } = await supabase.from('stores').select('id')
                 .eq('id', tiendaId).eq('owner_id', req.user.id).maybeSingle();
             if (storeError) throw storeError;
             if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
             query = query.eq('tienda_id', tiendaId);
+        } else if (req.isAdminSession) {
+            query = query.is('tienda_id', null);
+        } else {
+            return res.status(400).json({ success: false, error: 'Falta la tienda del propietario' });
         }
         const { error } = await query;
         if (error) throw error;
