@@ -212,6 +212,47 @@ app.use('/api/pedidos', express.json({ limit: '128kb' }), express.urlencoded({ e
 app.use(express.json({ limit: '7mb', strict: true }));
 app.use(express.urlencoded({ extended: true, limit: '256kb', parameterLimit: 200 }));
 
+// SENTINELA_API_ACTIVITY_CAPTURE
+// Registra actividad HTTP real del backend sin guardar cuerpos, tokens, IP ni datos personales.
+// Se excluyen los endpoints de lectura de Centinela para evitar que su propio sondeo genere ruido.
+app.use((req, res, next) => {
+    const pathname = req.path || '/';
+    if (!pathname.startsWith('/api/') ||
+        pathname === '/api/health' ||
+        pathname === '/api/sentinela/event' ||
+        pathname === '/api/admin/sentinela/overview' ||
+        pathname.startsWith('/api/admin/sentinela/threats/')) return next();
+
+    const startedAt = Date.now();
+    res.once('finish', () => {
+        const details = {
+            origin: 'server',
+            route: pathname.slice(0, 140),
+            method: req.method,
+            httpStatus: res.statusCode,
+            durationMs: Math.max(0, Date.now() - startedAt),
+            requestClass: ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? 'mutation' : 'read'
+        };
+        // No bloquear la respuesta del usuario por la telemetría.
+        void supabase.from('security_log').insert({
+            timestamp: new Date().toISOString(),
+            ip: null,
+            user_agent: null,
+            action: 'api_request',
+            type: 'sentinela_navigation',
+            severity: res.statusCode >= 500 ? 'high' : (res.statusCode >= 400 ? 'medium' : 'info'),
+            details: JSON.stringify(details),
+            user_id: null,
+            blocked: res.statusCode >= 400
+        }).then(({ error }) => {
+            if (error) console.error('[Sentinela] No se pudo persistir actividad API:', error.code || 'API_ACTIVITY_WRITE_FAILED');
+        }).catch(error => {
+            console.error('[Sentinela] Error guardando actividad API:', error?.code || 'API_ACTIVITY_WRITE_FAILED');
+        });
+    });
+    next();
+});
+
 // Sentinela Shield — inspección activa de ruta, query y cuerpos.
 const SENTINELA_CRITICAL_TYPES = new Set(['sql_injection', 'nosql_injection', 'xss', 'path_traversal', 'shell_injection', 'secret_probe']);
 
