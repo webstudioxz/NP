@@ -356,9 +356,6 @@
           if(storeNode)pulse('approvals',storeNode.id,item.event==='store_approved'?'flow':'threat');
           else pulse('approvals','server',item.event==='store_approved'?'flow':'threat');
         }
-        pulse('admin','server','flow');
-        pulse('server','supabase','db');
-        pulse('supabase','core','db');
         continue;
       }
       const flowId=sessionId?(storeSlug?storeSlug+':'+sessionId:sessionId):'';
@@ -399,7 +396,8 @@
         const previous=latestBySession.get(flowId);
         // Solo los eventos de navegador activan el recorrido usuario -> módulo.
         if(item.origin==='server'){
-          pulse('server','core','flow');
+          // Los eventos internos del servidor no generan rutas visuales genéricas.
+          // Solo las etapas URL, API y BD instrumentadas arriba mueven los impulsos.
         }else{
           if(previous)pulse(previous,'core','flow');
           else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');pulse(storeNode.id,'core','flow');}
