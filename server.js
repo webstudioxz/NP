@@ -225,28 +225,48 @@ app.use((req, res, next) => {
 
     const startedAt = Date.now();
     res.once('finish', () => {
-        const details = {
-            origin: 'server',
-            route: pathname.slice(0, 140),
-            method: req.method,
-            httpStatus: res.statusCode,
-            durationMs: Math.max(0, Date.now() - startedAt),
-            requestClass: ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? 'mutation' : 'read'
-        };
-        // No bloquear la respuesta del usuario por la telemetría.
-        void supabase.from('security_log').insert({
-            timestamp: new Date().toISOString(),
-            ip: null,
-            user_agent: null,
-            action: 'api_request',
-            type: 'sentinela_navigation',
-            severity: res.statusCode >= 500 ? 'high' : (res.statusCode >= 400 ? 'medium' : 'info'),
-            details: JSON.stringify(details),
-            user_id: null,
-            blocked: [401, 403, 429].includes(res.statusCode)
-        }).then(({ error }) => {
+        void (async () => {
+            const actorUserId = typeof req.user?.id === 'string' ? req.user.id : null;
+            const isAdmin = req.isAdminSession === true || req.isCentralAdmin === true || req.admin?.role === 'superadmin';
+            let sessionId = null;
+            if (actorUserId) {
+                const bearer = String(req.headers.authorization || '').match(/^Bearer\\s+([A-Za-z0-9._-]+)$/i)?.[1];
+                if (bearer) {
+                    try {
+                        const payload = JSON.parse(Buffer.from(bearer.split('.')[1], 'base64url').toString('utf8'));
+                        if (typeof payload.session_id === 'string' && /^[0-9a-f-]{36}$/i.test(payload.session_id)) sessionId = payload.session_id;
+                    } catch { /* La identidad procede de req.user validado; la sesión es opcional. */ }
+                }
+            }
+            const storeContext = await resolveSentinelaStoreContext(req, actorUserId, isAdmin);
+            const details = {
+                origin: 'server',
+                route: pathname.slice(0, 140),
+                method: req.method,
+                httpStatus: res.statusCode,
+                durationMs: Math.max(0, Date.now() - startedAt),
+                requestClass: ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? 'mutation' : 'read',
+                actorUserId,
+                identityVerified: Boolean(actorUserId),
+                actorRole: isAdmin ? 'superadmin' : (actorUserId ? (storeContext?.ownerVerified ? 'store_owner' : 'authenticated_user') : 'visitor_or_anonymous'),
+                session: sessionId,
+                store: storeContext?.id || null,
+                storeName: storeContext?.name || null,
+                storeVerified: storeContext?.verified === true
+            };
+            const { error } = await supabase.from('security_log').insert({
+                timestamp: new Date().toISOString(),
+                ip: null,
+                user_agent: null,
+                action: 'api_request',
+                type: 'sentinela_navigation',
+                severity: res.statusCode >= 500 ? 'high' : (res.statusCode >= 400 ? 'medium' : 'info'),
+                details: JSON.stringify(details),
+                user_id: actorUserId || sessionId,
+                blocked: [401, 403, 429].includes(res.statusCode)
+            });
             if (error) console.error('[Sentinela] No se pudo persistir actividad API:', error.code || 'API_ACTIVITY_WRITE_FAILED');
-        }).catch(error => {
+        })().catch(error => {
             console.error('[Sentinela] Error guardando actividad API:', error?.code || 'API_ACTIVITY_WRITE_FAILED');
         });
     });
@@ -313,17 +333,40 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
 
 async function resolveSentinelaActor(req) {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\\s+(.+)$/i);
     if (!match) return { verified: false, id: null, email: null, role: 'anonymous' };
     const token = match[1];
     if (/^[A-Za-z0-9._-]{40,1024}$/i.test(token) && await getAdminSession(token)) return { verified: true, id: null, email: null, role: 'superadmin' };
     try {
         const { data, error } = await supabase.auth.getUser(token);
         if (error || !data?.user?.id) return { verified: false, id: null, email: null, role: 'invalid_token' };
-        return { verified: true, id: data.user.id, email: typeof data.user.email === 'string' ? data.user.email.slice(0, 254) : null, role: 'authenticated_user' };
+        const email = typeof data.user.email === 'string' ? data.user.email.slice(0, 254) : null;
+        const isSuperadmin = SUPERADMIN_EMAILS.includes(String(email || '').trim().toLowerCase());
+        return { verified: true, id: data.user.id, email, role: isSuperadmin ? 'superadmin' : 'authenticated_user' };
     } catch { return { verified: false, id: null, email: null, role: 'identity_check_unavailable' }; }
 }
 
+async function resolveSentinelaStoreContext(req, actorUserId, isAdmin) {
+    const candidates = [
+        req.body?.tienda, req.body?.store, req.body?.storeId, req.body?.store_id,
+        req.query?.tienda, req.query?.store, req.query?.storeId, req.query?.store_id,
+        ...Object.values(req.params || {})
+    ];
+    const storeId = candidates.find(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value));
+    if (!storeId) return null;
+    try {
+        let query = supabase.from('stores').select('id,nombre,owner_id').eq('id', storeId);
+        if (actorUserId && !isAdmin) query = query.eq('owner_id', actorUserId);
+        const { data, error } = await query.maybeSingle();
+        if (error || !data) return null;
+        return {
+            id: data.id,
+            name: String(data.nombre || data.id).slice(0, 100),
+            verified: true,
+            ownerVerified: Boolean(actorUserId && data.owner_id === actorUserId)
+        };
+    } catch { return null; }
+}
 app.use(async (req, res, next) => {
     const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
     try {
