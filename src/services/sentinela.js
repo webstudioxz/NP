@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 
 const ALLOWED_EVENTS = new Set([
   'page_view', 'category_view', 'product_view', 'product_modal',
-  'cart_open', 'order_start', 'order_submitted', 'checkout_error'
+  'cart_open', 'order_start', 'order_submitted', 'checkout_error',
+  'admin_page_view', 'admin_section_view'
 ]);
 const SLUG_RE = /^[a-zA-Z0-9_-]{1,80}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -165,13 +166,18 @@ export async function recordSentinelaEvent(supabase, input) {
   }
 
   const now = Date.now();
-  const previous = recentBySession.get(sessionId) || 0;
-  if (event !== 'checkout_error' && now - previous < 650) return { ok: true, ignored: true };
+  // El límite anterior era por sesión completa y descartaba eventos distintos
+  // si ocurrían con menos de 650 ms de separación (p. ej. navegación + acción).
+  // La deduplicación se aplica solo a repeticiones idénticas del mismo contexto.
+  const routeKey = typeof input.route === 'string' ? input.route.slice(0, 100) : '/';
+  const contextKey = [sessionId, event, routeKey, cleanLabel(input.category, 60) || '', String(input.productId || '').slice(0, 40)].join(':');
+  const previous = recentBySession.get(contextKey) || 0;
+  if (event !== 'checkout_error' && now - previous < 350) return { ok: true, ignored: true };
   if (recentBySession.size > 12000) {
     for (const [key, ts] of recentBySession) if (now - ts > 30 * 60 * 1000) recentBySession.delete(key);
     if (recentBySession.size > 12000) return { ok: false, status: 429, error: 'Telemetría temporalmente limitada' };
   }
-  recentBySession.set(sessionId, now);
+  recentBySession.set(contextKey, now);
 
   const store = typeof input.store === 'string' && SLUG_RE.test(input.store) ? input.store : null;
   let storeName = null;
@@ -224,7 +230,7 @@ export async function recordSentinelaEvent(supabase, input) {
     blocked: false
   });
   if (error) {
-    recentBySession.delete(sessionId);
+    recentBySession.delete(contextKey);
     throw error;
   }
   return { ok: true };
@@ -483,7 +489,7 @@ export async function getSentinelaOverview(supabase) {
     const sessionKey = typeof details.session === 'string' ? details.session : (actorId ? 'user:' + actorId : row.user_id);
     if (sessionKey) activeSessionIds.add(String(sessionKey));
     if (actorId) activeActorIds.add(actorId);
-    else if (sessionKey) activeVisitorSessionIds.add(String(sessionKey));
+    else if (sessionKey && details.identityVerified !== true) activeVisitorSessionIds.add(String(sessionKey));
     const storeId = typeof details.store === 'string' && SLUG_RE.test(details.store) ? details.store : null;
     if (!storeId) continue;
     if (!activeSessionsByStore.has(storeId)) activeSessionsByStore.set(storeId, new Set());
