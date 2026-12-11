@@ -68,7 +68,7 @@ export const createOrder = async (req, res) => {
     try {
         await recordSentinelaStage({ stage: 'order_received', state: 'processing', department: 'orders' });
         const rejectOrder = async (status, error, stage) => {
-            await recordSentinelaStage({ stage, state: 'rejected', department: 'orders', errorCode: stage });
+            await recordSentinelaStage({ stage, state: 'rejected', department: 'orders', errorCode: stage, terminal: true });
             return res.status(status).json({ success: false, error });
         };
         const tiendaRaw = req.body?.tienda;
@@ -248,7 +248,7 @@ export const createOrder = async (req, res) => {
         }
 
         if (replayed) {
-            await recordSentinelaStage({ stage: 'order_replay_response', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, orderId: orderData.id });
+            await recordSentinelaStage({ stage: 'order_replay_response', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, orderId: orderData.id, terminal: true });
             return res.json({
                 success: true,
                 orderId: orderData.id,
@@ -266,7 +266,7 @@ export const createOrder = async (req, res) => {
         // El aviso al propietario se procesa desde communication_outbox.
         // WhatsApp continúa siendo una apertura manual desde el dispositivo del cliente.
 
-        await recordSentinelaStage({ stage: 'order_response_ready', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, orderId: orderData.id });
+        await recordSentinelaStage({ stage: 'order_response_ready', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, orderId: orderData.id, terminal: true });
         res.json({
             success: true,
             orderId: orderData.id,
@@ -279,7 +279,7 @@ export const createOrder = async (req, res) => {
             items: orderData.items || []
         });
     } catch (error) {
-        await recordSentinelaStage({ stage: 'order_processing_failed', state: 'failed', department: 'orders', errorCode: /^[A-Z0-9_]{1,48}$/.test(String(error?.code || '')) ? error.code : 'ORDER_PROCESSING_FAILED' });
+        await recordSentinelaStage({ stage: 'order_processing_failed', state: 'failed', department: 'orders', errorCode: /^[A-Z0-9_]{1,48}$/.test(String(error?.code || '')) ? error.code : 'ORDER_PROCESSING_FAILED', terminal: true });
         console.error('❌ Error creando pedido:', error);
         res.status(500).json({ success: false, error: 'No se pudo procesar el pedido' });
     }
