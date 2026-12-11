@@ -32,7 +32,7 @@ function operationName(method, current) {
 
 function recordDatabaseOperation(rawClient, metadata, result, error, durationMs) {
   const context = requestTrace.getStore();
-  if (!context || !context.flowId || metadata.table === 'security_log') return;
+  if (!context || !context.flowId || metadata.table === 'security_log' || /^\/api\/admin\/sentinela\/(?:overview|threats)(?:\/|$)/.test(context.route)) return;
   const code = error?.code || result?.error?.code || null;
   const failed = Boolean(error || result?.error);
   const details = {
