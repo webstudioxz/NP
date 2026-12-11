@@ -2545,6 +2545,7 @@ async function crearTienda() {
     try {
         const res = await api('/api/superadmin/crear-tienda', {
             method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
         const data = await res.json();
