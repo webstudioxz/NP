@@ -83,7 +83,7 @@ async function logStoreFlowEvent(input) {
 const requireOwnerOrAdmin = async (req, res, next) => {
     const authorization = req.headers.authorization || '';
     const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
-    const adminSession = match ? getAdminSession(match[1]) : null;
+    const adminSession = match ? await getAdminSession(match[1]) : null;
     if (adminSession) {
         req.isAdminSession = true;
         req.admin = Object.freeze({ role: 'superadmin' });
