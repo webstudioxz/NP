@@ -342,6 +342,8 @@
       let target=null;
       if (item.event === 'admin_page_view' || item.event === 'admin_section_view') {
         target = 'admin';
+      } else if (item.event === 'owner_page_view' || item.event === 'owner_section_view') {
+        target = storeNode?.id || 'store';
       }
       if(!target && storeNode){
         if(item.event==='page_view')target=storeNode.id;
