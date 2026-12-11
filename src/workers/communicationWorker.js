@@ -67,6 +67,7 @@ async function processNextEvent() {
 
   const isOrderEvent = event.event_type === 'order.created';
   const isAgentMessageEvent = event.event_type === 'agent.message.received';
+  const isNotificationTest = isAgentMessageEvent && event.payload?.notification_test === true;
   if (!isOrderEvent && !isAgentMessageEvent) {
     await failClaim(event, 'UNSUPPORTED_EVENT_TYPE', false);
     return true;
@@ -169,10 +170,14 @@ async function processNextEvent() {
 
     if (shouldPush && !['sent', 'partial', 'skipped', 'uncertain'].includes(delivery.status)) {
       const result = await sendPushToAll({
-        title: isOrderEvent ? 'Nuevo pedido recibido' : 'Nuevo mensaje para tu agente',
-        body: isOrderEvent
-          ? `Pedido #${order.id} · Total: ${Number(order.total || 0).toFixed(2)} ${String(order.moneda || 'CUP').slice(0, 3)}`
-          : 'Un cliente ha enviado un mensaje a la atención de tu tienda.',
+        title: isNotificationTest
+          ? 'Prueba de notificaciones'
+          : isOrderEvent ? 'Nuevo pedido recibido' : 'Nuevo mensaje para tu agente',
+        body: isNotificationTest
+          ? 'La conexión de avisos de esta tienda funciona correctamente.'
+          : isOrderEvent
+            ? `Pedido #${order.id} · Total: ${Number(order.total || 0).toFixed(2)} ${String(order.moneda || 'CUP').slice(0, 3)}`
+            : 'Un cliente ha enviado un mensaje a la atención de tu tienda.',
         url: `/admin-cliente?tienda=${event.store_id}`,
         tienda: event.store_id
       });
