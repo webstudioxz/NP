@@ -342,7 +342,7 @@ async function getSupabaseSecurityLogs() {
         timestamp: row.latest_at || row.timestamp,
         type: 'supabase_' + source,
         severity,
-        action: (path ? (method ? method + ' ' : '') + path : String(row.event_message || source)).slice(0, 200),
+        action: (path ? (method ? method + ' ' : '') + path : source).slice(0, 200),
         route: path,
         method: method || null,
         requestCount,
@@ -603,7 +603,7 @@ export async function getSentinelaOverview(supabase) {
         learningStatus: typeof details.learningStatus === 'string' ? details.learningStatus : null
       };
     }).concat(supabaseLogs.events.filter(item => item.severity !== 'info')),
-    supabaseActivity: supabaseLogs.events.slice(0, 40),
+    supabaseActivity: supabaseLogs.events.slice(0, 120),
     supabaseLogStatus: supabaseLogs.status,
     eventCounts,
     communicationOutbox: {
