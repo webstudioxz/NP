@@ -353,8 +353,8 @@
           pulse('approvals','admin','flow');
         }else{
           pulse('admin','approvals','flow');
-          if(storeNode)pulse('approvals',storeNode.id,item.event==='store_approved'?'flow':'threat');
-          else pulse('approvals','server',item.event==='store_approved'?'flow':'threat');
+          if(storeNode)pulse('approvals',storeNode.id,item.event==='store_approved'?'flow':'warning');
+          else pulse('approvals','server',item.event==='store_approved'?'flow':'warning');
         }
         continue;
       }
@@ -381,7 +381,8 @@
         pulse('server','supabase','db');
         pulse('supabase',tableNode.id,'db');
         if(item.dbOutcome==='error'){
-          pulse(tableNode.id,'security','threat');
+          pulse(tableNode.id,'supabase','warning');
+          pulse('supabase','server','warning');
         }else{
           pulse(tableNode.id,'supabase','return');
           pulse('supabase','server','return');
