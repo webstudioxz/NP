@@ -8,7 +8,6 @@ import { login, verifySession, logout } from '../controllers/authController.js';
 import { createProduct, updateProduct, deleteProduct, getProducts } from '../controllers/productController.js';
 import { getOrders, searchOrder, updateOrderStatus, deleteOrder, deleteAllOrders } from '../controllers/orderController.js';
 import { createStore, updateStore, deleteStore, getStoresInfo, getStoreById } from '../controllers/storeController.js';
-import { requireAuth } from '../middlewares/auth.js';
 import { supabase } from '../config/supabase.js';
 import { calculateSubscriptionExpiry, PERMANENT_EXPIRY } from '../utils/subscription.js';
 import { isIP } from 'node:net';
@@ -146,8 +145,6 @@ router.get('/verify-session', verifySession);
 router.post('/logout', logout);
 
 // ============ RUTAS PROTEGIDAS (Requieren Token) ============
-router.use(requireAuth);
-
 // ---- Tiendas ----
 router.get('/tiendas', getStoresInfo);
 router.get('/tiendas/:id', getStoreById);
