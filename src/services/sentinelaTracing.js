@@ -15,6 +15,7 @@ function cleanRoute(value) {
 function departmentFor(table, route = '') {
   const value = String(table || route).toLowerCase();
   if (/security_log|audit_log|blocked_ips|failed_attempts|sentinela|security/.test(value)) return 'security';
+  if (/\/api\/admin(?:\/|$)|adminroutes|admin_controller/.test(value)) return 'admin';
   if (/order|pedido|booking|reservation|cart/.test(value)) return 'orders';
   if (/product|inventory|category|rating/.test(value)) return 'products';
   if (/store|tienda|store_config/.test(value)) return 'stores';
