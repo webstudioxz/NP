@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verificando propietario · Tienda NP</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f4f7fb;color:#17324d;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px}
+main{max-width:420px;background:#fff;padding:32px;border-radius:18px;box-shadow:0 12px 40px #1232;text-align:center}
+p{color:#53657a;line-height:1.5}
+</style>
+</head>
+<body><main><h2>Verificando cuenta Google</h2><p id="status">Estamos validando la identidad del propietario con Supabase.</p></main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const status = document.getElementById('status');
+try {
+  const response = await fetch('/api/public/auth-config');
+  const config = await response.json();
+  if (!response.ok || !config.url || !config.anonKey) throw new Error(config.error || 'Configuración de autenticación no disponible.');
+  const client = createClient(config.url, config.anonKey, {
+    auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: false, detectSessionInUrl: true }
+  });
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  const session = data?.session;
+  if (!session?.access_token || !session.user?.email) throw new Error('Google no devolvió una sesión válida. Cierra esta ventana y vuelve a intentarlo.');
+  if (!window.opener || window.opener.closed) throw new Error('No se encontró el formulario de Administración Central. Vuelve al formulario e inicia el registro nuevamente.');
+  window.opener.postMessage({ type: 'NP_OWNER_GOOGLE_AUTH', access_token: session.access_token, email: session.user.email }, window.location.origin);
+  status.textContent = 'Cuenta verificada. Regresa al formulario de Administración Central para continuar.';
+  setTimeout(() => window.close(), 900);
+} catch (error) {
+  status.textContent = error.message || 'No se pudo completar la verificación.';
+}
+</script></body></html>
