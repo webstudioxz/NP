@@ -226,18 +226,13 @@ app.use((req, res, next) => {
     const startedAt = Date.now();
     res.once('finish', () => {
         void (async () => {
-            const actorUserId = typeof req.user?.id === 'string' ? req.user.id : null;
-            const isAdmin = req.isAdminSession === true || req.isCentralAdmin === true || req.admin?.role === 'superadmin';
-            let sessionId = null;
-            if (actorUserId) {
-                const bearer = String(req.headers.authorization || '').match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1];
-                if (bearer) {
-                    try {
-                        const payload = JSON.parse(Buffer.from(bearer.split('.')[1], 'base64url').toString('utf8'));
-                        if (typeof payload.session_id === 'string' && /^[0-9a-f-]{36}$/i.test(payload.session_id)) sessionId = payload.session_id;
-                    } catch { /* La identidad procede de req.user validado; la sesión es opcional. */ }
-                }
-            }
+            // Este middleware se ejecuta antes de los middlewares de autenticación.
+            // Por eso req.user/req.admin todavía no existen aquí: la identidad se
+            // verifica desde el token en el cierre de respuesta, nunca se infiere.
+            const actor = await resolveSentinelaActor(req);
+            const actorUserId = actor.verified && typeof actor.id === 'string' ? actor.id : null;
+            const isAdmin = actor.verified && actor.role === 'superadmin';
+            const sessionId = actor.verified && typeof actor.sessionId === 'string' ? actor.sessionId : null;
             const storeContext = await resolveSentinelaStoreContext(req, actorUserId, isAdmin);
             const details = {
                 origin: 'server',
@@ -263,7 +258,9 @@ app.use((req, res, next) => {
                 type: 'sentinela_navigation',
                 severity: res.statusCode >= 500 ? 'high' : (res.statusCode >= 400 ? 'medium' : 'info'),
                 details: JSON.stringify(details),
-                user_id: actorUserId || sessionId,
+                // user_id es UUID en security_log: no insertar el nonce opaco
+                // de una sesión central en esa columna.
+                user_id: actorUserId || (sessionId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId) ? sessionId : null),
                 blocked: [401, 403, 429].includes(res.statusCode)
             });
             if (error) console.error('[Sentinela] No se pudo persistir actividad API:', error.code || 'API_ACTIVITY_WRITE_FAILED');
@@ -336,14 +333,25 @@ async function resolveSentinelaActor(req) {
     const authorization = String(req.headers.authorization || '');
     const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
     if (!token) return { verified: false, id: null, email: null, role: 'anonymous' };
-    if (/^[A-Za-z0-9._-]{40,1024}$/i.test(token) && await getAdminSession(token)) return { verified: true, id: null, email: null, role: 'superadmin' };
+    if (/^[A-Za-z0-9._-]{40,1024}$/i.test(token)) {
+        const adminSession = await getAdminSession(token);
+        if (adminSession) {
+            // nonce es identificador opaco de correlación; nunca se guarda el token.
+            return { verified: true, id: null, email: null, role: 'superadmin', sessionId: 'admin:' + adminSession.nonce };
+        }
+    }
     try {
         const { data, error } = await supabase.auth.getUser(token);
-        if (error || !data?.user?.id) return { verified: false, id: null, email: null, role: 'invalid_token' };
+        if (error || !data?.user?.id) return { verified: false, id: null, email: null, role: 'invalid_token', sessionId: null };
         const email = typeof data.user.email === 'string' ? data.user.email.slice(0, 254) : null;
         const isSuperadmin = SUPERADMIN_EMAILS.includes(String(email || '').trim().toLowerCase());
-        return { verified: true, id: data.user.id, email, role: isSuperadmin ? 'superadmin' : 'authenticated_user' };
-    } catch { return { verified: false, id: null, email: null, role: 'identity_check_unavailable' }; }
+        let sessionId = null;
+        try {
+            const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+            if (typeof payload.session_id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.session_id)) sessionId = payload.session_id;
+        } catch { /* Sesión no disponible: conservar identidad verificada sin correlación. */ }
+        return { verified: true, id: data.user.id, email, role: isSuperadmin ? 'superadmin' : 'authenticated_user', sessionId };
+    } catch { return { verified: false, id: null, email: null, role: 'identity_check_unavailable', sessionId: null }; }
 }
 
 async function resolveSentinelaStoreContext(req, actorUserId, isAdmin) {
