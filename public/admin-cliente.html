@@ -264,11 +264,11 @@
     <div id="view-security" style="display:none;">
         <div class="page-header">
             <div><h1><i class="fas fa-shield-alt"></i> Seguridad y dispositivos</h1>
-            <p class="text-muted mb-0 mt-2">Consulta las sesiones abiertas de tu cuenta y cierra accesos que no reconozcas.</p></div>
+            <p class="text-muted mb-0 mt-2">Consulta los registros de sesión de tu cuenta y cierra los demás accesos cuando sea necesario.</p></div>
             <button class="btn btn-outline-primary" type="button" onclick="cargarSesiones()"><i class="fas fa-sync-alt me-1"></i> Actualizar</button>
         </div>
         <div class="card">
-            <div class="card-header"><i class="fas fa-laptop me-2"></i> Sesiones de tu cuenta</div>
+            <div class="card-header"><i class="fas fa-laptop me-2"></i> Sesiones registradas</div>
             <div class="card-body">
                 <div id="sessionsList" aria-live="polite"><div class="text-muted">Cargando sesiones...</div></div>
                 <div class="d-flex flex-wrap gap-2 mt-4">
@@ -1479,7 +1479,7 @@
             const data = await response.json();
             if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron consultar las sesiones.');
             if (!Array.isArray(data.sessions) || !data.sessions.length) {
-                container.innerHTML = '<div class="alert alert-light mb-0">No hay sesiones activas registradas.</div>';
+                container.innerHTML = '<div class="alert alert-light mb-0">No hay registros de sesión disponibles.</div>';
                 return;
             }
             container.innerHTML = data.sessions.map(session => {
@@ -1498,7 +1498,7 @@
                         </div>
                         <div class="small text-muted mt-2">IP: ${ip}</div>
                         <div class="small text-muted">Inicio: ${escapeHtml(created)}</div>
-                        <div class="small text-muted">Última actividad: ${escapeHtml(active)}</div>
+                        <div class="small text-muted">Última actualización: ${escapeHtml(active)}</div>
                     </div>`;
             }).join('');
         } catch (error) {
