@@ -1863,7 +1863,7 @@ window.addEventListener('sentinela:session-select', event => {
     const session=event.detail?.session,status=document.getElementById('sentinelSelectedStatus'),host=document.getElementById('sentinelSelectedDetails');
     selectedSentinelSystem=null;
     if(!status||!host||!session)return;
-    const identity=session.actorUserId?'IDENTIDAD VERIFICADA · '+session.actorUserId.slice(0,8).toUpperCase():'VISITANTE · IDENTIDAD NO VERIFICADA';
+    const identity=session.identityVerified===true&&session.actorRole==='superadmin'?'ADMIN CENTRAL · SESIÓN VERIFICADA':(session.actorUserId?'IDENTIDAD VERIFICADA · '+session.actorUserId.slice(0,8).toUpperCase():'VISITANTE · IDENTIDAD NO VERIFICADA');
     status.textContent='FLUJO INDIVIDUAL · '+String(session.sessionId||event.detail.sessionId||'').slice(0,10).toUpperCase();
     const rows=(session.history||[]).map(item=>{
       const date=new Date(item.timestamp),time=Number.isNaN(date.getTime())?'—':date.toLocaleString('es-ES');
