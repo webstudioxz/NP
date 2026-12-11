@@ -402,8 +402,14 @@
     for(const item of dbEvents.slice().reverse()){
       if(!item?.id)continue;
       const key='db:'+item.id;if(seen.has(key))continue;seen.add(key);
-      pulse('server','supabase',item.severity==='info'?'db':'threat');
-      pulse('supabase','core',item.severity==='info'?'db':'threat');
+      const route=String(item.route||item.action||'');
+      const origin=eventsToSystem(route);
+      const signal=item.severity==='info'?'db':'threat';
+      // Las trazas de Supabase incluyen lecturas/escrituras exitosas, no solo errores.
+      // El origen se deriva de la ruta observada; nunca se inventa una sesión o tienda.
+      if(origin&&origin!=='server'&&origin!=='supabase')pulse(origin,'server',signal);
+      pulse('server','supabase',signal);
+      pulse('supabase','core',signal);
       if(item.severity!=='info')pulse('core','security','threat');
     }
     // La cola muestra el estado actual confirmado del evento, no simula envíos de WhatsApp.
