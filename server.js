@@ -414,11 +414,24 @@ app.use(async (req, res, next) => {
         const actor = await resolveSentinelaActor(req);
         const storeContext = await resolveSentinelaStoreContext(req, actor.id, actor.role === 'superadmin');
         const serializedInput = JSON.stringify(scanInput);
+        const hasNoSqlOperator = ['$where', '$ne', '$gt', '$gte', '$lt', '$lte', '$regex', '$or', '$and', '$function']
+            .some(operator => serializedInput.includes('"' + operator + '"'));
+        const hasShellExecution = /[|;&`]/.test(serializedInput) ||
+            serializedInput.includes('$(') || serializedInput.includes('${') ||
+            serializedInput.includes('/bin/bash') || serializedInput.includes('/bin/sh') ||
+            serializedInput.includes('/bin/zsh') ||
+            /(?:cat|wget|curl|nc)\\s+\\/etc\\//i.test(serializedInput);
+        const hasSensitiveTraversal = serializedInput.includes('../..') ||
+            serializedInput.toLowerCase().includes('%2e%2e') ||
+            serializedInput.includes('/etc/passwd') ||
+            serializedInput.includes('/etc/shadow') ||
+            serializedInput.includes('/proc/self/environ') ||
+            serializedInput.includes('\\\\windows\\\\system32');
         const highConfidence = secretProbe ||
             criticalViolations.some(item => item.type === 'sql_injection') ||
-            criticalViolations.some(item => item.type === 'nosql_injection' && /"\$(where|ne|gt|gte|lt|lte|regex|or|and|function)"/i.test(serializedInput)) ||
-            criticalViolations.some(item => item.type === 'shell_injection' && /[|;&`]|[$][(]|[$][{]|\\/bin\\/(?:bash|sh|zsh)|\\b(?:cat|wget|curl|nc)\\s+\\/etc\\//i.test(serializedInput)) ||
-            criticalViolations.some(item => item.type === 'path_traversal' && /(?:\.\.\/){2,}|%2e%2e|\/etc\/(?:passwd|shadow)|\/proc\/self\/environ|\\\\windows\\\\system32/i.test(serializedInput));
+            (criticalViolations.some(item => item.type === 'nosql_injection') && hasNoSqlOperator) ||
+            (criticalViolations.some(item => item.type === 'shell_injection') && hasShellExecution) ||
+            (criticalViolations.some(item => item.type === 'path_traversal') && hasSensitiveTraversal);
         const ipBanPersisted = ip !== 'unknown'
             ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', 168)
             : false;
