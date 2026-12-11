@@ -824,20 +824,23 @@ window.StoreApp = {
             }
             try { currentUser = user || null; } catch (_) {}
 
-            let accountStore = null;
+            let accountStores = [];
             if (user) {
                 if (!session?.access_token) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
-                const response = await fetch('/api/mi-tienda', {
+                const response = await fetch('/api/mis-tiendas', {
                     cache: 'no-store',
                     headers: { Authorization: `Bearer ${session.access_token}` }
                 });
-                if (response.status !== 404 && !response.ok) {
+                if (!response.ok) {
                     const errorData = await response.json().catch(() => ({}));
-                    throw new Error(errorData.error || 'No se pudo consultar tu negocio.');
+                    throw new Error(errorData.error || 'No se pudieron consultar tus negocios.');
                 }
-                if (response.ok) {
-                    const storeData = await response.json();
-                    if (storeData.success && storeData.store?.id) accountStore = storeData.store;
+                const storesData = await response.json();
+                if (storesData.success && Array.isArray(storesData.stores)) {
+                    accountStores = storesData.stores.filter(store =>
+                        store && typeof store.id === 'string' &&
+                        /^[a-zA-Z0-9_-]{1,80}$/.test(store.id)
+                    );
                 }
             }
 
@@ -852,20 +855,36 @@ window.StoreApp = {
                 ? `<img class="profile-user-avatar" src="${escape(avatarUrl)}" alt="Foto de perfil" referrerpolicy="no-referrer">`
                 : '<span class="profile-user-avatar profile-user-avatar-fallback"><i class="fas fa-user"></i></span>';
 
-            if (accountStore) {
+            if (accountStores.length) {
+                const storeButtons = accountStores.map((store, index) => {
+                    const storeId = String(store.id || '');
+                    const storeName = escape(store.nombre || storeId);
+                    const storeType = store.configuracion?.tipo === 'reserva' ? 'Reservas' : 'Tienda comercial';
+                    const buttonLabel = accountStores.length === 1 ? 'Entrar a mi panel' : 'Administrar esta tienda';
+                    return `
+                        <button type="button" class="profile-open-dashboard profile-store-dashboard" data-store-id="${escape(storeId)}">
+                            <span><strong>${storeName}</strong><small>${storeType}</small></span>
+                            <span>${buttonLabel} <i class="fas fa-arrow-right"></i></span>
+                        </button>`;
+                }).join('');
                 modalBody.innerHTML = `
                     <section class="profile-entry profile-entry-authenticated">
                         <button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button>
                         <div class="profile-user-heading">${avatarHtml}<div><span class="profile-entry-kicker">MI CUENTA</span><h2>${escape(accountName)}</h2><p>${escape(accountEmail)}</p></div></div>
-                        <button type="button" class="profile-open-dashboard" id="profileOpenDashboard">Entrar a mi panel <i class="fas fa-arrow-right"></i></button>
+                        <div class="profile-store-list">
+                            <span class="profile-entry-kicker">${accountStores.length > 1 ? 'MIS NEGOCIOS' : 'MI NEGOCIO'}</span>
+                            ${storeButtons}
+                        </div>
                     </section>`;
-                document.getElementById('profileOpenDashboard')?.addEventListener('click', () => {
-                    const storeId = String(accountStore.id || '');
-                    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) {
-                        StoreUI.showToast('No se pudo validar el negocio vinculado.', 'error');
-                        return;
-                    }
-                    window.location.assign(`/admin-cliente?tienda=${encodeURIComponent(storeId)}`);
+                modalBody.querySelectorAll('[data-store-id]').forEach(button => {
+                    button.addEventListener('click', () => {
+                        const storeId = String(button.dataset.storeId || '');
+                        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) {
+                            StoreUI.showToast('No se pudo validar el negocio vinculado.', 'error');
+                            return;
+                        }
+                        window.location.assign(`/admin-cliente?tienda=${encodeURIComponent(storeId)}`);
+                    });
                 });
                 return;
             }
