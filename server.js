@@ -358,12 +358,16 @@ async function resolveSentinelaActor(req) {
 
 async function resolveSentinelaStoreContext(req, actorUserId, isAdmin) {
     const path = String(req.originalUrl || req.path || '').split('?')[0];
-    const pathParts = path.split('/').filter(Boolean);
-    const pathSegments = pathParts[0] === 'api' ? pathParts.slice(1) : [];
+    // Solo extraer slugs de rutas cuyo contrato identifica explícitamente una tienda.
+    // No buscar cualquier segmento: "admin", "tiendas" o "sentinela" podrían
+    // coincidir accidentalmente con un slug real y contaminar la atribución.
+    const pathStoreMatch = path.match(/^\/api\/(?:admin|superadmin)\/(?:tiendas|stores)\/([a-zA-Z0-9_-]{1,80})(?:\/|$)/i)
+        || path.match(/^\/api\/(?:tienda|store)\/([a-zA-Z0-9_-]{1,80})(?:\/|$)/i)
+        || path.match(/^\/api\/agente\/public\/([a-zA-Z0-9_-]{1,80})(?:\/|$)/i);
     const candidates = [
         req.body?.tienda, req.body?.store, req.body?.storeId, req.body?.store_id,
         req.query?.tienda, req.query?.store, req.query?.storeId, req.query?.store_id,
-        ...pathSegments,
+        pathStoreMatch?.[1],
         ...Object.values(req.params || {})
     ];
     const storeIds = [...new Set(candidates.filter(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value)))];
