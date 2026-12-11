@@ -770,6 +770,27 @@ app.get('/api/mi-tienda', requireSupabaseAuth, async (req, res) => {
     }
 });
 
+// Devuelve exclusivamente las tiendas vinculadas a la identidad autenticada.
+// Se usa en Perfil para que el propietario pueda elegir entre sus negocios
+// comerciales y de reservas sin mezclar sus administraciones.
+app.get('/api/mis-tiendas', requireSupabaseAuth, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    try {
+        const { data, error } = await supabase.from('stores')
+            .select('id, nombre, configuracion')
+            .eq('owner_id', req.user.id);
+        if (error) throw error;
+        const stores = (data || []).filter(store =>
+            store && typeof store.id === 'string' &&
+            /^[a-zA-Z0-9_-]{1,80}$/.test(store.id)
+        );
+        return res.json({ success: true, stores });
+    } catch (error) {
+        console.error('[MiTiendas] No se pudieron consultar las tiendas del propietario:', error?.code || 'OWNER_STORES_QUERY_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron consultar tus tiendas.' });
+    }
+});
+
 app.post('/api/mi-tienda/pausar', requireSupabaseAuth, async (req, res) => {
     try {
         const { slug, pausar, mensaje } = req.body;
