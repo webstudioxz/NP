@@ -213,8 +213,8 @@ app.use(express.json({ limit: '7mb', strict: true }));
 app.use(express.urlencoded({ extended: true, limit: '256kb', parameterLimit: 200 }));
 
 // SENTINELA_API_ACTIVITY_CAPTURE
-// Registra actividad HTTP real del backend sin guardar cuerpos, tokens, IP ni datos personales.
-// Se excluyen los endpoints de lectura de Centinela para evitar que su propio sondeo genere ruido.
+// Captura entrada y salida de cada solicitud API con un identificador de correlación.
+// No almacena cuerpos, tokens, IP, user-agent ni datos personales.
 app.use((req, res, next) => {
     const pathname = req.path || '/';
     if (!pathname.startsWith('/api/') ||
@@ -224,23 +224,61 @@ app.use((req, res, next) => {
         (req.method === 'GET' && pathname.startsWith('/api/admin/sentinela/threats/'))) return next();
 
     const startedAt = Date.now();
+    const flowId = crypto.randomUUID();
+    const department = /\/security|\/sentinela|\/dispositivos/i.test(pathname) ? 'security'
+        : /\/pedido|\/order|\/checkout/i.test(pathname) ? 'orders'
+        : /\/producto|\/product|\/catalog/i.test(pathname) ? 'products'
+        : /\/tienda|\/store/i.test(pathname) ? 'store'
+        : /\/auth|\/login|\/oauth/i.test(pathname) ? 'identity'
+        : /\/admin|\/superadmin/i.test(pathname) ? 'admin'
+        : /\/notificacion|\/communication|\/outbox/i.test(pathname) ? 'communications'
+        : 'server';
+    const requestClass = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? 'mutation' : 'read';
+    const baseDetails = {
+        origin: 'server',
+        flowId,
+        department,
+        route: pathname.slice(0, 140),
+        method: req.method,
+        requestClass
+    };
+
+    // Se inicia el registro sin bloquear la respuesta HTTP. La promesa se conserva
+    // para garantizar que la señal de entrada preceda a la señal de salida.
+    const startWrite = supabase.from('security_log').insert({
+        timestamp: new Date(startedAt).toISOString(),
+        ip: null,
+        user_agent: null,
+        action: 'api_request_started',
+        type: 'sentinela_navigation',
+        severity: 'info',
+        details: JSON.stringify({ ...baseDetails, flowStage: 'request_received', flowState: 'processing', identityStatus: 'pending_verification' }),
+        user_id: null,
+        blocked: false
+    });
+    startWrite.then(({ error }) => {
+        if (error) console.error('[Sentinela] No se pudo registrar entrada API:', error.code || 'API_FLOW_START_FAILED');
+    }).catch(error => {
+        console.error('[Sentinela] Error registrando entrada API:', error?.code || 'API_FLOW_START_FAILED');
+    });
+
     res.once('finish', () => {
         void (async () => {
-            // Este middleware se ejecuta antes de los middlewares de autenticación.
-            // Por eso req.user/req.admin todavía no existen aquí: la identidad se
-            // verifica desde el token en el cierre de respuesta, nunca se infiere.
+            await startWrite;
+            // La identidad se verifica al cerrar la respuesta; nunca se infiere
+            // desde parámetros o cabeceras no validadas.
             const actor = await resolveSentinelaActor(req);
             const actorUserId = actor.verified && typeof actor.id === 'string' ? actor.id : null;
             const isAdmin = actor.verified && actor.role === 'superadmin';
             const sessionId = actor.verified && typeof actor.sessionId === 'string' ? actor.sessionId : null;
             const storeContext = await resolveSentinelaStoreContext(req, actorUserId, isAdmin);
+            const statusCode = res.statusCode;
             const details = {
-                origin: 'server',
-                route: pathname.slice(0, 140),
-                method: req.method,
-                httpStatus: res.statusCode,
+                ...baseDetails,
+                flowStage: 'response_sent',
+                flowState: statusCode >= 500 ? 'failed' : statusCode >= 400 ? 'rejected' : 'completed',
+                httpStatus: statusCode,
                 durationMs: Math.max(0, Date.now() - startedAt),
-                requestClass: ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? 'mutation' : 'read',
                 actorUserId,
                 identityVerified: Boolean(actorUserId) || isAdmin,
                 identityStatus: isAdmin && !actorUserId ? 'verified_admin_session' : (actorUserId ? 'verified_user' : 'visitor_or_anonymous'),
@@ -256,16 +294,14 @@ app.use((req, res, next) => {
                 user_agent: null,
                 action: 'api_request',
                 type: 'sentinela_navigation',
-                severity: res.statusCode >= 500 ? 'high' : (res.statusCode >= 400 ? 'medium' : 'info'),
+                severity: statusCode >= 500 ? 'high' : (statusCode >= 400 ? 'medium' : 'info'),
                 details: JSON.stringify(details),
-                // user_id es UUID en security_log: no insertar el nonce opaco
-                // de una sesión central en esa columna.
                 user_id: actorUserId || (sessionId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId) ? sessionId : null),
-                blocked: [401, 403, 429].includes(res.statusCode)
+                blocked: [401, 403, 429].includes(statusCode)
             });
-            if (error) console.error('[Sentinela] No se pudo persistir actividad API:', error.code || 'API_ACTIVITY_WRITE_FAILED');
+            if (error) console.error('[Sentinela] No se pudo persistir salida API:', error.code || 'API_ACTIVITY_WRITE_FAILED');
         })().catch(error => {
-            console.error('[Sentinela] Error guardando actividad API:', error?.code || 'API_ACTIVITY_WRITE_FAILED');
+            console.error('[Sentinela] Error guardando flujo API:', error?.code || 'API_ACTIVITY_WRITE_FAILED');
         });
     });
     next();
