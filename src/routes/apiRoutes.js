@@ -197,19 +197,39 @@ router.post('/sentinela/event', limitSentinelaTelemetry, async (req, res) => {
             } else {
                 const { data, error } = await supabase.auth.getUser(token);
                 if (!error && data?.user?.id) {
+                    let verifiedSessionId = null;
+                    try {
+                        const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+                        if (typeof claims.session_id === 'string' &&
+                            /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(claims.session_id)) {
+                            verifiedSessionId = claims.session_id;
+                        }
+                    } catch { /* La identidad de usuario sigue verificada; no confiar en sessionId del cliente. */ }
                     identity = {
                         verified: true,
                         actorUserId: data.user.id,
                         actorRole: 'authenticated_user',
-                        sessionId: null
+                        sessionId: verifiedSessionId || randomUUID()
                     };
                 }
             }
         }
+
+        // La navegación pública no puede escribir directamente en security_log.
+        // Solo se acepta telemetría ligada a una sesión administrativa o Auth
+        // verificada por el servidor. Nunca se usa el sessionId enviado por el cliente.
+        if (!identity.verified || !identity.sessionId) {
+            return res.status(401).json({
+                success: false,
+                error: 'La telemetría requiere una sesión verificada.',
+                code: 'SENTINELA_SESSION_REQUIRED'
+            });
+        }
+
         const result = await recordSentinelaEvent(supabase, {
             ...req.body,
-            ...(identity.sessionId ? { sessionId: identity.sessionId } : {}),
-            identityVerified: identity.verified,
+            sessionId: identity.sessionId,
+            identityVerified: true,
             actorUserId: identity.actorUserId,
             actorRole: identity.actorRole
         });
