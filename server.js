@@ -468,11 +468,12 @@ app.use(async (req, res, next) => {
     const customerOperations = req.method === 'POST' &&
         ['/api/pedidos', '/api/recetas/subir', '/api/reservas', '/api/product-ratings'].includes(pathname);
     const ownerOrAdminOperations = /^\/api\/(?:mi-tienda|mis-productos|mis-pedidos|reservas)(?:\/|$)/.test(pathname);
+    const ownerUpgradeRequest = req.method === 'POST' && pathname === '/api/solicitar-upgrade-plan';
     const pushOperations = req.method === 'POST' && ['/api/push/subscribe', '/api/push/test'].includes(pathname);
     const createStore = req.method === 'POST' && pathname === '/api/crear-tienda-cliente';
     const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
 
-    if (publicPurchase || publicSentinelaTelemetry || publicAgentConversation || customerOperations || ownerOrAdminOperations || pushOperations || createStore || adminOperation) return next();
+    if (publicPurchase || publicSentinelaTelemetry || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || pushOperations || createStore || adminOperation) return next();
 
     const ip = req.ip || 'unknown';
     await logSecurityEvent({
