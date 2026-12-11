@@ -145,19 +145,30 @@ export function getSentinelaTraceContext() {
 export function sentinelaRequestContext(rawClient) {
   return (req, res, next) => {
     const route = cleanRoute(req.originalUrl || req.path);
-    const visitorSession = String(req.headers['x-sentinela-session'] || '');
+    const isDocumentNavigation = req.method === 'GET' &&
+      !route.startsWith('/api/') &&
+      String(req.headers.accept || '').includes('text/html');
+    const headerSession = String(req.headers['x-sentinela-session'] || '');
+    const cookieSession = String(req.headers.cookie || '').split(';')
+      .map(value => value.trim())
+      .find(value => value.startsWith('sentinela_session='))?.slice('sentinela_session='.length) || '';
+    const candidateSession = UUID_RE.test(headerSession) ? headerSession : cookieSession;
+    const visitorSession = UUID_RE.test(candidateSession)
+      ? candidateSession
+      : (isDocumentNavigation ? randomUUID() : null);
+    if (isDocumentNavigation && !UUID_RE.test(candidateSession)) {
+      // Cookie técnico de correlación, no es una credencial ni concede acceso.
+      res.append('Set-Cookie', 'sentinela_session=' + visitorSession + '; Path=/; Max-Age=1800; SameSite=Lax; Secure');
+    }
     const context = {
       flowId: randomUUID(),
       route,
       method: String(req.method || 'GET').slice(0, 10),
-      visitorSession: UUID_RE.test(visitorSession) ? visitorSession : null,
+      visitorSession,
       logClient: rawClient,
       startedAt: Date.now()
     };
     requestTrace.run(context, () => {
-      const isDocumentNavigation = req.method === 'GET' &&
-        !route.startsWith('/api/') &&
-        String(req.headers.accept || '').includes('text/html');
       if (isDocumentNavigation) {
         const details = JSON.stringify({
           origin: 'server',
