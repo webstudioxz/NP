@@ -69,7 +69,7 @@ export async function recordSentinelaStoreEvent(supabase, input) {
 }
 
 export async function recordSentinelaAgentEvent(supabase, input) {
-  const allowed = new Set(['agent_registered', 'agent_paused', 'agent_resumed', 'agent_web_chat_enabled', 'agent_web_chat_disabled']);
+  const allowed = new Set(['agent_registered', 'agent_paused', 'agent_resumed', 'agent_web_chat_enabled', 'agent_web_chat_disabled', 'agent_whatsapp_mode_automatic', 'agent_whatsapp_mode_manual', 'agent_whatsapp_mode_paused']);
   if (!input || !allowed.has(input.event)) return { ok: false };
   const storeId = typeof input.storeId === 'string' && SLUG_RE.test(input.storeId) ? input.storeId : null;
   const agentId = typeof input.agentId === 'string' && UUID_RE.test(input.agentId) ? input.agentId : null;
@@ -77,6 +77,9 @@ export async function recordSentinelaAgentEvent(supabase, input) {
   if (!storeId || !agentId) return { ok: false };
   const status = input.event === 'agent_registered' ? 'registered'
     : input.event === 'agent_paused' ? 'paused' : 'registered';
+  const whatsappMode = input.event === 'agent_whatsapp_mode_automatic' ? 'automatic'
+    : input.event === 'agent_whatsapp_mode_manual' ? 'manual'
+      : input.event === 'agent_whatsapp_mode_paused' ? 'paused' : null;
   const details = JSON.stringify({
     origin: 'server',
     store: storeId,
@@ -88,6 +91,8 @@ export async function recordSentinelaAgentEvent(supabase, input) {
     actorUserId,
     actorRole: 'store_owner',
     runtimeEnabled: false,
+    whatsappMode,
+    whatsappConnected: false,
     correlation: 'store_and_agent'
   });
   const { error } = await supabase.from('security_log').insert({
