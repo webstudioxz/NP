@@ -151,6 +151,7 @@ export function sentinelaRequestContext(rawClient) {
       route,
       method: String(req.method || 'GET').slice(0, 10),
       visitorSession: UUID_RE.test(visitorSession) ? visitorSession : null,
+      logClient: rawClient,
       startedAt: Date.now()
     };
     requestTrace.run(context, () => {
@@ -217,4 +218,59 @@ export function sentinelaRequestContext(rawClient) {
       next();
     });
   };
+}
+
+const ALLOWED_TRACE_DEPARTMENTS = new Set([
+  'web', 'identity', 'admin', 'stores', 'products', 'orders',
+  'communications', 'plans', 'security', 'server', 'data'
+]);
+const ALLOWED_TRACE_STATES = new Set(['processing', 'completed', 'rejected', 'failed']);
+
+export async function recordSentinelaStage(input = {}) {
+  const context = requestTrace.getStore();
+  if (!context?.flowId || !context.logClient || !input || typeof input !== 'object') return false;
+  const stage = typeof input.stage === 'string' && /^[a-z][a-z0-9_]{1,60}$/.test(input.stage)
+    ? input.stage : null;
+  if (!stage) return false;
+  const state = ALLOWED_TRACE_STATES.has(input.state) ? input.state : 'completed';
+  const department = ALLOWED_TRACE_DEPARTMENTS.has(input.department) ? input.department : 'server';
+  const storeId = typeof input.storeId === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(input.storeId) ? input.storeId : null;
+  const orderId = Number.isSafeInteger(input.orderId) && input.orderId > 0 ? input.orderId : null;
+  const details = JSON.stringify({
+    origin: 'server',
+    flowId: context.flowId,
+    correlationSession: context.visitorSession || null,
+    flowStage: stage,
+    flowState: state,
+    department,
+    route: context.route,
+    method: context.method,
+    store: storeId,
+    storeVerified: Boolean(storeId && input.storeVerified === true),
+    orderId,
+    table: typeof input.table === 'string' && SAFE_TABLE_RE.test(input.table) ? input.table : null,
+    operation: ['select','insert','upsert','update','delete','rpc'].includes(input.operation) ? input.operation : null,
+    errorCode: typeof input.errorCode === 'string' && /^[A-Z0-9_]{1,48}$/.test(input.errorCode) ? input.errorCode : null
+  });
+  try {
+    const { error } = await context.logClient.from('security_log').insert({
+      timestamp: new Date().toISOString(),
+      ip: null,
+      user_agent: null,
+      action: 'flow_stage',
+      type: 'sentinela_navigation',
+      severity: state === 'failed' ? 'high' : state === 'rejected' ? 'medium' : 'info',
+      details,
+      user_id: null,
+      blocked: false
+    });
+    if (error) {
+      console.error('[Sentinela] No se pudo registrar etapa:', error.code || 'FLOW_STAGE_WRITE_FAILED');
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error('[Sentinela] Error registrando etapa:', error?.code || 'FLOW_STAGE_WRITE_FAILED');
+    return false;
+  }
 }
