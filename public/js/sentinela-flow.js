@@ -56,10 +56,10 @@
       const route = safe(item.method || item.browserEvent || item.event || 'HTTP') + ' ' + safe(item.route || '/');
       const identity = flow.end?.identityVerified
         ? safe(flow.end.actorRole || 'Identidad verificada')
-        : flow.end ? 'Visitante / identidad no verificada' : 'Verificación pendiente';
+        : (flow.end || item.correlationSession) ? 'Visitante / identidad no verificada' : 'Identidad no atribuida';
       const duration = Number.isFinite(flow.end?.durationMs)
         ? ' · ' + flow.end.durationMs + ' ms' : '';
-      const status = flow.end?.httpStatus ? 'HTTP ' + flow.end.httpStatus : 'En curso';
+      const status = flow.end?.httpStatus ? 'HTTP ' + flow.end.httpStatus : item.flowState === 'completed' ? 'Evento registrado' : 'En curso';
       const sortedSteps = [...flow.steps].sort((a,b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
       const stageItems = sortedSteps.map(step => {
         if (step.event === 'url_entry') return { name:'Entrada URL', detail:step.route || '/', state:'done' };
