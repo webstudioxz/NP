@@ -82,7 +82,7 @@ async function logStoreFlowEvent(input) {
 // y valida con Supabase la identidad de los propietarios.
 const requireOwnerOrAdmin = async (req, res, next) => {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\\s+([A-Za-z0-9._-]{40,1024})$/i);
+    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
     const adminSession = match ? getAdminSession(match[1]) : null;
     if (adminSession) {
         req.isAdminSession = true;
@@ -886,7 +886,7 @@ app.post('/api/mi-tienda/pausar', requireOwnerOrAdmin, async (req, res) => {
         if (!tienda) return res.status(403).json({ success: false, error: 'No autorizado' });
 
         const cfg = tienda.configuracion || {};
-        cfg._pausada_por = pausar ? 'owner' : null;
+        cfg._pausada_por = pausar ? (req.isAdminSession ? 'admin' : 'owner') : null;
         cfg._pausa_mensaje = pausar ? (mensaje || 'Volvemos mañana').toString().slice(0, 200) : null;
         const updateBase = { pausada: pausar, updated_at: new Date(), configuracion: cfg };
 
@@ -990,7 +990,7 @@ app.put('/api/mi-tienda/config', requireOwnerOrAdmin, async (req, res) => {
         if (!merged.horario) merged.horario = {};
         if (!Array.isArray(merged.horario.dias)) merged.horario.dias = [1, 2, 3, 4, 5, 6];
 
-        const { error } = await supabase.from('stores').update({
+        const { error } = await scopeStoreQuery(req, supabase.from('stores').update({
             configuracion: merged,
             updated_at: new Date()
         }).eq('id', slug));
