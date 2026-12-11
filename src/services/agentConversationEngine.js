@@ -74,6 +74,70 @@ function listProducts(products, excludedId = null) {
     (visible.length > 5 ? '. Puedo mostrarte más si me dices qué tipo buscas.' : '. ¿Cuál te interesa?');
 }
 
+
+export async function generateReservationReply({ supabase, storeId, agentName, message, storeConfig = {} }) {
+  const text = normalizeText(message);
+  const servicesResult = await supabase.from('products')
+    .select('id,nombre,descripcion,precio,disponible,categoria')
+    .eq('tienda', storeId).order('created_at', { ascending: false }).limit(100);
+  if (servicesResult.error) throw servicesResult.error;
+  const services = servicesResult.data || [];
+  const greeting = /^(hola|buenos dias|buenas tardes|buenas noches|saludos|hey)(\s|$)/.test(text);
+  const wantsList = /\b(servicios|tratamientos|catalogo|que ofrecen|que hacen|que servicios|lista)\b/.test(text);
+  const wantsAvailability = /\b(disponibilidad|disponible|horario|horarios|turno|cita|hueco|libre)\b/.test(text);
+  const wantsBooking = /\b(reservar|reserva|agendar|agenda|cita|turno)\b/.test(text);
+  if (greeting) return { intent: 'greeting', matchedProductId: null,
+    content: 'Hola. Soy ' + (agentName || 'el asistente') + ', el asistente de reservas. Puedo informarte sobre servicios, precios, horarios y disponibilidad. ¿Qué servicio te interesa?' };
+  const available = services.filter(item => item.disponible === true);
+  if (wantsList || (!services.length && !wantsAvailability)) {
+    if (!available.length) return { intent: 'service_catalog', matchedProductId: null,
+      content: 'En este momento no hay servicios publicados como disponibles. Puedes contactar directamente con el negocio para más información.' };
+    return { intent: 'service_catalog', matchedProductId: null,
+      content: 'Estos son los servicios disponibles: ' + available.slice(0, 8).map(item => item.nombre + (Number.isFinite(Number(item.precio)) ? ' — ' + formatPrice(item.precio) : '')).join('; ') + '. ¿Cuál deseas consultar?' };
+  }
+  const tokens = tokenize(message);
+  const ranked = available.map(service => {
+    const all = new Set([...tokenize(service.nombre), ...tokenize(service.descripcion), ...tokenize(service.categoria)]);
+    return { service, score: tokens.reduce((sum, token) => sum + (all.has(token) ? 1 : 0), 0) };
+  }).filter(item => item.score > 0).sort((a,b) => b.score-a.score);
+  const selected = ranked[0]?.service || null;
+  if (wantsAvailability) {
+    const dateMatch = String(message).match(/\b(\d{4}-\d{2}-\d{2})\b/);
+    if (!dateMatch) return { intent: 'availability_query', matchedProductId: selected ? String(selected.id) : null,
+      content: 'Puedo revisar los horarios disponibles. Indícame la fecha en formato AAAA-MM-DD y, si corresponde, el servicio que deseas.' };
+    const date = dateMatch[1];
+    const dateObj = new Date(date + 'T12:00:00.000Z');
+    if (!Number.isFinite(dateObj.getTime()) || dateObj.toISOString().slice(0,10) !== date) return { intent: 'availability_query', matchedProductId: null, content: 'La fecha no es válida. Envíamela en formato AAAA-MM-DD.' };
+    const schedule = storeConfig?.horario || {};
+    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const opening = timePattern.test(schedule.apertura || '') ? schedule.apertura : '09:00';
+    const closing = timePattern.test(schedule.cierre || '') ? schedule.cierre : '18:00';
+    const days = Array.isArray(schedule.dias) ? schedule.dias.map(Number) : [1,2,3,4,5,6];
+    const intervalValue = Number.parseInt(schedule.intervalo, 10);
+    const interval = Number.isInteger(intervalValue) && intervalValue >= 5 && intervalValue <= 240 ? intervalValue : 60;
+    if (!days.includes(dateObj.getUTCDay())) return { intent: 'availability_query', matchedProductId: selected ? String(selected.id) : null, content: 'El negocio no trabaja ese día. Indícame otra fecha y revisaré el horario.' };
+    const { data: bookings, error: bookingsError } = await supabase.from('bookings').select('hora').eq('tienda', storeId).eq('fecha', date);
+    if (bookingsError) throw bookingsError;
+    const occupied = new Set((bookings || []).map(item => item.hora));
+    const toMinutes = value => { const [h,m] = value.split(':').map(Number); return h*60+m; };
+    const start = toMinutes(opening), end = toMinutes(closing), slots = [];
+    const today = new Date().toISOString().slice(0,10), now = new Date();
+    for (let minute=start; minute<end; minute+=interval) {
+      const hour = String(Math.floor(minute/60)).padStart(2,'0') + ':' + String(minute%60).padStart(2,'0');
+      const past = date === today && minute <= now.getHours()*60+now.getMinutes();
+      if (!occupied.has(hour) && !past) slots.push(hour);
+    }
+    if (!slots.length) return { intent: 'availability_query', matchedProductId: selected ? String(selected.id) : null, content: 'No encuentro turnos libres para ' + date + '. Prueba con otra fecha.' };
+    return { intent: 'availability_query', matchedProductId: selected ? String(selected.id) : null, content: 'Para ' + date + ' aparecen estos horarios libres: ' + slots.slice(0,8).join(', ') + (slots.length>8 ? '. Hay más horarios disponibles.' : '.') + ' Esta consulta no crea una reserva; confirma el turno mediante el formulario de reservas.' };
+  }
+  if (wantsBooking) return { intent: 'booking_request', matchedProductId: selected ? String(selected.id) : null,
+    content: selected ? 'El servicio ' + selected.nombre + ' figura ' + (selected.disponible ? 'disponible' : 'no disponible') + (Number.isFinite(Number(selected.precio)) ? ' y su precio registrado es ' + formatPrice(selected.precio) : '') + '. Para reservar, completa el formulario de citas de esta página. No confirmaré una reserva hasta que el sistema la registre.' : 'Puedo orientarte sobre cómo reservar. Dime qué servicio te interesa y la fecha deseada. La reserva debe confirmarse mediante el formulario de citas.' };
+  if (selected) return { intent: 'service_query', matchedProductId: String(selected.id),
+    content: selected.nombre + ': ' + (selected.disponible ? 'servicio publicado como disponible' : 'servicio no disponible actualmente') + (Number.isFinite(Number(selected.precio)) ? '. Precio registrado: ' + formatPrice(selected.precio) : '') + (selected.descripcion ? '. ' + selected.descripcion.slice(0,240) : '') };
+  return { intent: 'clarification', matchedProductId: null,
+    content: 'Puedo ayudarte con los servicios, precios, horarios y disponibilidad de citas. Dime el nombre del servicio o la fecha que deseas consultar.' };
+}
+
 export async function generateCatalogReply({ supabase, storeId, agentName, message, contextProductId = null }) {
   const intent = classifyIntent(message);
   if (intent === 'greeting') {

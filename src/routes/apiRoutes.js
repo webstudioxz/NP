@@ -13,7 +13,7 @@ import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
 
 import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
-import { generateCatalogReply } from '../services/agentConversationEngine.js';
+import { generateCatalogReply, generateReservationReply } from '../services/agentConversationEngine.js';
 
 async function getAgentAccessibleStore(req, storeId, columns = 'id') {
     let query = supabase.from('stores').select(columns).eq('id', storeId);
@@ -226,7 +226,7 @@ async function getPublicStorefrontAgentContext(tienda) {
     const entitlements = await getStorePlanEntitlements(supabase, tienda);
     if (!entitlements.exists || entitlements.features?.whatsapp_agent !== true) return null;
     const { data: store, error: storeError } = await supabase.from('stores')
-        .select('id,owner_id').eq('id', tienda).maybeSingle();
+        .select('id,owner_id,configuracion').eq('id', tienda).maybeSingle();
     if (storeError) throw storeError;
     if (!store?.owner_id) return null;
     const { data: agent, error: agentError } = await supabase.from('store_agents')
@@ -372,12 +372,12 @@ router.post('/agente/public/:tienda/messages', async (req, res) => {
         }
         const result = await processAgentConversationMessage({
             tienda, conversationId: session.conversation_id, agent: context.agent,
-            message, requestId, channel: 'storefront_web'
+            message, requestId, channel: 'storefront_web', storeConfig: context.store.configuracion || {}
         });
         res.setHeader('Cache-Control', 'no-store');
         return res.json({
             success: true, duplicate: result.duplicate, mode: 'storefront_web',
-            engine: 'catalog_rules_v1', sentinelaRecorded: result.sentinelaRecorded,
+            engine: context.store.configuracion?.tipo === 'reserva' ? 'reservation_rules_v1' : 'catalog_rules_v1', sentinelaRecorded: result.sentinelaRecorded,
             messages: result.messages.map(serializeAgentMessage)
         });
     } catch (error) {
@@ -436,7 +436,7 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
         if (entitlements.features?.whatsapp_agent !== true) {
             return res.status(403).json({ success: false, code: 'PLAN_FEATURE_REQUIRED', error: 'El agente WhatsApp requiere un plan Premium activo y pagado.' });
         }
-        const { data: store, error: storeError } = await getAgentAccessibleStore(req, tienda, 'nombre');
+        const { data: store, error: storeError } = await getAgentAccessibleStore(req, tienda, 'nombre,configuracion');
         if (storeError) throw storeError;
         if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
 
@@ -444,8 +444,9 @@ router.post('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
             .insert({
                 store_id: tienda,
                 status: 'registered',
-                display_name: ('Agente de ' + String(store.nombre || tienda)).slice(0, 80),
+                display_name: (String(store.nombre || tienda) + (store.configuracion?.tipo === 'reserva' ? ' · Reservas' : ' · Ventas')).slice(0, 80),
                 runtime_enabled: false,
+                web_chat_enabled: true,
                 settings: {}
             })
             .select('agent_id,store_id,status,display_name,agent_version,runtime_enabled,web_chat_enabled,created_at,updated_at,last_activity_at')
@@ -613,7 +614,7 @@ async function getAgentConversationContext(req, tienda) {
     if (agentError) throw agentError;
     if (!agent) return { error: 'Primero debes registrar el agente de esta tienda.', status: 404 };
     if (agent.status !== 'registered') return { error: 'El agente está pausado o requiere revisión.', status: 409 };
-    const { data: store, error: storeError } = await getAgentAccessibleStore(req, tienda, 'nombre');
+    const { data: store, error: storeError } = await getAgentAccessibleStore(req, tienda, 'nombre,configuracion');
     if (storeError) throw storeError;
     if (!store) return { error: 'No autorizado para esta tienda', status: 403 };
     return { entitlements, agent, store };
@@ -669,7 +670,7 @@ async function enqueueAgentOwnerNotification({ tienda, conversationId, requestId
     if (error) throw error;
 }
 
-async function processAgentConversationMessage({ tienda, conversationId, agent, message, requestId, channel, actorUserId = null }) {
+async function processAgentConversationMessage({ tienda, conversationId, agent, message, requestId, channel, actorUserId = null, storeConfig = {} }) {
     const { data: priorReply, error: priorReplyError } = await supabase.from('agent_messages')
         .select('id,sender_role,content,intent,created_at')
         .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', agent.agent_id).eq('request_id', requestId).eq('sender_role', 'assistant').maybeSingle();
@@ -702,15 +703,15 @@ async function processAgentConversationMessage({ tienda, conversationId, agent, 
     const previousProductId = typeof lastAssistantMessage?.metadata?.matchedProductId === 'string' &&
         /^\d{1,20}$/.test(lastAssistantMessage.metadata.matchedProductId)
         ? lastAssistantMessage.metadata.matchedProductId : null;
-    const reply = await generateCatalogReply({
-        supabase, storeId: tienda, agentName: agent.display_name, message,
-        contextProductId: previousProductId
-    });
+    const isReservationStore = storeConfig?.tipo === 'reserva';
+    const reply = isReservationStore
+        ? await generateReservationReply({ supabase, storeId: tienda, agentName: agent.display_name, message, storeConfig })
+        : await generateCatalogReply({ supabase, storeId: tienda, agentName: agent.display_name, message, contextProductId: previousProductId });
     const { error: assistantInsertError } = await supabase.from('agent_messages').upsert({
         conversation_id: conversationId, store_id: tienda, agent_id: agent.agent_id,
         request_id: requestId, sender_role: 'assistant', content: reply.content,
         intent: reply.intent,
-        metadata: { channel, engine: 'catalog_rules_v1', matchedProductId: reply.matchedProductId }
+        metadata: { channel, engine: isReservationStore ? 'reservation_rules_v1' : 'catalog_rules_v1', matchedProductId: reply.matchedProductId }
     }, { onConflict: 'conversation_id,request_id,sender_role', ignoreDuplicates: true });
     if (assistantInsertError) throw assistantInsertError;
     const { data: savedReply, error: savedReplyError } = await supabase.from('agent_messages')
@@ -838,12 +839,12 @@ router.post('/mi-tienda/agente/conversaciones/:conversationId/mensajes', require
         if (conversation.status !== 'active') return res.status(409).json({ success: false, error: 'La conversación está cerrada.' });
         const result = await processAgentConversationMessage({
             tienda, conversationId, agent: context.agent, message, requestId,
-            channel: 'internal_test', actorUserId: req.user.id
+            channel: 'internal_test', actorUserId: req.user.id, storeConfig: context.store.configuracion || {}
         });
         res.setHeader('Cache-Control', 'no-store');
         return res.json({
             success: true, duplicate: result.duplicate, mode: 'internal_test',
-            engine: 'catalog_rules_v1', sentinelaRecorded: result.sentinelaRecorded,
+            engine: context.store.configuracion?.tipo === 'reserva' ? 'reservation_rules_v1' : 'catalog_rules_v1', sentinelaRecorded: result.sentinelaRecorded,
             messages: result.messages.map(serializeAgentMessage)
         });
     } catch (error) {

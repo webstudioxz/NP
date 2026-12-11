@@ -1108,13 +1108,17 @@
             } else if (data.agent.status === 'registered') {
                 status.className = 'badge bg-success';
                 status.textContent = 'Registrado';
-                description.textContent = 'Agente registrado. Puedes probar el catálogo aquí y activar por separado la atención web pública. WhatsApp sigue desconectado.';
+                description.textContent = isReservaStore ? 'Agente de reservas registrado. Puedes consultar servicios, precios y horarios desde el laboratorio y activar por separado la atención web pública. WhatsApp sigue desconectado.' : 'Agente registrado. Puedes probar el catálogo aquí y activar por separado la atención web pública. WhatsApp sigue desconectado.';
                 document.getElementById('storeAgentPause').style.display = 'inline-block';
                 const webEnabled = data.agent.webChatEnabled === true;
                 const webStatus = document.getElementById('storeAgentWebStatus');
                 if (webStatus) webStatus.textContent = 'Atención en tienda pública: ' + (webEnabled ? 'ACTIVA' : 'DESACTIVADA') + '.';
                 document.getElementById(webEnabled ? 'storeAgentWebDisable' : 'storeAgentWebEnable').style.display = 'inline-block';
                 document.getElementById('agentConversationPanel').style.display = 'block';
+                const agentInput = document.getElementById('agentChatInput');
+                const agentEmpty = document.querySelector('#agentChatMessages .agent-chat-empty');
+                if (agentInput) agentInput.placeholder = isReservaStore ? 'Ej.: ¿Qué horarios tienen para reservar?' : 'Ej.: ¿Qué espejuelos metálicos tienen?';
+                if (agentEmpty) agentEmpty.textContent = isReservaStore ? 'Inicia una conversación y pregunta por servicios, precios, horarios o disponibilidad de citas.' : 'Inicia una conversación y escribe una pregunta sobre los productos.';
                 await cargarConversacionesAgente();
             } else {
                 document.getElementById('agentConversationPanel').style.display = 'none';
@@ -1242,7 +1246,7 @@
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron cargar los mensajes.');
         renderizarMensajesAgente(data.messages || []);
-        document.getElementById('agentChatStatus').textContent = 'Modo de prueba · Catálogo real · Sin envíos externos';
+        document.getElementById('agentChatStatus').textContent = isReservaStore ? 'Modo de prueba · Servicios y disponibilidad · Sin reservas automáticas' : 'Modo de prueba · Catálogo real · Sin envíos externos';
     }
 
     async function crearConversacionAgente() {

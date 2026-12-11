@@ -1991,22 +1991,21 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
         if (createError) throw createError;
         if (!createdStore) throw new Error('Supabase no confirmó la creación de la tienda.');
 
-        // Cada tienda de ventas Premium recibe un registro del asistente web de catálogo.
-        // Esto NO habilita WhatsApp Cloud ni el runtime externo: runtime_enabled permanece false.
-        if ((tipo || 'tienda') === 'tienda') {
-            try {
-                const entitlements = await getStorePlanEntitlements(supabase, createdStore.id);
-                const { error: agentError } = await supabase.from('store_agents').insert({
-                    store_id: createdStore.id,
-                    status: 'registered',
-                    display_name: finalNombre + ' · Asistente',
-                    runtime_enabled: false,
-                    web_chat_enabled: entitlements.features?.whatsapp_agent === true
-                });
-                if (agentError) console.error('[Superadmin] No se pudo registrar el asistente web:', agentError.code || 'AGENT_REGISTER_FAILED');
-            } catch (agentError) {
-                console.error('[Superadmin] No se pudo preparar el asistente web:', agentError.code || 'AGENT_SETUP_FAILED');
-            }
+        // Cada negocio recibe su propia identidad de agente. El motor se adapta
+        // al tipo de plataforma; esto no activa WhatsApp Cloud ni runtime externo.
+        try {
+            const entitlements = await getStorePlanEntitlements(supabase, createdStore.id);
+            const agentLabel = tipo === 'reserva' ? 'Asistente de reservas' : 'Asistente de ventas';
+            const { error: agentError } = await supabase.from('store_agents').insert({
+                store_id: createdStore.id,
+                status: 'registered',
+                display_name: (finalNombre + ' · ' + agentLabel).slice(0, 80),
+                runtime_enabled: false,
+                web_chat_enabled: entitlements.features?.whatsapp_agent === true
+            });
+            if (agentError) console.error('[Superadmin] No se pudo registrar el asistente:', agentError.code || 'AGENT_REGISTER_FAILED');
+        } catch (agentError) {
+            console.error('[Superadmin] No se pudo preparar el asistente:', agentError.code || 'AGENT_SETUP_FAILED');
         }
         res.json({ success: true, slug: createdStore.id, owner_assigned: !!owner });
     } catch (error) {
