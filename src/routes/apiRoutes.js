@@ -518,7 +518,8 @@ router.patch('/mi-tienda/agente', requireSupabaseAuth, async (req, res) => {
             if (currentSettings.data.status !== 'registered') return res.status(409).json({ success: false, error: 'Reanuda el agente antes de cambiar su modo.' });
             const whatsappMode = action === 'whatsapp_auto' ? 'automatic' : action === 'whatsapp_manual' ? 'manual' : 'paused';
             const mergedSettings = { ...(currentSettings.data.settings || {}), whatsapp_mode: whatsappMode };
-            query = supabase.from('store_agents').update({ settings: mergedSettings, updated_at: new Date().toISOString() }).eq('store_id', tienda);
+            query = supabase.from('store_agents').update({ settings: mergedSettings, updated_at: new Date().toISOString() })
+                .eq('store_id', tienda).eq('status', 'registered');
         } else {
             query = supabase.from('store_agents').update(update).eq('store_id', tienda);
         }
