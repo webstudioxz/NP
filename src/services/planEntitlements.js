@@ -18,11 +18,22 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     return { exists: false, active: false, paid: false, planId: null, features: { whatsapp_agent: false } };
   }
 
-  const { data: plan, error: planError } = await supabase.from('plans')
+  const { data: storedPlan, error: planError } = await supabase.from('plans')
     .select('id,precio,requiere_pago,activo,features')
     .eq('id', store.plan)
     .maybeSingle();
   if (planError) throw planError;
+
+  // Catálogo de respaldo alineado con los planes que expone la API cuando
+  // la tabla plans todavía no ha sido configurada. Premium habilita únicamente
+  // el asistente web de catálogo; no activa WhatsApp Cloud ni el runtime externo.
+  const fallbackPlans = {
+    prueba: { id: 'prueba', precio: 0, requiere_pago: false, activo: true, features: { whatsapp_agent: false } },
+    basico: { id: 'basico', precio: 5, requiere_pago: true, activo: true, features: { whatsapp_agent: false } },
+    pro: { id: 'pro', precio: 10, requiere_pago: true, activo: true, features: { whatsapp_agent: false } },
+    premium: { id: 'premium', precio: 20, requiere_pago: true, activo: true, features: { whatsapp_agent: true } }
+  };
+  const plan = storedPlan || fallbackPlans[store.plan] || null;
 
   const expired = Boolean(store.fecha_vencimiento) &&
     !String(store.fecha_vencimiento).startsWith('9999') &&
