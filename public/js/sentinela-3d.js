@@ -18,6 +18,8 @@
   // Topología jerárquica: el cerebro coordina y las ramas representan sistemas reales.
   // Las ramas internas agrupan identidad/sesión y operación central; las externas, comercio y datos.
   const systems = [
+    {id:'web',label:'URL / NAVEGADOR',x:-3.72,y:1.35,z:.12,color:[.32,.82,.96],keys:/url|browser|navegador|web/i},
+    {id:'frontend',label:'FRONTEND',x:-3.72,y:.15,z:.12,color:[.32,.82,.96],keys:/frontend|html|css|javascript|client/i},
     {id:'customer',label:'SESIONES',x:-1.75,y:1.45,z:.18,color:[.30,.86,.78],keys:/customer|cliente|session|sesion/i},
     {id:'google',label:'ACCESO GOOGLE',x:-3.05,y:2.25,z:.08,color:[.55,.78,1],keys:/google|oauth|login|auth|sign.?in/i},
     {id:'staff',label:'PERSONAL',x:-.75,y:2.55,z:.12,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i},
@@ -33,12 +35,13 @@
     {id:'security',label:'SEGURIDAD',x:0,y:-2.85,z:.38,color:[1,.28,.40],keys:/threat|attack|security|seguridad|blocked|bloqueo|sentinela|abuse/i}
   ];
   const flowEdges = [
-    ['core','customer'],['customer','google'],['core','staff'],['core','admin'],['admin','plans'],
+    ['web','frontend'],['frontend','server'],['core','customer'],['customer','google'],['core','staff'],['core','admin'],['admin','plans'],
     ['core','store'],['store','products'],['products','orders'],['orders','communications'],
     ['communications','server'],['core','server'],['server','supabase'],['server','approvals'],
     ['core','security']
   ];
   const dynamicStores = new Map();
+  const dynamicTables = new Map();
   const dynamicUsers = new Map();
   const byId = id => systems.find(s => s.id === id);
   const core = {x:0,y:0,z:0};
@@ -83,6 +86,27 @@
     systems.push(node);
     dynamicStores.set(slug, node);
     flowEdges.push(['store', id], [id, 'products']);
+    return node;
+  }
+  function ensureDatabaseTableNode(table) {
+    const safeTable = typeof table === 'string' && /^[a-zA-Z0-9_.-]{1,100}$/.test(table) ? table : 'unknown';
+    const id = 'dbtable:' + safeTable;
+    let node = byId(id);
+    if (node) return node;
+    const index = dynamicTables.size;
+    const angle = (stableHash(safeTable) / 4294967296) * Math.PI * 2;
+    const radius = .62 + (index % 3) * .16;
+    const database = byId('supabase');
+    node = {
+      id, label: safeTable.slice(0, 22),
+      x: (database?.x || 3.05) + Math.cos(angle) * radius,
+      y: (database?.y || -1.25) + Math.sin(angle) * radius,
+      z: .52 + (index % 4) * .035,
+      color: [.68,.62,1], kind: 'database_table', table: safeTable
+    };
+    systems.push(node);
+    dynamicTables.set(safeTable, node);
+    flowEdges.push(['supabase', id]);
     return node;
   }
   function removeUserNode(flowId) {
@@ -320,7 +344,7 @@
     for(const item of events.slice().reverse()){
       if(!item?.id)continue;
       const key='event:'+item.id;if(seen.has(key))continue;seen.add(key);
-      const sessionId=String(item.session||'');
+      const sessionId=String(item.correlationSession||item.session||'');
       const storeSlug=typeof item.store==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(item.store)?item.store:null;
       const storeNode=storeSlug?ensureStoreNode(storeSlug,item.storeName,item.storeStatus):null;
       if(['store_registration_pending','store_approved','store_rejected','store_deleted'].includes(item.event)){
@@ -357,11 +381,27 @@
         const previous=latestBySession.get(flowId);
         // El cerebro participa ANTES de coordinar la siguiente etapa:
         // evento de cliente -> núcleo analítico -> módulo especializado.
-        if(item.origin==='server'){
-          // Solo una respuesta real del backend activa el recorrido de retorno.
+        if(item.event==='db_operation'){
+          const tableNode=ensureDatabaseTableNode(item.table);
           pulse('server','supabase','db');
-          pulse('supabase','core','db');
-          if(previous)pulse('core',previous,'return');
+          pulse('supabase',tableNode.id,'db');
+          if(item.dbOutcome==='error'){
+            pulse(tableNode.id,'security','threat');
+          }else{
+            pulse(tableNode.id,'supabase','return');
+            pulse('supabase','server','return');
+          }
+        }else if(item.event==='url_entry'){
+          pulse('web','server','flow');
+        }else if(item.event==='url_response'){
+          pulse('server','web','return');
+        }else if(item.event==='api_request_started'){
+          pulse('frontend','server','flow');
+        }else if(item.event==='api_request'){
+          pulse('server','frontend','return');
+        }else if(item.origin==='server'){
+          // Otros eventos del servidor no se convierten en accesos ficticios a BD.
+          pulse('server','core','flow');
         }else{
           if(previous)pulse(previous,'core','flow');
           else if(userNode&&storeNode){pulse(userNode.id,storeNode.id,'flow');pulse(storeNode.id,'core','flow');}
