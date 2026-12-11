@@ -243,7 +243,7 @@ app.use((req, res, next) => {
             severity: res.statusCode >= 500 ? 'high' : (res.statusCode >= 400 ? 'medium' : 'info'),
             details: JSON.stringify(details),
             user_id: null,
-            blocked: res.statusCode >= 400
+            blocked: [401, 403, 429].includes(res.statusCode)
         }).then(({ error }) => {
             if (error) console.error('[Sentinela] No se pudo persistir actividad API:', error.code || 'API_ACTIVITY_WRITE_FAILED');
         }).catch(error => {
