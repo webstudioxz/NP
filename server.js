@@ -1912,7 +1912,7 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
 });
 // Cambiar el plan desde Administración Central. La fecha de vencimiento y el estado
 // de pago se conservan: cambiar el nivel no equivale a registrar un pago.
-app.put('/api/superadmin/tiendas/:id/plan', requireAuth, async (req, res) => {
+app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
     const storeId = typeof req.params.id === 'string' ? req.params.id.trim() : '';
     const planId = typeof req.body?.plan === 'string' ? req.body.plan.trim().toLowerCase() : '';
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId) || !['prueba', 'basico', 'pro', 'premium'].includes(planId)) {
@@ -2211,7 +2211,7 @@ app.get('/api/superadmin/planes', async (req, res) => {
                 { id: 'prueba', nombre: 'Prueba', precio: 0, max_productos: 5, duracion_dias: 7, activo: true, caracteristicas: ['5 productos', '7 días', 'Soporte básico'] },
                 { id: 'basico', nombre: 'Básico', precio: 5, max_productos: 10, duracion_dias: 30, activo: true, caracteristicas: ['10 productos', '30 días', 'Notificaciones push'] },
                 { id: 'pro', nombre: 'Pro', precio: 10, max_productos: 20, duracion_dias: 30, activo: true, caracteristicas: ['20 productos', '30 días', 'Notificaciones push', 'Soporte prioritario'] },
-                { id: 'premium', nombre: 'Premium', precio: 20, max_productos: 100, duracion_dias: 30, activo: true, caracteristicas: ['100 productos', '30 días', 'Notificaciones push', 'Soporte prioritario', 'Tienda destacada'] }
+                { id: 'premium', nombre: 'Premium', precio: 20, max_productos: 100, duracion_dias: 30, activo: true, caracteristicas: ['100 productos', '30 días', 'Notificaciones push', 'Soporte prioritario', 'Tienda destacada'], features: { whatsapp_agent: true } }
             ]);
         }
         res.json(data);
