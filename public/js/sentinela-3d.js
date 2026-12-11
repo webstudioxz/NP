@@ -317,7 +317,7 @@
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
   const cameraDistance=()=>width<640?10.3:width<1000?8.5:7.1;
-  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),activeDepartmentFlows=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null,selectedSystemId=null,storeFocusAt=0;
+  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),activeDepartmentFlows=new Map(),activeDepartmentCounts=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null,selectedSystemId=null,storeFocusAt=0;
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const nowTime=()=>Date.now();
   function resize(){
@@ -336,6 +336,19 @@
     // La corteza solo se activa cuando pulse() recibe un evento o transición real.
     corticalWaves.push({side:stableHash(from+'>'+to+'>'+signalType)%2,t:0,type:signalType,duration:signalType==='threat'?2.1:1.35});
     if(corticalWaves.length>90)corticalWaves.splice(0,corticalWaves.length-90);
+  }
+  function setActiveDepartmentFlow(flowKey, departmentId, active) {
+    const previous = activeDepartmentFlows.get(flowKey);
+    if (previous) {
+      const remaining = Math.max(0, (activeDepartmentCounts.get(previous) || 0) - 1);
+      if (remaining) activeDepartmentCounts.set(previous, remaining);
+      else activeDepartmentCounts.delete(previous);
+      activeDepartmentFlows.delete(flowKey);
+    }
+    if (active) {
+      activeDepartmentFlows.set(flowKey, departmentId);
+      activeDepartmentCounts.set(departmentId, (activeDepartmentCounts.get(departmentId) || 0) + 1);
+    }
   }
   function ingest(events,threats,dbEvents,stores,communicationEvents){
     for(const store of stores){
@@ -381,10 +394,10 @@
         const departmentNode = ({orders:'orders',products:'products',stores:'store',identity:'customer',communications:'communications',plans:'plans',security:'security',admin:'admin'})[item.department] || 'server';
         const activeFlowKey = item.flowId || String(item.id);
         if(item.flowState==='processing') {
-          activeDepartmentFlows.set(activeFlowKey,departmentNode);
+          setActiveDepartmentFlow(activeFlowKey,departmentNode,true);
           pulse('server',departmentNode,'flow');
         } else {
-          activeDepartmentFlows.delete(activeFlowKey);
+          setActiveDepartmentFlow(activeFlowKey,departmentNode,false);
           pulse(departmentNode,'server',item.flowState==='rejected'||item.flowState==='failed'?'warning':'return');
         }
         continue;
@@ -405,7 +418,7 @@
       if(item.event==='url_entry'){pulse('web','server','flow');continue;}
       if(item.event==='url_response'){pulse('server','web','return');continue;}
       if(item.event==='api_request_started'){pulse('frontend','server','flow');continue;}
-      if(item.event==='api_request'){pulse('server','frontend','return');continue;}
+      if(item.event==='api_request'){setActiveDepartmentFlow(item.flowId||String(item.id),'server',false);pulse('server','frontend','return');continue;}
       if(sessionId){
         const previous=latestBySession.get(flowId);
         // Solo los eventos de navegador activan el recorrido usuario -> módulo.
@@ -572,7 +585,7 @@
         if(n.kind==='user'&&(dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId||(selectedSession&&n.flowId!==selectedSession)))continue;
         if(!n.kind&&!selectedBranchSystems.has(n.id))continue;
       }
-      const activeFlowCount=[...activeDepartmentFlows.values()].filter(departmentId=>departmentId===n.id).length;
+      const activeFlowCount=activeDepartmentCounts.get(n.id)||0;
       const active=pulses.some(p=>p.from===n.id||p.to===n.id)||activeFlowCount>0;
       const focused=n.id==='store:'+selectedStoreId;
       const focusedSystem=n.id===selectedSystemId;
