@@ -2230,7 +2230,7 @@ function renderSentinelaActivityRows(rows, sourceEvents) {
         const session = String(item.session || '').slice(0,8);
         const identity = item.identityVerified === true && item.actorUserId
             ? (String(item.actorRole || 'usuario verificado') + ' · ' + String(item.actorUserId).slice(0,8))
-            : (item.identityStatus === 'visitor_or_anonymous' ? 'Visitante / anónimo' : 'Identidad no atribuida');
+            : (item.identityVerified === true && item.actorRole === 'superadmin' ? 'Sesión central verificada' : (item.identityStatus === 'visitor_or_anonymous' ? 'Visitante / anónimo' : 'Identidad no atribuida'));
         const isApiRequest = item.event === 'api_request' && item.origin === 'server';
         const method = isApiRequest && item.method ? item.method : '—';
         const status = Number.isInteger(item.httpStatus) ? item.httpStatus : null;
