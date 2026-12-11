@@ -416,7 +416,7 @@ export async function banIp(ip, reason, bannedBy = 'admin', durationHours = 24) 
     // Nunca persistir baneos contra proxies, redes privadas o direcciones reservadas.
     if (!isPublicClientIp(ip)) return false;
     const expiresAt = Date.now() + durationHours * 60 * 60 * 1000;
-    bannedIps.set(ip, { reason, bannedAt: Date.now(), expiresAt, bannedBy });
+    bannedIps.set(ip, { reason, bannedAt: Date.now(), expiresAt, bannedBy, persisted: false });
     if (supabaseClientRef) {
         try {
             const values = {
@@ -432,6 +432,8 @@ export async function banIp(ip, reason, bannedBy = 'admin', durationHours = 24) 
                 ? await supabaseClientRef.from('security_bans').update(values).eq('id', existing.id)
                 : await supabaseClientRef.from('security_bans').insert(values);
             if (write.error) throw write.error;
+            const currentBan = bannedIps.get(ip);
+            if (currentBan) currentBan.persisted = true;
         } catch (e) {
             // Mantener el bloqueo local aunque falle Supabase; la persistencia queda pendiente.
             console.error('[SECURITY] Bloqueo local activo; no se pudo persistir en Supabase:', e.code || 'DB_ERROR');
@@ -468,16 +470,9 @@ export function getLocalBan(ip) {
 
 export async function isBanned(ip) {
     if (!ip || ip === 'unknown') return false;
-    // Caché en memoria primero (rápido)
-    const cached = bannedIps.get(ip);
-    if (cached) {
-        if (Date.now() > cached.expiresAt) {
-            bannedIps.delete(ip);
-        } else {
-            return { reason: cached.reason, expiresAt: cached.expiresAt };
-        }
-    }
-    // Verificar DB (persistente) — solo si el caché no dice nada
+
+    // La base persistente es la autoridad: permite que un desbloqueo realizado
+    // desde administración invalide también un bloqueo que quedó en memoria.
     if (supabaseClientRef) {
         try {
             const { data, error } = await supabaseClientRef.from('security_bans')
@@ -494,12 +489,28 @@ export async function isBanned(ip) {
                 });
                 return { reason: data.reason, expiresAt };
             }
+            // Conservar solo los bloqueos locales cuya persistencia falló.
+            // Los que sí llegaron a la base deben respetar el desbloqueo central.
+            const local = bannedIps.get(ip);
+            if (local && local.persisted === false && Date.now() <= local.expiresAt) {
+                return { reason: local.reason, expiresAt: local.expiresAt };
+            }
+            bannedIps.delete(ip);
+            return false;
         } catch (e) {
             console.error('[SECURITY] No se pudo consultar security_bans:', e?.code || 'DB_ERROR');
             throw new Error('SECURITY_BAN_LOOKUP_FAILED');
         }
     }
-    return false;
+
+    // Sin base configurada, conservar el bloqueo temporal local como respaldo.
+    const cached = bannedIps.get(ip);
+    if (!cached) return false;
+    if (Date.now() > cached.expiresAt) {
+        bannedIps.delete(ip);
+        return false;
+    }
+    return { reason: cached.reason, expiresAt: cached.expiresAt };
 }
 
 // ============ AUDIT LOG ============

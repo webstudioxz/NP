@@ -15,7 +15,7 @@ import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth, getAdminSession } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
-import { isBanned, getLocalBan, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody, getClientIp, isPublicClientIp } from './security.js';
+import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody, getClientIp, isPublicClientIp } from './security.js';
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
@@ -417,10 +417,6 @@ app.use(async (req, res, next) => {
     // Las IP privadas vistas entre proxies no identifican al visitante y pueden
     // ser compartidas por todos. Nunca aplicar bloqueos globales sobre ellas.
     if (!isPublicClientIp(ip)) return next();
-    const localBan = getLocalBan(ip);
-    if (localBan) {
-        return res.status(403).json({ success: false, error: 'Acceso temporalmente bloqueado.', banned: true });
-    }
     const now = Date.now();
     let cached = ipBanCheckCache.get(ip);
     if (!cached || cached.expiresAt <= now) {
