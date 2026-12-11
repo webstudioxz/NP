@@ -1886,12 +1886,62 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
         }).select('id').single();
         if (createError) throw createError;
         if (!createdStore) throw new Error('Supabase no confirmó la creación de la tienda.');
+
+        // Cada tienda de ventas Premium recibe un registro del asistente web de catálogo.
+        // Esto NO habilita WhatsApp Cloud ni el runtime externo: runtime_enabled permanece false.
+        if ((tipo || 'tienda') === 'tienda') {
+            try {
+                const entitlements = await getStorePlanEntitlements(supabase, createdStore.id);
+                const { error: agentError } = await supabase.from('store_agents').insert({
+                    store_id: createdStore.id,
+                    status: 'registered',
+                    display_name: finalNombre + ' · Asistente',
+                    runtime_enabled: false,
+                    web_chat_enabled: entitlements.features?.whatsapp_agent === true
+                });
+                if (agentError) console.error('[Superadmin] No se pudo registrar el asistente web:', agentError.code || 'AGENT_REGISTER_FAILED');
+            } catch (agentError) {
+                console.error('[Superadmin] No se pudo preparar el asistente web:', agentError.code || 'AGENT_SETUP_FAILED');
+            }
+        }
         res.json({ success: true, slug: createdStore.id, owner_assigned: !!owner });
     } catch (error) {
         console.error('[Superadmin] Error creando tienda:', error.message);
         res.status(500).json({ success: false, error: 'No se pudo crear la tienda. Revisa los datos e inténtalo nuevamente.' });
     }
 });
+// Cambiar el plan desde Administración Central. La fecha de vencimiento y el estado
+// de pago se conservan: cambiar el nivel no equivale a registrar un pago.
+app.put('/api/superadmin/tiendas/:id/plan', requireAuth, async (req, res) => {
+    const storeId = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+    const planId = typeof req.body?.plan === 'string' ? req.body.plan.trim().toLowerCase() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId) || !['prueba', 'basico', 'pro', 'premium'].includes(planId)) {
+        return res.status(400).json({ success: false, error: 'Tienda o plan inválido.' });
+    }
+    try {
+        const { data: configuredPlan, error: planError } = await supabase.from('plans')
+            .select('id,max_productos,activo').eq('id', planId).maybeSingle();
+        if (planError) throw planError;
+        if (configuredPlan?.activo === false) {
+            return res.status(400).json({ success: false, error: 'Este plan está desactivado.' });
+        }
+        const fallbackLimits = { prueba: 5, basico: 10, pro: 20, premium: 100 };
+        const maxProducts = Number.isInteger(configuredPlan?.max_productos) && configuredPlan.max_productos > 0
+            ? configuredPlan.max_productos : fallbackLimits[planId];
+        const { data: updated, error: updateError } = await supabase.from('stores')
+            .update({ plan: planId, max_productos: maxProducts, updated_at: new Date().toISOString() })
+            .eq('id', storeId)
+            .select('id,plan,max_productos,fecha_vencimiento,estado_pago')
+            .maybeSingle();
+        if (updateError) throw updateError;
+        if (!updated) return res.status(404).json({ success: false, error: 'No se encontró la tienda.' });
+        return res.json({ success: true, store: updated });
+    } catch (error) {
+        console.error('[Superadmin] No se pudo cambiar el plan:', error.code || 'STORE_PLAN_UPDATE_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudo cambiar el plan de la tienda.' });
+    }
+});
+
 app.post('/api/superadmin/crear-producto', async (req, res) => {
     const uploadedImages = [];
     try {
