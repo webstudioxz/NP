@@ -230,7 +230,7 @@ app.use((req, res, next) => {
             const isAdmin = req.isAdminSession === true || req.isCentralAdmin === true || req.admin?.role === 'superadmin';
             let sessionId = null;
             if (actorUserId) {
-                const bearer = String(req.headers.authorization || '').match(/^Bearer\\s+([A-Za-z0-9._-]+)$/i)?.[1];
+                const bearer = String(req.headers.authorization || '').match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1];
                 if (bearer) {
                     try {
                         const payload = JSON.parse(Buffer.from(bearer.split('.')[1], 'base64url').toString('utf8'));
