@@ -242,6 +242,7 @@ export async function recordSentinelaStage(input = {}) {
     correlationSession: context.visitorSession || null,
     flowStage: stage,
     flowState: state,
+    flowTerminal: input.terminal === true || state === 'rejected' || state === 'failed',
     department,
     route: context.route,
     method: context.method,
