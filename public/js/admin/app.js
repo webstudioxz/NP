@@ -291,7 +291,12 @@ window.StoreApp = {
         try {
             const { data: { user } } = await window.supabaseClient.auth.getUser();
             if (user) {
-                const response = await fetch('/api/mis-tiendas', { cache: 'no-store' });
+                const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
+                if (sessionError || !session?.access_token) throw new Error('Inicia sesión nuevamente para consultar tus tiendas.');
+                const response = await fetch('/api/mis-tiendas', {
+                    cache: 'no-store',
+                    headers: { Authorization: `Bearer ${session.access_token}` }
+                });
                 const storeData = await response.json();
                 if (!response.ok || !storeData.success) throw new Error(storeData.error || 'No se pudieron cargar las tiendas.');
 
