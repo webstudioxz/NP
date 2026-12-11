@@ -17,13 +17,20 @@
   const params = new URLSearchParams(location.search);
   const rawStore = params.get('tienda') || '';
   const store = /^[a-zA-Z0-9_-]{1,80}$/.test(rawStore) ? rawStore : null;
-  let lastSent = 0;
+  const lastSentByContext = new Map();
 
   function send(event, extra = {}) {
     const now = Date.now();
     const priorityEvent = event === 'checkout_error' || event === 'order_submitted';
-    if (!priorityEvent && now - lastSent < 700) return;
-    lastSent = now;
+    const contextKey = [event, location.pathname, extra.category || '', extra.productId || ''].join(':');
+    const previous = lastSentByContext.get(contextKey) || 0;
+    if (!priorityEvent && now - previous < 350) return;
+    lastSentByContext.set(contextKey, now);
+    if (lastSentByContext.size > 120) {
+      for (const [key, timestamp] of lastSentByContext) {
+        if (now - timestamp > 60000) lastSentByContext.delete(key);
+      }
+    }
     const payload = {
       event,
       sessionId,
@@ -47,7 +54,7 @@
 
   window.SentinelaClient = Object.freeze({
     track(event, extra = {}) {
-      if (event === 'checkout_error') send(event, extra);
+      if (event === 'checkout_error' || event === 'admin_page_view' || event === 'admin_section_view') send(event, extra);
     }
   });
 
@@ -55,12 +62,20 @@
     return String(value || '').trim().replace(/[<>\u0000-\u001F\u007F]/g, '').slice(0, 60);
   }
 
-  window.addEventListener('DOMContentLoaded', () => send('page_view'), { once: true });
-  if (document.readyState !== 'loading') send('page_view');
+  const isCentralAdmin = /^\/(admin|admin-cliente)(?:\/|$)/.test(location.pathname);
+  window.addEventListener('DOMContentLoaded', () => send(isCentralAdmin ? 'admin_page_view' : 'page_view'), { once: true });
+  if (document.readyState !== 'loading') send(isCentralAdmin ? 'admin_page_view' : 'page_view');
 
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+
+    const adminNav = target.closest('.nav-item');
+    if (adminNav) {
+      const label = cleanValue(adminNav.textContent || adminNav.getAttribute('aria-label') || 'sección administrativa');
+      send('admin_section_view', { category: label });
+      return;
+    }
 
     const categoryEl = target.closest('[data-category], .category-pill, .category-chip, .category-btn, [data-filter-category]');
     if (categoryEl) {
