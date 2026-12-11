@@ -215,6 +215,9 @@ export async function recordSentinelaEvent(supabase, input) {
     productId,
     errorCode,
     httpStatus,
+    identityVerified: input.identityVerified === true,
+    actorUserId: input.identityVerified === true && typeof input.actorUserId === 'string' && UUID_RE.test(input.actorUserId) ? input.actorUserId : null,
+    actorRole: input.identityVerified === true && ['superadmin', 'authenticated_user'].includes(input.actorRole) ? input.actorRole : null,
     event_id: randomUUID()
   });
 
