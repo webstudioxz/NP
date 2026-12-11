@@ -42,9 +42,16 @@
       httpStatus: Number.isInteger(extra.httpStatus) && extra.httpStatus >= 400 && extra.httpStatus <= 599 ? extra.httpStatus : null
     };
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      // En el panel central, la telemetría se atribuye solo si el servidor
+      // valida la sesión. El token nunca se incluye en el cuerpo ni en logs.
+      try {
+        const adminToken = localStorage.getItem('superadminToken');
+        if (adminToken) headers.Authorization = 'Bearer ' + adminToken;
+      } catch {}
       fetch('/api/sentinela/event', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload),
         keepalive: true,
         credentials: 'same-origin'
