@@ -651,12 +651,12 @@ function serializeAgentMessage(message) {
 async function processAgentConversationMessage({ tienda, conversationId, agent, message, requestId, channel, actorUserId = null }) {
     const { data: priorReply, error: priorReplyError } = await supabase.from('agent_messages')
         .select('id,sender_role,content,intent,created_at')
-        .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'assistant').maybeSingle();
+        .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', agent.agent_id).eq('request_id', requestId).eq('sender_role', 'assistant').maybeSingle();
     if (priorReplyError) throw priorReplyError;
     if (priorReply) {
         const { data: priorUser, error: priorUserError } = await supabase.from('agent_messages')
             .select('id,sender_role,content,intent,created_at')
-            .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'user').maybeSingle();
+            .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', agent.agent_id).eq('request_id', requestId).eq('sender_role', 'user').maybeSingle();
         if (priorUserError) throw priorUserError;
         return { duplicate: true, messages: [priorUser, priorReply].filter(Boolean), sentinelaRecorded: true };
     }
@@ -667,7 +667,7 @@ async function processAgentConversationMessage({ tienda, conversationId, agent, 
     if (userInsertError) throw userInsertError;
     const { data: savedUser, error: savedUserError } = await supabase.from('agent_messages')
         .select('id,sender_role,content,intent,created_at')
-        .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'user').single();
+        .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', agent.agent_id).eq('request_id', requestId).eq('sender_role', 'user').single();
     if (savedUserError) throw savedUserError;
     const { data: recentMessages, error: recentMessagesError } = await supabase.from('agent_messages')
         .select('sender_role,metadata')
@@ -691,7 +691,7 @@ async function processAgentConversationMessage({ tienda, conversationId, agent, 
     if (assistantInsertError) throw assistantInsertError;
     const { data: savedReply, error: savedReplyError } = await supabase.from('agent_messages')
         .select('id,sender_role,content,intent,created_at')
-        .eq('conversation_id', conversationId).eq('request_id', requestId).eq('sender_role', 'assistant').single();
+        .eq('conversation_id', conversationId).eq('store_id', tienda).eq('agent_id', agent.agent_id).eq('request_id', requestId).eq('sender_role', 'assistant').single();
     if (savedReplyError) throw savedReplyError;
     const now = new Date().toISOString();
     const { error: updateConversationError } = await supabase.from('agent_conversations')
@@ -703,10 +703,14 @@ async function processAgentConversationMessage({ tienda, conversationId, agent, 
     let sentinelaRecorded = true;
     for (const event of ['agent_message_received', 'agent_intent_detected', 'agent_response_generated']) {
         try {
-            await recordSentinelaAgentConversationEvent(supabase, {
+            const telemetryResult = await recordSentinelaAgentConversationEvent(supabase, {
                 event, storeId: tienda, agentId: agent.agent_id, conversationId,
                 actorUserId, channel, intent: reply.intent, productId: reply.matchedProductId
             });
+            if (!telemetryResult?.ok) {
+                sentinelaRecorded = false;
+                console.error('[AgentConversation] Centinela rechazó el evento:', event);
+            }
         } catch (telemetryError) {
             sentinelaRecorded = false;
             console.error('[AgentConversation] Evento Centinela pendiente:', telemetryError.code || 'AGENT_TELEMETRY_FAILED');
