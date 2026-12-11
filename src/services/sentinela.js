@@ -1,6 +1,7 @@
 // Sentinela: ingestión y consulta de telemetría anónima.
 // No almacena IP, user-agent, datos de clientes, tokens ni contenido de formularios.
 import { randomUUID } from 'node:crypto';
+import { getSentinelaTraceContext } from './sentinelaTracing.js';
 
 const ALLOWED_EVENTS = new Set([
   'page_view', 'category_view', 'product_view', 'product_modal',
@@ -206,7 +207,15 @@ export async function recordSentinelaEvent(supabase, input) {
 
   const errorCode = event === 'checkout_error' && typeof input.errorCode === 'string' && /^[A-Z0-9_]{1,48}$/.test(input.errorCode) ? input.errorCode : null;
   const httpStatus = event === 'checkout_error' && Number.isInteger(input.httpStatus) && input.httpStatus >= 400 && input.httpStatus <= 599 ? input.httpStatus : null;
+  const traceContext = getSentinelaTraceContext();
   const details = JSON.stringify({
+    flowId: traceContext?.flowId || randomUUID(),
+    flowStage: 'browser_navigation',
+    flowState: 'completed',
+    department: 'web',
+    browserEvent: event,
+    correlationSession: sessionId,
+    origin: 'browser',
     session: sessionId,
     route,
     store,
