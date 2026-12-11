@@ -437,9 +437,13 @@ app.use(async (req, res, next) => {
         const hasScriptExecution = lowerSerializedInput.includes('<script') ||
             lowerSerializedInput.includes('javascript:') ||
             /onerror\s*=|onload\s*=/i.test(lowerSerializedInput);
-        const highConfidenceSecretProbe =
-            /(?:\\/\\.env\\b|\\/\\.git\\b|\\/proc\\/self\\/environ\\b|\\/etc\\/passwd\\b|\\/api\\/(?:env|secrets?|debug)\\b)/i.test(String(scanInput.path || '')) ||
-            /(?:process\\.env\\b|SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|ADMIN_PASSWORD|JWT_SECRET|VAPID_PRIVATE_KEY)/i.test(JSON.stringify(scanInput.query || {}));
+        const requestPathLower = String(scanInput.path || '').toLowerCase();
+        const queryPayloadUpper = JSON.stringify(scanInput.query || {}).toUpperCase();
+        const highConfidenceSecretProbe = [
+            '/.env', '/.git', '/proc/self/environ', '/etc/passwd', '/api/env', '/api/secret', '/api/debug'
+        ].some(marker => requestPathLower.includes(marker)) ||
+            ['PROCESS.ENV', 'SUPABASE_SERVICE_ROLE_KEY', 'SERVICE_ROLE_KEY', 'ADMIN_PASSWORD', 'JWT_SECRET', 'VAPID_PRIVATE_KEY']
+                .some(marker => queryPayloadUpper.includes(marker));
         const highConfidence = highConfidenceSecretProbe || hasScriptExecution ||
             criticalViolations.some(item => item.type === 'sql_injection') ||
             (criticalViolations.some(item => item.type === 'nosql_injection') && hasNoSqlOperator) ||
