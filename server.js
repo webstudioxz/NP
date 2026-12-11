@@ -416,9 +416,9 @@ app.use(async (req, res, next) => {
         const serializedInput = JSON.stringify(scanInput);
         const highConfidence = secretProbe ||
             criticalViolations.some(item => item.type === 'sql_injection') ||
-            criticalViolations.some(item => item.type === 'nosql_injection' && /"\\$(where|ne|gt|gte|lt|lte|regex|or|and|function)"/i.test(serializedInput)) ||
-            criticalViolations.some(item => item.type === 'shell_injection' && /(?:[|;&`]|\\$\\(|\\$\\{)\\s*(?:cat|ls|rm|wget|curl|bash|sh|nc|python|perl|powershell)\\b|\\/bin\\/(?:bash|sh|zsh)/i.test(serializedInput)) ||
-            criticalViolations.some(item => item.type === 'path_traversal' && /(?:\\.\\.\\/){2,}|%2e%2e|\\/etc\\/(?:passwd|shadow)|\\/proc\\/self\\/environ|\\\\windows\\\\system32/i.test(serializedInput));
+            criticalViolations.some(item => item.type === 'nosql_injection' && /"\$(where|ne|gt|gte|lt|lte|regex|or|and|function)"/i.test(serializedInput)) ||
+            criticalViolations.some(item => item.type === 'shell_injection' && /[|;&`]|[$][(]|[$][{]|\\/bin\\/(?:bash|sh|zsh)|\\b(?:cat|wget|curl|nc)\\s+\\/etc\\//i.test(serializedInput)) ||
+            criticalViolations.some(item => item.type === 'path_traversal' && /(?:\.\.\/){2,}|%2e%2e|\/etc\/(?:passwd|shadow)|\/proc\/self\/environ|\\\\windows\\\\system32/i.test(serializedInput));
         const ipBanPersisted = ip !== 'unknown'
             ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', 168)
             : false;
@@ -491,7 +491,7 @@ app.use(async (req, res, next) => {
             if (updateError) console.error('[Sentinela] No se pudo actualizar el resultado de contención:', updateError.code || 'SECURITY_EVENT_UPDATE_FAILED');
         }
 
-        console.warn('[Sentinela] Solicitud crítica rechazada:', detections.join(','), 'persisted=' + persisted);
+        console.warn('[Sentinela] Solicitud crítica rechazada:', detections.join(','), 'persisted=' + ipBanPersisted);
         return res.status(403).json({
             success: false, error: 'Solicitud bloqueada por el sistema de seguridad.',
             code: 'SENTINELA_SECURITY_BLOCK', blocked: true
