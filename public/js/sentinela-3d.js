@@ -316,7 +316,7 @@
   }
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
-  const cameraDistance=()=>width<640?10.3:width<1000?8.5:7.1;
+  const cameraDistance=()=>width<640?9.15:width<1000?8.5:7.1;
   let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),activeDepartmentFlows=new Map(),activeDepartmentCounts=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null,selectedSystemId=null,storeFocusAt=0;
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const nowTime=()=>Date.now();
@@ -651,7 +651,11 @@
         layer.appendChild(el);
       });
     }
-    for(const el of layer.children){
+    const placed=[];
+    const mobile=width<700;
+    const priority={supabase:0,server:1,web:2,frontend:3,store:4,products:5,orders:6,security:7,admin:8,customer:9,google:10,staff:11,plans:12,approvals:13,communications:14};
+    const ordered=[...layer.children].sort((a,b)=>(priority[a.dataset.system]??50)-(priority[b.dataset.system]??50));
+    for(const el of ordered){
       const n=byId(el.dataset.system);if(!n)continue;
       if(n.kind==='user'&&selectedStoreId&&(dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId||(selectedSession&&n.flowId!==selectedSession))){el.style.display='none';continue;}
       if(n.kind==='user'&&!selectedStoreId&&n.flowId!==selectedSession){el.style.display='none';continue;}
@@ -664,8 +668,24 @@
       }
       el.style.display='';
       const p=projectToScreen(n);
+      const maxWidth=Math.min(mobile?116:140,Math.max(72,width-20));
+      el.style.maxWidth=maxWidth+'px';
+      const half=Math.min(maxWidth/2,Math.max(36,el.offsetWidth/2));
+      const x=Math.max(half+8,Math.min(width-half-8,p.x));
+      const yBase=Math.max(8,Math.min(height-30,p.y+11));
+      let y=yBase,attempt=0;
+      const labelHeight=mobile?22:24;
+      const overlaps=value=>placed.some(item=>Math.abs(item.x-x)<(item.half+half+5)&&Math.abs(item.y-value)<labelHeight);
+      while(overlaps(y)&&attempt<5){
+        const offset=(attempt%2===0?1:-1)*Math.ceil((attempt+1)/2)*labelHeight;
+        y=Math.max(8,Math.min(height-labelHeight-6,yBase+offset));
+        attempt++;
+      }
+      if(overlaps(y)&&mobile&&!selectedStoreId&&n.id!=='supabase'&&n.id!=='server'&&n.id!=='security'){el.style.display='none';continue;}
+      placed.push({x,y,half});
+      el.style.fontSize=mobile?'8px':'9px';
       el.style.transform='translate(-50%, 0)';
-      el.style.left=p.x+'px';el.style.top=(p.y+11)+'px';
+      el.style.left=x+'px';el.style.top=y+'px';
     }
   }
 
