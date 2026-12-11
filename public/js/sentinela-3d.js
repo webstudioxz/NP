@@ -317,7 +317,7 @@
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
   const cameraDistance=()=>width<640?10.3:width<1000?8.5:7.1;
-  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null,selectedSystemId=null,storeFocusAt=0;
+  let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),activeDepartmentFlows=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null,selectedSystemId=null,storeFocusAt=0;
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const nowTime=()=>Date.now();
   function resize(){
@@ -379,8 +379,14 @@
       // es anónimo y todavía no hay identidad correlacionada.
       if(item.event==='flow_stage'){
         const departmentNode = ({orders:'orders',products:'products',stores:'store',identity:'customer',communications:'communications',plans:'plans',security:'security',admin:'admin'})[item.department] || 'server';
-        if(item.flowState==='processing') pulse('server',departmentNode,'flow');
-        else pulse(departmentNode,'server',item.flowState==='rejected'||item.flowState==='failed'?'warning':'return');
+        const activeFlowKey = item.flowId || String(item.id);
+        if(item.flowState==='processing') {
+          activeDepartmentFlows.set(activeFlowKey,departmentNode);
+          pulse('server',departmentNode,'flow');
+        } else {
+          activeDepartmentFlows.delete(activeFlowKey);
+          pulse(departmentNode,'server',item.flowState==='rejected'||item.flowState==='failed'?'warning':'return');
+        }
         continue;
       }
       if(item.event==='db_operation'){
@@ -566,11 +572,12 @@
         if(n.kind==='user'&&(dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId||(selectedSession&&n.flowId!==selectedSession)))continue;
         if(!n.kind&&!selectedBranchSystems.has(n.id))continue;
       }
-      const active=pulses.some(p=>p.from===n.id||p.to===n.id);
+      const activeFlowCount=[...activeDepartmentFlows.values()].filter(departmentId=>departmentId===n.id).length;
+      const active=pulses.some(p=>p.from===n.id||p.to===n.id)||activeFlowCount>0;
       const focused=n.id==='store:'+selectedStoreId;
       const focusedSystem=n.id===selectedSystemId;
       const selectedUser=n.kind==='user'&&n.flowId===selectedSession;
-      addPoint(points,n,(focused||focusedSystem||selectedUser)?[.55,1,.94]:n.color,focused?17:focusedSystem?15:selectedUser?15:active?12:8,(focused||focusedSystem||selectedUser) ? .99 : active ? .98 : .82);
+      addPoint(points,n,(focused||focusedSystem||selectedUser)?[.55,1,.94]:activeFlowCount>0?[.34,1,.78]:n.color,focused?17:focusedSystem?15:selectedUser?15:activeFlowCount>0?13:active?12:8,(focused||focusedSystem||selectedUser||activeFlowCount>0) ? .99 : active ? .98 : .82);
       if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:focused?28:20});
     }
     // Cada nodo dinámico de usuario representa una sesión real asociada a una tienda.
