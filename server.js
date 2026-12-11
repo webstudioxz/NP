@@ -349,12 +349,11 @@ async function resolveSentinelaActor(req) {
 async function resolveSentinelaStoreContext(req, actorUserId, isAdmin) {
     const path = String(req.originalUrl || req.path || '').split('?')[0];
     const pathParts = path.split('/').filter(Boolean);
-    const storeRouteNames = new Set(['tienda', 'tiendas', 'store', 'stores', 'public-store', 'public']);
-    const pathStoreCandidate = pathParts[0] === 'api' && storeRouteNames.has(pathParts[1]) ? pathParts[2] : null;
+    const pathSegments = pathParts[0] === 'api' ? pathParts.slice(1) : [];
     const candidates = [
         req.body?.tienda, req.body?.store, req.body?.storeId, req.body?.store_id,
         req.query?.tienda, req.query?.store, req.query?.storeId, req.query?.store_id,
-        pathStoreCandidate,
+        ...pathSegments,
         ...Object.values(req.params || {})
     ];
     const storeIds = [...new Set(candidates.filter(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value)))];
