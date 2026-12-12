@@ -274,10 +274,10 @@ window.StoreApp = {
                 html += `
                 <div style="background:#F8FAFC;padding:16px;border-radius:12px;margin-bottom:12px;border:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center;">
                     <div>
-                        <div style="font-weight:700;color:var(--ink);">Pedido #${o.id}</div>
+                        <div style="font-weight:700;color:var(--ink);">Pedido #${StoreUtils.escapeHtml(String(o.id ?? ''))}</div>
                         <div style="font-size:0.85rem;color:var(--muted);">${new Date(o.date).toLocaleDateString()}</div>
                     </div>
-                    <div style="background:var(--brand-tint);color:var(--brand);padding:8px 16px;border-radius:8px;font-weight:800;font-family:monospace;font-size:1.2rem;letter-spacing:1px;">${o.code}</div>
+                    <div style="background:var(--brand-tint);color:var(--brand);padding:8px 16px;border-radius:8px;font-weight:800;font-family:monospace;font-size:1.2rem;letter-spacing:1px;"> ${StoreUtils.escapeHtml(String(o.code ?? ''))}</div>
                 </div>`;
             });
             html += '</div>';
