@@ -655,7 +655,7 @@
       const nodeSize=focused?17:focusedSystem?15:selectedUser?15:activeFlowCount>0?13:active?12:8;
       const nodeAlpha=(focused||focusedSystem||selectedUser||activeFlowCount>0) ? .99 : active ? .98 : .82;
       // Halo discreto para distinguir nodos de arquitectura sin convertirlos en focos saturados.
-      addPoint(points,systemDisplayPoint(n),nodeColor,nodeSize*2.05,focused||focusedSystem||selectedUser?.24:active?.20:.12);
+      addPoint(points,systemDisplayPoint(n),nodeColor,nodeSize*2.05,(focused||focusedSystem||selectedUser) ? .24 : active ? .20 : .12);
       addPoint(points,systemDisplayPoint(n),nodeColor,nodeSize,nodeAlpha);
       if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:focused?28:20});
     }
