@@ -1,7 +1,6 @@
 // =====================================================// src/routes/apiRoutes.js — CORREGIDO v2
 // =====================================================
 import express from 'express';
-import multer from 'multer';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { getProducts } from '../controllers/productController.js';
 import { createOrder } from '../controllers/orderController.js';
@@ -9,7 +8,6 @@ import { getStoreConfig, sanitizePublicConfig } from '../controllers/storeContro
 import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
 import { isExpiredSubscription } from '../utils/subscription.js';
-import { rebuildImage } from '../utils/upload.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
 import { getAdminSession } from '../middlewares/auth.js';
 
@@ -24,71 +22,6 @@ async function getAgentAccessibleStore(req, storeId, columns = 'id') {
 }
 
 const router = express.Router();
-
-const recipeUpload = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 2, parts: 3 },
-    fileFilter: (_req, file, callback) => {
-        callback(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype));
-    }
-});
-
-const recipeUploadAttempts = new Map();
-function limitRecipeUpload(req, res, next) {
-    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 128);
-    const now = Date.now();
-    let attempt = recipeUploadAttempts.get(ip);
-    if (!attempt || attempt.resetAt <= now) {
-        if (recipeUploadAttempts.size >= 10000) {
-            for (const [key, value] of recipeUploadAttempts) if (value.resetAt <= now) recipeUploadAttempts.delete(key);
-        }
-        if (recipeUploadAttempts.size >= 10000) return res.status(429).json({ success: false, error: 'Servicio temporalmente ocupado. Intenta más tarde.' });
-        attempt = { count: 0, resetAt: now + 60 * 60 * 1000 };
-    }
-    if (attempt.count >= 10) {
-        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
-        return res.status(429).json({ success: false, error: 'Has alcanzado el límite de cargas de recetas. Intenta más tarde.' });
-    }
-    attempt.count += 1;
-    recipeUploadAttempts.set(ip, attempt);
-    return next();
-}
-
-router.post('/recetas/subir', limitRecipeUpload, requireSupabaseAuth, (req, res, next) => {
-    recipeUpload.single('receta')(req, res, error => {
-        if (error) return res.status(400).json({ success: false, error: 'La imagen debe ser JPG, PNG o WEBP y no superar 5 MB.' });
-        next();
-    });
-}, async (req, res) => {
-    try {
-        const tienda = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
-        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda) || !req.file) {
-            return res.status(400).json({ success: false, error: 'Falta la tienda o la foto de la receta.' });
-        }
-        const { data: store, error: storeError } = await supabase.from('stores')
-            .select('id, configuracion').eq('id', tienda).maybeSingle();
-        if (storeError) throw storeError;
-        if (!store || store.configuracion?.tipo_negocio !== 'optica' || store.configuracion?.modulo_optica !== true) {
-            return res.status(403).json({ success: false, error: 'La carga de recetas no está habilitada para esta tienda.' });
-        }
-        const safeImage = await rebuildImage(req.file);
-        const objectPath = `${tienda}/${randomUUID()}.${safeImage.extension}`;
-        const { error: uploadError } = await supabase.storage.from('recetas-opticas').upload(objectPath, safeImage.buffer, {
-            contentType: safeImage.contentType, cacheControl: '0', upsert: false
-        });
-        if (uploadError) throw uploadError;
-        const { data: signed, error: signedError } = await supabase.storage.from('recetas-opticas').createSignedUrl(objectPath, 24 * 60 * 60);
-        if (signedError || !signed?.signedUrl) {
-            await supabase.storage.from('recetas-opticas').remove([objectPath]).catch(() => {});
-            throw signedError || new Error('No se pudo crear el enlace temporal');
-        }
-        res.setHeader('Cache-Control', 'no-store');
-        return res.json({ success: true, receta_url: signed.signedUrl, expires_in: 86400 });
-    } catch (error) {
-        console.error('[POST /api/recetas/subir] No se pudo almacenar la receta:', error.message);
-        return res.status(500).json({ success: false, error: 'No se pudo preparar la imagen de la receta. Inténtalo nuevamente.' });
-    }
-});
 
 const productRatingAttempts = new Map();
 const PRODUCT_RATING_WINDOW_MS = 60 * 60 * 1000;
