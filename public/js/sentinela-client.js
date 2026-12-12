@@ -34,6 +34,7 @@
       if (targetUrl.origin === location.origin && targetUrl.pathname.startsWith('/api/')) {
         const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
         headers.set('X-Sentinela-Session', sessionId);
+        if (!headers.has('X-Sentinela-Request')) headers.set('X-Sentinela-Request', crypto.randomUUID());
         init = { ...init, headers };
       }
     } catch {}
