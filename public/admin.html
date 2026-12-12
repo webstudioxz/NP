@@ -4816,11 +4816,10 @@ async function guardarPrivacidad() {
             console.error('[Admin bootstrap] bootstrapAdminPanel no está disponible.');
         }
     };
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', startAdmin, { once: true });
-    } else {
-        startAdmin();
-    }
+    // Este bloque está al final del documento: los elementos del panel ya existen.
+    // No esperar DOMContentLoaded porque los scripts externos con defer pueden retrasarlo
+    // y dejar permanentemente visible la pantalla de verificación.
+    startAdmin();
 })();
 </script>
 
