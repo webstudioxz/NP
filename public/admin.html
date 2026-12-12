@@ -532,6 +532,9 @@
         #view-sentinela .sentinel-sidebar-store-list button:hover{background:rgba(37,159,204,.12);color:#fff}
         #view-sentinela .sentinel-sidebar-store-list button>span:first-child{width:7px;height:7px;border-radius:50%;background:#00D99B;box-shadow:0 0 7px rgba(0,217,155,.55)}
         #view-sentinela .sentinel-sidebar-store-list button small{color:#78A1B7;font-size:.55rem}
+        #view-sentinela .sentinel-sidebar-store-list{max-height:min(42vh,360px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+        #view-sentinela .sentinel-sidebar-store-list button{grid-template-columns:7px minmax(0,1fr);align-items:start}
+        #view-sentinela .sentinel-sidebar-store-list button small{grid-column:2;white-space:normal;line-height:1.25}
         #view-sentinela .sentinel-sidebar-empty{padding:5px 7px;color:#7696AA;font-size:.59rem}
         #view-sentinela .sentinel-sidebar-foot{display:flex;gap:8px;margin:14px 4px 0;padding-top:11px;border-top:1px solid rgba(89,177,218,.16);color:#7C9FB4;font-size:.57rem;line-height:1.5}
         #view-sentinela .sentinel-sidebar-foot span{width:7px;height:7px;flex:0 0 7px;margin-top:3px;border-radius:50%;background:#20D9A5}
@@ -1583,23 +1586,13 @@
         <aside class="sentinel-reference-sidebar" aria-label="Estructura del sistema Centinela">
             <button type="button" class="sentinel-menu-close" onclick="toggleSentinelMenu(false)" aria-label="Cerrar menú de Centinela"><i class="fas fa-xmark"></i> Cerrar menú</button>
             <div class="sentinel-sidebar-title"><i class="fas fa-layer-group"></i><span><strong>Estructura del Sistema</strong><small>Capas y funciones</small></span></div>
-            <nav class="sentinel-reference-nav" aria-label="Navegación principal de Centinela">
-                <div class="sentinel-nav-group">VISTA GENERAL</div>
-                <button type="button" class="active" data-sentinel-system="global"><i class="fas fa-globe"></i><span>Vista global</span></button>
-                <button type="button" data-sentinel-system="store"><i class="fas fa-store"></i><span>Tiendas</span><b id="sentinelNavStoreCount">—</b></button>
+            <nav class="sentinel-reference-nav" aria-label="Panel operativo de Centinela">
+                <div class="sentinel-nav-group">MONITOREO Y CONTROL</div>
+                <button type="button" class="active" data-sentinel-system="store"><i class="fas fa-store"></i><span>Tiendas y usuarios activos</span><b id="sentinelNavStoreCount">—</b></button>
                 <div id="sentinelSidebarStores" class="sentinel-sidebar-store-list"><span class="sentinel-sidebar-empty">Cargando tiendas...</span></div>
-                <div class="sentinel-nav-group">PERSONAS Y ACCESOS</div>
-                <button type="button" data-sentinel-system="customer"><i class="fas fa-users"></i><span>Clientes y sesiones</span></button>
-                <button type="button" data-sentinel-system="google"><i class="fab fa-google"></i><span>Autenticación</span></button>
-                <button type="button" data-sentinel-system="staff"><i class="fas fa-user-tie"></i><span>Personal</span></button>
-                <button type="button" data-sentinel-system="admin"><i class="fas fa-user-shield"></i><span>Administración central</span></button>
-                <div class="sentinel-nav-group">OPERACIÓN</div>
-                <button type="button" data-sentinel-system="orders"><i class="fas fa-cart-shopping"></i><span>Pedidos y compras</span></button>
-                <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i><span>Catálogo y productos</span></button>
-                <button type="button" data-sentinel-system="plans"><i class="fas fa-credit-card"></i><span>Planes y pagos</span></button>
-                <button type="button" data-sentinel-system="communications"><i class="fas fa-bell"></i><span>Comunicaciones</span></button>
-                <button type="button" data-sentinel-system="agents"><i class="fas fa-robot"></i><span>Agentes por tienda</span></button>
-                <button type="button" data-sentinel-system="security"><i class="fas fa-shield-halved"></i><span>Seguridad</span></button>
+                <button type="button" data-sentinel-system="security"><i class="fas fa-shield-halved"></i><span>Ataques registrados</span><b id="sentinelNavThreatCount">—</b></button>
+                <button type="button" data-sentinel-system="blocked"><i class="fas fa-user-lock"></i><span>Usuarios bloqueados</span><b id="sentinelNavBlockedCount">—</b></button>
+                <button type="button" data-sentinel-system="errors"><i class="fas fa-triangle-exclamation"></i><span>Errores</span><b id="sentinelNavErrorCount">—</b></button>
             </nav>
             <div class="sentinel-sidebar-foot"><span></span> Solo se muestran señales recibidas y verificables.</div>
         </aside>
@@ -1689,6 +1682,15 @@
                     <article class="sentinel-module sentinel-activity" id="sentinelSecurityDetail">
                         <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><div class="d-flex align-items-center gap-2"><small>DETECCIÓN Y REVISIÓN</small><button type="button" class="btn btn-sm btn-outline-danger" id="sentinelClearHistoryBtn"><i class="fas fa-trash-can me-1"></i> Limpiar historial</button></div></div>
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Patrón detectado</th><th>Ruta / acción</th><th>Usuario verificado</th><th>Origen parcial</th><th>Estado</th></tr></thead><tbody id="sentinelThreatRows"><tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos registrados.</td></tr></tbody></table></div>
+                    </article>
+                    <article class="sentinel-module sentinel-activity" id="sentinelBlockedDetail">
+                        <div class="sentinel-module-head"><span><i class="fas fa-user-lock"></i> Usuarios e IP bloqueados</span><small id="sentinelBlockedMeta">BLOQUEOS ACTIVOS</small></div>
+                        <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Tipo</th><th>Identificador</th><th>Motivo</th><th>Vencimiento</th><th>Estado</th></tr></thead><tbody id="sentinelBlockedRows"><tr><td colspan="5" class="text-center text-muted py-4">Consultando bloqueos activos...</td></tr></tbody></table></div>
+                    </article>
+                    <article class="sentinel-module sentinel-activity" id="sentinelErrorsDetail">
+                        <div class="sentinel-module-head"><span><i class="fas fa-triangle-exclamation"></i> Errores registrados</span><small id="sentinelErrorsMeta">EVENTOS FALLIDOS Y RESPUESTAS HTTP 4XX/5XX</small></div>
+                        <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Tienda</th><th>Evento</th><th>Ruta</th><th>Código</th><th>Estado</th></tr></thead><tbody id="sentinelErrorsRows"><tr><td colspan="6" class="text-center text-muted py-4">Consultando errores...</td></tr></tbody></table></div>
+                        <div id="sentinelErrorDetail" class="sentinel-module-note">Selecciona un error para consultar su diagnóstico y correlación.</div>
                     </article>
                     <article class="sentinel-module sentinel-activity" id="sentinelDatabaseDetail">
                         <div class="sentinel-module-head"><span><i class="fas fa-database"></i> Actividad observada en Supabase</span><small id="sentinelSupabaseStatus">AUDITORÍA PENDIENTE</small></div>
@@ -2896,12 +2898,36 @@ document.addEventListener('click', event => {
         } else {
             selectedSentinelStore=null;
             selectedSentinelSystem=systemId;
-            window.Sentinela3D?.selectSystem(systemId);
+            const inspection = document.getElementById('sentinelInspectionDetails');
+            if (inspection) inspection.open = true;
+            let targetId = 'sentinelSecurityDetail';
+            if (systemId === 'store') {
+                window.Sentinela3D?.selectGlobal();
+                renderSentinelaStoreDetail(null);
+                targetId = 'sentinelStoreEcosystem';
+            } else if (systemId === 'blocked' || systemId === 'errors') {
+                window.Sentinela3D?.selectGlobal();
+                if (sentinelaOverviewCache) renderSentinelaOperationalPanels(sentinelaOverviewCache);
+                targetId = systemId === 'blocked' ? 'sentinelBlockedDetail' : 'sentinelErrorsDetail';
+            } else {
+                window.Sentinela3D?.selectSystem(systemId);
+                if (sentinelaOverviewCache) renderSentinelaSystemDetail(systemId);
+            }
             if (sentinelaOverviewCache) {
-                renderSentinelaSystemDetail(systemId);
                 renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
                 renderSentinelaActivityRows(document.getElementById('sentinelActivityRows'), sentinelaOverviewCache.events || []);
             }
+            document.getElementById(targetId)?.scrollIntoView({behavior:'smooth',block:'start'});
+        }
+        return;
+    }
+    const errorButton = event.target.closest('[data-sentinel-error-id]');
+    if (errorButton) {
+        const record = (sentinelaOverviewCache?.errors || []).find(item => String(item.id) === errorButton.getAttribute('data-sentinel-error-id'));
+        const detail = document.getElementById('sentinelErrorDetail');
+        if (record && detail) {
+            detail.innerHTML = '<strong>Diagnóstico del error</strong><div class="small mt-2"><b>Evento:</b> ' + escapeHtml(record.event || '—') + '<br><b>Ruta:</b> ' + escapeHtml(record.method || 'HTTP') + ' ' + escapeHtml(record.route || '/') + '<br><b>Estado HTTP:</b> ' + escapeHtml(record.httpStatus ?? 'No registrado') + '<br><b>Código:</b> ' + escapeHtml(record.errorCode || 'No registrado') + '<br><b>Etapa:</b> ' + escapeHtml(record.flowStage || 'No registrada') + '<br><b>Diagnóstico:</b> ' + escapeHtml(record.diagnosis || 'No se guardó un diagnóstico adicional.') + '<br><b>Tienda:</b> ' + escapeHtml(record.storeName || record.store || 'No atribuida') + '<br><b>Sesión:</b> ' + escapeHtml(record.session || 'No correlacionada') + '<br><b>Duración:</b> ' + escapeHtml(record.durationMs ?? 'No registrada') + ' ms</div>';
+            document.querySelectorAll('[data-sentinel-error-id]').forEach(row => row.classList.toggle('table-active', row === errorButton));
         }
         return;
     }
@@ -3015,6 +3041,36 @@ window.addEventListener('sentinela:store-select', event => {
     if (sentinelaOverviewCache) renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
 });
 
+function renderSentinelaOperationalPanels(data) {
+    const accounts = Array.isArray(data.blockedAccounts) ? data.blockedAccounts : [];
+    const ips = Array.isArray(data.blockedIps) ? data.blockedIps : [];
+    const blockedRows = document.getElementById('sentinelBlockedRows');
+    const blockedCount = document.getElementById('sentinelNavBlockedCount');
+    if (blockedCount) blockedCount.textContent = String(accounts.length + ips.length);
+    if (blockedRows) {
+        const accountRows = accounts.map(item => '<tr><td>CUENTA</td><td><code>' + escapeHtml(item.userId || 'ID no disponible') + '</code></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>' + escapeHtml(item.revokedAt ? new Date(item.revokedAt).toLocaleString('es-ES') : 'Sin fecha de revocación') + '</td><td><span class="badge bg-danger">ACTIVO</span></td></tr>');
+        const ipRows = ips.map(item => '<tr><td>IP</td><td><code>' + escapeHtml(item.source || 'Origen oculto') + '</code></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>' + escapeHtml(item.expiresAt ? new Date(item.expiresAt).toLocaleString('es-ES') : 'Sin vencimiento') + '</td><td><span class="badge bg-danger">ACTIVO</span></td></tr>');
+        blockedRows.innerHTML = accountRows.concat(ipRows).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">No hay bloqueos activos registrados.</td></tr>';
+    }
+    const errors = Array.isArray(data.errors) ? data.errors : [];
+    const errorRows = document.getElementById('sentinelErrorsRows');
+    const errorCount = document.getElementById('sentinelNavErrorCount');
+    const threatCount = document.getElementById('sentinelNavThreatCount');
+    if (errorCount) errorCount.textContent = String(errors.length);
+    if (threatCount) threatCount.textContent = String((data.threats || []).length);
+    if (errorRows) {
+        errorRows.innerHTML = errors.length ? errors.map(item => {
+            const date = item.timestamp ? new Date(item.timestamp) : null;
+            const time = date && !Number.isNaN(date.getTime()) ? date.toLocaleString('es-ES') : 'Hora no disponible';
+            return '<tr role="button" tabindex="0" data-sentinel-error-id="' + escapeHtml(item.id) + '"><td>' + escapeHtml(time) + '</td><td>' + escapeHtml(item.storeName || item.store || '—') + '</td><td>' + escapeHtml(item.event || 'Error') + '</td><td>' + escapeHtml(item.method || 'HTTP') + ' ' + escapeHtml(item.route || '/') + '</td><td>' + escapeHtml(item.errorCode || (item.httpStatus ? 'HTTP ' + item.httpStatus : '—')) + '</td><td>' + escapeHtml(item.flowState || (item.dbOutcome === 'error' ? 'ERROR BD' : 'FALLIDO')) + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">No hay errores registrados en la ventana consultada.</td></tr>';
+    }
+    const errorMeta = document.getElementById('sentinelErrorsMeta');
+    if (errorMeta) errorMeta.textContent = errors.length + ' ERRORES EN LA VENTANA CONSULTADA';
+    const blockedMeta = document.getElementById('sentinelBlockedMeta');
+    if (blockedMeta) blockedMeta.textContent = (accounts.length + ips.length) + ' BLOQUEOS ACTIVOS';
+}
+
 async function loadSentinela() {
     const rows = document.getElementById('sentinelActivityRows');
     if (!rows || window.sentinelaOverviewLoading) return;
@@ -3072,7 +3128,10 @@ async function loadSentinela() {
             }).join('') : '<div class="sentinel-preview-empty">No hay eventos recientes en la ventana consultada.</div>';
         }
         const sidebarStores = document.getElementById('sentinelSidebarStores');
-        if (sidebarStores) sidebarStores.innerHTML = storeList.length ? storeList.slice(0, 6).map(store => '<button type="button" data-sentinel-store="' + escapeHtml(store.id) + '" title="Inspeccionar ' + escapeHtml(store.name || store.id) + '"><span></span><span>' + escapeHtml(store.name || store.id) + '</span><small>' + Number(store.activeSessions || 0).toLocaleString('es-ES') + ' ses.</small></button>').join('') : '<span class="sentinel-sidebar-empty">No hay tiendas en la consulta.</span>';
+        const storeCount = document.getElementById('sentinelNavStoreCount');
+        if (storeCount) storeCount.textContent = String(storeList.length);
+        if (sidebarStores) sidebarStores.innerHTML = storeList.length ? storeList.map(store => '<button type="button" data-sentinel-store="' + escapeHtml(store.id) + '" title="Inspeccionar ' + escapeHtml(store.name || store.id) + '"><span></span><span>' + escapeHtml(store.name || store.id) + '</span><small>' + Number(store.activeUsers || 0).toLocaleString('es-ES') + ' usuarios · ' + Number(store.activeVisitors || 0).toLocaleString('es-ES') + ' visitantes · ' + Number(store.activeSessions || 0).toLocaleString('es-ES') + ' sesiones</small></button>').join('') : '<span class="sentinel-sidebar-empty">No hay tiendas en la consulta.</span>';
+        renderSentinelaOperationalPanels(data);
 
         try {
             window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || [], data.communicationOutbox?.recent || [], data.communicationOutbox?.deliveries || []);
@@ -3084,6 +3143,7 @@ async function loadSentinela() {
         renderSentinelOutbox(data.communicationOutbox || {});
         // La vista inicial conserva el ecosistema completo; la tienda se abre por selección explícita.
         if (!selectedSentinelStore && !selectedSentinelSystem) renderSentinelaStoreDetail(null);
+        else if (selectedSentinelSystem === 'blocked' || selectedSentinelSystem === 'errors') renderSentinelaOperationalPanels(data);
         else if (selectedSentinelSystem) renderSentinelaSystemDetail(selectedSentinelSystem);
         const storeRows = document.getElementById('sentinelStoreRows');
         if (storeRows) {
@@ -4971,7 +5031,7 @@ async function guardarPrivacidad() {
 })();
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261212-renderer-fallback-ringfix-25" defer></script>
+<script src="/js/sentinela-3d.js?v=20261212-operational-menu-26" defer></script>
 <script src="/js/sentinela-flow.js?v=20261212-session-tenant-scope-8" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
