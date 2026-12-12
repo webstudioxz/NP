@@ -804,14 +804,14 @@ window.StoreApp = {
         document.body.style.overflow = 'hidden';
 
         try {
-            if (!window.supabaseClient) {
-                const response = await fetch('/api/public-config', { cache: 'no-store' });
-                if (!response.ok) throw new Error('No se pudo iniciar la conexión segura.');
-                const config = await response.json();
-                if (!config?.supabaseUrl || !config?.supabaseAnonKey || !window.supabase?.createClient) {
+            if (!window.supabaseClient?.auth) {
+                if (typeof window.initSupabase !== 'function') {
                     throw new Error('La configuración de autenticación no está disponible.');
                 }
-                window.supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+                await window.initSupabase();
+            }
+            if (!window.supabaseClient?.auth) {
+                throw new Error('No se pudo iniciar la conexión segura.');
             }
 
             const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
