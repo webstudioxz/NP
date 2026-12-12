@@ -981,6 +981,17 @@
 #view-sentinela .sentinel-subsystem-map-note{padding:8px 5px 2px;color:#7FA9BC;font-size:.65rem;line-height:1.5}
 #view-sentinela .sentinel-subsystem-component-detail{min-height:62px;margin:0 0 12px;padding:12px 14px;border-left:3px solid #39D6D0;border-radius:0 9px 9px 0;background:rgba(5,35,53,.7);color:#C8E4EF;font-size:.72rem;line-height:1.55}
 @media(max-width:600px){#view-sentinela .sentinel-subsystem-map{padding:5px}#view-sentinela .sentinel-neural-graph{max-height:none}#view-sentinela .sentinel-neural-node text{font-size:14px}}
+/* Telemetría real superpuesta al grafo de arquitectura */
+#view-sentinela .sentinel-neural-edge path{fill:none;stroke:rgba(77,183,224,.22);stroke-width:1.8;stroke-dasharray:4 8;pointer-events:stroke}
+#view-sentinela .sentinel-neural-edge circle{fill:#4D9CBF;opacity:.35}
+#view-sentinela .sentinel-neural-edge-observed path{stroke:#5AF0D6;stroke-width:4;stroke-dasharray:8 5;filter:drop-shadow(0 0 5px rgba(90,240,214,.8));opacity:.98}
+#view-sentinela .sentinel-neural-edge-observed circle{fill:#A5FFF1;opacity:1;filter:drop-shadow(0 0 6px rgba(90,240,214,.95))}
+#view-sentinela .sentinel-neural-node.is-observed rect{stroke:#52E5D0;filter:drop-shadow(0 0 7px rgba(82,229,208,.25))}
+#view-sentinela .sentinel-neural-node.is-observed circle{fill:#7CFFE9;filter:drop-shadow(0 0 7px rgba(82,229,208,.95))}
+#view-sentinela .sentinel-neural-count{fill:#A8FFF0;font-size:10px;font-weight:800;text-anchor:end}
+#view-sentinela .sentinel-legend-architecture,#view-sentinela .sentinel-legend-observed{display:inline-block;width:14px;height:3px;margin:0 4px 2px 8px;background:rgba(77,183,224,.5)}
+#view-sentinela .sentinel-legend-observed{background:#5AF0D6;box-shadow:0 0 6px rgba(90,240,214,.8)}
+#view-sentinela .sentinel-neural-edge-observed.is-selected path{stroke:#FFFFFF;stroke-width:5}
 </style>
 </head>
 <body>
@@ -2394,25 +2405,35 @@ async function contenerAmenaza(id) {
 }
 
 document.addEventListener('click', event => {
-        const componentButton = event.target.closest('#view-sentinela [data-sentinel-component-index]');
+            const componentButton = event.target.closest('#view-sentinela [data-sentinel-component-index]');
     const edgeButton = event.target.closest('#view-sentinela [data-sentinel-edge-index]');
-    if (componentButton || edgeButton) {
+    const observedEdgeButton = event.target.closest('#view-sentinela [data-sentinel-observed-edge-index]');
+    if (componentButton || edgeButton || observedEdgeButton) {
         const detail = document.getElementById('sentinelSubsystemComponentDetail');
         const definition = sentinelSystemCatalog[selectedSentinelSystem];
         if (componentButton && detail && definition) {
             const index = Number(componentButton.dataset.sentinelComponentIndex);
             const component = Number.isInteger(index) ? definition.components[index] : null;
+            const count = Number(componentButton.dataset.eventCount || 0);
             if (component) {
-                detail.innerHTML = '<strong>' + escapeHtml(component) + '</strong><br>Componente del subsistema seleccionado. La actividad y los resultados se consultan en los eventos observados; si no hay registros, no se mostrará actividad inventada.';
+                detail.innerHTML = '<strong>' + escapeHtml(component) + '</strong><br>' + count + ' eventos asignados mediante correspondencia explícita de telemetría. Consulta los registros inferiores para revisar hora, tienda, sesión y resultado.';
                 document.querySelectorAll('#view-sentinela [data-sentinel-component-index]').forEach(node => node.setAttribute('aria-pressed', String(node === componentButton)));
-                document.querySelectorAll('#view-sentinela [data-sentinel-edge-index]').forEach(edge => edge.classList.remove('is-selected'));
+                document.querySelectorAll('#view-sentinela [data-sentinel-edge-index],#view-sentinela [data-sentinel-observed-edge-index]').forEach(edge => edge.classList.remove('is-selected'));
+            }
+        } else if (observedEdgeButton && detail && definition) {
+            const from = definition.components[Number(observedEdgeButton.dataset.fromIndex)];
+            const to = definition.components[Number(observedEdgeButton.dataset.toIndex)];
+            if (from && to) {
+                detail.innerHTML = '<strong>Secuencia observada en una misma sesión</strong><br>Origen: ' + escapeHtml(from) + '<br>Destino: ' + escapeHtml(to) + '<br>' + Number(observedEdgeButton.dataset.eventCount || 0) + ' transiciones cronológicas correlacionadas por tienda y sesión. Esto acredita el orden de las señales, no una llamada interna directa entre componentes.';
+                document.querySelectorAll('#view-sentinela [data-sentinel-observed-edge-index]').forEach(edge => edge.classList.toggle('is-selected', edge === observedEdgeButton));
+                document.querySelectorAll('#view-sentinela [data-sentinel-component-index]').forEach(node => node.setAttribute('aria-pressed', 'false'));
             }
         } else if (edgeButton && detail && definition) {
             const index = Number(edgeButton.dataset.sentinelEdgeIndex);
             const from = definition.components[index], to = definition.components[index + 1];
             if (from && to) {
-                detail.innerHTML = '<strong>Conexión funcional</strong><br>Origen: ' + escapeHtml(from) + '<br>Destino: ' + escapeHtml(to) + '<br>Relación secuencial descrita en el catálogo del subsistema. No confirma una llamada o transferencia en tiempo real.';
-                document.querySelectorAll('#view-sentinela [data-sentinel-edge-index]').forEach(edge => edge.classList.toggle('is-selected', edge === edgeButton));
+                detail.innerHTML = '<strong>Conexión de arquitectura</strong><br>Origen: ' + escapeHtml(from) + '<br>Destino: ' + escapeHtml(to) + '<br>Relación documentada del subsistema. No se ha confirmado una transferencia en vivo por esta conexión.';
+                document.querySelectorAll('#view-sentinela [data-sentinel-edge-index],#view-sentinela [data-sentinel-observed-edge-index]').forEach(edge => edge.classList.toggle('is-selected', edge === edgeButton));
                 document.querySelectorAll('#view-sentinela [data-sentinel-component-index]').forEach(node => node.setAttribute('aria-pressed', 'false'));
             }
         }
@@ -2579,13 +2600,34 @@ function renderSentinelSubsystemTimeline(sourceEvents){
  }).join('')+'</div>';
 }
 
-function renderSentinelSubsystemMap(definition){
+function sentinelObservedComponentIndex(systemId,item){
+ const event=String(item.event||'').toLowerCase();
+ const maps={
+  orders:{order_start:0,order_submitted:1,order_created:2,order_replayed:2,checkout_error:3},
+  products:{category_view:0,product_view:1,product_modal:2,cart_open:3},
+  customer:{page_view:1,category_view:1,product_view:1,product_modal:2,cart_open:2,order_start:3,order_submitted:3,checkout_error:3},
+  approvals:{store_registration_pending:0,store_approved:1,store_rejected:2,store_deleted:3},
+  security:{threat_detected:0,security_alert:0,threat_blocked:1,blocked:1,abuse_detected:0},
+  communications:{order_created:0,outbox_queued:1,outbox_retry:3,communication_retry:3,provider_delivery_confirmed:4,whatsapp_delivery_confirmed:4}
+ };
+ const map=maps[systemId];
+ return map&&Object.prototype.hasOwnProperty.call(map,event)?map[event]:null;
+}
+function renderSentinelSubsystemMap(definition,sourceEvents,systemId){
  const items=definition.components||[];const rowCount=Math.ceil(items.length/2);const height=Math.max(220,rowCount*112+50);
  const points=items.map((label,index)=>({label,index,x:index%2===0?155:445,y:58+Math.floor(index/2)*112}));
- const edges=points.slice(1).map((point,index)=>{const from=points[index];return '<g class="sentinel-neural-edge" data-sentinel-edge-index="'+index+'" tabindex="0" role="button" aria-label="Inspeccionar conexión: '+escapeHtml(from.label)+' hacia '+escapeHtml(point.label)+'"><path d="M '+from.x+' '+from.y+' C '+(from.x+(point.x-from.x)*.45)+' '+(from.y+35)+', '+(point.x-(point.x-from.x)*.45)+' '+(point.y-35)+', '+point.x+' '+point.y+'"/><circle cx="'+((from.x+point.x)/2)+'" cy="'+((from.y+point.y)/2)+'" r="4"/></g>';}).join('');
- const nodes=points.map(point=>'<g class="sentinel-neural-node" data-sentinel-component-index="'+point.index+'" tabindex="0" role="button" aria-pressed="'+(point.index===0?'true':'false')+'" aria-label="Inspeccionar '+escapeHtml(point.label)+'"><rect x="'+(point.x-122)+'" y="'+(point.y-25)+'" width="244" height="50" rx="12"/><circle cx="'+(point.x-101)+'" cy="'+point.y+'" r="6"/><text x="'+(point.x-86)+'" y="'+(point.y+5)+'">'+escapeHtml(point.label.length>27?point.label.slice(0,26)+'…':point.label)+'</text></g>').join('');
+ const events=(sourceEvents||[]).slice().sort((a,b)=>(Date.parse(a.timestamp)||0)-(Date.parse(b.timestamp)||0));
+ const counts=new Map();const observedEdges=new Map();const groups=new Map();
+ for(const item of events){const index=sentinelObservedComponentIndex(systemId,item);if(index===null||index>=points.length)continue;counts.set(index,(counts.get(index)||0)+1);
+  if(typeof item.store==='string'&&typeof item.session==='string'&&item.session){const key=item.store+'::'+item.session;if(!groups.has(key))groups.set(key,[]);groups.get(key).push({index,item});}
+ }
+ for(const group of groups.values()){for(let i=1;i<group.length;i++){const from=group[i-1],to=group[i];if(from.index===to.index)continue;const key=from.index+'>'+to.index;const record=observedEdges.get(key)||{from:from.index,to:to.index,count:0,last:to.item};record.count++;record.last=to.item;observedEdges.set(key,record);}}
+ const baseEdges=points.slice(1).map((point,index)=>{const from=points[index];return '<g class="sentinel-neural-edge" data-sentinel-edge-index="'+index+'" tabindex="0" role="button" aria-label="Inspeccionar conexión arquitectónica: '+escapeHtml(from.label)+' hacia '+escapeHtml(point.label)+'"><path d="M '+from.x+' '+from.y+' C '+(from.x+(point.x-from.x)*.45)+' '+(from.y+35)+', '+(point.x-(point.x-from.x)*.45)+' '+(point.y-35)+', '+point.x+' '+point.y+'"/><circle cx="'+((from.x+point.x)/2)+'" cy="'+((from.y+point.y)/2)+'" r="3"/></g>';}).join('');
+ const activeEdges=[...observedEdges.values()].map((edge,index)=>{const from=points[edge.from],to=points[edge.to];if(!from||!to)return '';return '<g class="sentinel-neural-edge sentinel-neural-edge-observed" data-sentinel-observed-edge-index="'+index+'" data-from-index="'+edge.from+'" data-to-index="'+edge.to+'" data-event-count="'+edge.count+'" tabindex="0" role="button" aria-label="Recorrido observado en la misma sesión: '+escapeHtml(from.label)+' hacia '+escapeHtml(to.label)+'"><path d="M '+from.x+' '+from.y+' Q 300 '+((from.y+to.y)/2)+' '+to.x+' '+to.y+'"/><circle cx="'+((from.x+to.x)/2)+'" cy="'+((from.y+to.y)/2)+'" r="5"/></g>';}).join('');
+ const nodes=points.map(point=>{const count=counts.get(point.index)||0;return '<g class="sentinel-neural-node'+(count?' is-observed':'')+'" data-sentinel-component-index="'+point.index+'" data-event-count="'+count+'" tabindex="0" role="button" aria-pressed="false" aria-label="Inspeccionar '+escapeHtml(point.label)+(count?' · '+count+' eventos observados':' · sin eventos correlacionados')+'"><rect x="'+(point.x-122)+'" y="'+(point.y-25)+'" width="244" height="50" rx="12"/><circle cx="'+(point.x-101)+'" cy="'+point.y+'" r="6"/><text x="'+(point.x-86)+'" y="'+(point.y+5)+'">'+escapeHtml(point.label.length>27?point.label.slice(0,26)+'…':point.label)+'</text>'+(count?'<text class="sentinel-neural-count" x="'+(point.x+108)+'" y="'+(point.y-13)+'">'+count+'</text>':'')+'</g>';}).join('');
  const first=items[0]||'Componente';
- return '<div class="small fw-bold text-muted mb-2">MAPA NEURONAL INTERNO · COMPONENTES Y CONEXIONES</div><div class="sentinel-subsystem-map"><svg class="sentinel-neural-graph" viewBox="0 0 600 '+height+'" role="group" aria-label="Grafo funcional de '+escapeHtml(definition.title)+'">'+edges+nodes+'</svg><div class="sentinel-subsystem-map-note">Las líneas muestran la secuencia funcional descrita para este subsistema; no representan tráfico en vivo. Solo los eventos registrados aparecen en la trazabilidad.</div></div><div class="sentinel-subsystem-component-detail" id="sentinelSubsystemComponentDetail" aria-live="polite"><strong>'+escapeHtml(first)+'</strong><br>Selecciona un nodo para inspeccionarlo o una conexión para conocer su origen y destino.</div>';
+ const observedCount=events.filter(item=>sentinelObservedComponentIndex(systemId,item)!==null).length;
+ return '<div class="small fw-bold text-muted mb-2">MAPA NEURONAL INTERNO · ARQUITECTURA Y TELEMETRÍA</div><div class="sentinel-subsystem-map"><svg class="sentinel-neural-graph" viewBox="0 0 600 '+height+'" role="group" aria-label="Grafo funcional de '+escapeHtml(definition.title)+'">'+baseEdges+activeEdges+nodes+'</svg><div class="sentinel-subsystem-map-note"><span class="sentinel-legend-architecture"></span> Arquitectura documentada · <span class="sentinel-legend-observed"></span> Secuencia observada en la misma tienda y sesión. '+observedCount+' eventos asignados a componentes; '+observedEdges.size+' transiciones correlacionadas. La secuencia observada no demuestra por sí sola causalidad interna.</div></div><div class="sentinel-subsystem-component-detail" id="sentinelSubsystemComponentDetail" aria-live="polite"><strong>'+escapeHtml(first)+'</strong><br>Selecciona un nodo o una conexión para inspeccionar sus señales. Si no hay eventos correlacionados, el grafo no inventará actividad.</div>';
 }
 function renderSentinelaSystemDetail(systemId){
  const status=document.getElementById('sentinelSelectedStatus'),host=document.getElementById('sentinelSelectedDetails');
@@ -2607,7 +2649,7 @@ function renderSentinelaSystemDetail(systemId){
  const internalTrace='<div class="small fw-bold text-muted mt-3 mb-2">SECUENCIA INTERNA · EVENTOS OBSERVADOS</div>'+renderSentinelSubsystemTimeline(events);
  const supabaseFlows=systemId==='supabase'?'<div class="small fw-bold text-muted mt-3 mb-2">SOLICITUDES REALES DIRECTAS A SUPABASE</div><div class="list-group list-group-flush border rounded">'+(overview.supabaseActivity||[]).slice(0,100).map(item=>{const date=new Date(item.timestamp);const time=Number.isNaN(date.getTime())?'Hora no disponible':date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});const status=Number(item.statusCode||0);const tone=status>=500?'text-danger':status>=400?'text-warning-emphasis':'text-success';return '<div class="list-group-item d-flex flex-wrap justify-content-between align-items-start gap-2"><div class="min-w-0"><strong class="d-block">'+escapeHtml((item.method||'HTTP')+' '+(item.route||item.action||'/'))+'</strong><small class="text-muted">'+escapeHtml(time)+' · '+Number(item.requestCount||1).toLocaleString('es-ES')+' solicitudes agrupadas</small></div><span class="'+tone+' fw-bold">'+(status?'HTTP '+status:'REGISTRO')+'</span></div>';}).join('')+'</div>':'';
 
- host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"><div class="flex-grow-1"><strong class="d-block">'+escapeHtml(definition.title)+'</strong><p class="small text-muted mb-0 mt-1">'+escapeHtml(definition.description)+'</p></div><span class="sentinel-system-state">'+escapeHtml(state)+'</span></div><div class="row g-2 mb-3"><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>'+metricLabel+'</small><strong>'+Number(metric).toLocaleString('es-ES')+'</strong></div></div><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>EVENTOS EN LA VENTANA</small><strong>'+events.length.toLocaleString('es-ES')+'</strong></div></div><div class="col-12 col-lg-4"><div class="sentinel-system-metric"><small>ÚLTIMA SEÑAL RELACIONADA</small><strong class="sentinel-system-last">'+lastLabel+'</strong></div></div></div>'+renderSentinelSubsystemMap(definition)+'+communicationNote+supabaseFlows+productFlows+productDetails+orderFlows+internalTrace+'<p class="small text-muted mt-3 mb-0">El estado describe únicamente la telemetría consultada. La presencia de un componente en el mapa no confirma por sí sola que tenga actividad o integración operativa.</p>';
+ host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"><div class="flex-grow-1"><strong class="d-block">'+escapeHtml(definition.title)+'</strong><p class="small text-muted mb-0 mt-1">'+escapeHtml(definition.description)+'</p></div><span class="sentinel-system-state">'+escapeHtml(state)+'</span></div><div class="row g-2 mb-3"><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>'+metricLabel+'</small><strong>'+Number(metric).toLocaleString('es-ES')+'</strong></div></div><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>EVENTOS EN LA VENTANA</small><strong>'+events.length.toLocaleString('es-ES')+'</strong></div></div><div class="col-12 col-lg-4"><div class="sentinel-system-metric"><small>ÚLTIMA SEÑAL RELACIONADA</small><strong class="sentinel-system-last">'+lastLabel+'</strong></div></div></div>'+renderSentinelSubsystemMap(definition,events,systemId)+'+communicationNote+supabaseFlows+productFlows+productDetails+orderFlows+internalTrace+'<p class="small text-muted mt-3 mb-0">El estado describe únicamente la telemetría consultada. La presencia de un componente en el mapa no confirma por sí sola que tenga actividad o integración operativa.</p>';
 }
 
 function renderSentinelaStoreDetail(storeId) {
