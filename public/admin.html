@@ -1137,7 +1137,10 @@
           }
           #view-sentinela .sentinel-brain-module{min-height:0!important}
           #view-sentinela .sentinel-map3d{
-            height:clamp(340px,58dvh,560px)!important;min-height:320px!important;
+            height:clamp(460px,64dvh,620px)!important;min-height:440px!important;
+          }
+          #view-sentinela .sentinel-map3d .sentinel-webgl-labels button{
+            max-width:100px!important;padding:4px 5px!important;font-size:7px!important;
           }
           #view-sentinela .sentinel-menu-close{display:flex}
         }
@@ -1630,6 +1633,13 @@
                 <button type="button" data-sentinel-system="plans"><i class="fas fa-credit-card"></i><span>Pagos y suscripciones<small>Planes y registros</small></span></button>
                 <button type="button" data-sentinel-system="communications"><i class="fas fa-bell"></i><span>Notificaciones<small>Cola y canales de entrega</small></span></button>
                 <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i><span>Catálogo y productos<small>Vistas, fichas y carrito</small></span></button>
+                <button type="button" data-sentinel-system="agents"><i class="fas fa-robot"></i><span>Agentes por tienda<small>Automatización y conversaciones</small></span></button>
+                <div class="sentinel-nav-group">ARQUITECTURA Y SERVICIOS</div>
+                <button type="button" data-sentinel-system="frontend"><i class="fas fa-window-maximize"></i><span>Frontend<small>Interfaz que recibe las acciones</small></span></button>
+                <button type="button" data-sentinel-system="api"><i class="fas fa-diagram-project"></i><span>API y rutas<small>Entrada y distribución de solicitudes</small></span></button>
+                <button type="button" data-sentinel-system="validation"><i class="fas fa-shield-check"></i><span>Validaciones<small>Reglas, permisos y controles</small></span></button>
+                <button type="button" data-sentinel-system="server"><i class="fas fa-server"></i><span>Servidor<small>Lógica y procesamiento</small></span></button>
+                <button type="button" data-sentinel-system="response"><i class="fas fa-reply"></i><span>Respuesta HTTP<small>Resultado que vuelve al navegador</small></span></button>
                 <div class="sentinel-nav-group">INSPECCIÓN Y REGISTROS</div>
                 <button type="button" data-sentinel-open-details="flows"><i class="fas fa-route"></i><span>Recorridos reales<small>Etapas de solicitudes correlacionadas</small></span></button>
                 <button type="button" data-sentinel-open-details="activity"><i class="fas fa-wave-square"></i><span>Actividad reciente<small>Eventos y solicitudes registradas</small></span></button>
