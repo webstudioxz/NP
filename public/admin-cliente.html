@@ -859,6 +859,13 @@
         }
     }
 
+    // Elimina restos de tokens privilegiados de versiones anteriores.
+    try {
+        localStorage.removeItem('superadminToken');
+        localStorage.removeItem('superadminExpiry');
+        localStorage.removeItem('adminToken');
+        localStorage.removeItem('adminExpiry');
+    } catch (_) {}
     // La sesión central viaja en cookie HttpOnly; el propietario conserva su JWT Supabase.
     window.__centralAdminSession = false;
     async function ownerApiFetch(url, options = {}) {

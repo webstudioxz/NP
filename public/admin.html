@@ -1970,6 +1970,8 @@ function safeImageUrl(value, fallback = 'https://via.placeholder.com/40') {
 function clearSession() {
     localStorage.removeItem('superadminToken');
     localStorage.removeItem('superadminExpiry');
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminExpiry');
 }
 function saveSession() { clearSession(); }
 
