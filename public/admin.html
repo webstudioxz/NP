@@ -339,56 +339,6 @@
         .sentinel-brain-module.is-expanded .sentinel-module-note{font-size:.8rem}
         @media(max-width:575px){.sentinel-map3d{height:460px}.sentinel-brain-controls{gap:7px}.sentinel-expand-btn{padding:7px 8px;font-size:.64rem}.sentinel-brain-module.is-expanded{inset:0;border-radius:0}.sentinel-brain-module.is-expanded .sentinel-map3d{height:calc(100dvh - 190px);min-height:300px}}
 
-        /* Sentinela · nueva interfaz de mando */
-        #view-sentinela{--sentinel-ink:#172B40;--sentinel-muted:#687D91;--sentinel-line:#DCE6EF}
-        #view-sentinela .sentinel-command{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.8fr);align-items:center;gap:28px;padding:26px 30px;margin:8px 0 18px;background:linear-gradient(120deg,#101C31 0%,#172A46 58%,#203D5B 100%);border:1px solid #2C4662;border-radius:18px;color:#F3F7FC;box-shadow:0 16px 38px rgba(17,35,58,.18);position:relative;overflow:hidden}
-        #view-sentinela .sentinel-command:after{content:"";position:absolute;width:390px;height:390px;right:13%;top:-300px;border:1px solid rgba(133,192,255,.18);border-radius:50%;box-shadow:0 0 0 35px rgba(133,192,255,.025),0 0 0 75px rgba(133,192,255,.02);pointer-events:none}
-        #view-sentinela .sentinel-command-copy,#view-sentinela .sentinel-command-status{position:relative;z-index:1}
-        #view-sentinela .sentinel-command .sentinel-kicker{color:#8CB8D9;margin-bottom:11px}
-        #view-sentinela .sentinel-command-dot{width:7px;height:7px;border-radius:50%;background:#54E0C1;box-shadow:0 0 12px #54E0C1}
-        #view-sentinela .sentinel-command h2{font-size:clamp(1.35rem,2.2vw,1.9rem);font-weight:800;letter-spacing:-.04em;margin:0 0 8px;color:#F7FAFF}
-        #view-sentinela .sentinel-command p{max-width:720px;margin:0;color:#B8C9DA;font-size:.82rem;line-height:1.65}
-        #view-sentinela .sentinel-command-state{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid rgba(148,190,220,.2);border-radius:12px;background:rgba(5,17,32,.28)}
-        #view-sentinela .sentinel-state-indicator{width:10px;height:10px;border-radius:50%;background:#4CE0B0;box-shadow:0 0 0 5px rgba(76,224,176,.12),0 0 18px rgba(76,224,176,.55);flex:0 0 auto}
-        #view-sentinela .sentinel-command-state strong,#view-sentinela .sentinel-command-state small{display:block}
-        #view-sentinela .sentinel-command-state strong{font-size:.76rem;letter-spacing:.1em;color:#EAF8F5}
-        #view-sentinela .sentinel-command-state small{margin-top:3px;color:#AFC4D5;font-size:.68rem}
-        #view-sentinela .sentinel-command-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-        #view-sentinela .sentinel-command-tags span{padding:5px 7px;border:1px solid rgba(153,190,218,.18);border-radius:6px;color:#AFC6DA;font-size:.55rem;font-weight:800;letter-spacing:.07em}
-        #view-sentinela .sentinel-header h1{color:#172B40}
-        #view-sentinela .sentinel-eyebrow{color:#58748D}
-        #view-sentinela .sentinel-pulse{background:#36B995;box-shadow:0 0 0 4px rgba(54,185,149,.12)}
-        #view-sentinela .sentinel-live-pill{background:#E7F8F2;color:#147A5B;border:1px solid #C7EBDD}
-        #view-sentinela .sentinel-kpis article{border-color:#DFE8F0;border-radius:13px;box-shadow:0 5px 16px rgba(27,52,78,.045)}
-        #view-sentinela .sentinel-kpis article:first-child{border-top:3px solid #39BFA4}
-        #view-sentinela .sentinel-kpis article:nth-child(2){border-top:3px solid #4C9FE2}
-        #view-sentinela .sentinel-kpis article:nth-child(3){border-top:3px solid #8A83E8}
-        #view-sentinela .sentinel-kpis article:nth-child(4){border-top:3px solid #D8A64C}
-        #view-sentinela .sentinel-kpis article:nth-child(5){border-top:3px solid #E46B78}
-        #view-sentinela .sentinel-grid{grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);align-items:stretch;gap:16px}
-        #view-sentinela .sentinel-brain-module{grid-column:auto}
-        #view-sentinela .sentinel-module{border-color:#DFE8F0;border-radius:15px;box-shadow:0 7px 22px rgba(27,52,78,.05)}
-        #view-sentinela .sentinel-module-head{color:#213B55;margin-bottom:15px}
-        #view-sentinela .sentinel-map3d{height:510px;border-radius:13px;background:radial-gradient(ellipse at 50% 46%,#1C3554 0%,#111F35 48%,#0A1425 100%);border:1px solid #304965;box-shadow:inset 0 0 75px rgba(67,126,190,.13),0 10px 25px rgba(7,20,39,.15)}
-        #view-sentinela .sentinel-map3d:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(133,174,214,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(133,174,214,.045) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 82%,transparent)}
-        #view-sentinela #sentinelNeuralCanvas{z-index:1}
-        #view-sentinela .sentinel-webgl-labels{z-index:2}
-        #view-sentinela .sentinel-map-legend{z-index:3;padding:8px 10px;border:1px solid rgba(147,181,214,.17);border-radius:8px;background:rgba(6,16,30,.72);backdrop-filter:blur(8px);color:#C5D7E8}
-        #view-sentinela .sentinel-map-empty{z-index:3;color:#C0D2E5}
-        #view-sentinela .sentinel-event-bars{gap:16px;padding:5px 0}
-        #view-sentinela .sentinel-event-bar{grid-template-columns:minmax(80px,105px) 1fr 28px;gap:7px;font-size:.66rem}
-        #view-sentinela .sentinel-event-bar-track{height:9px;background:#EDF2F7}
-        #view-sentinela .sentinel-event-bar-fill{background:linear-gradient(90deg,#377FB7,#55C6B2)}
-        #view-sentinela .sentinel-module-note{color:#6D8194;line-height:1.6}
-        #view-sentinela .sentinel-activity{margin-top:16px}
-        #view-sentinela .sentinel-activity .table thead th{background:#F4F7FA;color:#526B80;font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid #DFE8F0}
-        #view-sentinela .sentinel-activity .table td{color:#40586D;border-color:#EDF1F5;vertical-align:middle}
-        #view-sentinela .sentinel-security-note{background:#F0F5FA;border-color:#E0E9F1;color:#5D7286}
-        #view-sentinela .sentinel-expand-btn{background:#F5F8FC;border-color:#DCE6EF;color:#35546F}
-        @media(max-width:1100px){#view-sentinela .sentinel-grid{grid-template-columns:1fr}#view-sentinela .sentinel-brain-module{grid-column:1/-1}#view-sentinela .sentinel-map3d{height:460px}}
-        @media(max-width:700px){#view-sentinela .sentinel-command{grid-template-columns:1fr;padding:20px;gap:16px}#view-sentinela .sentinel-command-tags{margin-top:8px}#view-sentinela .sentinel-map3d{height:390px}#view-sentinela .sentinel-module{padding:14px}#view-sentinela .sentinel-module-head{align-items:flex-start;flex-wrap:wrap}}
-        @media(max-width:420px){#view-sentinela .sentinel-map3d{height:340px}#view-sentinela .sentinel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#view-sentinela .sentinel-command-tags span{font-size:.49rem}}
-
         /* Central Admin · sistema de diseño y jerarquía operativa */
         :root {
             --central-navy:#102B3B;
@@ -515,126 +465,6 @@
         .btn-primary{background:#176F7D;border-color:#176F7D;box-shadow:none}
         .btn-primary:hover{background:#105C69;border-color:#105C69}
         .mobile-menu-btn{background:#176F7D;box-shadow:none}
-        /* Centinela: el mapa deja de ser una tarjeta dentro de otra tarjeta. */
-        #view-sentinela .sentinel-command{grid-template-columns:minmax(0,1fr) 280px;padding:23px 0;margin:0 0 18px;background:transparent;border:0;border-bottom:1px solid #DCE5E8;border-radius:0;color:#193847;box-shadow:none}
-        #view-sentinela .sentinel-command:after{display:none}
-        #view-sentinela .sentinel-command .sentinel-kicker{color:#64828C}
-        #view-sentinela .sentinel-command h2{color:#183847;font-size:1.45rem}
-        #view-sentinela .sentinel-command p{color:#778A93;font-size:.77rem}
-        #view-sentinela .sentinel-command-state{border:1px solid #DFE8EA;border-radius:7px;background:#fff}
-        #view-sentinela .sentinel-command-state strong{color:#28505B}
-        #view-sentinela .sentinel-command-state small{color:#81939A}
-        #view-sentinela .sentinel-command-tags span{border-color:#DDE7E9;border-radius:4px;color:#66818B}
-        #view-sentinela .sentinel-kpis{gap:10px;margin:15px 0 24px}
-        #view-sentinela .sentinel-kpis article{padding:13px 15px;border:1px solid #E1E8EA;border-radius:7px;box-shadow:none}
-        #view-sentinela .sentinel-kpis article:first-child,#view-sentinela .sentinel-kpis article:nth-child(2),#view-sentinela .sentinel-kpis article:nth-child(3),#view-sentinela .sentinel-kpis article:nth-child(4),#view-sentinela .sentinel-kpis article:nth-child(5){border-top:0}
-        #view-sentinela .sentinel-kpis strong{font-size:1.48rem;color:#173B49}
-        #view-sentinela .sentinel-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-        #view-sentinela .sentinel-brain-module{grid-column:1/-1;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
-        #view-sentinela .sentinel-brain-module .sentinel-module-head{margin:0;padding:0 0 10px;border-bottom:1px solid #E0E8EA;color:#254653;font-size:.75rem}
-        #view-sentinela .sentinel-brain-module .sentinel-module-head i{color:#187B88}
-        #view-sentinela .sentinel-map3d{height:650px;margin:0;overflow:hidden;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 52%,#102D3C 0%,#0B202D 48%,#07151F 100%);box-shadow:none;isolation:isolate}
-        #view-sentinela #sentinelNeuralCanvas{z-index:1}
-        #view-sentinela .sentinel-map3d:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(114,179,190,.035) 1px,transparent 1px),linear-gradient(rgba(114,179,190,.035) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 20%,transparent 78%)}
-        #view-sentinela .sentinel-map-legend{left:0;bottom:12px;padding:0;border:0;border-radius:0;background:transparent;color:#A9C4CB;font-size:.58rem}
-        #view-sentinela .sentinel-map-empty{color:#C0D2D9}
-        #view-sentinela .sentinel-brain-module .sentinel-module-note{max-width:980px;margin:0;padding:11px 0;color:#788C94;font-size:.67rem}
-        #view-sentinela .sentinel-grid>.sentinel-module:not(.sentinel-brain-module){padding:17px 0;background:transparent;border:0;border-top:1px solid #DFE7E9;border-radius:0;box-shadow:none}
-        #view-sentinela .sentinel-activity{padding:18px 0;background:transparent;border:0;border-top:1px solid #DFE7E9;border-radius:0;box-shadow:none}
-        #view-sentinela .sentinel-activity .table thead th{background:#F1F5F6;color:#667E87}
-        #view-sentinela .sentinel-expand-btn{border-radius:5px;background:#fff}
-        #view-sentinela .sentinel-system-nav{display:flex;gap:7px;overflow-x:auto;padding:12px 0 14px;scrollbar-width:thin;overscroll-behavior-x:contain}
-        #view-sentinela .sentinel-system-nav button{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #DCE6E9;border-radius:6px;background:#fff;color:#526D78;font:700 .66rem var(--font-body);white-space:nowrap;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
-        #view-sentinela .sentinel-system-nav button:hover{border-color:#8EBCC4;color:#176F7D}
-        #view-sentinela .sentinel-system-nav button.active{background:#E6F3F3;border-color:#7EB9BE;color:#145C68}
-        #view-sentinela .sentinel-system-nav button:focus-visible{outline:2px solid #278C9A;outline-offset:2px}
-        #view-sentinela .sentinel-component-chip{display:inline-flex;align-items:center;gap:7px;margin:0 7px 7px 0;padding:8px 10px;border:1px solid #DCE6E9;border-radius:6px;background:#F7FAFB;color:#355764;font-size:.76rem}
-        #view-sentinela .sentinel-component-chip i{color:#278C9A;font-size:.68rem}
-        #view-sentinela .sentinel-system-state{display:inline-block;padding:6px 9px;border:1px solid #DCE6E9;border-radius:5px;background:#F6FAFB;color:#47636E;font-size:.64rem;font-weight:800;letter-spacing:.035em}
-        #view-sentinela .sentinel-system-metric{height:100%;min-height:68px;padding:10px;border:1px solid #E1EAED;border-radius:6px;background:#FBFDFE}
-        #view-sentinela .sentinel-system-metric small{display:block;color:#6A818B;font-size:.6rem;font-weight:800;letter-spacing:.04em}
-        #view-sentinela .sentinel-system-metric strong{display:block;margin-top:5px;color:#173B4B;font-size:1.1rem}
-        #view-sentinela .sentinel-system-metric .sentinel-system-last{font-size:.75rem;line-height:1.35}
-        @media(max-width:575px){#view-sentinela .sentinel-system-nav{margin:0 -3px;padding:10px 3px 13px}#view-sentinela .sentinel-system-nav button{padding:8px 10px;font-size:.62rem}}
-        @media(max-width:991px){.sidebar{width:284px}.main-content{margin-left:0;padding:78px 20px 30px}#view-sentinela .sentinel-map3d{height:560px}}
-        @media(max-width:700px){#view-sentinela .sentinel-command{grid-template-columns:1fr;padding:16px 0;gap:12px}#view-sentinela .sentinel-map3d{height:460px}#view-sentinela .sentinel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#view-sentinela .sentinel-kpis article{padding:11px}#view-sentinela .sentinel-command h2{font-size:1.2rem}}
-        @media(max-width:575px){.main-content{padding:70px 13px 24px}.central-topbar{margin-bottom:22px}#view-sentinela .sentinel-map3d{height:420px}#view-sentinela .sentinel-brain-module .sentinel-module-head{align-items:center;flex-wrap:wrap}}
-        @media(prefers-reduced-motion:reduce){.nav-item,.card,.stat-card{transition:none!important}}
-
-
-        /* Centinela Central · capa visual empresarial consolidada */
-        #view-sentinela{width:100%;max-width:100%;min-width:0;color:#DCEAF5}
-        #view-sentinela .view-header{padding:18px 20px;margin:0 0 16px;border:1px solid #1B3B54;border-radius:15px;background:linear-gradient(115deg,#0B1D30,#102B43 62%,#12364A);color:#F2F8FC}
-        #view-sentinela .view-header h1,#view-sentinela .view-header .subtitle{color:#F2F8FC}
-        #view-sentinela .view-header .subtitle{opacity:.72}
-        #view-sentinela .sentinel-eyebrow{color:#8BB8CB}
-        #view-sentinela .sentinel-live-pill{background:rgba(24,185,132,.12);border:1px solid rgba(67,220,173,.28);color:#72E6C2}
-        #view-sentinela .sentinel-command{grid-template-columns:minmax(0,1fr) minmax(230px,280px);gap:18px;padding:20px 22px;margin:0 0 16px;border:1px solid #1B3B54;border-radius:14px;background:linear-gradient(120deg,#10283D,#132F49);box-shadow:0 12px 28px rgba(5,20,35,.12)}
-        #view-sentinela .sentinel-command h2{color:#F1F7FC}
-        #view-sentinela .sentinel-command p{color:#B2C6D5}
-        #view-sentinela .sentinel-command .sentinel-kicker{color:#7FD7D0}
-        #view-sentinela .sentinel-command-state{background:rgba(4,19,33,.48);border-color:rgba(113,172,202,.24)}
-        #view-sentinela .sentinel-command-state strong{color:#E7F5FA}
-        #view-sentinela .sentinel-command-state small{color:#9FB8C8}
-        #view-sentinela .sentinel-command-tags span{border-color:rgba(125,177,202,.25);color:#A9C9D8}
-        #view-sentinela .sentinel-kpis{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 16px}
-        #view-sentinela .sentinel-kpis article{min-width:0;padding:13px 14px;border:1px solid #DCE7ED;border-top:3px solid #38A8B8!important;border-radius:11px;background:#fff;box-shadow:0 5px 16px rgba(18,45,65,.045)}
-        #view-sentinela .sentinel-kpis article:nth-child(2){border-top-color:#579DE0!important}
-        #view-sentinela .sentinel-kpis article:nth-child(3){border-top-color:#887FE0!important}
-        #view-sentinela .sentinel-kpis article:nth-child(4){border-top-color:#D5A64F!important}
-        #view-sentinela .sentinel-kpis article:nth-child(5){border-top-color:#2CA88C!important}
-        #view-sentinela .sentinel-kpis article:nth-child(6){border-top-color:#DE6677!important}
-        #view-sentinela .sentinel-kpis span{color:#60788A;font-size:.65rem;line-height:1.4}
-        #view-sentinela .sentinel-kpis strong{color:#15384C;font-size:1.45rem}
-        #view-sentinela .sentinel-kpis small{color:#8799A5;font-size:.61rem}
-        #view-sentinela .sentinel-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
-        #view-sentinela .sentinel-grid>.sentinel-module{min-width:0;padding:17px 18px;border:1px solid #DCE6EC;border-radius:13px;background:#fff;box-shadow:0 5px 18px rgba(18,45,65,.045)}
-        #view-sentinela .sentinel-grid>.sentinel-outbox{grid-column:1/-1}
-        #view-sentinela .sentinel-brain-module{grid-column:1/-1!important;padding:17px 18px!important;border:1px solid #1C3B52!important;border-radius:14px!important;background:linear-gradient(145deg,#0B1D2D,#10283B 70%,#0A1B2A)!important;box-shadow:0 14px 34px rgba(5,22,37,.14)!important;overflow:hidden!important}
-        #view-sentinela .sentinel-brain-module .sentinel-module-head{padding:0 0 13px;margin:0 0 3px;border-bottom:1px solid rgba(133,180,204,.18);color:#E3F1F7}
-        #view-sentinela .sentinel-brain-module .sentinel-module-head i{color:#58D3D0}
-        #view-sentinela .sentinel-brain-module .sentinel-module-head small{color:#83AFC2}
-        #view-sentinela .sentinel-map3d{height:clamp(430px,55vw,650px);border:1px solid rgba(104,179,209,.2);border-radius:11px;background:radial-gradient(ellipse at 50% 48%,#12344B 0%,#0A2032 56%,#061522 100%);box-shadow:inset 0 0 65px rgba(39,133,171,.13);overflow:hidden}
-        #view-sentinela .sentinel-map3d:before{background-image:linear-gradient(rgba(124,181,208,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(124,181,208,.055) 1px,transparent 1px);background-size:38px 38px}
-        #view-sentinela .sentinel-map-legend{left:12px;bottom:12px;padding:8px 10px;border:1px solid rgba(137,184,205,.2);border-radius:8px;background:rgba(4,17,29,.76);color:#C2D8E4;z-index:4}
-        #view-sentinela .sentinel-flow-trace{margin:14px 0 0;padding:15px;border-color:rgba(91,178,207,.23);border-radius:10px}
-        #view-sentinela .sentinel-brain-module .sentinel-module-note{padding:12px 0 0;color:#91AFC0}
-        #view-sentinela .sentinel-grid>.sentinel-module:not(.sentinel-brain-module) .sentinel-module-head{color:#23465A}
-        #view-sentinela .sentinel-outbox-stats article{background:#F7FAFC}
-        #view-sentinela .sentinel-activity{padding:17px 18px;margin-top:14px;border:1px solid #DCE6EC;border-radius:13px;background:#fff;box-shadow:0 5px 18px rgba(18,45,65,.045)}
-        #view-sentinela .sentinel-activity .sentinel-module-head{color:#23465A}
-        #view-sentinela .sentinel-activity .table-responsive{max-width:100%;overflow-x:auto}
-        #view-sentinela .sentinel-system-nav{gap:8px;padding:13px 0}
-        #view-sentinela .sentinel-system-nav button{padding:9px 12px;border-radius:8px;background:#142F45;border-color:#2A4D65;color:#C4D8E4}
-        #view-sentinela .sentinel-system-nav button:hover{background:#1B4059;border-color:#4C8AA2;color:#fff}
-        #view-sentinela .sentinel-system-nav button.active{background:#DDF4F2;border-color:#65BDB7;color:#155E61}
-        #view-sentinela .sentinel-expand-btn{background:#16354B;border-color:#37617A;color:#D5EAF3;border-radius:8px}
-        #view-sentinela .sentinel-expand-btn:hover{background:#204B64}
-        #view-sentinela .sentinel-brain-module.is-expanded{background:#081A29!important;border:1px solid #31536A!important}
-        #view-sentinela .sentinel-brain-module.is-expanded .sentinel-module-head{color:#E3F1F7}
-        @media(max-width:1200px){#view-sentinela .sentinel-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-        @media(max-width:760px){
-          #view-sentinela .view-header{padding:15px}
-          #view-sentinela .sentinel-command{grid-template-columns:1fr;padding:16px}
-          #view-sentinela .sentinel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-          #view-sentinela .sentinel-grid>.sentinel-module{padding:13px}
-          #view-sentinela .sentinel-brain-module{padding:13px!important}
-          #view-sentinela .sentinel-map3d{height:430px}
-          #view-sentinela .sentinel-brain-module .sentinel-module-head{align-items:flex-start;gap:9px;flex-wrap:wrap}
-          #view-sentinela .sentinel-brain-controls{margin-left:auto}
-          #view-sentinela .sentinel-system-nav{margin:0;padding:12px 0;scroll-snap-type:x proximity}
-          #view-sentinela .sentinel-system-nav button{scroll-snap-align:start}
-          #view-sentinela .sentinel-flow-track{grid-template-columns:repeat(2,minmax(0,1fr))}
-          #view-sentinela .sentinel-activity{padding:13px}
-        }
-        @media(max-width:420px){
-          #view-sentinela .sentinel-map3d{height:390px}
-          #view-sentinela .sentinel-kpis article{padding:10px}
-          #view-sentinela .sentinel-kpis strong{font-size:1.2rem}
-          #view-sentinela .sentinel-map-legend{left:7px;right:7px;gap:7px;font-size:.52rem}
-        }
-
-
         /* Centinela · inspección temporal de cada subsistema */
         #view-sentinela .sentinel-subsystem-timeline{display:grid;gap:7px}
         #view-sentinela .sentinel-subsystem-event{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:start;gap:10px;padding:10px 12px;border:1px solid #E1EAF1;border-radius:9px;background:#FBFDFF}
@@ -659,38 +489,6 @@
         #view-sentinela .sentinel-event-inspector-empty{margin-top:6px;color:#8295A4;font-size:.57rem}
 
         @media(max-width:575px){#view-sentinela .sentinel-subsystem-event{grid-template-columns:8px minmax(0,1fr)}#view-sentinela .sentinel-subsystem-event-result{grid-column:2;justify-self:start}}
-        /* Centinela · estructura lateral del cerebro y módulos inspeccionables */
-        #view-sentinela .sentinel-brain-layout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:14px;align-items:stretch}
-        #view-sentinela .sentinel-structure{min-width:0;padding:15px 11px;border:1px solid #17415E;border-radius:13px;background:linear-gradient(180deg,#071B30 0%,#061426 100%);color:#E5F4FF;box-shadow:inset 0 0 28px rgba(24,117,164,.08)}
-        #view-sentinela .sentinel-structure-title{display:flex;align-items:center;gap:10px;padding:3px 8px 14px;margin-bottom:8px;border-bottom:1px solid rgba(118,181,211,.16);font-size:.76rem;font-weight:800;letter-spacing:.01em}
-        #view-sentinela .sentinel-structure-title>i{color:#53D8F1;font-size:1.25rem}
-        #view-sentinela .sentinel-structure-title small{display:block;margin-top:3px;color:#8EADC2;font-size:.65rem;font-weight:500;letter-spacing:0}
-        #view-sentinela .sentinel-system-nav{display:grid;grid-template-columns:1fr;gap:4px}
-        #view-sentinela .sentinel-nav-group{padding:11px 8px 4px;color:#6F9BB6;font-size:.56rem;font-weight:800;letter-spacing:.12em}
-        #view-sentinela .sentinel-system-nav button{display:flex;align-items:center;gap:9px;width:100%;min-width:0;padding:8px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#B8D1E2;text-align:left;font-size:.69rem;font-weight:600;transition:background .18s,border-color .18s,color .18s}
-        #view-sentinela .sentinel-system-nav button i{width:16px;flex:0 0 16px;text-align:center;color:#42C5E9}
-        #view-sentinela .sentinel-system-nav button:hover{background:rgba(37,159,204,.12);border-color:rgba(66,197,233,.2);color:#fff}
-        #view-sentinela .sentinel-system-nav button.active{background:linear-gradient(100deg,rgba(0,173,224,.24),rgba(0,111,163,.12));border-color:rgba(38,198,238,.48);color:#fff;box-shadow:inset 3px 0 #23C8F1}
-        #view-sentinela .sentinel-system-nav button.active i{color:#63E6FF}
-        #view-sentinela .sentinel-structure-foot{display:flex;align-items:flex-start;gap:7px;margin:14px 5px 0;padding-top:11px;border-top:1px solid rgba(118,181,211,.14);color:#7797AC;font-size:.57rem;line-height:1.45}
-        #view-sentinela .sentinel-structure-foot span{width:6px;height:6px;flex:0 0 6px;margin-top:4px;border-radius:50%;background:#25D5A0;box-shadow:0 0 8px #25D5A0}
-        #view-sentinela .sentinel-brain-stage{min-width:0}
-        #view-sentinela .sentinel-brain-stage .sentinel-map3d{height:510px}
-        @media(max-width:1100px){
-          #view-sentinela .sentinel-brain-layout{grid-template-columns:1fr}
-          #view-sentinela .sentinel-structure{padding:12px}
-          #view-sentinela .sentinel-structure-title{padding-bottom:9px}
-          #view-sentinela .sentinel-system-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-          #view-sentinela .sentinel-nav-group{grid-column:1/-1;padding:8px 5px 2px}
-          #view-sentinela .sentinel-structure-foot{margin-top:9px}
-        }
-        @media(max-width:575px){
-          #view-sentinela .sentinel-system-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
-          #view-sentinela .sentinel-system-nav button{padding:8px 6px;font-size:.62rem}
-          #view-sentinela .sentinel-brain-stage .sentinel-map3d{height:390px}
-        }
-
-        
         /* Centinela · interfaz de referencia reconstruida en componentes reales */
         #view-sentinela.sentinel-reference{width:100%;max-width:none;min-width:0;margin:0;padding:0;color:#EAF5FF;background:#03101F;border:1px solid #12334C;border-radius:18px;overflow:hidden;box-shadow:0 18px 55px rgba(0,13,27,.24)}
         #view-sentinela .sentinel-reference-topbar{display:grid;grid-template-columns:minmax(220px,1.25fr) minmax(170px,.9fr) repeat(3,minmax(130px,.9fr)) minmax(110px,.55fr) 38px;align-items:center;gap:10px;padding:13px 17px;background:linear-gradient(100deg,#03101F,#06192B 55%,#03101D);border-bottom:1px solid #10344E}
@@ -1438,6 +1236,10 @@
                 </article>
             </div>
 
+                    <article class="sentinel-module sentinel-activity" id="sentinelSelectedSession" aria-live="polite">
+                        <div class="sentinel-module-head"><span><i class="fas fa-diagram-project"></i> Sistema o flujo seleccionado</span><small id="sentinelSelectedStatus">VISTA GLOBAL DEL ECOSISTEMA</small></div>
+                        <div id="sentinelSelectedDetails" class="sentinel-module-note">Selecciona un subsistema o una tienda para inspeccionar su actividad registrada.</div>
+                    </article>
             <div class="sentinel-reference-footnote" id="sentinelMapNote">Las conexiones representan la arquitectura del sistema. Los impulsos y recorridos aparecen únicamente cuando se reciben eventos instrumentados.</div>
 
             <details class="sentinel-inspection-details" id="sentinelInspectionDetails">
@@ -1452,10 +1254,6 @@
                     <article class="sentinel-module sentinel-activity" id="sentinelStoreEcosystem">
                         <div class="sentinel-module-head"><span><i class="fas fa-shop"></i> Ecosistema por tienda</span><small>SEPARACIÓN MULTI-TENANT</small></div>
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Tienda</th><th>Estado</th><th>Usuarios · 5 min</th><th>Visitantes · 5 min</th><th>Sesiones · 5 min</th><th>Eventos</th><th>Última señal</th></tr></thead><tbody id="sentinelStoreRows"><tr><td colspan="7" class="text-center text-muted py-4">Cargando actividad por tienda...</td></tr></tbody></table></div>
-                    </article>
-                    <article class="sentinel-module sentinel-activity" id="sentinelSelectedSession" aria-live="polite">
-                        <div class="sentinel-module-head"><span><i class="fas fa-diagram-project"></i> Sistema o flujo seleccionado</span><small id="sentinelSelectedStatus">VISTA GLOBAL DEL ECOSISTEMA</small></div>
-                        <div id="sentinelSelectedDetails" class="sentinel-module-note">Selecciona un subsistema o una tienda para inspeccionar su actividad registrada.</div>
                     </article>
                     <article class="sentinel-module sentinel-activity" id="sentinelActivityDetail">
                         <div class="sentinel-module-head"><span><i class="fas fa-list"></i> Actividad y solicitudes recientes</span><small id="sentinelActivityDetailMeta">REGISTROS CONSULTADOS</small></div>
@@ -2530,8 +2328,13 @@ document.addEventListener('click', event => {
             if (sentinelaOverviewCache) renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
         } else {
             selectedSentinelStore=null;
+            selectedSentinelSystem=systemId;
             window.Sentinela3D?.selectSystem(systemId);
-            if (sentinelaOverviewCache) renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
+            if (sentinelaOverviewCache) {
+                renderSentinelaSystemDetail(systemId);
+                renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
+                renderSentinelaActivityRows(document.getElementById('sentinelActivityRows'), sentinelaOverviewCache.events || []);
+            }
         }
         return;
     }
@@ -2692,7 +2495,7 @@ async function loadSentinela() {
                 const stamp = new Date(item.timestamp);
                 const time = Number.isNaN(stamp.getTime()) ? '--:--:--' : stamp.toLocaleTimeString('es-ES');
                 const title = labels[item.event] || String(item.event || 'Evento').replaceAll('_',' ');
-                const icon = item.event === 'checkout_error' ? 'fa-triangle-exclamation' : item.event.includes('order') ? 'fa-cart-shopping' : item.event.includes('product') ? 'fa-box' : 'fa-wave-square';
+                const icon = item.event === 'checkout_error' ? 'fa-triangle-exclamation' : String(item.event || '').includes('order') ? 'fa-cart-shopping' : String(item.event || '').includes('product') ? 'fa-box' : 'fa-wave-square';
                 return '<div class="sentinel-preview-row"><time>' + escapeHtml(time) + '</time><i class="fas ' + icon + '"></i><span>' + escapeHtml(title) + '</span><small>' + escapeHtml(item.storeName || item.store || 'Sistema') + '</small></div>';
             }).join('') : '<div class="sentinel-preview-empty">No hay eventos recientes en la ventana consultada.</div>';
         }
