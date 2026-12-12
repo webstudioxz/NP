@@ -1588,7 +1588,7 @@
             <div class="sentinel-sidebar-title"><i class="fas fa-layer-group"></i><span><strong>Estructura del Sistema</strong><small>Capas y funciones</small></span></div>
             <nav class="sentinel-reference-nav" aria-label="Panel operativo de Centinela">
                 <div class="sentinel-nav-group">MONITOREO Y CONTROL</div>
-                <button type="button" class="active" data-sentinel-system="store"><i class="fas fa-store"></i><span>Tiendas y usuarios activos</span><b id="sentinelNavStoreCount">—</b></button>
+                <button type="button" data-sentinel-system="store"><i class="fas fa-store"></i><span>Tiendas y usuarios activos</span><b id="sentinelNavStoreCount">—</b></button>
                 <div id="sentinelSidebarStores" class="sentinel-sidebar-store-list"><span class="sentinel-sidebar-empty">Cargando tiendas...</span></div>
                 <button type="button" data-sentinel-system="security"><i class="fas fa-shield-halved"></i><span>Ataques registrados</span><b id="sentinelNavThreatCount">—</b></button>
                 <button type="button" data-sentinel-system="blocked"><i class="fas fa-user-lock"></i><span>Usuarios bloqueados</span><b id="sentinelNavBlockedCount">—</b></button>
@@ -3048,7 +3048,7 @@ function renderSentinelaOperationalPanels(data) {
     const blockedCount = document.getElementById('sentinelNavBlockedCount');
     if (blockedCount) blockedCount.textContent = String(accounts.length + ips.length);
     if (blockedRows) {
-        const accountRows = accounts.map(item => '<tr><td>CUENTA</td><td><code>' + escapeHtml(item.userId || 'ID no disponible') + '</code></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>' + escapeHtml(item.revokedAt ? new Date(item.revokedAt).toLocaleString('es-ES') : 'Sin fecha de revocación') + '</td><td><span class="badge bg-danger">ACTIVO</span></td></tr>');
+        const accountRows = accounts.map(item => '<tr><td>CUENTA</td><td><code>' + escapeHtml(item.userId || 'ID no disponible') + '</code></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>' + escapeHtml(item.revokedAt ? new Date(item.revokedAt).toLocaleString('es-ES') : 'Permanente / sin vencimiento registrado') + '</td><td><span class="badge bg-danger">ACTIVO</span></td></tr>');
         const ipRows = ips.map(item => '<tr><td>IP</td><td><code>' + escapeHtml(item.source || 'Origen oculto') + '</code></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>' + escapeHtml(item.expiresAt ? new Date(item.expiresAt).toLocaleString('es-ES') : 'Sin vencimiento') + '</td><td><span class="badge bg-danger">ACTIVO</span></td></tr>');
         blockedRows.innerHTML = accountRows.concat(ipRows).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">No hay bloqueos activos registrados.</td></tr>';
     }
