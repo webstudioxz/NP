@@ -998,7 +998,7 @@
 
 <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
 
-<div id="authCheckScreen"><div class="auth-check-card"><div class="auth-check-spinner"></div><strong>Verificando acceso seguro</strong><p id="authCheckMessage" style="color:#CBD5E1;margin:10px 0 0;font-size:.9rem;">Restaurando tu sesión administrativa…</p><button id="authRetryButton" type="button" onclick="bootstrapAdminPanel()" style="display:none;margin-top:16px;padding:9px 16px;border:1px solid #64748B;border-radius:9px;background:transparent;color:#fff;">Reintentar verificación</button></div></div>
+<div id="authCheckScreen"><div class="auth-check-card"><div class="auth-check-spinner"></div><strong>Verificando acceso seguro</strong><p id="authCheckMessage" style="color:#CBD5E1;margin:10px 0 0;font-size:.9rem;">Restaurando tu sesión administrativa…</p><button id="authRetryButton" type="button" onclick="bootstrapAdminPanel()" style="display:none;margin-top:16px;padding:9px 16px;border:1px solid #64748B;border-radius:9px;background:transparent;color:#fff;">Reintentar verificación</button><button id="authLoginFallbackButton" type="button" onclick="openAdminLogin()" style="display:none;margin:10px 0 0 8px;padding:9px 16px;border:1px solid #64748B;border-radius:9px;background:transparent;color:#fff;">Ir al inicio de sesión</button></div></div>
 
 <div id="loginScreen">
     <div class="login-card">
@@ -2244,10 +2244,13 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 });
 
 async function verifySession() {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
     try {
         const res = await fetch('/api/admin/verify-session', {
             credentials: 'same-origin',
-            cache: 'no-store'
+            cache: 'no-store',
+            signal: controller.signal
         });
         if (res.status === 401) {
             clearSession();
@@ -2260,15 +2263,26 @@ async function verifySession() {
         return false;
     } catch {
         return null;
+    } finally {
+        clearTimeout(timeout);
     }
+}
+
+function openAdminLogin() {
+    document.getElementById('authCheckScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('passInput')?.focus();
 }
 
 async function bootstrapAdminPanel() {
     const check = document.getElementById('authCheckScreen');
     const message = document.getElementById('authCheckMessage');
     const retry = document.getElementById('authRetryButton');
+    const loginFallback = document.getElementById('authLoginFallbackButton');
     check.style.display = 'flex';
     retry.style.display = 'none';
+    loginFallback.style.display = 'none';
     message.textContent = 'Restaurando tu sesión administrativa…';
 
     const valid = await verifySession();
@@ -2278,14 +2292,13 @@ async function bootstrapAdminPanel() {
         return;
     }
     if (valid === false) {
-        check.style.display = 'none';
-        document.getElementById('app').style.display = 'none';
-        document.getElementById('loginScreen').style.display = 'flex';
+        openAdminLogin();
         return;
     }
 
-    message.textContent = 'No se pudo verificar la sesión por un problema de conexión. Tu acceso guardado no se ha eliminado.';
+    message.textContent = 'El servidor no respondió a tiempo o no pudo verificar la sesión. Puedes reintentar o iniciar sesión nuevamente.';
     retry.style.display = 'inline-block';
+    loginFallback.style.display = 'inline-block';
 }
 
 async function showApp() {
