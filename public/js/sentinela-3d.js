@@ -551,11 +551,11 @@
       const diffuse=Math.abs(nx*light.x+ny*light.y+nz*light.z);
       const rim=Math.pow(Math.abs(nz),5);
       const shade=.28+.58*diffuse+.14*rim;
-      const base=sideIndex===0?[.12,.72,.66]:[.16,.43,.86];
+      const base=sideIndex===0?[.18,.92,.84]:[.22,.56,1.0];
       const color=[base[0]*shade,base[1]*shade,base[2]*shade];
-      pushVertex(surfaces,p0,color,1,.34);
-      pushVertex(surfaces,p1,color,1,.34);
-      pushVertex(surfaces,p2,color,1,.34);
+      pushVertex(surfaces,p0,color,1,.56);
+      pushVertex(surfaces,p1,color,1,.56);
+      pushVertex(surfaces,p2,color,1,.56);
     }
     // Vista global: arquitectura completa. Vista de tienda: solo su rama y sus usuarios.
     const storeBranchEdges = [
@@ -689,16 +689,32 @@
     let layer=host.querySelector('.sentinel-webgl-labels');
     if(!layer){
       layer=document.createElement('div');layer.className='sentinel-webgl-labels';
-      layer.setAttribute('aria-hidden','true');
+      layer.setAttribute('aria-label','Nodos interactivos del mapa Centinela');
       Object.assign(layer.style,{position:'absolute',inset:'0',pointerEvents:'none',overflow:'hidden'});
+      layer.addEventListener('click',event=>{
+        const button=event.target.closest('[data-sentinel-node]');
+        if(!button)return;
+        event.preventDefault();
+        selectNode(button.getAttribute('data-sentinel-node'));
+      });
+      layer.addEventListener('keydown',event=>{
+        if(event.key!=='Enter'&&event.key!==' ')return;
+        const button=event.target.closest('[data-sentinel-node]');
+        if(!button)return;
+        event.preventDefault();
+        selectNode(button.getAttribute('data-sentinel-node'));
+      });
       host.appendChild(layer);
     }
     if(layer.childElementCount!==systems.length){
       layer.replaceChildren();
       systems.forEach(n=>{
-        const el=document.createElement('span');el.dataset.system=n.id;
+        const el=document.createElement('button');el.type='button';el.dataset.system=n.id;el.dataset.sentinelNode=n.id;
         el.textContent=n.label;
-        Object.assign(el.style,{position:'absolute',font:'800 9px system-ui',letterSpacing:'.045em',color:'#E4FAFC',whiteSpace:'nowrap',maxWidth:'140px',overflow:'hidden',textOverflow:'ellipsis',padding:'4px 6px',borderRadius:'6px',background:'rgba(5,20,34,.82)',border:'1px solid rgba(119,210,220,.30)',textShadow:'0 1px 4px #061421',transform:'translate(-50%, 0)'});
+        el.setAttribute('aria-label','Inspeccionar '+n.label);
+        Object.assign(el.style,{position:'absolute',appearance:'none',cursor:'pointer',pointerEvents:'auto',font:'800 9px system-ui',letterSpacing:'.045em',color:'#E4FAFC',whiteSpace:'nowrap',maxWidth:'140px',overflow:'hidden',textOverflow:'ellipsis',padding:'5px 7px',borderRadius:'7px',background:'rgba(5,20,34,.94)',border:'1px solid rgba(119,210,220,.58)',boxShadow:'0 2px 9px rgba(0,0,0,.28)',textShadow:'0 1px 4px #061421',transform:'translate(-50%, 0)'});
+        el.addEventListener('focus',()=>{el.style.borderColor='#7CF5E8';el.style.boxShadow='0 0 0 2px rgba(70,230,210,.25)';});
+        el.addEventListener('blur',()=>{el.style.borderColor='rgba(119,210,220,.58)';el.style.boxShadow='0 2px 9px rgba(0,0,0,.28)';});
         layer.appendChild(el);
       });
     }
@@ -741,6 +757,26 @@
     }
   }
 
+  function selectNode(nodeId){
+    const system=byId(nodeId);
+    if(!system)return false;
+    if(system.kind==='user')return window.Sentinela3D?.selectSession(system.flowId)===true;
+    if(system.kind==='store'){
+      selectedSystemId=null;
+      selectedStoreId=system.id.slice(6);
+      selectedSession=null;
+      storeFocusAt=performance.now();
+      window.dispatchEvent(new CustomEvent('sentinela:store-select',{detail:{storeId:selectedStoreId,store:system.label}}));
+    }else{
+      selectedStoreId=null;
+      selectedSession=null;
+      selectedSystemId=system.id;
+      window.dispatchEvent(new CustomEvent('sentinela:system-select',{detail:{systemId:system.id,system:system.label||system.id}}));
+    }
+    setBrainExpanded(true);
+    if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
+    return true;
+  }
   function handleCanvasClick(event){
     const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
     let found=null,best=Infinity;
@@ -748,33 +784,7 @@
       const p=projectToScreen(hit.point),d=Math.hypot(x-p.x,y-p.y);
       if(d<hit.r&&d<best){found=hit;best=d;}
     }
-    if(!found)return;
-    if(found.session){
-      selectedSession=found.id;
-      const session=sessions.get(found.id);
-      if(session?.store){
-        selectedStoreId=session.store;
-        storeFocusAt=performance.now();
-        window.dispatchEvent(new CustomEvent('sentinela:store-select',{detail:{storeId:session.store,store:session.storeName||session.store}}));
-      }
-      window.dispatchEvent(new CustomEvent('sentinela:session-select',{detail:{
-        sessionId:session?.sessionId||found.id,flowId:found.id,session:session?{...session,history:session.history.slice().reverse()}:null
-      }}));
-    }else{
-      const system=byId(found.id);
-      if(system?.kind==='store'){
-        selectedSystemId=null;
-        selectedStoreId=system.id.slice(6);
-        selectedSession=null;
-        storeFocusAt=performance.now();
-        window.dispatchEvent(new CustomEvent('sentinela:store-select',{detail:{storeId:selectedStoreId,store:system.label}}));
-      }else{
-        selectedStoreId=null;
-        selectedSession=null;
-        selectedSystemId=found.id;
-        window.dispatchEvent(new CustomEvent('sentinela:system-select',{detail:{systemId:found.id,system:system?.label||found.id}}));
-      }
-    }
+    if(found)selectNode(found.id);
   }
   // Reactiva el render cuando el Panel Central revela una sección que estaba oculta.
   // Evita conservar el tamaño cero calculado durante el arranque inicial.
