@@ -752,8 +752,9 @@
     if(!host)return;
     let layer=host.querySelector('.sentinel-webgl-labels');
     if(!layer){
-      layer=document.createElement('div');layer.className='sentinel-webgl-labels';
-      layer.setAttribute('aria-label','Nodos interactivos del mapa Centinela');
+      layer=document.createElement('div');
+      layer.className='sentinel-webgl-labels';
+      layer.setAttribute('aria-label','Puntos interactivos del mapa neuronal');
       Object.assign(layer.style,{position:'absolute',inset:'0',zIndex:'3',pointerEvents:'none',overflow:'hidden'});
       layer.addEventListener('click',event=>{
         const button=event.target.closest('[data-sentinel-node]');
@@ -766,54 +767,46 @@
     if(layer.childElementCount!==systems.length){
       layer.replaceChildren();
       systems.forEach(n=>{
-        const el=document.createElement('button');el.type='button';el.dataset.system=n.id;el.dataset.sentinelNode=n.id;
-        el.textContent=n.label;
+        const el=document.createElement('button');
+        el.type='button';
+        el.dataset.system=n.id;
+        el.dataset.sentinelNode=n.id;
         el.setAttribute('aria-label','Inspeccionar '+n.label);
-        Object.assign(el.style,{position:'absolute',appearance:'none',cursor:'pointer',pointerEvents:'auto',touchAction:'manipulation',minHeight:'32px',font:'800 9px system-ui',letterSpacing:'.045em',color:'#E4FAFC',whiteSpace:'nowrap',maxWidth:'140px',overflow:'hidden',textOverflow:'ellipsis',padding:'5px 7px',borderRadius:'7px',background:'rgba(5,20,34,.94)',border:'1px solid rgba(119,210,220,.58)',boxShadow:'0 2px 9px rgba(0,0,0,.28)',textShadow:'0 1px 4px #061421',transform:'translate(-50%, 0)'});
-        el.addEventListener('focus',()=>{el.style.borderColor='#7CF5E8';el.style.boxShadow='0 0 0 2px rgba(70,230,210,.25)';});
-        el.addEventListener('blur',()=>{el.style.borderColor='rgba(119,210,220,.58)';el.style.boxShadow='0 2px 9px rgba(0,0,0,.28)';});
+        el.title=n.label;
+        Object.assign(el.style,{
+          position:'absolute',appearance:'none',cursor:'pointer',pointerEvents:'auto',
+          touchAction:'manipulation',width:'13px',height:'13px',minWidth:'13px',minHeight:'13px',
+          padding:'0',borderRadius:'50%',transform:'translate(-50%,-50%)',
+          background:n.x<0?'rgba(48,235,213,.96)':'rgba(75,160,255,.96)',
+          border:'2px solid rgba(226,250,255,.92)',
+          boxShadow:n.x<0?'0 0 9px rgba(48,235,213,.8),0 0 19px rgba(48,235,213,.38)':'0 0 9px rgba(75,160,255,.8),0 0 19px rgba(75,160,255,.38)',
+          fontSize:'0',lineHeight:'0',color:'transparent'
+        });
+        el.addEventListener('focus',()=>{el.style.transform='translate(-50%,-50%) scale(1.45)';el.style.boxShadow='0 0 0 4px rgba(104,241,231,.2),0 0 18px rgba(104,241,231,.95)';});
+        el.addEventListener('blur',()=>{el.style.transform='translate(-50%,-50%)';});
         layer.appendChild(el);
       });
     }
-    const placed=[];
-    const mobile=width<700;
-    const priority={supabase:0,server:1,web:2,frontend:3,store:4,products:5,orders:6,security:7,admin:8,customer:9,google:10,staff:11,plans:12,approvals:13,communications:14};
-    const ordered=[...layer.children].sort((a,b)=>(priority[a.dataset.system]??50)-(priority[b.dataset.system]??50));
-    for(const el of ordered){
-      const n=byId(el.dataset.system);if(!n)continue;
+    for(const el of layer.children){
+      const n=byId(el.dataset.system);
+      if(!n)continue;
       if(n.kind==='user'&&selectedStoreId&&(dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId||(selectedSession&&n.flowId!==selectedSession))){el.style.display='none';continue;}
       if(n.kind==='user'&&!selectedStoreId&&n.flowId!==selectedSession){el.style.display='none';continue;}
       if(selectedStoreId&&!n.kind&&!['store:'+selectedStoreId,'products','orders','server','supabase'].includes(n.id)){el.style.display='none';continue;}
       if(n.kind==='store'){
-        const selected = selectedStoreId && n.id === 'store:' + selectedStoreId;
-        const sparseLabel = Number.isInteger(n.storeIndex) && n.storeIndex % 8 === 0;
-        const priorityStatus = n.status === 'pending' || n.status === 'rejected';
-        if(selectedStoreId ? !selected : (!sparseLabel && !priorityStatus)){el.style.display='none';continue;}
+        const selected=selectedStoreId&&n.id==='store:'+selectedStoreId;
+        const sparseLabel=Number.isInteger(n.storeIndex)&&n.storeIndex%8===0;
+        const priorityStatus=n.status==='pending'||n.status==='rejected';
+        if(selectedStoreId?!selected:(!sparseLabel&&!priorityStatus)){el.style.display='none';continue;}
       }
       el.style.display='';
       const p=projectToScreen(n);
-      const maxWidth=Math.min(mobile?116:140,Math.max(72,width-20));
-      el.style.maxWidth=maxWidth+'px';
-      const half=Math.min(maxWidth/2,Math.max(36,el.offsetWidth/2));
-      const x=Math.max(half+8,Math.min(width-half-8,p.x));
-      const labelOffset=n.id==='supabase'?-42:n.id==='security'?18:11;
-      const yBase=Math.max(8,Math.min(height-30,p.y+labelOffset));
-      let y=yBase,attempt=0;
-      const labelHeight=mobile?34:24;
-      const overlaps=value=>placed.some(item=>Math.abs(item.x-x)<(item.half+half+5)&&Math.abs(item.y-value)<labelHeight);
-      const maxY=Math.max(8,height-labelHeight-6);
-      while(overlaps(y)&&attempt<14){
-        const step=Math.ceil((attempt+1)/2)*(labelHeight+4);
-        const offset=(attempt%2===0?1:-1)*step;
-        y=Math.max(8,Math.min(maxY,yBase+offset));
-        attempt++;
-      }
-      // Nunca ocultar un subsistema por una colisión de etiquetas:
-      // si el espacio es limitado, conserva el nodo visible y prioriza su selección.
-      placed.push({x,y,half});
-      el.style.fontSize=mobile?'8px':'9px';
-      el.style.transform='translate(-50%, 0)';
-      el.style.left=x+'px';el.style.top=y+'px';
+      el.style.left=Math.max(9,Math.min(width-9,p.x))+'px';
+      el.style.top=Math.max(9,Math.min(height-9,p.y))+'px';
+      const selected=selectedSystemId===n.id||(n.kind==='store'&&selectedStoreId&&n.id==='store:'+selectedStoreId);
+      el.style.transform=selected?'translate(-50%,-50%) scale(1.55)':'translate(-50%,-50%)';
+      el.style.background=selected?'#FFFFFF':(n.x<0?'rgba(48,235,213,.96)':'rgba(75,160,255,.96)');
+      el.style.zIndex=selected?'2':'1';
     }
   }
 
