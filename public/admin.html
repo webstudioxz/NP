@@ -2692,7 +2692,7 @@ async function loadSentinela() {
         if (sidebarStores) sidebarStores.innerHTML = storeList.length ? storeList.slice(0, 6).map(store => '<button type="button" data-sentinel-store="' + escapeHtml(store.id) + '" title="Inspeccionar ' + escapeHtml(store.name || store.id) + '"><span></span><span>' + escapeHtml(store.name || store.id) + '</span><small>' + Number(store.activeSessions || 0).toLocaleString('es-ES') + ' ses.</small></button>').join('') : '<span class="sentinel-sidebar-empty">No hay tiendas en la consulta.</span>';
 
         try {
-            window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || [], data.communicationOutbox?.recent || []);
+            window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || [], data.communicationOutbox?.recent || [], data.communicationOutbox?.deliveries || []);
         } catch (rendererError) {
             console.error('[Sentinela] Falló el renderizador visual; se conserva la carga de telemetría y amenazas:', rendererError);
             document.getElementById('sentinelMap3d')?.setAttribute('data-renderer-status', 'webgl-runtime-error');
@@ -4562,7 +4562,7 @@ async function guardarPrivacidad() {
 window.addEventListener('load', bootstrapAdminPanel);
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261212-session-trace-21" defer></script>
+<script src="/js/sentinela-3d.js?v=20261212-delivery-trace-22" defer></script>
 <script src="/js/sentinela-flow.js?v=20261212-session-tenant-scope-8" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
