@@ -638,6 +638,13 @@
           #view-sentinela .sentinel-inspection-content .sentinel-module-head small{font-size:.55rem}
         }
         #view-sentinela .sentinel-inspection-content .sentinel-module{min-width:0;padding:14px;border:1px solid #1A4059;border-radius:10px;background:#081E31;color:#D5E9F5}
+        /* Los paneles operativos son excluyentes: la clase .sentinel-module no debe anular el atributo hidden. */
+        #view-sentinela .sentinel-inspection-content > .sentinel-module[hidden]{
+          display:none!important;
+        }
+        #view-sentinela .sentinel-inspection-content > .sentinel-module:not([hidden]){
+          display:block;
+        }
         #view-sentinela .sentinel-inspection-content .sentinel-module-head{color:#D9EDF7}
         #view-sentinela .sentinel-inspection-content .sentinel-module-note{color:#8EADBF}
         #view-sentinela .sentinel-inspection-content .table{color:#D4E7F2}
