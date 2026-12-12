@@ -1909,13 +1909,11 @@ async function showApp() {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
     await refreshAllData();
-    await loadSolicitudes();
-    if (window.solicitudesRefreshTimer) clearInterval(window.solicitudesRefreshTimer);
-    window.solicitudesRefreshTimer = setInterval(() => loadSolicitudes(), 30000);
     let savedSection = null;
     try { savedSection = sessionStorage.getItem('centralPanelSection'); } catch (_) {}
     const initialSection = savedSection && document.getElementById(`view-${savedSection}`) ? savedSection : 'dashboard';
     showSection(initialSection);
+    if (initialSection !== 'solicitudes') await loadSolicitudes();
     if (window.AdminNotifications) AdminNotifications.init().catch(console.error);
 }
 
@@ -2470,7 +2468,16 @@ function showSection(section) {
     if (section === 'planes') loadPlanes();
     if (section === 'privacidad') loadPrivacidad();
     if (section === 'pagos') loadPagos();
-    if (section === 'solicitudes') loadSolicitudes();
+    if (window.solicitudesRefreshTimer) {
+        clearInterval(window.solicitudesRefreshTimer);
+        window.solicitudesRefreshTimer = null;
+    }
+    if (section === 'solicitudes') {
+        loadSolicitudes();
+        window.solicitudesRefreshTimer = setInterval(() => {
+            if (document.getElementById('view-solicitudes')?.style.display !== 'none') loadSolicitudes();
+        }, 30000);
+    }
     if (section === 'seguridad') loadSeguridad();
     if (section === 'configpagos') loadConfigPagos();
     if (section === 'contacto') loadPlatformContact();
@@ -4219,7 +4226,7 @@ async function guardarPrivacidad() {
 window.addEventListener('load', bootstrapAdminPanel);
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261211-layered-topology-7" defer></script>
+<script src="/js/sentinela-3d.js?v=20261212-brain-renderer-8" defer></script>
 <script src="/js/sentinela-flow.js?v=20261211-live-route-5" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
