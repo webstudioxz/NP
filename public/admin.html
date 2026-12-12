@@ -786,6 +786,57 @@
           }
         }
 
+        /* Corrección de navegación responsive y Centinela inmersivo */
+        @media (max-width: 991px) {
+          .sidebar { transform: translateX(-105%); width: min(284px, 88vw); }
+          .sidebar.active { transform: translateX(0); }
+          .mobile-menu-btn { display: flex !important; }
+          .main-content { margin-left: 0 !important; width: 100%; min-width: 0; }
+          .central-topbar { padding-left: 56px; }
+        }
+        @media (max-width: 575px) {
+          .main-content { padding: 70px 12px 22px; }
+          .central-topbar { padding-left: 54px; }
+          .view-header { gap: 10px; }
+          .view-header > * { min-width: 0; max-width: 100%; }
+          .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .table-responsive { width: 100%; }
+        }
+        #view-sentinela .sentinel-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; min-width:0; }
+        #view-sentinela .sentinel-header-actions button { width:36px; height:36px; flex:0 0 36px; display:grid; place-items:center; border:1px solid #155174; border-radius:9px; background:#08243A; color:#70DFFF; }
+        #view-sentinela .sentinel-header-actions .sentinel-exit { color:#A9D5E8; }
+        #view-sentinela .sentinel-header-actions .sentinel-menu-toggle { display:none; }
+        @media (max-width:1250px) {
+          #view-sentinela .sentinel-reference-topbar { grid-template-columns:minmax(190px,1fr) minmax(150px,.8fr) repeat(3,minmax(110px,.75fr)) minmax(110px,.55fr) 116px; }
+        }
+        @media (max-width:1000px) {
+          #view-sentinela .sentinel-reference-topbar { grid-template-columns:1fr 1fr 1fr; }
+          #view-sentinela .sentinel-header-actions { grid-column:3; justify-self:end; }
+          #view-sentinela .sentinel-reference-sidebar { position:relative; transform:none; }
+        }
+        @media (max-width:720px) {
+          #view-sentinela .sentinel-reference-topbar { grid-template-columns:minmax(0,1fr) auto; }
+          #view-sentinela .sentinel-brand { grid-column:1/-1; }
+          #view-sentinela .sentinel-reference-status { grid-column:1; grid-row:2; }
+          #view-sentinela .sentinel-header-actions { grid-column:2; grid-row:2; }
+          #view-sentinela .sentinel-header-actions .sentinel-menu-toggle { display:grid; }
+          #view-sentinela .sentinel-app-grid { display:block; }
+          #view-sentinela .sentinel-reference-sidebar {
+            position:fixed; inset:0 auto 0 0; z-index:50;
+            width:min(320px,88vw); max-height:100dvh; overflow-y:auto;
+            transform:translateX(-105%); transition:transform .22s ease;
+            border-right:1px solid #1A5C78; border-bottom:0;
+            box-shadow:20px 0 55px rgba(0,0,0,.48);
+          }
+          #view-sentinela.sentinel-menu-open .sentinel-reference-sidebar { transform:translateX(0); }
+          #view-sentinela.sentinel-menu-open:after {
+            content:""; position:fixed; inset:0; z-index:40;
+            background:rgba(0,8,18,.62); pointer-events:none;
+          }
+          #view-sentinela .sentinel-reference-main { position:relative; z-index:1; padding:10px; }
+          #view-sentinela .sentinel-map3d { height:min(58dvh,520px); min-height:310px; }
+        }
+
 </style>
 </head>
 <body>
@@ -1249,7 +1300,7 @@
         <div class="sentinel-top-kpi"><i class="fas fa-users"></i><span>Usuarios activos<strong id="sentinelActiveUsers">—</strong><small>Visitantes: <span id="sentinelActiveVisitors">—</span></small></span></div>
         <div class="sentinel-top-kpi"><i class="fas fa-bolt"></i><span>Eventos · 24 h<strong id="sentinelEvents24h">—</strong><small>Registros consultados</small></span></div>
         <div class="sentinel-clock"><i class="far fa-clock"></i><strong id="sentinelClock">--:--:--</strong><small id="sentinelUpdatedAt">SIN ACTUALIZAR</small></div>
-        <button type="button" class="sentinel-refresh" onclick="loadSentinela()" aria-label="Actualizar telemetría" title="Actualizar telemetría"><i class="fas fa-sync-alt"></i></button>
+        <div class="sentinel-header-actions"><button type="button" class="sentinel-menu-toggle" onclick="toggleSentinelMenu()" aria-label="Abrir menú de Centinela" title="Estructura del sistema"><i class="fas fa-bars"></i></button><button type="button" class="sentinel-exit" onclick="showSection('dashboard')" aria-label="Volver a administración central" title="Volver a administración central"><i class="fas fa-arrow-left"></i></button><button type="button" class="sentinel-refresh" onclick="loadSentinela()" aria-label="Actualizar telemetría" title="Actualizar telemetría"><i class="fas fa-sync-alt"></i></button></div>
     </header>
 
     <div class="sentinel-app-grid">
@@ -1945,6 +1996,12 @@ function showToast(msg, type = 'success') {
 }
 
 function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+function toggleSentinelMenu(force) {
+    const view = document.getElementById('view-sentinela');
+    if (!view) return;
+    const open = typeof force === 'boolean' ? force : !view.classList.contains('sentinel-menu-open');
+    view.classList.toggle('sentinel-menu-open', open);
+}
 
 function formatDate(d) {
     if (!d) return 'Sin fecha asignada';
@@ -2704,6 +2761,7 @@ async function loadSentinela() {
 
 function showSection(section) {
     document.body.classList.toggle('centinela-active', section === 'sentinela');
+    if (section !== 'sentinela') toggleSentinelMenu(false);
     if (typeof section === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(section) && document.getElementById(`view-${section}`)) {
         try { sessionStorage.setItem('centralPanelSection', section); } catch (_) { /* El panel sigue funcionando sin almacenamiento de pestaña. */ }
     }
