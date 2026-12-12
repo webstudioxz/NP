@@ -652,6 +652,7 @@
 
 <script>
     let supabaseClient;
+    let supabaseInitPromise = null;
     let currentUser;
     let myStore = null;
 
@@ -832,10 +833,30 @@
     }
 
     async function initSupabase() {
-        const res = await fetch('/api/public-config');
-        const config = await res.json();
-        supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
-        window.supabaseClient = supabaseClient;
+        if (supabaseClient?.auth) return supabaseClient;
+        if (supabaseInitPromise) return supabaseInitPromise;
+
+        supabaseInitPromise = (async () => {
+            if (!window.supabase?.createClient) {
+                throw new Error('El módulo de autenticación no está disponible.');
+            }
+            const res = await fetch('/api/public-config', { cache: 'no-store' });
+            if (!res.ok) throw new Error('No se pudo obtener la configuración de autenticación.');
+            const config = await res.json();
+            if (!config?.supabaseUrl || !config?.supabaseAnonKey) {
+                throw new Error('La configuración de autenticación no está disponible.');
+            }
+            supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+            window.supabaseClient = supabaseClient;
+            return supabaseClient;
+        })();
+
+        try {
+            return await supabaseInitPromise;
+        } catch (error) {
+            supabaseInitPromise = null;
+            throw error;
+        }
     }
 
     // El servidor valida el token central o, en su defecto, la sesión del propietario.
