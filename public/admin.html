@@ -647,6 +647,17 @@
         #view-sentinela .sentinel-subsystem-event-result{padding:4px 6px;border:1px solid #DCE8EF;border-radius:6px;color:#4B7188;font-size:.55rem;font-weight:800;white-space:nowrap}
         #view-sentinela .sentinel-subsystem-event.is-error .sentinel-subsystem-event-result{border-color:#F2CDD3;color:#B83F55;background:#FFF6F7}
         #view-sentinela .sentinel-subsystem-empty{padding:12px;border:1px dashed #D5E2EB;border-radius:9px;color:#71869A;font-size:.68rem}
+        #view-sentinela .sentinel-event-inspector{margin-top:7px;border-top:1px solid #E6EDF2;padding-top:6px}
+        #view-sentinela .sentinel-event-inspector summary{color:#267C9A;font-size:.62rem;font-weight:700;cursor:pointer;list-style:none}
+        #view-sentinela .sentinel-event-inspector summary::-webkit-details-marker{display:none}
+        #view-sentinela .sentinel-event-inspector summary:after{content:'＋';margin-left:6px}
+        #view-sentinela .sentinel-event-inspector[open] summary:after{content:'−'}
+        #view-sentinela .sentinel-event-inspector dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:6px;margin:8px 0 2px}
+        #view-sentinela .sentinel-event-inspector dl div{padding:6px 8px;border-radius:6px;background:#F1F6F9;min-width:0}
+        #view-sentinela .sentinel-event-inspector dt{font-size:.54rem;color:#71869A;font-weight:700;text-transform:uppercase}
+        #view-sentinela .sentinel-event-inspector dd{margin:2px 0 0;color:#24435B;font-size:.64rem;overflow-wrap:anywhere}
+        #view-sentinela .sentinel-event-inspector-empty{margin-top:6px;color:#8295A4;font-size:.57rem}
+
         @media(max-width:575px){#view-sentinela .sentinel-subsystem-event{grid-template-columns:8px minmax(0,1fr)}#view-sentinela .sentinel-subsystem-event-result{grid-column:2;justify-self:start}}
         /* Centinela · estructura lateral del cerebro y módulos inspeccionables */
         #view-sentinela .sentinel-brain-layout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:14px;align-items:stretch}
@@ -2224,7 +2235,18 @@ function renderSentinelSubsystemTimeline(sourceEvents){
   const outcome=item.statusCode?'HTTP '+String(item.statusCode):item.errorCode?'ERROR '+String(item.errorCode):'EVENTO REGISTRADO';
   const context=[item.method?String(item.method):null,item.store?'Tienda '+String(item.store):null,item.session?'Sesión '+String(item.session).slice(0,12):null,item.durationMs!==undefined?'Latencia '+String(item.durationMs)+' ms':null].filter(Boolean).join(' · ');
   const failed=Number(item.statusCode)>=400||Boolean(item.errorCode);
-  return '<article class="sentinel-subsystem-event'+(failed?' is-error':'')+'"><span class="sentinel-subsystem-event-dot"></span><div class="sentinel-subsystem-event-body"><div class="sentinel-subsystem-event-head"><strong>'+escapeHtml(eventName)+'</strong><time>'+escapeHtml(time)+'</time></div><div class="sentinel-subsystem-event-route">'+escapeHtml(route)+'</div><div class="sentinel-subsystem-event-meta">'+escapeHtml(context||'Sin metadatos adicionales')+'</div></div><span class="sentinel-subsystem-event-result">'+escapeHtml(outcome)+'</span></article>';
+  const details=[
+   item.method?['Método',String(item.method)]:null,
+   item.statusCode?['Respuesta HTTP',String(item.statusCode)]:null,
+   item.errorCode?['Código de error',String(item.errorCode)]:null,
+   item.store?['Ámbito de tienda',String(item.store)]:null,
+   item.session?['Sesión correlacionada',String(item.session).slice(0,18)]:null,
+   item.durationMs!==undefined?['Duración registrada',String(item.durationMs)+' ms']:null,
+   item.requestCount!==undefined?['Solicitudes agrupadas',String(item.requestCount)]:null,
+   item.action?['Acción',String(item.action)]:null
+  ].filter(Boolean);
+  const detailMarkup=details.length?'<details class="sentinel-event-inspector"><summary>Inspeccionar señal y metadatos</summary><dl>'+details.map(pair=>'<div><dt>'+escapeHtml(pair[0])+'</dt><dd>'+escapeHtml(pair[1])+'</dd></div>').join('')+'</dl></details>':'<div class="sentinel-event-inspector-empty">La señal no contiene metadatos adicionales.</div>';
+  return '<article class="sentinel-subsystem-event'+(failed?' is-error':'')+'"><span class="sentinel-subsystem-event-dot"></span><div class="sentinel-subsystem-event-body"><div class="sentinel-subsystem-event-head"><strong>'+escapeHtml(eventName)+'</strong><time>'+escapeHtml(time)+'</time></div><div class="sentinel-subsystem-event-route">'+escapeHtml(route)+'</div><div class="sentinel-subsystem-event-meta">'+escapeHtml(context||'Sin metadatos adicionales')+'</div>'+detailMarkup+'</div><span class="sentinel-subsystem-event-result">'+escapeHtml(outcome)+'</span></article>';
  }).join('')+'</div>';
 }
 
