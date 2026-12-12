@@ -1003,6 +1003,21 @@
 #view-sentinela .sentinel-neural-edge-observed.is-selected path{stroke:#FFFFFF;stroke-width:5}
 
         /* Centinela · navegación clara y desplazamiento con un único contenedor */
+        /* Arquitectura neuronal: lectura adaptable en teléfono vertical y escritorio */
+        #view-sentinela .legend-architecture{background:#8BD9FF;box-shadow:0 0 8px #8BD9FF}
+        #view-sentinela .sentinel-brain-caption{flex-wrap:wrap;align-items:flex-start;line-height:1.5}
+        #view-sentinela .sentinel-map3d .sentinel-webgl-labels button{font-size:clamp(7px,.62vw,9px)!important;max-width:148px}
+        @media(max-width:700px){
+          #view-sentinela .sentinel-map3d{height:clamp(500px,68dvh,620px)!important;min-height:500px!important}
+          #view-sentinela .sentinel-map3d .sentinel-webgl-labels button{max-width:92px!important;padding:4px 5px!important;font-size:7px!important;line-height:1.15!important}
+          #view-sentinela .sentinel-map-legend{left:6px;right:6px;bottom:6px;gap:7px;padding:5px 6px;font-size:.48rem}
+          #view-sentinela .sentinel-brain-caption{display:grid;grid-template-columns:1fr;gap:2px;font-size:.48rem}
+          #view-sentinela .sentinel-brain-heading{flex-wrap:wrap;gap:7px}
+          #view-sentinela .sentinel-brain-heading>span{font-size:.66rem}
+          #view-sentinela .sentinel-brain-heading small{font-size:.48rem}
+        }
+        @media(min-width:701px) and (max-width:1000px){#view-sentinela .sentinel-map3d{height:540px!important;min-height:480px!important}}
+
         #view-sentinela.sentinel-reference{
           position:fixed!important;inset:0!important;z-index:2500!important;
           display:flex;flex-direction:column;width:100vw;height:100dvh;max-height:100dvh;
@@ -1557,7 +1572,7 @@
     <header class="sentinel-reference-topbar">
         <div class="sentinel-brand">
             <span class="sentinel-brand-icon"><i class="fas fa-brain"></i></span>
-            <span><strong id="sentinelaTitle">El Centinela</strong><small>Cerebro Neural del Sistema</small></span>
+            <span><strong id="sentinelaTitle">El Centinela</strong><small>Arquitectura neuronal del sistema</small></span>
         </div>
         <div class="sentinel-reference-status"><span class="sentinel-status-dot"></span><strong id="sentinelConnectionLabel">Conectando</strong><small>Monitoreo según telemetría recibida</small></div>
         <div class="sentinel-top-kpi"><i class="fas fa-store"></i><span>Tiendas activas<strong id="sentinelStoreTotal">—</strong><small id="sentinelStoreActive">Esperando datos</small></span></div>
@@ -1619,12 +1634,12 @@
 
                 <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
                     <div class="sentinel-brain-heading"><span>MAPA NEURONAL · ARQUITECTURA Y FLUJOS</span><small id="sentinelMapMeta">ESPERANDO TELEMETRÍA</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar</button></div>
-                    <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Cerebro neuronal central con conexiones de actividad del sistema">
+                    <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Arquitectura neuronal por capas con conexiones del sistema y actividad observada">
                         <canvas id="sentinelNeuralCanvas" aria-hidden="true"></canvas>
-                        <div class="sentinel-map-legend"><span><i class="legend-user"></i> Sesiones</span><span><i class="legend-flow"></i> Flujo observado</span><span><i class="legend-threat"></i> Alertas</span></div>
+                        <div class="sentinel-map-legend"><span><i class="legend-architecture"></i> Arquitectura</span><span><i class="legend-flow"></i> Flujo observado</span><span><i class="legend-threat"></i> Alertas</span></div>
                         <div class="sentinel-map-empty" id="sentinelMapEmpty">Esperando señales reales de navegación y seguridad...</div>
                     </div>
-                    <div class="sentinel-brain-caption"><span>HEMISFERIO DE NAVEGACIÓN Y TRÁNSITO COMERCIAL</span><span>HEMISFERIO DE INSPECCIÓN Y CONTENCIÓN</span></div>
+                    <div class="sentinel-brain-caption"><span>CAPAS DEL SISTEMA · ENTRADA → PROCESAMIENTO → DATOS</span><span>LOS PULSOS REPRESENTAN EVENTOS REGISTRADOS</span></div>
 
                 </article>
 
