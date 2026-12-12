@@ -266,7 +266,10 @@
     const lateral=.12+Math.cos(u)*1.035*radius*fold;
     const depth=.025+Math.sin(u)*.805*radius*fold;
     const vertical=v*1.285+.025*Math.sin(u*2.7+v*4.2)*radius;
-    return {x:side*lateral,y:vertical,z:depth,phase:(row*brainColumns+column)/((brainRows*brainColumns)-1)};
+    // El cerebro debe ser el elemento central y legible también en pantallas móviles.
+    // Se amplía su geometría sin acercar la cámara ni desplazar los nodos del ecosistema.
+    const brainScale=1.42;
+    return {x:side*lateral*brainScale,y:vertical*brainScale,z:depth*brainScale,phase:(row*brainColumns+column)/((brainRows*brainColumns)-1)};
   };
   const brainIndex=(sideIndex,row,column)=>sideIndex*brainRows*brainColumns+row*brainColumns+column;
   for(let sideIndex=0;sideIndex<2;sideIndex++){
@@ -568,7 +571,7 @@
       const phase=left?0:Math.PI;
       const f=reducedMotion?.72:.72+.28*Math.sin(now/1250+phase+p.phase*2.2);
       const color=left?[.24,.91,.84]:[.39,.67,1];
-      addPoint(points,p,color,2.0+f*1.55,.58+f*.36);
+      addPoint(points,p,color,2.45+f*1.85,.66+f*.30);
     }
     const coreGlow=reducedMotion?.72:.72+.28*Math.sin(now/620);
     for(const p of coreShell)addPoint(points,p,[.76,.88,1],2.2+coreGlow,.62+coreGlow*.18);
@@ -683,7 +686,8 @@
       el.style.maxWidth=maxWidth+'px';
       const half=Math.min(maxWidth/2,Math.max(36,el.offsetWidth/2));
       const x=Math.max(half+8,Math.min(width-half-8,p.x));
-      const yBase=Math.max(8,Math.min(height-30,p.y+11));
+      const labelOffset=n.id==='supabase'?-42:n.id==='security'?18:11;
+      const yBase=Math.max(8,Math.min(height-30,p.y+labelOffset));
       let y=yBase,attempt=0;
       const labelHeight=mobile?22:24;
       const overlaps=value=>placed.some(item=>Math.abs(item.x-x)<(item.half+half+5)&&Math.abs(item.y-value)<labelHeight);
