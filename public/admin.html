@@ -965,6 +965,16 @@
           #view-sentinela .sentinel-map-legend{left:7px;bottom:7px;gap:7px;padding:6px 8px;font-size:.48rem}
           #view-sentinela .sentinel-brain-caption{font-size:.42rem;letter-spacing:.06em}
         }
+/* Inspección neuronal interna por subsistema */
+#view-sentinela .sentinel-subsystem-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0;padding:14px;border:1px solid rgba(58,177,218,.22);border-radius:14px;background:rgba(2,17,31,.72)}
+#view-sentinela .sentinel-subsystem-node{display:flex;align-items:center;gap:9px;min-height:54px;padding:10px;border:1px solid rgba(68,190,215,.42);border-radius:10px;background:linear-gradient(145deg,rgba(7,42,62,.96),rgba(4,25,43,.96));color:#DDF7FF;text-align:left;font-size:.72rem;font-weight:700}
+#view-sentinela .sentinel-subsystem-node:before{content:'';width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#45DCCB;box-shadow:0 0 10px rgba(69,220,203,.75)}
+#view-sentinela .sentinel-subsystem-node:nth-child(even):before{background:#58A9FF;box-shadow:0 0 10px rgba(88,169,255,.75)}
+#view-sentinela .sentinel-subsystem-node[aria-pressed='true']{border-color:#7DF5E8;background:rgba(9,76,91,.98);box-shadow:0 0 0 2px rgba(77,225,216,.12)}
+#view-sentinela .sentinel-subsystem-node small{display:block;margin-top:3px;color:#86B8CB;font-size:.58rem;font-weight:500}
+#view-sentinela .sentinel-subsystem-component-detail{min-height:62px;margin:0 0 12px;padding:12px 14px;border-left:3px solid #39D6D0;border-radius:0 9px 9px 0;background:rgba(5,35,53,.7);color:#C8E4EF;font-size:.72rem;line-height:1.55}
+#view-sentinela .sentinel-subsystem-map-note{grid-column:1/-1;color:#7FA9BC;font-size:.6rem;line-height:1.5}
+@media(max-width:600px){#view-sentinela .sentinel-subsystem-map{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}#view-sentinela .sentinel-subsystem-node{min-height:48px;padding:8px;font-size:.65rem}}
 </style>
 </head>
 <body>
@@ -2378,6 +2388,19 @@ async function contenerAmenaza(id) {
 }
 
 document.addEventListener('click', event => {
+    const componentButton = event.target.closest('#view-sentinela [data-sentinel-component-index]');
+    if (componentButton) {
+        const host = document.getElementById('sentinelSubsystemComponentDetail');
+        const index = Number(componentButton.dataset.sentinelComponentIndex);
+        const definition = sentinelSystemCatalog[selectedSentinelSystem];
+        const component = Number.isInteger(index) ? definition?.components[index] : null;
+        if (host && component) {
+            host.innerHTML = '<strong>' + escapeHtml(component) + '</strong><br>Componente seleccionado. La actividad asociada se consulta en los eventos observados; si no hay registros, no se mostrará actividad inventada.';
+            document.querySelectorAll('#view-sentinela [data-sentinel-component-index]').forEach(button => button.setAttribute('aria-pressed', String(button === componentButton)));
+        }
+        return;
+    }
+
     const button = event.target.closest('[data-sentinel-investigate]');
     if (button) investigarAmenaza(button.getAttribute('data-sentinel-investigate'));
 });
@@ -2538,6 +2561,11 @@ function renderSentinelSubsystemTimeline(sourceEvents){
  }).join('')+'</div>';
 }
 
+function renderSentinelSubsystemMap(definition){
+ const nodes=definition.components.map((component,index)=>'<button type="button" class="sentinel-subsystem-node" data-sentinel-component-index="'+index+'" aria-pressed="'+(index===0?'true':'false')+'"><span>'+escapeHtml(component)+'<small>Componente '+(index+1)+' · inspeccionar</small></span></button>').join('');
+ const first=definition.components[0]||'Componente';
+ return '<div class="small fw-bold text-muted mb-2">MAPA NEURONAL INTERNO · COMPONENTES</div><div class="sentinel-subsystem-map">'+nodes+'<div class="sentinel-subsystem-map-note">La secuencia representa la organización funcional documentada. Las conexiones no implican actividad en vivo; los eventos reales se muestran en la trazabilidad inferior.</div></div><div class="sentinel-subsystem-component-detail" id="sentinelSubsystemComponentDetail" aria-live="polite"><strong>'+escapeHtml(first)+'</strong><br>Componente seleccionado. Consulta su actividad en la secuencia de eventos observados.</div>';
+}
 function renderSentinelaSystemDetail(systemId){
  const status=document.getElementById('sentinelSelectedStatus'),host=document.getElementById('sentinelSelectedDetails');
  if(!status||!host)return;
@@ -2559,7 +2587,7 @@ function renderSentinelaSystemDetail(systemId){
  const internalTrace='<div class="small fw-bold text-muted mt-3 mb-2">SECUENCIA INTERNA · EVENTOS OBSERVADOS</div>'+renderSentinelSubsystemTimeline(events);
  const supabaseFlows=systemId==='supabase'?'<div class="small fw-bold text-muted mt-3 mb-2">SOLICITUDES REALES DIRECTAS A SUPABASE</div><div class="list-group list-group-flush border rounded">'+(overview.supabaseActivity||[]).slice(0,100).map(item=>{const date=new Date(item.timestamp);const time=Number.isNaN(date.getTime())?'Hora no disponible':date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});const status=Number(item.statusCode||0);const tone=status>=500?'text-danger':status>=400?'text-warning-emphasis':'text-success';return '<div class="list-group-item d-flex flex-wrap justify-content-between align-items-start gap-2"><div class="min-w-0"><strong class="d-block">'+escapeHtml((item.method||'HTTP')+' '+(item.route||item.action||'/'))+'</strong><small class="text-muted">'+escapeHtml(time)+' · '+Number(item.requestCount||1).toLocaleString('es-ES')+' solicitudes agrupadas</small></div><span class="'+tone+' fw-bold">'+(status?'HTTP '+status:'REGISTRO')+'</span></div>';}).join('')+'</div>':'';
 
- host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"><div class="flex-grow-1"><strong class="d-block">'+escapeHtml(definition.title)+'</strong><p class="small text-muted mb-0 mt-1">'+escapeHtml(definition.description)+'</p></div><span class="sentinel-system-state">'+escapeHtml(state)+'</span></div><div class="row g-2 mb-3"><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>'+metricLabel+'</small><strong>'+Number(metric).toLocaleString('es-ES')+'</strong></div></div><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>EVENTOS EN LA VENTANA</small><strong>'+events.length.toLocaleString('es-ES')+'</strong></div></div><div class="col-12 col-lg-4"><div class="sentinel-system-metric"><small>ÚLTIMA SEÑAL RELACIONADA</small><strong class="sentinel-system-last">'+lastLabel+'</strong></div></div></div><div class="small fw-bold text-muted mb-2">COMPONENTES DEL SUBSISTEMA</div><div class="sentinel-system-components">'+components+'</div>'+communicationNote+supabaseFlows+productFlows+productDetails+orderFlows+internalTrace+'<p class="small text-muted mt-3 mb-0">El estado describe únicamente la telemetría consultada. La presencia de un componente en el mapa no confirma por sí sola que tenga actividad o integración operativa.</p>';
+ host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"><div class="flex-grow-1"><strong class="d-block">'+escapeHtml(definition.title)+'</strong><p class="small text-muted mb-0 mt-1">'+escapeHtml(definition.description)+'</p></div><span class="sentinel-system-state">'+escapeHtml(state)+'</span></div><div class="row g-2 mb-3"><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>'+metricLabel+'</small><strong>'+Number(metric).toLocaleString('es-ES')+'</strong></div></div><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>EVENTOS EN LA VENTANA</small><strong>'+events.length.toLocaleString('es-ES')+'</strong></div></div><div class="col-12 col-lg-4"><div class="sentinel-system-metric"><small>ÚLTIMA SEÑAL RELACIONADA</small><strong class="sentinel-system-last">'+lastLabel+'</strong></div></div></div>'+renderSentinelSubsystemMap(definition)+'+communicationNote+supabaseFlows+productFlows+productDetails+orderFlows+internalTrace+'<p class="small text-muted mt-3 mb-0">El estado describe únicamente la telemetría consultada. La presencia de un componente en el mapa no confirma por sí sola que tenga actividad o integración operativa.</p>';
 }
 
 function renderSentinelaStoreDetail(storeId) {
