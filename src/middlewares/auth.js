@@ -91,6 +91,10 @@ export const requireAuth = (req, res, next) => {
             return res.status(401).json({ success: false, error: 'No autorizado' });
         }
         req.admin = Object.freeze({ role: 'superadmin' });
+        // La consulta periódica del panel Sentinela ya verifica esta sesión.
+        // No persistir una fila por cada lectura correcta; los rechazos y fallos
+        // de autenticación continúan registrándose en recordSentinelaStage.
+        if (req.method === 'GET' && req.path === '/api/admin/sentinela/overview') return next();
         await recordSentinelaStage({
             stage: 'admin_session_verified',
             state: 'completed',
