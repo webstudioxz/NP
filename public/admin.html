@@ -1687,7 +1687,7 @@
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Usuario / identidad</th><th>Ruta</th><th>Método HTTP</th><th>Resultado / latencia</th><th>Sesión</th></tr></thead><tbody id="sentinelActivityRows"><tr><td colspan="8" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody></table></div>
                     </article>
                     <article class="sentinel-module sentinel-activity" id="sentinelSecurityDetail">
-                        <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><small>DETECCIÓN Y REVISIÓN</small></div>
+                        <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><div class="d-flex align-items-center gap-2"><small>DETECCIÓN Y REVISIÓN</small><button type="button" class="btn btn-sm btn-outline-danger" id="sentinelClearHistoryBtn"><i class="fas fa-trash-can me-1"></i> Limpiar historial</button></div></div>
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Patrón detectado</th><th>Ruta / acción</th><th>Usuario verificado</th><th>Origen parcial</th><th>Estado</th></tr></thead><tbody id="sentinelThreatRows"><tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos registrados.</td></tr></tbody></table></div>
                     </article>
                     <article class="sentinel-module sentinel-activity" id="sentinelDatabaseDetail">
@@ -2479,6 +2479,31 @@ window.addEventListener('sentinela:session-select', event => {
       return '<div class="sentinel-session-route-step"><span class="sentinel-session-route-index">'+(index+1)+'</span><div class="sentinel-session-route-body"><strong>'+escapeHtml(eventName)+'</strong><span class="sentinel-session-route-path"><i class="fas fa-location-dot"></i> '+escapeHtml(route)+'</span><small>'+escapeHtml(time)+'</small></div></div>';
     }).join('');
     host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><strong>'+escapeHtml(identity)+'</strong><small class="d-block text-muted">Tienda: '+escapeHtml(session.storeName||session.store||'—')+' · Sesión: '+escapeHtml(String(session.sessionId||event.detail.sessionId||'—').slice(0,16))+'</small></div><button type="button" class="btn btn-sm btn-outline-secondary" data-sentinel-user-back>Volver a la tienda</button></div><div class="row g-2 mb-3"><div class="col-md-4"><small class="text-muted">ETAPA ACTUAL</small><div class="fw-bold">'+escapeHtml(session.stage||'Sin clasificar')+'</div></div><div class="col-md-4"><small class="text-muted">ÚLTIMA ACCIÓN</small><div class="fw-bold">'+escapeHtml(session.lastEvent||'Sin evento')+'</div></div><div class="col-md-4"><small class="text-muted">EVENTOS DEL RECORRIDO</small><div class="fw-bold">'+history.length+'</div></div></div><div class="small fw-bold text-muted mb-1"><i class="fas fa-route me-1"></i> RECORRIDO REGISTRADO · ORDEN CRONOLÓGICO</div>'+(rows?'<div class="sentinel-session-route">'+rows+'</div>':'<small class="text-muted">Esta sesión todavía no contiene etapas registradas.</small>')+'<small class="d-block mt-2 text-muted">Cada etapa muestra la ruta y el evento recibidos en la telemetría. No se agregan pasos que no estén registrados.</small>';
+});
+
+document.addEventListener('click', async event => {
+    const button = event.target.closest('#sentinelClearHistoryBtn');
+    if (!button) return;
+    if (!confirm('Se eliminarán los registros históricos de ataques y errores. Los bloqueos activos de usuarios e IP y sus evidencias asociadas se conservarán. ¿Deseas continuar?')) return;
+    button.disabled = true;
+    const original = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Limpiando...';
+    try {
+        const response = await api('/api/admin/sentinela/history/clear', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: true })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo limpiar el historial');
+        showToast('Historial limpiado: ' + Number(result.deleted || 0) + ' registros eliminados. Bloqueos activos conservados.');
+        await loadSentinela();
+    } catch (error) {
+        showToast(error.message || 'Error al limpiar el historial', 'error');
+    } finally {
+        button.disabled = false;
+        button.innerHTML = original;
+    }
 });
 
 async function investigarAmenaza(id) {
