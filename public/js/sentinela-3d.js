@@ -724,6 +724,8 @@
     });
   }
   window.addEventListener('sentinela:activate',refreshVisibleLayout);
+  window.addEventListener('orientationchange',refreshVisibleLayout,{passive:true});
+  window.addEventListener('resize',refreshVisibleLayout,{passive:true});
   window.Sentinela3DRefreshLayout=refreshVisibleLayout;
 
   canvas.addEventListener('click',handleCanvasClick);
