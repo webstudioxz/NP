@@ -705,6 +705,7 @@ export async function clearSentinelaHistory(supabase) {
       );
       if (!isAttack && !isError) continue;
       if (protectedEvidenceIds.has(String(row.id))) continue;
+      if (details.accountSuspended === true || details.ipBanPersisted === true) continue;
       if (typeof row.ip === 'string' && activeBannedIps.has(row.ip)) continue;
       candidates.push(String(row.id));
     }
@@ -741,10 +742,13 @@ export async function clearSentinelaHistory(supabase) {
     user_id: null,
     blocked: false
   });
-  if (auditError) throw auditError;
+  if (auditError) {
+    console.error('[Sentinela] Historial limpiado, pero no se pudo guardar el resumen de auditoría:', auditError.code || 'AUDIT_WRITE_FAILED');
+  }
 
   return {
     deleted,
+    auditLogged: !auditError,
     preservedAccountEvidence: protectedEvidenceIds.size,
     preservedIpBlocks: activeBannedIps.size
   };
