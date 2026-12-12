@@ -118,7 +118,7 @@
       ? active + (active === 1 ? ' SOLICITUD EN CURSO' : ' SOLICITUDES EN CURSO')
       : 'CICLOS REGISTRADOS · SIN SOLICITUD ACTIVA';
     if (!recent.length) {
-      host.innerHTML = '<div class="sentinel-flow-empty">No hay ciclos API en la ventana consultada.</div>';
+      host.innerHTML = '<div class="sentinel-flow-empty">No hay ciclos API asociados al ámbito seleccionado en la consulta actual.</div>';
       return;
     }
     host.innerHTML = '<div class="sentinel-flow-list">' + recent.map(flow => {
@@ -167,5 +167,69 @@
     }).join('') + '</div>';
   }
 
-  window.addEventListener('sentinela:flow-update', event => render(event.detail?.events || []));
+
+  let latestEvents = [];
+  let selectedStore = null;
+  let selectedSystem = null;
+  let selectedSession = null;
+  const systemPatterns = {
+    web:/page_view|owner_page_view|admin_page_view|browser|navegador|url/i,
+    frontend:/frontend|html|css|javascript|client|page_view|category_view|product_view|product_modal|cart_open|order_start|order_submitted/i,
+    customer:/page_view|category_view|product_view|product_modal|cart_open|order_start|order_submitted|checkout_error/i,
+    google:/google|oauth|login|signin|sign_in|auth/i,
+    staff:/staff|personal|employee|empleado|team/i,
+    admin:/admin|superadmin|central|administracion|panel/i,
+    plans:/plan|subscription|suscripcion|register|registro|payment|pago/i,
+    store:/store|tienda|page_view|home/i,
+    products:/category|categor|product|producto|cart|carrito/i,
+    orders:/order|pedido|checkout|purchase|compra/i,
+    communications:/communication|comunicacion|outbox|order/i,
+    agents:/agent_|agente/i,
+    server:/api|server|servidor|request|route|checkout_error/i,
+    supabase:/supabase|postgres|postgrest|storage|database|db/i,
+    approvals:/approval|aprob|pending|store_registration_pending|store_approved|store_rejected|store_deleted/i,
+    security:/threat|attack|security|seguridad|blocked|bloqueo|abuse/i
+  };
+  function scopedEvents() {
+    return latestEvents.filter(item => {
+      if (selectedStore) return (item.store || item.storeId) === selectedStore;
+      if (selectedSession) return (item.session || item.correlationSession) === selectedSession;
+      if (!selectedSystem || selectedSystem === 'global') return true;
+      if (selectedSystem === 'customer') return Boolean(item.session || item.correlationSession);
+      if (selectedSystem === 'store') return Boolean(item.store || item.storeId);
+      const pattern = systemPatterns[selectedSystem];
+      const value = [item.event,item.route,item.errorCode,item.department].filter(Boolean).join(' ');
+      return Boolean(pattern && pattern.test(value));
+    });
+  }
+  function renderCurrentScope() {
+    const events = scopedEvents();
+    render(events);
+    if (count && !events.length && (selectedStore || selectedSystem || selectedSession)) {
+      count.textContent = 'SIN CICLOS EN ESTE ÁMBITO';
+    }
+  }
+  window.addEventListener('sentinela:system-select', event => {
+    selectedSystem = event.detail?.systemId || null;
+    selectedStore = null;
+    selectedSession = null;
+    renderCurrentScope();
+  });
+  window.addEventListener('sentinela:store-select', event => {
+    selectedStore = event.detail?.storeId || null;
+    selectedSystem = null;
+    selectedSession = null;
+    renderCurrentScope();
+  });
+  window.addEventListener('sentinela:session-select', event => {
+    selectedSession = event.detail?.sessionId || event.detail?.session?.sessionId || null;
+    selectedStore = null;
+    selectedSystem = null;
+    renderCurrentScope();
+  });
+
+  window.addEventListener('sentinela:flow-update', event => {
+    latestEvents = Array.isArray(event.detail?.events) ? event.detail.events : [];
+    renderCurrentScope();
+  });
 })();
