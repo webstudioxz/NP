@@ -2578,7 +2578,6 @@ function renderSentinelaSystemDetail(systemId){
  const supabaseStatus=overview.supabaseLogStatus||'token_required';
  const state=systemId==='communications'?(outbox.status==='connected'?'COLA PERSISTENTE CONECTADA':'COLA NO DISPONIBLE'):systemId==='supabase'?(supabaseStatus==='connected'?'AUDITORÍA CONECTADA':supabaseStatus==='token_invalid'?'CREDENCIAL DE AUDITORÍA NO VÁLIDA':supabaseStatus==='unavailable'?'AUDITORÍA NO DISPONIBLE':'AUDITORÍA PENDIENTE DE CONFIGURACIÓN'):metric>0?'SEÑALES DISPONIBLES':'SIN EVENTOS EN LA VENTANA CONSULTADA';
  status.textContent='SUBSISTEMA · '+definition.title.toUpperCase();
- const components=definition.components.map(item=>'<span class="sentinel-component-chip"><i class="fas fa-circle-nodes"></i> '+escapeHtml(item)+'</span>').join('');
  const last=events[0],lastLabel=last?escapeHtml(String(last.event||'evento').replaceAll('_',' '))+' · '+escapeHtml(last.route||'/'):'Sin evento relacionado en la ventana consultada';
  const orderFlows=systemId==='orders'?'<div class="small fw-bold text-muted mt-3 mb-2">RECORRIDOS REALES DE PEDIDOS</div>'+renderSentinelOrderFlows(events,selectedSentinelStore):'';
  const communicationNote=systemId==='communications'?'<div class="border rounded p-3 mt-3 small text-muted">El evento se registra junto con la creación del pedido. Pendiente significa esperando distribución; completado significa que un proceso interno terminó. Ninguno de esos estados se interpretará como WhatsApp entregado sin confirmación verificable del proveedor.</div>':'';
