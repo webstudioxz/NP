@@ -588,6 +588,10 @@
         #view-sentinela .sentinel-system-health strong{color:#5CEAC4;font-size:.82rem}
         #view-sentinela .sentinel-system-health small{margin-top:2px;color:#8CB2C7;font-size:.57rem}
         #view-sentinela .sentinel-bottom-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:13px;margin-top:14px}
+         #view-sentinela .sentinel-bottom-grid{display:none!important}
+         #view-sentinela .sentinel-flow-trace{margin-top:0;padding:13px;border:1px solid rgba(91,178,207,.2);border-radius:10px;background:rgba(2,16,29,.7);color:#C9E2EE}
+         #view-sentinela .sentinel-inspection-details[open]{margin-top:14px}
+         #view-sentinela .sentinel-reference-nav [data-sentinel-open-details]{border-left:2px solid rgba(66,190,225,.24)}
         #view-sentinela .sentinel-bottom-panel{min-width:0;padding:14px;border:1px solid #124866;border-radius:14px;background:linear-gradient(145deg,#061B2E,#041425);box-shadow:inset 0 0 25px rgba(0,117,170,.05)}
         #view-sentinela .sentinel-bottom-heading{display:flex;justify-content:space-between;gap:9px;padding-bottom:10px;border-bottom:1px solid rgba(103,170,205,.18);color:#E7F6FF;font-size:.75rem;font-weight:800}
         #view-sentinela .sentinel-bottom-heading i{margin-right:7px;color:#55DFFF}
@@ -1321,6 +1325,13 @@
                 <button type="button" data-sentinel-system="plans"><i class="fas fa-credit-card"></i><span>Pagos y suscripciones<small>Planes y registros</small></span></button>
                 <button type="button" data-sentinel-system="communications"><i class="fas fa-bell"></i><span>Notificaciones<small>Cola y canales de entrega</small></span></button>
                 <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i><span>Catálogo y productos<small>Vistas, fichas y carrito</small></span></button>
+                <div class="sentinel-nav-group">INSPECCIÓN Y REGISTROS</div>
+                <button type="button" data-sentinel-open-details="flows"><i class="fas fa-route"></i><span>Recorridos reales<small>Etapas de solicitudes correlacionadas</small></span></button>
+                <button type="button" data-sentinel-open-details="activity"><i class="fas fa-wave-square"></i><span>Actividad reciente<small>Eventos y solicitudes registradas</small></span></button>
+                <button type="button" data-sentinel-open-details="stores"><i class="fas fa-shop"></i><span>Actividad por tienda<small>Sesiones y señales independientes</small></span></button>
+                <button type="button" data-sentinel-open-details="security"><i class="fas fa-shield-halved"></i><span>Alertas de seguridad<small>Detecciones y revisiones</small></span></button>
+                <button type="button" data-sentinel-open-details="database"><i class="fas fa-database"></i><span>Auditoría de datos<small>Señales observadas de Supabase</small></span></button>
+                <button type="button" data-sentinel-open-details="communications"><i class="fas fa-paper-plane"></i><span>Comunicaciones<small>Cola y estado de entrega</small></span></button>
                 <div class="sentinel-nav-group">SERVICIOS Y DATOS</div>
                 <button type="button" data-sentinel-system="supabase"><i class="fas fa-database"></i><span>Base de datos<small>Supabase y auditoría</small></span></button>
                 <button type="button" data-sentinel-system="server"><i class="fas fa-server"></i><span>API y servicios<small>Solicitudes y respuestas</small></span></button>
@@ -1352,10 +1363,7 @@
                         <div class="sentinel-map-empty" id="sentinelMapEmpty">Esperando señales reales de navegación y seguridad...</div>
                     </div>
                     <div class="sentinel-brain-caption"><span>HEMISFERIO DE NAVEGACIÓN Y TRÁNSITO COMERCIAL</span><span>HEMISFERIO DE INSPECCIÓN Y CONTENCIÓN</span></div>
-                    <section class="sentinel-flow-trace" aria-live="polite" aria-label="Recorridos API en vivo">
-                        <div class="sentinel-flow-trace-head"><strong><i class="fas fa-route"></i> Recorridos de solicitudes en vivo</strong><span id="sentinelFlowLiveCount">ESPERANDO SEÑALES</span></div>
-                        <div id="sentinelFlowTrace"><div class="sentinel-flow-empty">Esperando solicitudes API reales...</div></div>
-                    </section>
+
                 </article>
 
                 <article class="sentinel-orbit-card sentinel-card-functions">
@@ -1397,7 +1405,11 @@
             <details class="sentinel-inspection-details" id="sentinelInspectionDetails">
                 <summary><i class="fas fa-microscope"></i> Inspección detallada · registros, tiendas, API y persistencia</summary>
                 <div class="sentinel-inspection-content">
-                    <article class="sentinel-module sentinel-outbox">
+                    <article class="sentinel-module sentinel-flow-trace" id="sentinelFlowTracePanel" aria-live="polite" aria-label="Recorridos API en vivo">
+                        <div class="sentinel-flow-trace-head"><strong><i class="fas fa-route"></i> Recorridos de solicitudes en vivo</strong><span id="sentinelFlowLiveCount">ESPERANDO SEÑALES</span></div>
+                        <div id="sentinelFlowTrace"><div class="sentinel-flow-empty">Esperando solicitudes API reales...</div></div>
+                    </article>
+                    <article class="sentinel-module sentinel-outbox" id="sentinelCommunicationsDetail">
                         <div class="sentinel-module-head"><span><i class="fas fa-diagram-project"></i> Orquestador de comunicaciones · Cola persistente</span><small id="sentinelOutboxStatus" class="sentinel-outbox-state">CONSULTANDO ESTADO</small></div>
                         <div class="sentinel-outbox-stats"><article><span>PENDIENTES</span><strong id="sentinelOutboxPending">—</strong></article><article><span>EN PROCESO</span><strong id="sentinelOutboxProcessing">—</strong></article><article><span>COMPLETADOS</span><strong id="sentinelOutboxCompleted">—</strong></article><article><span>FALLIDOS</span><strong id="sentinelOutboxFailed">—</strong></article></div>
                         <div class="table-responsive"><table class="table sentinel-outbox-table mb-0"><thead><tr><th>Evento</th><th>Tienda</th><th>Pedido</th><th>Estado de cola</th><th>Canal / entrega</th><th>Intentos</th><th>Última actualización</th></tr></thead><tbody id="sentinelOutboxRows"><tr><td colspan="7" class="text-center text-muted py-3">Leyendo cola persistente...</td></tr></tbody></table></div>
@@ -1411,11 +1423,11 @@
                         <div class="sentinel-module-head"><span><i class="fas fa-list"></i> Actividad y solicitudes recientes</span><small id="sentinelActivityDetailMeta">REGISTROS CONSULTADOS</small></div>
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Usuario / identidad</th><th>Ruta</th><th>Método HTTP</th><th>Resultado / latencia</th><th>Sesión</th></tr></thead><tbody id="sentinelActivityRows"><tr><td colspan="8" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody></table></div>
                     </article>
-                    <article class="sentinel-module sentinel-activity">
+                    <article class="sentinel-module sentinel-activity" id="sentinelSecurityDetail">
                         <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><small>DETECCIÓN Y REVISIÓN</small></div>
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Patrón detectado</th><th>Ruta / acción</th><th>Usuario verificado</th><th>Origen parcial</th><th>Estado</th></tr></thead><tbody id="sentinelThreatRows"><tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos registrados.</td></tr></tbody></table></div>
                     </article>
-                    <article class="sentinel-module sentinel-activity">
+                    <article class="sentinel-module sentinel-activity" id="sentinelDatabaseDetail">
                         <div class="sentinel-module-head"><span><i class="fas fa-database"></i> Actividad observada en Supabase</span><small id="sentinelSupabaseStatus">AUDITORÍA PENDIENTE</small></div>
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Servicio</th><th>Ruta / origen</th><th>Estado</th><th>Nivel</th></tr></thead><tbody id="sentinelSupabaseRows"><tr><td colspan="5" class="text-center text-muted py-4">Conecta la auditoría de Supabase para ver eventos directos.</td></tr></tbody></table></div>
                     </article>
@@ -2471,7 +2483,17 @@ document.addEventListener('click', event => {
     if (detailsButton) {
         const details = document.getElementById('sentinelInspectionDetails');
         if (details) details.open = true;
-        document.getElementById('sentinelActivityDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const targets = {
+            flows: 'sentinelFlowTracePanel',
+            activity: 'sentinelActivityDetail',
+            stores: 'sentinelStoreEcosystem',
+            security: 'sentinelSecurityDetail',
+            database: 'sentinelDatabaseDetail',
+            communications: 'sentinelCommunicationsDetail'
+        };
+        const target = document.getElementById(targets[detailsButton.dataset.sentinelOpenDetails] || 'sentinelActivityDetail');
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.querySelectorAll('#view-sentinela [data-sentinel-open-details]').forEach(button => button.classList.toggle('active', button === detailsButton));
         return;
     }
     const systemButton = event.target.closest('[data-sentinel-system]');
@@ -4540,7 +4562,7 @@ async function guardarPrivacidad() {
 window.addEventListener('load', bootstrapAdminPanel);
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261212-neural-layout-16" defer></script>
+<script src="/js/sentinela-3d.js?v=20261212-neural-layout-17" defer></script>
 <script src="/js/sentinela-flow.js?v=20261212-scoped-flow-7" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
