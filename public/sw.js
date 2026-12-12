@@ -4,15 +4,15 @@
 // Nunca sirve HTML ni respuestas API desde caché.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v35';
+const CACHE_NAME = 'tienda-fg-v36';
 const SHELL_ASSETS = [
     '/manifest-admin.json',
     '/css/admin.css',
     '/js/admin/api.js',
     '/js/admin/ui.js',
     '/js/admin/notifications.js',
-    '/js/sentinela-3d.js?v=20261212-brain-scale-9',
-    '/js/sentinela-client.js?v=20261210-flow-errors-2'
+    '/js/sentinela-3d.js?v=20261212-brain-scale-10',
+    '/js/sentinela-client.js?v=20261211-request-trace-4'
 ];
 
 self.addEventListener('install', (event) => {
