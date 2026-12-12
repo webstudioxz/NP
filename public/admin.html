@@ -1002,49 +1002,12 @@
 #view-sentinela .sentinel-legend-observed{background:#5AF0D6;box-shadow:0 0 6px rgba(90,240,214,.8)}
 #view-sentinela .sentinel-neural-edge-observed.is-selected path{stroke:#FFFFFF;stroke-width:5}
 
-        /* Centinela · navegación clara y desplazamiento con un único contenedor */
-        /* Centinela · corrección de composición en móvil vertical */
-        @media(max-width:720px){
-          #view-sentinela .sentinel-app-grid{
-            display:flex!important;flex:1 1 0;flex-direction:column;min-width:0;min-height:0;height:auto;overflow:hidden;
-          }
-          #view-sentinela .sentinel-reference-main{
-            display:block;flex:1 1 auto;min-width:0;min-height:0;height:auto!important;
-            overflow-x:hidden;overflow-y:auto;padding:6px 8px 14px!important;
-          }
-          #view-sentinela .sentinel-core-grid{display:block;min-height:0;height:auto}
-          #view-sentinela .sentinel-brain-module{
-            display:flex;flex:0 0 auto;width:100%;height:auto;min-height:0!important;
-            padding:10px!important;overflow:visible;
-          }
-          #view-sentinela .sentinel-map3d{
-            position:relative;display:block;flex:0 0 auto;width:100%;
-            height: min(62dvh,560px)!important;min-height:420px!important;
-            overflow:hidden;contain:layout paint;
-          }
-          #view-sentinela #sentinelNeuralCanvas{
-            position:absolute;inset:0;display:block;width:100%!important;height:100%!important;
-            min-width:0;min-height:0;z-index:1;
-          }
-          #view-sentinela .sentinel-map3d:after{z-index:0}
-          #view-sentinela .sentinel-map-legend{z-index:3}
-          #view-sentinela .sentinel-webgl-labels{z-index:2}
-          #view-sentinela .sentinel-brain-caption{display:grid;grid-template-columns:1fr;gap:3px}
-        }
+        /* El mapa y su lienzo se dimensionan desde la composición responsive final. */
         /* Arquitectura neuronal: lectura adaptable en teléfono vertical y escritorio */
         #view-sentinela .legend-architecture{background:#8BD9FF;box-shadow:0 0 8px #8BD9FF}
         #view-sentinela .sentinel-brain-caption{flex-wrap:wrap;align-items:flex-start;line-height:1.5}
         #view-sentinela .sentinel-map3d .sentinel-webgl-labels button{font-size:clamp(7px,.62vw,9px)!important;max-width:148px}
-        @media(max-width:700px){
-          #view-sentinela .sentinel-map3d{height:clamp(500px,68dvh,620px)!important;min-height:500px!important}
-          #view-sentinela .sentinel-map3d .sentinel-webgl-labels button{max-width:92px!important;padding:4px 5px!important;font-size:7px!important;line-height:1.15!important}
-          #view-sentinela .sentinel-map-legend{left:6px;right:6px;bottom:6px;gap:7px;padding:5px 6px;font-size:.48rem}
-          #view-sentinela .sentinel-brain-caption{display:grid;grid-template-columns:1fr;gap:2px;font-size:.48rem}
-          #view-sentinela .sentinel-brain-heading{flex-wrap:wrap;gap:7px}
-          #view-sentinela .sentinel-brain-heading>span{font-size:.66rem}
-          #view-sentinela .sentinel-brain-heading small{font-size:.48rem}
-        }
-        @media(min-width:701px) and (max-width:1000px){#view-sentinela .sentinel-map3d{height:540px!important;min-height:480px!important}}
+
 
         #view-sentinela.sentinel-reference{
           position:fixed!important;inset:0!important;z-index:2500!important;
@@ -1068,8 +1031,11 @@
         #view-sentinela .sentinel-sidebar-title>i{color:#0284C7}
         #view-sentinela .sentinel-sidebar-title strong{color:#0C2D48}
         #view-sentinela .sentinel-sidebar-title small{color:#607D8B}
-        #view-sentinela .sentinel-reference-nav{gap:4px}
-        #view-sentinela .sentinel-nav-group{color:#527D91;padding-top:13px}
+        #view-sentinela .sentinel-reference-nav{display:grid;gap:3px}
+        #view-sentinela .sentinel-nav-group{color:#527D91;padding:9px 8px 2px;font-size:.53rem}
+        #view-sentinela .sentinel-reference-nav>button{min-height:34px;padding:6px 9px;font-size:.69rem}
+        #view-sentinela .sentinel-reference-nav>button small{display:none!important}
+        #view-sentinela .sentinel-sidebar-store-list{max-height:150px;overflow-y:auto;overscroll-behavior:contain}
         #view-sentinela .sentinel-reference-nav>button{
           color:#294B60;border-color:transparent;background:transparent;
         }
@@ -1617,41 +1583,23 @@
         <aside class="sentinel-reference-sidebar" aria-label="Estructura del sistema Centinela">
             <button type="button" class="sentinel-menu-close" onclick="toggleSentinelMenu(false)" aria-label="Cerrar menú de Centinela"><i class="fas fa-xmark"></i> Cerrar menú</button>
             <div class="sentinel-sidebar-title"><i class="fas fa-layer-group"></i><span><strong>Estructura del Sistema</strong><small>Capas y funciones</small></span></div>
-            <nav class="sentinel-reference-nav" aria-label="Navegación del ecosistema">
-                <div class="sentinel-nav-group">VISIÓN GENERAL</div>
-                <button type="button" class="active" data-sentinel-system="global"><i class="fas fa-globe"></i><span>Vista global<small>Todo el ecosistema</small></span></button>
-                <div class="sentinel-nav-group">TIENDAS</div>
-                <button type="button" data-sentinel-system="store"><i class="fas fa-store"></i><span>Tiendas<small>Estado y actividad comercial</small></span><b id="sentinelNavStoreCount">—</b></button>
+            <nav class="sentinel-reference-nav" aria-label="Navegación principal de Centinela">
+                <div class="sentinel-nav-group">VISTA GENERAL</div>
+                <button type="button" class="active" data-sentinel-system="global"><i class="fas fa-globe"></i><span>Vista global</span></button>
+                <button type="button" data-sentinel-system="store"><i class="fas fa-store"></i><span>Tiendas</span><b id="sentinelNavStoreCount">—</b></button>
                 <div id="sentinelSidebarStores" class="sentinel-sidebar-store-list"><span class="sentinel-sidebar-empty">Cargando tiendas...</span></div>
-                <div class="sentinel-nav-group">USUARIOS Y ACCESOS</div>
-                <button type="button" data-sentinel-system="customer"><i class="fas fa-users"></i><span>Clientes y sesiones<small>Visitantes y usuarios activos</small></span></button>
-                <button type="button" data-sentinel-system="google"><i class="fab fa-google"></i><span>Autenticación<small>Accesos y validaciones</small></span></button>
-                <button type="button" data-sentinel-system="staff"><i class="fas fa-user-tie"></i><span>Personal<small>Roles y permisos internos</small></span></button>
-                <button type="button" data-sentinel-system="admin"><i class="fas fa-user-shield"></i><span>Administración<small>Operaciones del panel central</small></span></button>
-                <div class="sentinel-nav-group">FUNCIONES DEL SISTEMA</div>
-                <button type="button" data-sentinel-system="orders"><i class="fas fa-cart-shopping"></i><span>Pedidos y compras<small>Checkout y confirmaciones</small></span></button>
-                <button type="button" data-sentinel-system="plans"><i class="fas fa-credit-card"></i><span>Pagos y suscripciones<small>Planes y registros</small></span></button>
-                <button type="button" data-sentinel-system="communications"><i class="fas fa-bell"></i><span>Notificaciones<small>Cola y canales de entrega</small></span></button>
-                <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i><span>Catálogo y productos<small>Vistas, fichas y carrito</small></span></button>
-                <button type="button" data-sentinel-system="agents"><i class="fas fa-robot"></i><span>Agentes por tienda<small>Automatización y conversaciones</small></span></button>
-                <div class="sentinel-nav-group">ARQUITECTURA Y SERVICIOS</div>
-                <button type="button" data-sentinel-system="web"><i class="fas fa-globe"></i><span>URL y navegador<small>Entrada y navegación pública</small></span></button>
-                <button type="button" data-sentinel-system="frontend"><i class="fas fa-window-maximize"></i><span>Frontend<small>Interfaz que recibe las acciones</small></span></button>
-                <button type="button" data-sentinel-system="api"><i class="fas fa-diagram-project"></i><span>API y rutas<small>Entrada y distribución de solicitudes</small></span></button>
-                <button type="button" data-sentinel-system="validation"><i class="fas fa-shield-check"></i><span>Validaciones<small>Reglas, permisos y controles</small></span></button>
-                <button type="button" data-sentinel-system="server"><i class="fas fa-server"></i><span>Servidor<small>Lógica y procesamiento</small></span></button>
-                <button type="button" data-sentinel-system="response"><i class="fas fa-reply"></i><span>Respuesta HTTP<small>Resultado que vuelve al navegador</small></span></button>
-                <div class="sentinel-nav-group">INSPECCIÓN Y REGISTROS</div>
-                <button type="button" data-sentinel-open-details="flows"><i class="fas fa-route"></i><span>Recorridos reales<small>Etapas de solicitudes correlacionadas</small></span></button>
-                <button type="button" data-sentinel-open-details="activity"><i class="fas fa-wave-square"></i><span>Actividad reciente<small>Eventos y solicitudes registradas</small></span></button>
-                <button type="button" data-sentinel-open-details="stores"><i class="fas fa-shop"></i><span>Actividad por tienda<small>Sesiones y señales independientes</small></span></button>
-                <button type="button" data-sentinel-open-details="security"><i class="fas fa-shield-halved"></i><span>Alertas de seguridad<small>Detecciones y revisiones</small></span></button>
-                <button type="button" data-sentinel-open-details="database"><i class="fas fa-database"></i><span>Auditoría de datos<small>Señales observadas de Supabase</small></span></button>
-                <button type="button" data-sentinel-open-details="communications"><i class="fas fa-paper-plane"></i><span>Comunicaciones<small>Cola y estado de entrega</small></span></button>
-                <div class="sentinel-nav-group">SERVICIOS Y DATOS</div>
-                <button type="button" data-sentinel-system="supabase"><i class="fas fa-database"></i><span>Base de datos<small>Supabase y auditoría</small></span></button>
-                <button type="button" data-sentinel-system="approvals"><i class="fas fa-clipboard-check"></i><span>Aprobaciones<small>Decisiones administrativas</small></span></button>
-                <button type="button" data-sentinel-system="security"><i class="fas fa-shield-halved"></i><span>Seguridad y accesos<small>Alertas y contención</small></span></button>
+                <div class="sentinel-nav-group">PERSONAS Y ACCESOS</div>
+                <button type="button" data-sentinel-system="customer"><i class="fas fa-users"></i><span>Clientes y sesiones</span></button>
+                <button type="button" data-sentinel-system="google"><i class="fab fa-google"></i><span>Autenticación</span></button>
+                <button type="button" data-sentinel-system="staff"><i class="fas fa-user-tie"></i><span>Personal</span></button>
+                <button type="button" data-sentinel-system="admin"><i class="fas fa-user-shield"></i><span>Administración central</span></button>
+                <div class="sentinel-nav-group">OPERACIÓN</div>
+                <button type="button" data-sentinel-system="orders"><i class="fas fa-cart-shopping"></i><span>Pedidos y compras</span></button>
+                <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i><span>Catálogo y productos</span></button>
+                <button type="button" data-sentinel-system="plans"><i class="fas fa-credit-card"></i><span>Planes y pagos</span></button>
+                <button type="button" data-sentinel-system="communications"><i class="fas fa-bell"></i><span>Comunicaciones</span></button>
+                <button type="button" data-sentinel-system="agents"><i class="fas fa-robot"></i><span>Agentes por tienda</span></button>
+                <button type="button" data-sentinel-system="security"><i class="fas fa-shield-halved"></i><span>Seguridad</span></button>
             </nav>
             <div class="sentinel-sidebar-foot"><span></span> Solo se muestran señales recibidas y verificables.</div>
         </aside>
