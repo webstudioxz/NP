@@ -2370,7 +2370,12 @@ async function loadSentinela() {
         document.getElementById('sentinelProducts').textContent = productCount.toLocaleString('es-ES');
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
         document.getElementById('sentinelThreatCount').textContent = Number(data.threats?.length || 0).toLocaleString('es-ES');
-        window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || [], data.communicationOutbox?.recent || []);
+        try {
+            window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || [], data.communicationOutbox?.recent || []);
+        } catch (rendererError) {
+            console.error('[Sentinela] Falló el renderizador visual; se conserva la carga de telemetría y amenazas:', rendererError);
+            document.getElementById('sentinelMap3d')?.setAttribute('data-renderer-status', 'webgl-runtime-error');
+        }
         window.dispatchEvent(new CustomEvent('sentinela:flow-update', { detail: { events: data.events || [] } }));
         renderSentinelOutbox(data.communicationOutbox || {});
         // La vista inicial conserva el ecosistema completo; la tienda se abre por selección explícita.
@@ -2397,7 +2402,13 @@ async function loadSentinela() {
         document.getElementById('sentinelUpdatedAt').textContent = data.updatedAt ? 'ACTUALIZADO ' + new Date(data.updatedAt).toLocaleTimeString('es-ES') : 'SIN DATOS';
 
         const latest = data.events?.[0];
-        document.getElementById('sentinelMapMeta').textContent = latest ? 'ÚLTIMO EVENTO · ' + latest.event.toUpperCase().replaceAll('_',' ') : 'ESPERANDO EVENTOS';
+        const rendererStatus = document.getElementById('sentinelMap3d')?.getAttribute('data-renderer-status') || 'renderer-not-detected';
+        const rendererLabel = rendererStatus === 'webgl-3d' ? 'CEREBRO 3D ACTIVO'
+            : rendererStatus === 'webgl-no-disponible' ? 'WEBGL NO DISPONIBLE'
+                : rendererStatus.includes('error') ? 'ERROR DEL RENDERIZADOR'
+                    : 'RENDERIZADOR NO DETECTADO';
+        document.getElementById('sentinelMapMeta').textContent =
+            (latest ? 'ÚLTIMO EVENTO · ' + latest.event.toUpperCase().replaceAll('_',' ') : 'ESPERANDO EVENTOS') + ' · ' + rendererLabel;
         const supabaseStatus = data.supabaseLogStatus || 'token_required';
         const supaStatusEl = document.getElementById('sentinelSupabaseStatus');
         const supaRows = document.getElementById('sentinelSupabaseRows');
