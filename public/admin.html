@@ -573,10 +573,6 @@
         #view-sentinela .sentinel-map3d{position:relative;width:100%;height:clamp(340px,34vw,510px);min-height:300px;margin:0;border:0;border-radius:12px;background:radial-gradient(ellipse at 50% 48%,#0A3A5A 0%,#06233B 55%,#041526 100%);box-shadow:inset 0 0 50px rgba(0,169,255,.13);overflow:hidden;isolation:isolate}
         #view-sentinela #sentinelNeuralCanvas{position:absolute;inset:0;z-index:1;width:100%;height:100%}
         #view-sentinela .sentinel-map3d:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(73,163,208,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(73,163,208,.055) 1px,transparent 1px);background-size:32px 32px;mask-image:radial-gradient(ellipse at center,#000 18%,transparent 82%)}
-        #view-sentinela .sentinel-brain-core-label{position:absolute;z-index:2;left:50%;top:52%;display:grid;place-items:center;gap:3px;width:105px;height:92px;transform:translate(-50%,-50%);border:2px solid #21D6FF;border-radius:48% 48% 42% 42%;background:rgba(4,34,61,.78);box-shadow:0 0 24px rgba(0,205,255,.35),inset 0 0 18px rgba(0,160,255,.16);pointer-events:none}
-        #view-sentinela .sentinel-brain-core-label i{color:#7CEBFF;font-size:1.65rem}
-        #view-sentinela .sentinel-brain-core-label strong{color:#fff;font-size:.72rem;letter-spacing:.08em}
-        #view-sentinela .sentinel-brain-core-label small{color:#8ED8F1;font-size:.5rem}
         #view-sentinela .sentinel-map-legend{position:absolute;z-index:4;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:9px;padding:6px 8px;border:1px solid rgba(102,178,214,.2);border-radius:8px;background:rgba(2,15,28,.78);color:#C6DFEC;font-size:.54rem}
         #view-sentinela .sentinel-map-empty{position:absolute;z-index:3;left:50%;top:76%;transform:translateX(-50%);width:max-content;max-width:90%;color:#9FC7D9;font-size:.6rem;text-align:center}
         #view-sentinela .sentinel-brain-caption{display:flex;justify-content:space-between;gap:8px;padding:4px 4px 8px;color:#70B7D5;font-size:.49rem;font-weight:800;letter-spacing:.05em}
@@ -1352,7 +1348,6 @@
                     <div class="sentinel-brain-heading"><span><i class="fas fa-brain"></i> CENTINELA · MOTOR CENTRAL</span><small id="sentinelMapMeta">ESPERANDO TELEMETRÍA</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar</button></div>
                     <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Cerebro neuronal central con conexiones de actividad del sistema">
                         <canvas id="sentinelNeuralCanvas" aria-hidden="true"></canvas>
-                        <div class="sentinel-brain-core-label"><i class="fas fa-shield-halved"></i><strong>CENTINELA</strong><small>Coordinación de eventos</small></div>
                         <div class="sentinel-map-legend"><span><i class="legend-user"></i> Sesiones</span><span><i class="legend-flow"></i> Flujo observado</span><span><i class="legend-threat"></i> Alertas</span></div>
                         <div class="sentinel-map-empty" id="sentinelMapEmpty">Esperando señales reales de navegación y seguridad...</div>
                     </div>
@@ -4545,7 +4540,7 @@ async function guardarPrivacidad() {
 window.addEventListener('load', bootstrapAdminPanel);
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261212-interactive-nodes-14" defer></script>
+<script src="/js/sentinela-3d.js?v=20261212-interactive-nodes-15" defer></script>
 <script src="/js/sentinela-flow.js?v=20261211-live-route-5" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
