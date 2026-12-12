@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { createAdminSessionToken, getAdminSession, persistAdminSession, revokeAdminSession } from '../middlewares/auth.js';
+import { createAdminSessionToken, getAdminSession, persistAdminSession, revokeAdminSession, getAdminSessionToken, setAdminSessionCookieValue, clearAdminSessionCookie, isTrustedAdminOrigin } from '../middlewares/auth.js';
 import { supabase } from '../config/supabase.js';
 
 const LOGIN_ATTEMPT_ACTION = 'admin_login_failed';
@@ -67,9 +67,9 @@ export const login = async (req, res) => {
             console.error('[security] No se pudo persistir la sesión administrativa:', sessionError?.code || 'SESSION_STORE_ERROR');
             return res.status(503).json({ success: false, error: 'No se pudo iniciar una sesión segura. Intenta nuevamente.' });
         }
-        return res.setHeader('Cache-Control', 'no-store').json({
-            success: true, token: session.token, expires: session.expiry
-        });
+        setAdminSessionCookieValue(res, session.token, session.expiry, req);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, expires: session.expiry });
     } catch (error) {
         console.error('[security] Error inesperado en login:', error?.message || 'UNKNOWN_ERROR');
         if (!res.headersSent) {
@@ -79,10 +79,9 @@ export const login = async (req, res) => {
 };
 
 export const verifySession = async (req, res) => {
-    const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
+    const token = getAdminSessionToken(req);
     try {
-        const session = match ? await getAdminSession(match[1]) : null;
+        const session = token ? await getAdminSession(token) : null;
         if (!session) return res.status(401).json({ valid: false });
         res.setHeader('Cache-Control', 'no-store');
         return res.json({ valid: true, role: 'superadmin', expires: session.expiry });
@@ -93,10 +92,13 @@ export const verifySession = async (req, res) => {
 };
 
 export const logout = async (req, res) => {
-    const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
+    const token = getAdminSessionToken(req);
     try {
-        if (match) await revokeAdminSession(match[1]);
+        if (token && !isTrustedAdminOrigin(req)) {
+            return res.status(403).json({ success: false, error: 'Origen no autorizado.', code: 'ADMIN_CSRF_BLOCKED' });
+        }
+        if (token) await revokeAdminSession(token);
+        clearAdminSessionCookie(res, req);
         res.setHeader('Cache-Control', 'no-store');
         return res.json({ success: true });
     } catch (error) {

@@ -16,6 +16,47 @@ function hashToken(token) {
     return crypto.createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
+const ADMIN_SESSION_COOKIE = 'tienda_admin_session';
+
+export function getAdminSessionToken(req) {
+    const cookieHeader = String(req.headers.cookie || '');
+    const entry = cookieHeader.split(';').map(part => part.trim()).find(part => part.startsWith(ADMIN_SESSION_COOKIE + '='));
+    if (!entry) return null;
+    const token = entry.slice(ADMIN_SESSION_COOKIE.length + 1);
+    return /^[A-Za-z0-9._-]{40,1024}$/.test(token) ? token : null;
+}
+
+export function setAdminSessionCookie(res, expiry, req) {
+    const maxAge = Math.max(0, Math.min(30 * 24 * 60 * 60 * 1000, Number(expiry) - Date.now()));
+    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+    const attributes = `Path=/; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`;
+    res.setHeader('Set-Cookie', `${ADMIN_SESSION_COOKIE}=${arguments.length ? '' : ''}`);
+    // El valor se establece en el controlador mediante setAdminSessionCookieValue.
+}
+
+export function setAdminSessionCookieValue(res, token, expiry, req) {
+    const maxAge = Math.max(0, Math.min(30 * 24 * 60 * 60 * 1000, Number(expiry) - Date.now()));
+    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+    const attributes = `Path=/; Max-Age=${Math.floor(maxAge / 1000)}; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`;
+    res.setHeader('Set-Cookie', `${ADMIN_SESSION_COOKIE}=${token}; ${attributes}`);
+}
+
+export function clearAdminSessionCookie(res, req) {
+    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+    res.setHeader('Set-Cookie', `${ADMIN_SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`);
+}
+
+export function isTrustedAdminOrigin(req) {
+    const origin = req.get('origin');
+    if (!origin) return false;
+    try {
+        const expected = new URL(process.env.APP_URL || 'https://tienda-fg.onrender.com').origin;
+        return new URL(origin).origin === expected;
+    } catch {
+        return false;
+    }
+}
+
 export function createAdminSessionToken() {
     const key = getSigningKey();
     const authFingerprint = getAdminAuthFingerprint();
@@ -76,9 +117,11 @@ export async function revokeAdminSession(token) {
 }
 
 export const requireAuth = (req, res, next) => {
-    const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
-    const token = match ? match[1] : null;
+    const token = getAdminSessionToken(req);
+    const isMutation = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+    if (isMutation && !isTrustedAdminOrigin(req)) {
+        return res.status(403).json({ success: false, error: 'Origen no autorizado.', code: 'ADMIN_CSRF_BLOCKED' });
+    }
     getAdminSession(token).then(async session => {
         if (!session) {
             await recordSentinelaStage({

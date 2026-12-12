@@ -859,23 +859,16 @@
         }
     }
 
-    // El servidor valida el token central o, en su defecto, la sesión del propietario.
+    // La sesión central viaja en cookie HttpOnly; el propietario conserva su JWT Supabase.
+    window.__centralAdminSession = false;
     async function ownerApiFetch(url, options = {}) {
-        let accessToken = '';
-        try {
-            const centralToken = localStorage.getItem('superadminToken') || '';
-            const centralExpiry = Number(localStorage.getItem('superadminExpiry') || 0);
-            if (centralToken && Number.isFinite(centralExpiry) && centralExpiry > Date.now()) {
-                accessToken = centralToken;
-            }
-        } catch (_) {}
-        if (!accessToken) {
+        const headers = { ...(options.headers || {}) };
+        if (!window.__centralAdminSession) {
             const { data: { session }, error } = await supabaseClient.auth.getSession();
             if (error || !session?.access_token) throw new Error('Sesión no válida. Inicia sesión nuevamente.');
-            accessToken = session.access_token;
+            headers.Authorization = `Bearer ${session.access_token}`;
         }
-        const headers = { ...(options.headers || {}), Authorization: `Bearer ${accessToken}` };
-        return fetch(url, { ...options, headers });
+        return fetch(url, { ...options, headers, credentials: 'same-origin' });
     }
 
     function escapeHtml(value) {
@@ -900,10 +893,14 @@
         const { data: { session } } = await supabaseClient.auth.getSession();
         let hasCentralSession = false;
         try {
-            const centralToken = localStorage.getItem('superadminToken') || '';
-            const centralExpiry = Number(localStorage.getItem('superadminExpiry') || 0);
-            hasCentralSession = Boolean(centralToken && Number.isFinite(centralExpiry) && centralExpiry > Date.now());
+            const centralResponse = await fetch('/api/admin/verify-session', {
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+            const centralData = centralResponse.ok ? await centralResponse.json() : null;
+            hasCentralSession = centralData?.valid === true;
         } catch (_) {}
+        window.__centralAdminSession = hasCentralSession;
         if (!hasCentralSession && (!session || !session.user)) {
             document.getElementById('loader').innerHTML = '<p class="text-danger">Inicia sesión con Google o accede desde la Administración Central.</p>';
             setTimeout(() => window.location.href = '/', 2000);

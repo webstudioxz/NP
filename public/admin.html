@@ -1940,8 +1940,6 @@
 <script>document.write(`<script src="/js/admin/notifications.js?v=${Date.now()}"><\/script>`);</script>
 
 <script>
-const TOKEN_KEY = 'superadminToken';
-const EXPIRY_KEY = 'superadminExpiry';
 let allTiendas = [];
 let allSolicitudes = [];
 let allUsuarios = [];
@@ -1969,16 +1967,15 @@ function safeImageUrl(value, fallback = 'https://via.placeholder.com/40') {
     return fallback;
 }
 
-function getToken() { return localStorage.getItem(TOKEN_KEY); }
-function getExpiry() { return localStorage.getItem(EXPIRY_KEY); }
-function saveSession(t, e) { localStorage.setItem(TOKEN_KEY, t); localStorage.setItem(EXPIRY_KEY, e); }
-function clearSession() { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(EXPIRY_KEY); }
-function isSessionValid() { return getToken() && getExpiry() && Date.now() < parseInt(getExpiry()); }
+function clearSession() {
+    localStorage.removeItem('superadminToken');
+    localStorage.removeItem('superadminExpiry');
+}
+function saveSession() { clearSession(); }
 
 async function api(url, options = {}) {
     const headers = { ...(options.headers || {}) };
-    if (getToken()) headers['Authorization'] = `Bearer ${getToken()}`;
-    const res = await fetch(url, { ...options, headers });
+    const res = await fetch(url, { ...options, headers, credentials: 'same-origin' });
     if (res.status === 401) { clearSession(); document.getElementById('app').style.display = 'none'; document.getElementById('loginScreen').style.display = 'flex'; throw new Error('Sesión expirada'); }
     return res;
 }
@@ -2078,20 +2075,16 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     try {
         const res = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
         const data = await res.json();
-        if (data.success) { saveSession(data.token, data.expires); showToast('✅ Acceso concedido'); await showApp(); }
+        if (data.success) { saveSession(); showToast('✅ Acceso concedido'); await showApp(); }
         else { err.textContent = '❌ ' + (data.error || 'Contraseña incorrecta'); }
     } catch (e) { err.textContent = '❌ Error de conexión'; }
     finally { btn.innerHTML = '<i class="fas fa-arrow-right me-2"></i> Ingresar'; btn.disabled = false; }
 });
 
 async function verifySession() {
-    if (!isSessionValid()) {
-        clearSession();
-        return false;
-    }
     try {
         const res = await fetch('/api/admin/verify-session', {
-            headers: { Authorization: `Bearer ${getToken()}` },
+            credentials: 'same-origin',
             cache: 'no-store'
         });
         if (res.status === 401) {
@@ -2146,22 +2139,19 @@ async function showApp() {
 }
 
 async function logout() {
-    const token = getToken();
-    if (token) {
-        try {
-            const response = await fetch('/api/admin/logout', {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${token}` },
-                cache: 'no-store'
-            });
-            const result = await response.json();
-            if (!response.ok || result.success !== true) {
-                throw new Error(result.error || 'No se pudo revocar la sesión');
-            }
-        } catch (error) {
-            showToast('No se pudo confirmar el cierre. Comprueba la conexión e inténtalo de nuevo.', 'error');
-            return;
+    try {
+        const response = await fetch('/api/admin/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store'
+        });
+        const result = await response.json();
+        if (!response.ok || result.success !== true) {
+            throw new Error(result.error || 'No se pudo revocar la sesión');
         }
+    } catch (error) {
+        showToast('No se pudo confirmar el cierre. Comprueba la conexión e inténtalo de nuevo.', 'error');
+        return;
     }
     clearSession();
     try { sessionStorage.removeItem('centralPanelSection'); } catch (_) {}

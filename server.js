@@ -12,7 +12,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import apiRoutes from './src/routes/apiRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
-import { requireAuth, getAdminSession } from './src/middlewares/auth.js';
+import { requireAuth, getAdminSession, getAdminSessionToken, isTrustedAdminOrigin } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody, getClientIp, isPublicClientIp } from './security.js';
@@ -84,10 +84,14 @@ async function logStoreFlowEvent(input) {
 // y valida con Supabase la identidad de los propietarios.
 const requireOwnerOrAdmin = async (req, res, next) => {
     const authorization = req.headers.authorization || '';
-    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i);
+    const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,4096})$/i);
+    const adminToken = getAdminSessionToken(req);
     let adminSession = null;
     try {
-        adminSession = match ? await getAdminSession(match[1]) : null;
+        if (adminToken && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !isTrustedAdminOrigin(req)) {
+            return res.status(403).json({ success: false, error: 'Origen no autorizado.', code: 'ADMIN_CSRF_BLOCKED' });
+        }
+        adminSession = adminToken ? await getAdminSession(adminToken) : null;
     } catch (error) {
         console.error('[security] No se pudo validar la sesión administrativa:', error?.code || 'SESSION_DB_ERROR');
         return res.status(503).json({ success: false, error: 'No se pudo verificar la sesión. Intenta nuevamente.' });
@@ -417,7 +421,7 @@ function prepareSentinelaScan(value, fieldPath = '', depth = 0, budget = { nodes
 
 async function resolveSentinelaActor(req) {
     const authorization = String(req.headers.authorization || '');
-    const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+    const token = getAdminSessionToken(req) || (authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '');
     if (!token) return { verified: false, id: null, email: null, role: 'anonymous' };
     if (/^[A-Za-z0-9._-]{40,1024}$/i.test(token)) {
         const adminSession = await getAdminSession(token);

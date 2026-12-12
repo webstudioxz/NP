@@ -8,22 +8,26 @@ window.AdminAPI = {
     onUnauthorized: null,
 
     init() {
-        this.token = localStorage.getItem('adminToken');
-        this.expiry = localStorage.getItem('adminExpiry');
+        this.token = null;
+        this.expiry = null;
+        this.clearSession();
     },
 
-    saveSession(token, expiry) {
-        this.token = token;
-        this.expiry = expiry;
-        localStorage.setItem('adminToken', token);
-        localStorage.setItem('adminExpiry', expiry);
+    saveSession() {
+        this.token = 'cookie';
+        this.expiry = null;
+        this.clearSessionStorageOnly();
+    },
+
+    clearSessionStorageOnly() {
+        localStorage.removeItem('adminToken');
+        localStorage.removeItem('adminExpiry');
     },
 
     clearSession() {
         this.token = null;
         this.expiry = null;
-        localStorage.removeItem('adminToken');
-        localStorage.removeItem('adminExpiry');
+        this.clearSessionStorageOnly();
     },
 
     async login(password) {
@@ -32,19 +36,17 @@ window.AdminAPI = {
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({ password })
         });
-        return await res.json();
+        const data = await res.json();
+        if (res.ok && data.success) this.saveSession();
+        return data;
     },
 
     async verifySession() {
-        if (!this.token || !this.expiry || Date.now() > parseInt(this.expiry)) {
-            return false;
-        }
         try {
-            const res = await fetch('/api/admin/verify-session', {
-                headers: { 'Authorization': `Bearer ${this.token}` }
-            });
-            if (!res.ok) return false;
+            const res = await fetch('/api/admin/verify-session', { credentials: 'same-origin', cache: 'no-store' });
+            if (!res.ok) { this.clearSession(); return false; }
             const data = await res.json();
+            this.token = data.valid === true ? 'cookie' : null;
             return data.valid === true;
         } catch (e) {
             return false;
@@ -52,33 +54,24 @@ window.AdminAPI = {
     },
 
     async logout() {
-        if (this.token) {
-            try {
-                await fetch('/api/admin/logout', {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${this.token}` }
-                });
-            } catch (e) {}
+        try {
+            await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+        } finally {
+            this.clearSession();
         }
-        this.clearSession();
     },
 
     // Helper principal para peticiones autenticadas
     async fetch(url, options = {}) {
-        if (!this.token) throw new Error('No autenticado');
-        if (this.expiry && Date.now() > this.expiry) {
-            this.clearSession();
-            if (this.onUnauthorized) this.onUnauthorized();
-            throw new Error('Sesión expirada');
-        }
+        if (!this.token && !(await this.verifySession())) throw new Error('No autenticado');
 
         const isFormData = options.body instanceof FormData;
-        const headers = { ...options.headers, 'Authorization': `Bearer ${this.token}` };
+        const headers = { ...options.headers };
         if (!isFormData && !headers['Content-Type']) {
             headers['Content-Type'] = 'application/json';
         }
 
-        const response = await fetch(url, { ...options, headers });
+        const response = await fetch(url, { ...options, headers, credentials: 'same-origin' });
 
         if (response.status === 401) {
             this.clearSession();

@@ -9,7 +9,7 @@ import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { supabase } from '../config/supabase.js';
 import { isExpiredSubscription } from '../utils/subscription.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
-import { getAdminSession } from '../middlewares/auth.js';
+import { getAdminSession, getAdminSessionToken } from '../middlewares/auth.js';
 
 import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
@@ -120,7 +120,7 @@ router.post('/sentinela/event', limitSentinelaTelemetry, async (req, res) => {
         // desde req.body: se obtiene exclusivamente de una sesión validada.
         let identity = { verified: false, actorUserId: null, actorRole: null, sessionId: null };
         const authorization = String(req.headers.authorization || '');
-        const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i)?.[1] || null;
+        const token = getAdminSessionToken(req) || authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,1024})$/i)?.[1] || null;
         if (token) {
             const adminSession = await getAdminSession(token);
             if (adminSession) {
