@@ -764,7 +764,7 @@
     if(!layer){
       layer=document.createElement('div');
       layer.className='sentinel-webgl-labels';
-      layer.setAttribute('aria-label','Puntos interactivos del mapa neuronal');
+      layer.setAttribute('aria-label','Nodos identificados del mapa neuronal');
       Object.assign(layer.style,{position:'absolute',inset:'0',zIndex:'3',pointerEvents:'none',overflow:'hidden'});
       layer.addEventListener('click',event=>{
         const button=event.target.closest('[data-sentinel-node]');
@@ -785,41 +785,46 @@
         el.title=n.label;
         Object.assign(el.style,{
           position:'absolute',appearance:'none',cursor:'pointer',pointerEvents:'auto',
-          touchAction:'manipulation',width:'13px',height:'13px',minWidth:'13px',minHeight:'13px',
-          padding:'0',borderRadius:'50%',transform:'translate(-50%,-50%)',
-          background:n.x<0?'rgba(48,235,213,.96)':'rgba(75,160,255,.96)',
-          border:'2px solid rgba(226,250,255,.92)',
-          boxShadow:n.x<0?'0 0 9px rgba(48,235,213,.8),0 0 19px rgba(48,235,213,.38)':'0 0 9px rgba(75,160,255,.8),0 0 19px rgba(75,160,255,.38)',
-          fontSize:'0',lineHeight:'0',color:'transparent'
+          touchAction:'manipulation',minWidth:'0',height:'auto',
+          padding:'4px 7px',borderRadius:'6px',transform:'translate(8px,-50%)',
+          background:n.x<0?'rgba(3,35,43,.88)':'rgba(5,29,53,.9)',
+          border:n.x<0?'1px solid rgba(67,224,208,.55)':'1px solid rgba(100,171,255,.55)',
+          boxShadow:n.x<0?'0 2px 9px rgba(0,0,0,.28)':'0 2px 9px rgba(0,0,0,.3)',
+          color:'#E9F8FF',fontSize:'9px',fontWeight:'750',lineHeight:'1.15',
+          letterSpacing:'.015em',textAlign:'left',whiteSpace:'nowrap',
+          maxWidth:width<640?'112px':'148px',overflow:'hidden',textOverflow:'ellipsis'
         });
-        el.addEventListener('focus',()=>{el.style.transform='translate(-50%,-50%) scale(1.45)';el.style.boxShadow='0 0 0 4px rgba(104,241,231,.2),0 0 18px rgba(104,241,231,.95)';});
-        el.addEventListener('blur',()=>{el.style.transform='translate(-50%,-50%)';});
+        el.addEventListener('focus',()=>{el.style.transform='translate(8px,-50%) scale(1.06)';el.style.borderColor='#A5FFF1';el.style.zIndex='5';});
+        el.addEventListener('blur',()=>{el.style.transform='translate(8px,-50%)';el.style.zIndex='1';});
         layer.appendChild(el);
       });
     }
     for(const el of layer.children){
       const n=byId(el.dataset.system);
       if(!n)continue;
+      el.textContent=n.label||n.id;
+      el.title=n.label||n.id;
+      el.setAttribute('aria-label','Inspeccionar '+(n.label||n.id));
       if(n.kind==='user'&&selectedStoreId&&(dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId||(selectedSession&&n.flowId!==selectedSession))){el.style.display='none';continue;}
       if(n.kind==='user'&&!selectedStoreId&&n.flowId!==selectedSession){el.style.display='none';continue;}
       if(selectedStoreId&&!n.kind&&!['store:'+selectedStoreId,'products','orders','server','supabase'].includes(n.id)){el.style.display='none';continue;}
-      if(n.kind==='store'){
-        const selected=selectedStoreId&&n.id==='store:'+selectedStoreId;
-        const sparseLabel=Number.isInteger(n.storeIndex)&&n.storeIndex%8===0;
-        const priorityStatus=n.status==='pending'||n.status==='rejected';
-        if(selectedStoreId?!selected:(!sparseLabel&&!priorityStatus)){el.style.display='none';continue;}
-      }
+      if(selectedStoreId&&n.kind==='store'&&n.id!=='store:'+selectedStoreId){el.style.display='none';continue;}
       el.style.display='';
       const p=projectToScreen(n);
-      el.style.left=Math.max(9,Math.min(width-9,p.x))+'px';
-      el.style.top=Math.max(9,Math.min(height-9,p.y))+'px';
-      const selected=selectedSystemId===n.id||(n.kind==='store'&&selectedStoreId&&n.id==='store:'+selectedStoreId);
-      el.style.transform=selected?'translate(-50%,-50%) scale(1.55)':'translate(-50%,-50%)';
-      el.style.background=selected?'#FFFFFF':(n.x<0?'rgba(48,235,213,.96)':'rgba(75,160,255,.96)');
-      el.style.zIndex=selected?'2':'1';
+      const maxLabelWidth=width<640?112:148;
+      const placeLeft=p.x>width-maxLabelWidth-18;
+      el.style.left=Math.max(5,Math.min(width-5,p.x))+'px';
+      el.style.top=Math.max(12,Math.min(height-12,p.y))+'px';
+      el.style.maxWidth=maxLabelWidth+'px';
+      const selected=selectedSystemId===n.id||(n.kind==='store'&&selectedStoreId&&n.id==='store:'+selectedStoreId)||(n.kind==='user'&&selectedSession===n.flowId);
+      el.style.transform=selected
+        ?(placeLeft?'translate(calc(-100% - 8px),-50%) scale(1.06)':'translate(8px,-50%) scale(1.06)')
+        :(placeLeft?'translate(calc(-100% - 8px),-50%)':'translate(8px,-50%)');
+      el.style.background=selected?'rgba(7,66,72,.96)':(n.x<0?'rgba(3,35,43,.88)':'rgba(5,29,53,.9)');
+      el.style.borderColor=selected?'#A5FFF1':(n.x<0?'rgba(67,224,208,.55)':'rgba(100,171,255,.55)');
+      el.style.zIndex=selected?'4':'1';
     }
   }
-
   function selectNode(nodeId){
     const system=byId(nodeId);
     if(!system)return false;
