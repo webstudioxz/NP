@@ -2354,7 +2354,9 @@ window.addEventListener('sentinela:store-select', event => {
 
 async function loadSentinela() {
     const rows = document.getElementById('sentinelActivityRows');
-    if (!rows) return;
+    if (!rows || window.sentinelaOverviewLoading) return;
+    // Evita que una respuesta lenta se solape con el siguiente ciclo de 5 segundos.
+    window.sentinelaOverviewLoading = true;
     try {
         const response = await api('/api/admin/sentinela/overview');
         const result = await response.json();
@@ -2440,6 +2442,8 @@ async function loadSentinela() {
     } catch (error) {
         rows.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">No se pudo conectar con Sentinela. Comprueba la sesión y vuelve a actualizar.</td></tr>';
         console.error('[Sentinela UI]', error);
+    } finally {
+        window.sentinelaOverviewLoading = false;
     }
 }
 
