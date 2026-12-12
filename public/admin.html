@@ -4794,7 +4794,7 @@ async function guardarPrivacidad() {
     } catch { showToast('❌ Error de conexión', 'error'); }
 }
 
-window.addEventListener('load', bootstrapAdminPanel);
+document.addEventListener('DOMContentLoaded', bootstrapAdminPanel, { once: true });
 </script>
 
 <script src="/js/sentinela-3d.js?v=20261212-neural-node-ui-22" defer></script>
