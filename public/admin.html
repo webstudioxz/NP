@@ -1003,6 +1003,34 @@
 #view-sentinela .sentinel-neural-edge-observed.is-selected path{stroke:#FFFFFF;stroke-width:5}
 
         /* Centinela · navegación clara y desplazamiento con un único contenedor */
+        /* Centinela · corrección de composición en móvil vertical */
+        @media(max-width:720px){
+          #view-sentinela .sentinel-app-grid{
+            display:flex!important;flex:1 1 0;flex-direction:column;min-width:0;min-height:0;height:auto;overflow:hidden;
+          }
+          #view-sentinela .sentinel-reference-main{
+            display:block;flex:1 1 auto;min-width:0;min-height:0;height:auto!important;
+            overflow-x:hidden;overflow-y:auto;padding:6px 8px 14px!important;
+          }
+          #view-sentinela .sentinel-core-grid{display:block;min-height:0;height:auto}
+          #view-sentinela .sentinel-brain-module{
+            display:flex;flex:0 0 auto;width:100%;height:auto;min-height:0!important;
+            padding:10px!important;overflow:visible;
+          }
+          #view-sentinela .sentinel-map3d{
+            position:relative;display:block;flex:0 0 auto;width:100%;
+            height: min(62dvh,560px)!important;min-height:420px!important;
+            overflow:hidden;contain:layout paint;
+          }
+          #view-sentinela #sentinelNeuralCanvas{
+            position:absolute;inset:0;display:block;width:100%!important;height:100%!important;
+            min-width:0;min-height:0;z-index:1;
+          }
+          #view-sentinela .sentinel-map3d:after{z-index:0}
+          #view-sentinela .sentinel-map-legend{z-index:3}
+          #view-sentinela .sentinel-webgl-labels{z-index:2}
+          #view-sentinela .sentinel-brain-caption{display:grid;grid-template-columns:1fr;gap:3px}
+        }
         /* Arquitectura neuronal: lectura adaptable en teléfono vertical y escritorio */
         #view-sentinela .legend-architecture{background:#8BD9FF;box-shadow:0 0 8px #8BD9FF}
         #view-sentinela .sentinel-brain-caption{flex-wrap:wrap;align-items:flex-start;line-height:1.5}
