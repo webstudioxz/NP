@@ -49,6 +49,8 @@ function recordDatabaseOperation(rawClient, metadata, result, error, durationMs)
     operation: metadata.operation,
     dbOutcome: failed ? 'error' : 'success',
     dbDurationMs: Math.max(0, Math.min(durationMs, 600000)),
+    clientRequestId: context.clientRequestId || null,
+    clientActionId: context.clientActionId || null,
     dbErrorCode: typeof code === 'string' ? code.slice(0, 48) : null,
     affectedRows: Array.isArray(result?.data) ? result.data.length : null
   };
@@ -162,8 +164,12 @@ export function sentinelaRequestContext(rawClient) {
       // Cookie técnico de correlación, no es una credencial ni concede acceso.
       res.append('Set-Cookie', 'sentinela_session=' + visitorSession + '; Path=/; Max-Age=1800; SameSite=Lax; Secure');
     }
+    const clientRequestHeader = correlationAllowed ? String(req.headers['x-sentinela-request'] || '') : '';
+    const clientActionHeader = correlationAllowed ? String(req.headers['x-sentinela-action'] || '') : '';
     const context = {
       flowId: randomUUID(),
+      clientRequestId: UUID_RE.test(clientRequestHeader) ? clientRequestHeader : null,
+      clientActionId: UUID_RE.test(clientActionHeader) ? clientActionHeader : null,
       route,
       method: String(req.method || 'GET').slice(0, 10),
       visitorSession,
@@ -253,6 +259,8 @@ export async function recordSentinelaStage(input = {}) {
     origin: 'server',
     flowId: context.flowId,
     correlationSession: context.visitorSession || null,
+    clientRequestId: context.clientRequestId || null,
+    clientActionId: context.clientActionId || null,
     flowStage: stage,
     flowState: state,
     flowTerminal: input.terminal === true || state === 'rejected' || state === 'failed',
