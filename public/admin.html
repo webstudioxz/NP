@@ -635,6 +635,19 @@
         }
 
 
+        /* Centinela · inspección temporal de cada subsistema */
+        #view-sentinela .sentinel-subsystem-timeline{display:grid;gap:7px}
+        #view-sentinela .sentinel-subsystem-event{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:start;gap:10px;padding:10px 12px;border:1px solid #E1EAF1;border-radius:9px;background:#FBFDFF}
+        #view-sentinela .sentinel-subsystem-event-dot{width:7px;height:7px;margin-top:6px;border-radius:50%;background:#21B99A;box-shadow:0 0 0 3px rgba(33,185,154,.12)}
+        #view-sentinela .sentinel-subsystem-event.is-error .sentinel-subsystem-event-dot{background:#E45C70;box-shadow:0 0 0 3px rgba(228,92,112,.12)}
+        #view-sentinela .sentinel-subsystem-event-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+        #view-sentinela .sentinel-subsystem-event-head strong{font-size:.72rem;color:#24435B;text-transform:capitalize}
+        #view-sentinela .sentinel-subsystem-event-head time,.sentinel-subsystem-event-meta{font-size:.61rem;color:#74899B}
+        #view-sentinela .sentinel-subsystem-event-route{margin-top:3px;color:#327C9C;font-family:monospace;font-size:.65rem;overflow-wrap:anywhere}
+        #view-sentinela .sentinel-subsystem-event-result{padding:4px 6px;border:1px solid #DCE8EF;border-radius:6px;color:#4B7188;font-size:.55rem;font-weight:800;white-space:nowrap}
+        #view-sentinela .sentinel-subsystem-event.is-error .sentinel-subsystem-event-result{border-color:#F2CDD3;color:#B83F55;background:#FFF6F7}
+        #view-sentinela .sentinel-subsystem-empty{padding:12px;border:1px dashed #D5E2EB;border-radius:9px;color:#71869A;font-size:.68rem}
+        @media(max-width:575px){#view-sentinela .sentinel-subsystem-event{grid-template-columns:8px minmax(0,1fr)}#view-sentinela .sentinel-subsystem-event-result{grid-column:2;justify-self:start}}
         /* Centinela · estructura lateral del cerebro y módulos inspeccionables */
         #view-sentinela .sentinel-brain-layout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:14px;align-items:stretch}
         #view-sentinela .sentinel-structure{min-width:0;padding:15px 11px;border:1px solid #17415E;border-radius:13px;background:linear-gradient(180deg,#071B30 0%,#061426 100%);color:#E5F4FF;box-shadow:inset 0 0 28px rgba(24,117,164,.08)}
@@ -2200,6 +2213,21 @@ function renderSentinelProductDetails(sourceEvents,storeScope){
  }).join('')+'</div>';
 }
 
+function renderSentinelSubsystemTimeline(sourceEvents){
+ const items=(sourceEvents||[]).slice().sort((a,b)=>(Date.parse(a.timestamp)||0)-(Date.parse(b.timestamp)||0)).slice(-30).reverse();
+ if(!items.length)return '<div class="sentinel-subsystem-empty">No hay eventos observados de este subsistema en la ventana consultada. No se generan etapas ficticias.</div>';
+ return '<div class="sentinel-subsystem-timeline">'+items.map(item=>{
+  const date=new Date(item.timestamp);
+  const time=Number.isNaN(date.getTime())?'Hora no disponible':date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const eventName=String(item.event||'evento').replaceAll('_',' ');
+  const route=String(item.route||'/');
+  const outcome=item.statusCode?'HTTP '+String(item.statusCode):item.errorCode?'ERROR '+String(item.errorCode):'EVENTO REGISTRADO';
+  const context=[item.method?String(item.method):null,item.store?'Tienda '+String(item.store):null,item.session?'Sesión '+String(item.session).slice(0,12):null,item.durationMs!==undefined?'Latencia '+String(item.durationMs)+' ms':null].filter(Boolean).join(' · ');
+  const failed=Number(item.statusCode)>=400||Boolean(item.errorCode);
+  return '<article class="sentinel-subsystem-event'+(failed?' is-error':'')+'"><span class="sentinel-subsystem-event-dot"></span><div class="sentinel-subsystem-event-body"><div class="sentinel-subsystem-event-head"><strong>'+escapeHtml(eventName)+'</strong><time>'+escapeHtml(time)+'</time></div><div class="sentinel-subsystem-event-route">'+escapeHtml(route)+'</div><div class="sentinel-subsystem-event-meta">'+escapeHtml(context||'Sin metadatos adicionales')+'</div></div><span class="sentinel-subsystem-event-result">'+escapeHtml(outcome)+'</span></article>';
+ }).join('')+'</div>';
+}
+
 function renderSentinelaSystemDetail(systemId){
  const status=document.getElementById('sentinelSelectedStatus'),host=document.getElementById('sentinelSelectedDetails');
  if(!status||!host)return;
@@ -2218,9 +2246,10 @@ function renderSentinelaSystemDetail(systemId){
  const communicationNote=systemId==='communications'?'<div class="border rounded p-3 mt-3 small text-muted">El evento se registra junto con la creación del pedido. Pendiente significa esperando distribución; completado significa que un proceso interno terminó. Ninguno de esos estados se interpretará como WhatsApp entregado sin confirmación verificable del proveedor.</div>':'';
  const productFlows=systemId==='products'?'<div class="small fw-bold text-muted mt-3 mb-2">RECORRIDOS DE CATÁLOGO Y COMPRA</div>'+renderSentinelProductJourneys(events,selectedSentinelStore):'';
   const productDetails=systemId==='products'?'<div class="small fw-bold text-muted mt-3 mb-2">ACTIVIDAD INDIVIDUAL POR PRODUCTO</div>'+renderSentinelProductDetails(events,selectedSentinelStore):'';
+ const internalTrace='<div class="small fw-bold text-muted mt-3 mb-2">SECUENCIA INTERNA · EVENTOS OBSERVADOS</div>'+renderSentinelSubsystemTimeline(events);
  const supabaseFlows=systemId==='supabase'?'<div class="small fw-bold text-muted mt-3 mb-2">SOLICITUDES REALES DIRECTAS A SUPABASE</div><div class="list-group list-group-flush border rounded">'+(overview.supabaseActivity||[]).slice(0,100).map(item=>{const date=new Date(item.timestamp);const time=Number.isNaN(date.getTime())?'Hora no disponible':date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});const status=Number(item.statusCode||0);const tone=status>=500?'text-danger':status>=400?'text-warning-emphasis':'text-success';return '<div class="list-group-item d-flex flex-wrap justify-content-between align-items-start gap-2"><div class="min-w-0"><strong class="d-block">'+escapeHtml((item.method||'HTTP')+' '+(item.route||item.action||'/'))+'</strong><small class="text-muted">'+escapeHtml(time)+' · '+Number(item.requestCount||1).toLocaleString('es-ES')+' solicitudes agrupadas</small></div><span class="'+tone+' fw-bold">'+(status?'HTTP '+status:'REGISTRO')+'</span></div>';}).join('')+'</div>':'';
 
- host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"><div class="flex-grow-1"><strong class="d-block">'+escapeHtml(definition.title)+'</strong><p class="small text-muted mb-0 mt-1">'+escapeHtml(definition.description)+'</p></div><span class="sentinel-system-state">'+escapeHtml(state)+'</span></div><div class="row g-2 mb-3"><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>'+metricLabel+'</small><strong>'+Number(metric).toLocaleString('es-ES')+'</strong></div></div><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>EVENTOS EN LA VENTANA</small><strong>'+events.length.toLocaleString('es-ES')+'</strong></div></div><div class="col-12 col-lg-4"><div class="sentinel-system-metric"><small>ÚLTIMA SEÑAL RELACIONADA</small><strong class="sentinel-system-last">'+lastLabel+'</strong></div></div></div><div class="small fw-bold text-muted mb-2">COMPONENTES DEL SUBSISTEMA</div><div class="sentinel-system-components">'+components+'</div>'+communicationNote+supabaseFlows+productFlows+productDetails+orderFlows+'<p class="small text-muted mt-3 mb-0">El estado describe únicamente la telemetría consultada. La presencia de un componente en el mapa no confirma por sí sola que tenga actividad o integración operativa.</p>';
+ host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"><div class="flex-grow-1"><strong class="d-block">'+escapeHtml(definition.title)+'</strong><p class="small text-muted mb-0 mt-1">'+escapeHtml(definition.description)+'</p></div><span class="sentinel-system-state">'+escapeHtml(state)+'</span></div><div class="row g-2 mb-3"><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>'+metricLabel+'</small><strong>'+Number(metric).toLocaleString('es-ES')+'</strong></div></div><div class="col-6 col-lg-4"><div class="sentinel-system-metric"><small>EVENTOS EN LA VENTANA</small><strong>'+events.length.toLocaleString('es-ES')+'</strong></div></div><div class="col-12 col-lg-4"><div class="sentinel-system-metric"><small>ÚLTIMA SEÑAL RELACIONADA</small><strong class="sentinel-system-last">'+lastLabel+'</strong></div></div></div><div class="small fw-bold text-muted mb-2">COMPONENTES DEL SUBSISTEMA</div><div class="sentinel-system-components">'+components+'</div>'+communicationNote+supabaseFlows+productFlows+productDetails+orderFlows+internalTrace+'<p class="small text-muted mt-3 mb-0">El estado describe únicamente la telemetría consultada. La presencia de un componente en el mapa no confirma por sí sola que tenga actividad o integración operativa.</p>';
 }
 
 function renderSentinelaStoreDetail(storeId) {
