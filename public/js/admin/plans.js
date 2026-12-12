@@ -59,7 +59,7 @@ window.AdminPlans = {
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-3">
-                    <div class="plan-price">$ ${precio.toFixed(2)}</div>
+                    <div class="plan-price">${precio.toFixed(2)}</div>
                     ${safeId ? `<button class="btn btn-sm btn-outline-primary" onclick="AdminPlans.editar('${safeId}')" title="Editar"><i class="fas fa-edit"></i></button>` : ''}
                 </div>
             </div>`;
