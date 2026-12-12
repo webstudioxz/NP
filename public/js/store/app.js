@@ -1142,12 +1142,17 @@ window.StoreApp = {
             let pending = null;
             try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch (_) {}
             if (!pending || pending.fingerprintHash !== fingerprintHash || !/^[A-F0-9]{16}$/.test(pending.code || '')) {
+                pending = this._pendingOrderAttempt;
+            }
+            if (!pending || pending.fingerprintHash !== fingerprintHash || !/^[A-F0-9]{16}$/.test(pending.code || '')) {
                 const bytes = new Uint8Array(8);
                 window.crypto.getRandomValues(bytes);
                 const code = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
                 pending = { fingerprintHash, code };
-                try { sessionStorage.setItem(storageKey, JSON.stringify(pending)); } catch (_) {}
             }
+            // La memoria cubre navegadores que bloquean sessionStorage durante la sesión actual.
+            this._pendingOrderAttempt = pending;
+            try { sessionStorage.setItem(storageKey, JSON.stringify(pending)); } catch (_) {}
             payload.codigoCliente = pending.code;
 
             const data = await StoreAPI.crearPedido(payload);
