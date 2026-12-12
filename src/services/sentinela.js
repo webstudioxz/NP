@@ -668,6 +668,89 @@ export async function getSentinelaOverview(supabase) {
 }
 
 
+export async function clearSentinelaHistory(supabase) {
+  const now = new Date().toISOString();
+  const [accountBansResult, ipBansResult] = await Promise.all([
+    supabase.from('security_account_bans').select('evidence_log_id').eq('active', true),
+    supabase.from('security_bans').select('ip').eq('active', true).gt('expires_at', now)
+  ]);
+  if (accountBansResult.error) throw accountBansResult.error;
+  if (ipBansResult.error) throw ipBansResult.error;
+
+  const protectedEvidenceIds = new Set((accountBansResult.data || [])
+    .map(row => row.evidence_log_id).filter(Boolean).map(String));
+  const activeBannedIps = new Set((ipBansResult.data || [])
+    .map(row => row.ip).filter(value => typeof value === 'string'));
+
+  const candidates = [];
+  const pageSize = 1000;
+  const maxRows = 50000;
+  for (let offset = 0; offset < maxRows; offset += pageSize) {
+    const { data, error } = await supabase.from('security_log')
+      .select('id,timestamp,action,type,severity,ip,details')
+      .order('timestamp', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const rows = data || [];
+    for (const row of rows) {
+      const details = parseDetails(row.details);
+      const isAttack = row.type !== 'sentinela_navigation' &&
+        (row.severity === 'high' || row.severity === 'critical' || row.type === 'rate_limit');
+      const isError = row.type === 'sentinela_navigation' && (
+        row.action === 'checkout_error' ||
+        ['failed', 'rejected'].includes(details.flowState) ||
+        (Number.isInteger(details.httpStatus) && details.httpStatus >= 400) ||
+        details.dbOutcome === 'error' ||
+        Boolean(details.errorCode || details.dbErrorCode)
+      );
+      if (!isAttack && !isError) continue;
+      if (protectedEvidenceIds.has(String(row.id))) continue;
+      if (typeof row.ip === 'string' && activeBannedIps.has(row.ip)) continue;
+      candidates.push(String(row.id));
+    }
+    if (rows.length < pageSize) break;
+    if (offset + pageSize >= maxRows) {
+      throw new Error('HISTORY_LIMIT_EXCEEDED');
+    }
+  }
+
+  let deleted = 0;
+  for (let offset = 0; offset < candidates.length; offset += 100) {
+    const batch = candidates.slice(offset, offset + 100);
+    const { data, error } = await supabase.from('security_log')
+      .delete()
+      .in('id', batch)
+      .select('id');
+    if (error) throw error;
+    deleted += (data || []).length;
+  }
+
+  const { error: auditError } = await supabase.from('security_log').insert({
+    timestamp: new Date().toISOString(),
+    ip: null,
+    user_agent: null,
+    action: 'sentinela_history_purged',
+    type: 'sentinela_maintenance',
+    severity: 'info',
+    details: JSON.stringify({
+      origin: 'server',
+      deletedRecords: deleted,
+      protectedActiveAccountEvidence: protectedEvidenceIds.size,
+      protectedActiveIpBlocks: activeBannedIps.size
+    }),
+    user_id: null,
+    blocked: false
+  });
+  if (auditError) throw auditError;
+
+  return {
+    deleted,
+    preservedAccountEvidence: protectedEvidenceIds.size,
+    preservedIpBlocks: activeBannedIps.size
+  };
+}
+
+
 const THREAT_EXPLANATIONS = Object.freeze({
   secret_probe: 'Se detectó un intento de consultar variables de entorno, secretos o archivos internos del servidor.',
   unauthorized_mutation: 'Se intentó modificar una ruta que no está autorizada por la política de escritura.',
