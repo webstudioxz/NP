@@ -3,6 +3,12 @@
 // ============================================================
 
 window.AdminStores = {
+    escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+    },
+
     // 🚨 Mensajes prefijados para pausar tienda desde admin
     MENSAJES_PAUSA: [
         'Volvemos mañana',
@@ -18,60 +24,59 @@ window.AdminStores = {
             const tbody = document.getElementById('storesList');
             if (!tbody) return;
 
-            if (!stores || !stores.length) {
+            if (!Array.isArray(stores) || !stores.length) {
                 tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No hay tiendas registradas</td></tr>';
                 return;
             }
 
-            tbody.innerHTML = stores.map(s => {
-                const tipo = s.configuracion?.tipo === 'reserva'
+            tbody.innerHTML = stores.map(store => {
+                const id = String(store.id ?? '');
+                const safeId = /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : '';
+                const safeAttrId = this.escapeHtml(safeId);
+                const name = this.escapeHtml(store.nombre || 'Tienda sin nombre');
+                const icon = this.escapeHtml(store.icono || '🛒');
+                const description = this.escapeHtml(String(store.descripcion || '-').slice(0, 30));
+                const categories = this.escapeHtml((Array.isArray(store.categorias) ? store.categorias : []).slice(0, 2).join(', '));
+                const tipo = store.configuracion?.tipo === 'reserva'
                     ? '<span class="badge bg-warning text-dark">📅 Reservas</span>'
                     : '<span class="badge bg-primary">🛒 Tienda</span>';
-
-                const multi = s.configuracion?.whatsapp_por_producto
-                    ? '<span class="badge bg-info text-dark ms-1" title="Multi-contacto activo">📞 Multi</span>'
-                    : '';
-
-                const modoNotif = s.configuracion?.notificaciones_modo || 'admin';
+                const multi = store.configuracion?.whatsapp_por_producto
+                    ? '<span class="badge bg-info text-dark ms-1" title="Multi-contacto activo">📞 Multi</span>' : '';
+                const modoNotif = store.configuracion?.notificaciones_modo || 'admin';
                 const notifBadge = modoNotif === 'ambos'
                     ? '<span class="badge bg-success ms-1" title="Admin + WhatsApp">🔔+📱</span>'
                     : modoNotif === 'whatsapp'
                         ? '<span class="badge bg-success ms-1" title="Solo WhatsApp">📱</span>'
                         : '<span class="badge bg-secondary ms-1" title="Solo Admin">🔔</span>';
+                const pausada = store.pausada
+                    ? '<div style="font-size:0.75rem;color:#B45309;margin-top:3px;"><i class="fas fa-pause-circle"></i> Pausada por <strong>' + (store.pausada_por === 'admin' ? 'admin' : 'dueño') + '</strong></div>' : '';
+                const pausadaBadge = store.pausada
+                    ? '<span class="badge bg-warning text-dark ms-1"><i class="fas fa-pause"></i> Pausada</span>' : '';
+                const actions = safeId
+                    ? (store.pausada
+                        ? '<button class="btn btn-sm btn-outline-success me-1" data-store-action="resume" data-store-id="' + safeAttrId + '" title="Reanudar tienda"><i class="fas fa-play"></i></button>'
+                        : '<button class="btn btn-sm btn-outline-warning me-1" data-store-action="pause" data-store-id="' + safeAttrId + '" data-store-name="' + name + '" title="Pausar con mensaje"><i class="fas fa-pause"></i></button>') +
+                      '<button class="btn btn-sm btn-outline-primary me-1" data-store-action="edit" data-store-id="' + safeAttrId + '" title="Editar"><i class="fas fa-edit"></i></button>' +
+                      '<button class="btn btn-sm btn-outline-danger" data-store-action="delete" data-store-id="' + safeAttrId + '" title="Eliminar"><i class="fas fa-trash"></i></button>'
+                    : '<span class="text-muted small">ID inválido</span>';
 
-                const pausada = s.pausada
-                    ? `<div style="font-size:0.75rem;color:#B45309;margin-top:3px;">
-                           <i class="fas fa-pause-circle"></i>
-                           Pausada por <strong>${s.pausada_por === 'admin' ? 'admin' : 'dueño'}</strong>
-                       </div>`
-                    : '';
+                return '<tr><td><code class="bg-light px-2 py-1 rounded">' + safeAttrId + '</code></td>' +
+                    '<td style="font-size:1.5rem;">' + icon + '</td><td><strong>' + name + '</strong>' +
+                    '<div style="margin-top:3px;">' + tipo + multi + notifBadge + pausadaBadge + '</div>' + pausada + '</td>' +
+                    '<td>' + description + '...</td><td>' + categories + '...</td>' +
+                    '<td style="text-align:right;white-space:nowrap;">' + actions + '</td></tr>';
+            }).join('');
 
-                const pausadaBadge = s.pausada
-                    ? `<span class="badge bg-warning text-dark ms-1"><i class="fas fa-pause"></i> Pausada</span>`
-                    : '';
-
-                const botonPausa = s.pausada
-                    ? `<button class="btn btn-sm btn-outline-success me-1" onclick="AdminStores.reanudarTienda('${s.id}')" title="Reanudar tienda"><i class="fas fa-play"></i></button>`
-                    : `<button class="btn btn-sm btn-outline-warning me-1" onclick="AdminStores.abrirModalPausa('${s.id}','${(s.nombre || '').replace(/'/g,'&#39;')}')" title="Pausar con mensaje"><i class="fas fa-pause"></i></button>`;
-
-                return `
-                <tr>
-                    <td><code class="bg-light px-2 py-1 rounded">${s.id}</code></td>
-                    <td style="font-size:1.5rem;">${s.icono || '🛒'}</td>
-                    <td>
-                        <strong>${s.nombre}</strong>
-                        <div style="margin-top:3px;">${tipo}${multi}${notifBadge}${pausadaBadge}</div>
-                        ${pausada}
-                    </td>
-                    <td>${(s.descripcion || '-').substring(0, 30)}...</td>
-                    <td>${(s.categorias || []).slice(0, 2).join(', ')}...</td>
-                    <td style="text-align:right;white-space:nowrap;">
-                        ${botonPausa}
-                        <button class="btn btn-sm btn-outline-primary me-1" onclick="AdminStores.editStore('${s.id}')" title="Editar"><i class="fas fa-edit"></i></button>
-                        <button class="btn btn-sm btn-outline-danger" onclick="AdminStores.deleteStore('${s.id}')" title="Eliminar"><i class="fas fa-trash"></i></button>
-                    </td>
-                </tr>
-            `}).join('');
+            tbody.querySelectorAll('[data-store-action]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const id = button.dataset.storeId;
+                    const action = button.dataset.storeAction;
+                    if (action === 'pause') this.abrirModalPausa(id, button.dataset.storeName || '');
+                    else if (action === 'resume') this.reanudarTienda(id);
+                    else if (action === 'edit') this.editStore(id);
+                    else if (action === 'delete') this.deleteStore(id);
+                });
+            });
         } catch (e) {
             console.error(e);
             AdminUI.showToast('❌ Error cargando tiendas', 'error');
@@ -89,8 +94,11 @@ window.AdminStores = {
             `<option value="${m}">${m}</option>`
         ).join('');
 
+        const safeSlug = /^[A-Za-z0-9_-]{1,80}$/.test(String(slug)) ? String(slug) : '';
+        if (!safeSlug) return;
+        const safeName = this.escapeHtml(nombre);
         const html = `
-            <div class="modal fade" id="modalPausaTienda" tabindex="-1">
+            <div class="modal fade" id="modalPausaTienda" data-store-id="${this.escapeHtml(safeSlug)}" tabindex="-1">
                 <div class="modal-dialog">
                     <div class="modal-content">
                         <div class="modal-header">
@@ -98,7 +106,7 @@ window.AdminStores = {
                             <button class="btn-close" data-bs-dismiss="modal"></button>
                         </div>
                         <div class="modal-body">
-                            <p class="mb-3">Vas a pausar <strong>${nombre}</strong>.<br>
+                            <p class="mb-3">Vas a pausar <strong>${safeName}</strong>.<br>
                             <small class="text-muted">La tienda dejará de mostrarse públicamente. El dueño sí podrá verla en su panel.</small></p>
 
                             <label class="form-label"><strong>Mensaje público</strong></label>
@@ -116,7 +124,7 @@ window.AdminStores = {
                         </div>
                         <div class="modal-footer">
                             <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                            <button class="btn btn-warning" onclick="AdminStores.confirmarPausa('${slug}')">
+                            <button class="btn btn-warning" type="button" id="confirmStorePause">
                                 <i class="fas fa-pause"></i> Pausar tienda
                             </button>
                         </div>
@@ -126,7 +134,9 @@ window.AdminStores = {
         `;
 
         document.body.insertAdjacentHTML('beforeend', html);
-        new bootstrap.Modal(document.getElementById('modalPausaTienda')).show();
+        const modalElement = document.getElementById('modalPausaTienda');
+        modalElement?.querySelector('#confirmStorePause')?.addEventListener('click', () => this.confirmarPausa(safeSlug));
+        new bootstrap.Modal(modalElement).show();
     },
 
     _onSelectMensaje(sel) {
@@ -153,7 +163,7 @@ window.AdminStores = {
             }
         }
         try {
-            const r = await AdminAPI.fetch(`/api/superadmin/pausar/${slug}`, {
+            const r = await AdminAPI.fetch(`/api/superadmin/pausar/${encodeURIComponent(slug)}`, {
                 method: 'POST',
                 body: JSON.stringify({ pausar: true, mensaje })
             });
@@ -174,7 +184,7 @@ window.AdminStores = {
     async reanudarTienda(slug) {
         if (!confirm('¿Reanudar esta tienda? Volverá a mostrarse públicamente.')) return;
         try {
-            const r = await AdminAPI.fetch(`/api/superadmin/pausar/${slug}`, {
+            const r = await AdminAPI.fetch(`/api/superadmin/pausar/${encodeURIComponent(slug)}`, {
                 method: 'POST',
                 body: JSON.stringify({ pausar: false })
             });
