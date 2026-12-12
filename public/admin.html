@@ -806,6 +806,7 @@
         #view-sentinela .sentinel-header-actions button { width:36px; height:36px; flex:0 0 36px; display:grid; place-items:center; border:1px solid #155174; border-radius:9px; background:#08243A; color:#70DFFF; }
         #view-sentinela .sentinel-header-actions .sentinel-exit { color:#A9D5E8; }
         #view-sentinela .sentinel-header-actions .sentinel-menu-toggle { display:none; }
+        #view-sentinela .sentinel-menu-close { display:none; }
         @media (max-width:1250px) {
           #view-sentinela .sentinel-reference-topbar { grid-template-columns:minmax(190px,1fr) minmax(150px,.8fr) repeat(3,minmax(110px,.75fr)) minmax(110px,.55fr) 116px; }
         }
@@ -821,6 +822,7 @@
           #view-sentinela .sentinel-header-actions { grid-column:2; grid-row:2; }
           #view-sentinela .sentinel-header-actions .sentinel-menu-toggle { display:grid; }
           #view-sentinela .sentinel-app-grid { display:block; }
+          #view-sentinela .sentinel-menu-close { display:flex; align-items:center; gap:8px; width:100%; margin:0 0 12px; padding:10px 12px; border:1px solid #1A5C78; border-radius:8px; background:#09283E; color:#BFEFFF; font-size:.72rem; font-weight:750; }
           #view-sentinela .sentinel-reference-sidebar {
             position:fixed; inset:0 auto 0 0; z-index:50;
             width:min(320px,88vw); max-height:100dvh; overflow-y:auto;
@@ -1305,6 +1307,7 @@
 
     <div class="sentinel-app-grid">
         <aside class="sentinel-reference-sidebar" aria-label="Estructura del sistema Centinela">
+            <button type="button" class="sentinel-menu-close" onclick="toggleSentinelMenu(false)" aria-label="Cerrar menú de Centinela"><i class="fas fa-xmark"></i> Cerrar menú</button>
             <div class="sentinel-sidebar-title"><i class="fas fa-layer-group"></i><span><strong>Estructura del Sistema</strong><small>Capas y funciones</small></span></div>
             <nav class="sentinel-reference-nav" aria-label="Navegación del ecosistema">
                 <div class="sentinel-nav-group">VISIÓN GENERAL</div>
@@ -2002,6 +2005,9 @@ function toggleSentinelMenu(force) {
     const open = typeof force === 'boolean' ? force : !view.classList.contains('sentinel-menu-open');
     view.classList.toggle('sentinel-menu-open', open);
 }
+document.addEventListener('click', (event) => {
+    if (event.target.closest('#view-sentinela .sentinel-reference-nav [data-sentinel-system]')) toggleSentinelMenu(false);
+});
 
 function formatDate(d) {
     if (!d) return 'Sin fecha asignada';
