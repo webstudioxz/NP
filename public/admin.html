@@ -4794,7 +4794,34 @@ async function guardarPrivacidad() {
     } catch { showToast('❌ Error de conexión', 'error'); }
 }
 
-document.addEventListener('DOMContentLoaded', bootstrapAdminPanel, { once: true });
+</script>
+
+<!-- El arranque de autenticación queda aislado del script principal del panel. -->
+<script>
+(() => {
+    const startAdmin = () => {
+        if (typeof window.bootstrapAdminPanel === 'function') {
+            window.bootstrapAdminPanel().catch(error => {
+                console.error('[Admin bootstrap] No se pudo iniciar el panel:', error);
+                const message = document.getElementById('authCheckMessage');
+                const retry = document.getElementById('authRetryButton');
+                const fallback = document.getElementById('authLoginFallbackButton');
+                if (message) message.textContent = 'No se pudo iniciar el panel. Puedes reintentar o volver al inicio de sesión.';
+                if (retry) retry.style.display = 'inline-block';
+                if (fallback) fallback.style.display = 'inline-block';
+            });
+        } else {
+            const message = document.getElementById('authCheckMessage');
+            if (message) message.textContent = 'No se pudo cargar el módulo de administración. Recarga la página.';
+            console.error('[Admin bootstrap] bootstrapAdminPanel no está disponible.');
+        }
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startAdmin, { once: true });
+    } else {
+        startAdmin();
+    }
+})();
 </script>
 
 <script src="/js/sentinela-3d.js?v=20261212-neural-node-ui-22" defer></script>
