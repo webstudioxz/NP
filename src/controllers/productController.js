@@ -4,6 +4,7 @@
 
 import { supabase } from '../config/supabase.js';
 import { uploadToSupabase, uploadDataImage, deleteFromSupabase } from '../utils/upload.js';
+import { recordSentinelaStage } from '../services/sentinelaTracing.js';
 
 // Helper: parsea imagenes_servicio venga como array, JSON o string CSV
 function parseImagenesServicio(input) {
@@ -113,6 +114,10 @@ export const getProducts = async (req, res) => {
             res.setHeader('Pragma', 'no-cache');
             res.setHeader('Expires', '0');
         }
+
+        // La tienda ya pasó la validación de formato; el ID se registra solo
+        // como contexto de trazabilidad, nunca como identidad ni autorización.
+        void recordSentinelaStage({ stage: 'catalog_request_validated', department: 'products', storeId: tienda });
 
         // Consultar configuración y catálogo simultáneamente: antes eran dos
         // viajes consecutivos a Supabase y ambos retrasaban la primera pintura.
