@@ -923,6 +923,48 @@
         @media(prefers-reduced-motion:reduce){
           #view-sentinela .sentinel-reference-sidebar{transition:none}
         }
+
+        /* Refinamiento del mapa: el cerebro y sus rutas son el foco, no el rótulo */
+        #view-sentinela .sentinel-brain-heading{
+          min-height:42px;padding:2px 3px 11px;border-bottom-color:rgba(83,190,225,.16);
+          color:#A9D8EA;font-size:.62rem;letter-spacing:.16em;
+        }
+        #view-sentinela .sentinel-brain-heading>span{font-weight:800}
+        #view-sentinela .sentinel-brain-heading small{color:#75B9D2;letter-spacing:.08em}
+        #view-sentinela .sentinel-brain-heading .sentinel-expand-btn{
+          border-color:rgba(82,190,226,.28);border-radius:8px;
+          background:rgba(7,38,59,.78);color:#A9E9F8;
+        }
+        #view-sentinela .sentinel-brain-heading .sentinel-expand-btn:hover{
+          background:rgba(13,68,96,.9);border-color:rgba(82,210,239,.55);
+        }
+        #view-sentinela .sentinel-map3d{
+          border-radius:13px;
+          background:
+            radial-gradient(ellipse at 27% 48%,rgba(0,196,190,.13),transparent 36%),
+            radial-gradient(ellipse at 73% 48%,rgba(35,132,255,.15),transparent 38%),
+            radial-gradient(ellipse at 50% 48%,#0A2B45 0%,#061A2C 58%,#04111F 100%);
+          box-shadow:inset 0 0 75px rgba(0,137,190,.12),0 0 35px rgba(0,92,145,.08);
+        }
+        #view-sentinela .sentinel-map3d:after{
+          content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+          background:linear-gradient(90deg,rgba(0,214,190,.035),transparent 46%,rgba(49,137,255,.045));
+        }
+        #view-sentinela .sentinel-map-legend{
+          left:14px;bottom:13px;gap:12px;padding:8px 11px;
+          border:1px solid rgba(99,183,213,.18);border-radius:9px;
+          background:rgba(3,17,29,.72);backdrop-filter:blur(8px);
+          color:#B5D4E3;font-size:.55rem;
+        }
+        #view-sentinela .sentinel-brain-caption{
+          display:flex;justify-content:space-between;gap:14px;padding:10px 5px 1px;
+          color:#70AFC8;font-size:.52rem;letter-spacing:.11em;
+        }
+        @media(max-width:720px){
+          #view-sentinela .sentinel-brain-heading{font-size:.54rem;letter-spacing:.1em}
+          #view-sentinela .sentinel-map-legend{left:7px;bottom:7px;gap:7px;padding:6px 8px;font-size:.48rem}
+          #view-sentinela .sentinel-brain-caption{font-size:.42rem;letter-spacing:.06em}
+        }
 </style>
 </head>
 <body>
@@ -1440,7 +1482,7 @@
                 </article>
 
                 <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
-                    <div class="sentinel-brain-heading"><span><i class="fas fa-brain"></i> CENTINELA · MOTOR CENTRAL</span><small id="sentinelMapMeta">ESPERANDO TELEMETRÍA</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar</button></div>
+                    <div class="sentinel-brain-heading"><span>MAPA NEURONAL · ARQUITECTURA Y FLUJOS</span><small id="sentinelMapMeta">ESPERANDO TELEMETRÍA</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar</button></div>
                     <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Cerebro neuronal central con conexiones de actividad del sistema">
                         <canvas id="sentinelNeuralCanvas" aria-hidden="true"></canvas>
                         <div class="sentinel-map-legend"><span><i class="legend-user"></i> Sesiones</span><span><i class="legend-flow"></i> Flujo observado</span><span><i class="legend-threat"></i> Alertas</span></div>
