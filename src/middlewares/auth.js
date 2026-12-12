@@ -26,14 +26,6 @@ export function getAdminSessionToken(req) {
     return /^[A-Za-z0-9._-]{40,1024}$/.test(token) ? token : null;
 }
 
-export function setAdminSessionCookie(res, expiry, req) {
-    const maxAge = Math.max(0, Math.min(30 * 24 * 60 * 60 * 1000, Number(expiry) - Date.now()));
-    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
-    const attributes = `Path=/; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`;
-    res.setHeader('Set-Cookie', `${ADMIN_SESSION_COOKIE}=${arguments.length ? '' : ''}`);
-    // El valor se establece en el controlador mediante setAdminSessionCookieValue.
-}
-
 export function setAdminSessionCookieValue(res, token, expiry, req) {
     const maxAge = Math.max(0, Math.min(30 * 24 * 60 * 60 * 1000, Number(expiry) - Date.now()));
     const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
