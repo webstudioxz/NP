@@ -289,7 +289,9 @@ app.use((req, res, next) => {
         route: pathname.slice(0, 140),
         method: req.method,
         requestClass,
-        correlationSession: traceContext?.visitorSession || null
+        correlationSession: traceContext?.visitorSession || null,
+        clientRequestId: traceContext?.clientRequestId || null,
+        clientActionId: traceContext?.clientActionId || null
     };
 
     // Las lecturas quedan registradas una vez, al completar la respuesta.
