@@ -537,12 +537,24 @@
     gl.uniform1f(locations.pixelRatio,dpr);
 
     const lines=[],points=[],surfaces=[];
-    // Capa volumétrica translúcida bajo los pliegues corticales.
+    // Corteza con volumen: iluminación difusa calculada por cara para dar relieve
+    // sin depender de extensiones WebGL ni alterar la topología neuronal.
+    const light={x:.42,y:.68,z:.60};
     for(const [a,b,c,sideIndex] of surfaceTriangles){
-      const color=sideIndex===0?[.12,.72,.66]:[.16,.43,.86];
-      pushVertex(surfaces,neurons[a],color,1,.14);
-      pushVertex(surfaces,neurons[b],color,1,.14);
-      pushVertex(surfaces,neurons[c],color,1,.14);
+      const p0=neurons[a],p1=neurons[b],p2=neurons[c];
+      const ux=p1.x-p0.x,uy=p1.y-p0.y,uz=p1.z-p0.z;
+      const vx=p2.x-p0.x,vy=p2.y-p0.y,vz=p2.z-p0.z;
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      const length=Math.hypot(nx,ny,nz)||1;
+      nx/=length;ny/=length;nz/=length;
+      const diffuse=Math.abs(nx*light.x+ny*light.y+nz*light.z);
+      const rim=Math.pow(Math.abs(nz),5);
+      const shade=.28+.58*diffuse+.14*rim;
+      const base=sideIndex===0?[.12,.72,.66]:[.16,.43,.86];
+      const color=[base[0]*shade,base[1]*shade,base[2]*shade];
+      pushVertex(surfaces,p0,color,1,.34);
+      pushVertex(surfaces,p1,color,1,.34);
+      pushVertex(surfaces,p2,color,1,.34);
     }
     // Vista global: arquitectura completa. Vista de tienda: solo su rama y sus usuarios.
     const storeBranchEdges = [
