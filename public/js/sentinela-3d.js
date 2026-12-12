@@ -59,6 +59,7 @@
   const dynamicStores = new Map();
   const dynamicTables = new Map();
   const dynamicUsers = new Map();
+  const sessionSequenceByStore = new Map();
   const byId = id => systems.find(s => s.id === id);
   const core = {x:0,y:0,z:0};
   const eventsToSystem = value => {
@@ -83,21 +84,19 @@
       node.color = color;
       return node;
     }
-    // No expulsar tiendas del modelo por límites visuales: la identidad multi-tienda
-    // debe permanecer estable. La capa visual podrá agrupar nodos sin perder sus datos.
-    // Las tiendas viven en tres anillos externos: el cerebro central queda despejado.
-    // La posición se deriva de un índice estable; cada slug conserva su nodo propio.
-    const index = dynamicStores.size;
-    const lane = Math.floor(index / 36) % 3;
-    const slot = index % 36;
-    const angle = (slot / 36) * Math.PI * 2 + (lane % 2) * (Math.PI / 36);
-    const radius = 3.12 + lane * .43;
+    // La posición depende del identificador de la tienda, no del orden de llegada.
+    // Así no cambia al recargar ni cuando la telemetría llega antes que el catálogo.
+    const storeHash = stableHash(slug);
+    const angle = (storeHash / 4294967296) * Math.PI * 2;
+    const lane = (storeHash >>> 8) % 3;
+    const radialOffset = ((storeHash >>> 16) % 12) * .012;
+    const radius = 3.12 + lane * .43 + radialOffset;
     node = {
       id, label: String(name || slug).slice(0, 24),
       x: Math.cos(angle) * radius,
       y: Math.sin(angle) * radius * .72,
       z: .48 + lane * .07,
-      color, kind: 'store', status: resolvedStatus, storeIndex: index
+      color, kind: 'store', status: resolvedStatus, storeIndex: storeHash
     };
     systems.push(node);
     dynamicStores.set(slug, node);
@@ -147,15 +146,13 @@
     // Conservar sesiones independientes; la selección visual no debe borrar su identidad.
     // El límite es de protección de memoria, no una sustitución silenciosa de sesiones.
     if (dynamicUsers.size >= 2000) return null;
-    // Cada tienda organiza sus sesiones en anillos propios; nunca se mezclan
-    // posiciones de clientes pertenecientes a comercios distintos.
-    let index = 0;
-    for (const record of dynamicUsers.values()) if (record.storeId === storeNode.id) index++;
-    const ring = Math.floor(index / 32) % 8;
-    const slot = index % 32;
-    const hashOffset = (stableHash(flowId) / 4294967296) * .012;
-    const angle = (slot / 32) * Math.PI * 2 + (ring % 2) * (Math.PI / 32) + hashOffset;
-    const radius = .46 + ring * .13;
+    // Cada tienda mantiene su propia secuencia; la espiral evita que las sesiones
+    // vuelvan a ocupar las mismas posiciones al superar los anillos iniciales.
+    const index = sessionSequenceByStore.get(storeNode.id) || 0;
+    sessionSequenceByStore.set(storeNode.id, index + 1);
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const angle = index * goldenAngle + (stableHash(flowId) / 4294967296) * .012;
+    const radius = .42 + Math.sqrt(index) * .032;
     const userLabel = actorUserId ? 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase() : 'USUARIO / SESIÓN · ' + sessionId.slice(0, 6).toUpperCase();
     node = { id: 'user:' + flowId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .25 + ring * .008, color: [.40,1,.86], kind: 'user', sessionId, flowId };
     systems.push(node);
@@ -691,6 +688,9 @@
 
     const selectedBranchSystems=new Set(['products','orders','communications','server','supabase']);
     for(const n of systems){
+      // La vista global prioriza la topología y las tiendas; las sesiones se
+      // despliegan al entrar en una tienda para evitar solapamientos entre comercios.
+      if(!selectedStoreId && n.kind==='user')continue;
       if(selectedStoreId){
         if(n.kind==='store'&&n.id!=='store:'+selectedStoreId)continue;
         if(n.kind==='user'&&(dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId||(selectedSession&&n.flowId!==selectedSession)))continue;
@@ -711,6 +711,7 @@
     }
     // Cada nodo dinámico de usuario representa una sesión real asociada a una tienda.
     for(const [flowId,record] of dynamicUsers){
+      if(!selectedStoreId)continue;
       const session=sessions.get(flowId);
       if(!session||nowTime()-session.lastSeen>5*60*1000){removeUserNode(flowId);continue;}
       if(selectedStoreId&&record.storeId!=='store:'+selectedStoreId)continue;
@@ -923,7 +924,7 @@
         ?'CEREBRO 3D ACTIVO · '+threats.length+' ALERTAS REALES'
         :'CEREBRO 3D · TELEMETRÍA EN TIEMPO REAL';
     },
-    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;selectedStoreId=null;selectedSystemId=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
+    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;selectedStoreId=null;selectedSystemId=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();sessionSequenceByStore.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
     refreshLayout:refreshVisibleLayout,
     renderer:'webgl-3d'
   };
