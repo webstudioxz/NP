@@ -705,6 +705,87 @@
         #view-sentinela .sentinel-event-inspector dd{color:#D2E9F4}
         #view-sentinela .sentinel-event-inspector-empty{color:#89AFC2}
 
+        /* Panel central adaptable y modo de trabajo inmersivo de Centinela */
+        @media (min-width: 992px) {
+          .main-content { min-width: 0; width: calc(100% - 252px); }
+          .sidebar { max-height: 100dvh; }
+        }
+        @media (max-width: 991px) {
+          .main-content { width: 100%; min-width: 0; }
+          .central-topbar { flex-wrap: wrap; }
+          .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .table-responsive { max-width: 100%; }
+        }
+        @media (max-width: 575px) {
+          .main-content { width: 100%; min-width: 0; overflow-x: clip; }
+          .view-header, .filter-bar { min-width: 0; }
+          .filter-bar > * { max-width: 100%; }
+          .filter-bar .search-wrap { min-width: 0; flex-basis: 100%; }
+          .central-topbar-meta { max-width: 100%; }
+        }
+        body.centinela-active { overflow: hidden; }
+        body.centinela-active #sidebar,
+        body.centinela-active .mobile-menu-btn,
+        body.centinela-active .central-topbar { display: none !important; }
+        body.centinela-active #app.main-content {
+          display: block !important;
+          position: fixed;
+          inset: 0;
+          z-index: 1200;
+          width: 100vw;
+          height: 100dvh;
+          min-height: 100dvh;
+          max-width: none;
+          margin: 0;
+          padding: 0;
+          overflow: auto;
+          background: #03101F;
+        }
+        body.centinela-active #view-sentinela {
+          display: block !important;
+          width: 100%;
+          min-width: 0;
+          min-height: 100%;
+          margin: 0;
+          padding: 0;
+        }
+        body.centinela-active #view-sentinela.sentinel-reference {
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+          overflow: visible;
+        }
+        body.centinela-active #view-sentinela .sentinel-reference-topbar {
+          position: sticky;
+          top: 0;
+          z-index: 20;
+        }
+        body.centinela-active #view-sentinela .sentinel-reference-sidebar {
+          max-height: calc(100dvh - 76px);
+          overflow-y: auto;
+        }
+        body.centinela-active #view-sentinela .sentinel-reference-main {
+          min-width: 0;
+        }
+        @media (max-width: 1000px) {
+          body.centinela-active #view-sentinela .sentinel-reference-sidebar {
+            max-height: none;
+            overflow: visible;
+          }
+        }
+        @media (max-width: 720px) {
+          body.centinela-active #view-sentinela .sentinel-reference-topbar {
+            position: relative;
+          }
+          body.centinela-active #view-sentinela .sentinel-reference-main {
+            padding: 10px;
+          }
+          body.centinela-active #view-sentinela .sentinel-map3d {
+            height: min(54dvh, 460px);
+            min-height: 290px;
+          }
+        }
+
 </style>
 </head>
 <body>
@@ -2622,6 +2703,7 @@ async function loadSentinela() {
 }
 
 function showSection(section) {
+    document.body.classList.toggle('centinela-active', section === 'sentinela');
     if (typeof section === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(section) && document.getElementById(`view-${section}`)) {
         try { sessionStorage.setItem('centralPanelSection', section); } catch (_) { /* El panel sigue funcionando sin almacenamiento de pestaña. */ }
     }
