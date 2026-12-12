@@ -2572,12 +2572,15 @@ function renderSentinelOutbox(outbox) {
          const time = Number.isNaN(stamp.getTime()) ? '—' : stamp.toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
          const store = (sentinelaOverviewCache?.stores || []).find(entry => entry.id === item.storeId);
          const delivery = deliveriesByEvent.get(String(item.id));
+         const deliveryChannel = delivery ? escapeHtml(channelLabels[delivery.channel] || delivery.channel || 'Canal desconocido') : '';
+         const deliveryStatus = delivery ? escapeHtml(statusLabels[delivery.status] || delivery.status || 'Estado desconocido') : '';
          const deliveryText = delivery
-             ? (channelLabels[delivery.channel] || delivery.channel) + ' · ' + (statusLabels[delivery.status] || delivery.status) +
+             ? deliveryChannel + ' · ' + deliveryStatus +
                (delivery.targets ? '<small class="d-block text-muted">' + Number(delivery.delivered || 0) + '/' + Number(delivery.targets || 0) + ' dispositivos</small>' : '') +
                (delivery.errorCode ? '<small class="d-block text-danger">' + escapeHtml(delivery.errorCode) + '</small>' : '')
              : 'Sin entrega registrada';
-         return '<tr><td><strong>' + escapeHtml(item.event || '—') + '</strong></td><td>' + escapeHtml(store?.name || item.storeId || '—') + '<small class="d-block text-muted">' + escapeHtml(item.storeId || '') + '</small></td><td>' + escapeHtml(item.orderId || '—') + '</td><td>' + escapeHtml(statusLabels[item.status] || item.status) + (item.errorCode ? '<small class="d-block text-danger">' + escapeHtml(item.errorCode) + '</small>' : '') + '</td><td>' + deliveryText + '</td><td>' + Number(item.attempts || 0) + '</td><td>' + escapeHtml(time) + '</td></tr>';
+         const itemStatus = escapeHtml(statusLabels[item.status] || item.status || 'Estado desconocido');
+         return '<tr><td><strong>' + escapeHtml(item.event || '—') + '</strong></td><td>' + escapeHtml(store?.name || item.storeId || '—') + '<small class="d-block text-muted">' + escapeHtml(item.storeId || '') + '</small></td><td>' + escapeHtml(item.orderId || '—') + '</td><td>' + itemStatus + (item.errorCode ? '<small class="d-block text-danger">' + escapeHtml(item.errorCode) + '</small>' : '') + '</td><td>' + deliveryText + '</td><td>' + Number(item.attempts || 0) + '</td><td>' + escapeHtml(time) + '</td></tr>';
      }).join('') : '<tr><td colspan="7" class="text-center text-muted py-3">' + (outbox?.status === 'connected' ? (selectedSentinelStore ? 'Esta tienda todavía no tiene eventos de comunicación en la consulta.' : 'Todavía no hay pedidos nuevos en la cola.') : 'No se pudo consultar la cola de comunicaciones.') + '</td></tr>';
  }
 function renderSentinelaActivityRows(rows, sourceEvents) {
