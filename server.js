@@ -235,7 +235,7 @@ app.use((req, res, next) => {
         res.once('finish', () => {
             if (res.statusCode < 400) return;
             const statusCode = res.statusCode;
-            const { error } = supabase.from('security_log').insert({
+            void supabase.from('security_log').insert({
                 timestamp: new Date().toISOString(),
                 ip: null,
                 user_agent: null,
@@ -257,10 +257,11 @@ app.use((req, res, next) => {
                 }),
                 user_id: null,
                 blocked: [401, 403, 429].includes(statusCode)
+            }).then(({ error }) => {
+                if (error) console.error('[Sentinela] No se pudo registrar fallo del overview:', error.code || 'OVERVIEW_FAILURE_LOG_FAILED');
+            }).catch(error => {
+                console.error('[Sentinela] Error registrando fallo del overview:', error?.code || 'OVERVIEW_FAILURE_LOG_FAILED');
             });
-            Promise.resolve({ error }).then(result => {
-                if (result.error) console.error('[Sentinela] No se pudo registrar fallo del overview:', result.error.code || 'OVERVIEW_FAILURE_LOG_FAILED');
-            }).catch(error => console.error('[Sentinela] Error registrando fallo del overview:', error?.code || 'OVERVIEW_FAILURE_LOG_FAILED'));
         });
         return next();
     }
