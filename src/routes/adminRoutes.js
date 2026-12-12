@@ -14,7 +14,7 @@ import { isIP } from 'node:net';
 import {
     setSupabaseClient, getSecurityStats, banIp, unbanIp, isBanned
 } from '../../security.js';
-import { getSentinelaOverview, getSentinelaThreatDetails, containSentinelaThreat } from '../services/sentinela.js';
+import { getSentinelaOverview, getSentinelaThreatDetails, containSentinelaThreat, clearSentinelaHistory } from '../services/sentinela.js';
 
 setSupabaseClient(supabase);
 
@@ -316,6 +316,29 @@ router.get('/sentinela/overview', async (req, res) => {
     } catch (error) {
         console.error('[Sentinela] Error consultando actividad:', error.code || 'DB_ERROR');
         return res.status(503).json({ success: false, error: 'No se pudo consultar Sentinela' });
+    }
+});
+
+
+router.post('/sentinela/history/clear', async (req, res) => {
+    if (req.admin?.role !== 'superadmin') {
+        return res.status(403).json({ success: false, error: 'Se requiere administración central.' });
+    }
+    if (req.body?.confirm !== true) {
+        return res.status(400).json({ success: false, error: 'Se requiere confirmación explícita.' });
+    }
+    try {
+        const result = await clearSentinelaHistory(supabase);
+        return res.json({ success: true, ...result });
+    } catch (error) {
+        const code = error?.message === 'HISTORY_LIMIT_EXCEEDED' ? 413 : 503;
+        console.error('[Sentinela] Error limpiando historial:', error.code || error.message || 'DB_ERROR');
+        return res.status(code).json({
+            success: false,
+            error: code === 413
+                ? 'El historial supera el límite de limpieza segura. Se requiere una operación por periodos.'
+                : 'No se pudo limpiar el historial; no se modificaron los bloqueos activos.'
+        });
     }
 });
 
