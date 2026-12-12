@@ -634,7 +634,39 @@
           #view-sentinela .sentinel-map-legend{left:7px;right:7px;gap:7px;font-size:.52rem}
         }
 
-</style>
+
+        /* Centinela · estructura lateral del cerebro y módulos inspeccionables */
+        #view-sentinela .sentinel-brain-layout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:14px;align-items:stretch}
+        #view-sentinela .sentinel-structure{min-width:0;padding:15px 11px;border:1px solid #17415E;border-radius:13px;background:linear-gradient(180deg,#071B30 0%,#061426 100%);color:#E5F4FF;box-shadow:inset 0 0 28px rgba(24,117,164,.08)}
+        #view-sentinela .sentinel-structure-title{display:flex;align-items:center;gap:10px;padding:3px 8px 14px;margin-bottom:8px;border-bottom:1px solid rgba(118,181,211,.16);font-size:.76rem;font-weight:800;letter-spacing:.01em}
+        #view-sentinela .sentinel-structure-title>i{color:#53D8F1;font-size:1.25rem}
+        #view-sentinela .sentinel-structure-title small{display:block;margin-top:3px;color:#8EADC2;font-size:.65rem;font-weight:500;letter-spacing:0}
+        #view-sentinela .sentinel-system-nav{display:grid;grid-template-columns:1fr;gap:4px}
+        #view-sentinela .sentinel-nav-group{padding:11px 8px 4px;color:#6F9BB6;font-size:.56rem;font-weight:800;letter-spacing:.12em}
+        #view-sentinela .sentinel-system-nav button{display:flex;align-items:center;gap:9px;width:100%;min-width:0;padding:8px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#B8D1E2;text-align:left;font-size:.69rem;font-weight:600;transition:background .18s,border-color .18s,color .18s}
+        #view-sentinela .sentinel-system-nav button i{width:16px;flex:0 0 16px;text-align:center;color:#42C5E9}
+        #view-sentinela .sentinel-system-nav button:hover{background:rgba(37,159,204,.12);border-color:rgba(66,197,233,.2);color:#fff}
+        #view-sentinela .sentinel-system-nav button.active{background:linear-gradient(100deg,rgba(0,173,224,.24),rgba(0,111,163,.12));border-color:rgba(38,198,238,.48);color:#fff;box-shadow:inset 3px 0 #23C8F1}
+        #view-sentinela .sentinel-system-nav button.active i{color:#63E6FF}
+        #view-sentinela .sentinel-structure-foot{display:flex;align-items:flex-start;gap:7px;margin:14px 5px 0;padding-top:11px;border-top:1px solid rgba(118,181,211,.14);color:#7797AC;font-size:.57rem;line-height:1.45}
+        #view-sentinela .sentinel-structure-foot span{width:6px;height:6px;flex:0 0 6px;margin-top:4px;border-radius:50%;background:#25D5A0;box-shadow:0 0 8px #25D5A0}
+        #view-sentinela .sentinel-brain-stage{min-width:0}
+        #view-sentinela .sentinel-brain-stage .sentinel-map3d{height:510px}
+        @media(max-width:1100px){
+          #view-sentinela .sentinel-brain-layout{grid-template-columns:1fr}
+          #view-sentinela .sentinel-structure{padding:12px}
+          #view-sentinela .sentinel-structure-title{padding-bottom:9px}
+          #view-sentinela .sentinel-system-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+          #view-sentinela .sentinel-nav-group{grid-column:1/-1;padding:8px 5px 2px}
+          #view-sentinela .sentinel-structure-foot{margin-top:9px}
+        }
+        @media(max-width:575px){
+          #view-sentinela .sentinel-system-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+          #view-sentinela .sentinel-system-nav button{padding:8px 6px;font-size:.62rem}
+          #view-sentinela .sentinel-brain-stage .sentinel-map3d{height:390px}
+        }
+
+        </style>
 </head>
 <body>
 
@@ -1134,22 +1166,32 @@
             </article>
             <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
                 <div class="sentinel-module-head"><span><i class="fas fa-brain"></i> Cerebro neuronal y ecosistema</span><div class="sentinel-brain-controls"><small id="sentinelMapMeta">VISTA GLOBAL</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar vista</button></div></div>
-                <nav class="sentinel-system-nav" aria-label="Navegación del ecosistema">
-                    <button type="button" class="active" data-sentinel-system="global"><i class="fas fa-globe"></i> Vista global</button>
-                    <button type="button" data-sentinel-system="customer"><i class="fas fa-users"></i> Sesiones</button>
-                    <button type="button" data-sentinel-system="google"><i class="fab fa-google"></i> Accesos</button>
-                    <button type="button" data-sentinel-system="staff"><i class="fas fa-user-tie"></i> Personal</button>
-                    <button type="button" data-sentinel-system="admin"><i class="fas fa-user-shield"></i> Administración</button>
-                    <button type="button" data-sentinel-system="plans"><i class="fas fa-layer-group"></i> Planes</button>
-                    <button type="button" data-sentinel-system="store"><i class="fas fa-store"></i> Tiendas</button>
-                    <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i> Productos</button>
-                    <button type="button" data-sentinel-system="orders"><i class="fas fa-cart-shopping"></i> Pedidos</button>
-                    <button type="button" data-sentinel-system="communications"><i class="fas fa-diagram-project"></i> Comunicaciones</button>
-                    <button type="button" data-sentinel-system="server"><i class="fas fa-server"></i> Servidor / API</button>
-                    <button type="button" data-sentinel-system="supabase"><i class="fas fa-database"></i> Supabase</button>
-                    <button type="button" data-sentinel-system="approvals"><i class="fas fa-clipboard-check"></i> Aprobaciones</button>
-                    <button type="button" data-sentinel-system="security"><i class="fas fa-shield-halved"></i> Seguridad</button>
-                </nav>
+                <div class="sentinel-brain-layout">
+                    <aside class="sentinel-structure" aria-label="Estructura del sistema Centinela">
+                        <div class="sentinel-structure-title"><i class="fas fa-layer-group"></i><span>ESTRUCTURA DEL SISTEMA<small>Capas y funciones</small></span></div>
+                        <nav class="sentinel-system-nav" aria-label="Navegación del ecosistema">
+                            <div class="sentinel-nav-group">VISIÓN GENERAL</div>
+                            <button type="button" class="active" data-sentinel-system="global"><i class="fas fa-globe"></i> Vista global</button>
+                            <div class="sentinel-nav-group">IDENTIDAD Y ACCESOS</div>
+                            <button type="button" data-sentinel-system="customer"><i class="fas fa-users"></i> Sesiones y clientes</button>
+                            <button type="button" data-sentinel-system="google"><i class="fab fa-google"></i> Accesos</button>
+                            <button type="button" data-sentinel-system="staff"><i class="fas fa-user-tie"></i> Personal</button>
+                            <button type="button" data-sentinel-system="admin"><i class="fas fa-user-shield"></i> Administración</button>
+                            <div class="sentinel-nav-group">OPERACIÓN COMERCIAL</div>
+                            <button type="button" data-sentinel-system="store"><i class="fas fa-store"></i> Tiendas</button>
+                            <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i> Productos</button>
+                            <button type="button" data-sentinel-system="orders"><i class="fas fa-cart-shopping"></i> Pedidos y compras</button>
+                            <button type="button" data-sentinel-system="plans"><i class="fas fa-layer-group"></i> Planes y suscripciones</button>
+                            <button type="button" data-sentinel-system="communications"><i class="fas fa-diagram-project"></i> Comunicaciones</button>
+                            <button type="button" data-sentinel-system="approvals"><i class="fas fa-clipboard-check"></i> Aprobaciones</button>
+                            <div class="sentinel-nav-group">INFRAESTRUCTURA Y SEGURIDAD</div>
+                            <button type="button" data-sentinel-system="server"><i class="fas fa-server"></i> Servidor y API</button>
+                            <button type="button" data-sentinel-system="supabase"><i class="fas fa-database"></i> Base de datos</button>
+                            <button type="button" data-sentinel-system="security"><i class="fas fa-shield-halved"></i> Seguridad y accesos</button>
+                        </nav>
+                        <div class="sentinel-structure-foot"><span></span> Los indicadores muestran eventos observados</div>
+                    </aside>
+                    <div class="sentinel-brain-stage">
                 <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Cerebro neuronal central con ramas operativas de sesiones, comercio, comunicaciones, administración, datos y seguridad">
                     <canvas id="sentinelNeuralCanvas" aria-hidden="true"></canvas>
                     <div class="sentinel-map-legend"><span><i class="legend-user"></i> Sesiones reales</span><span><i class="legend-flow"></i> Impulsos observados</span><span><i class="legend-threat"></i> Amenazas</span></div>
@@ -1160,6 +1202,7 @@
                     <div id="sentinelFlowTrace"><div class="sentinel-flow-empty">Esperando solicitudes API reales...</div></div>
                     <small class="sentinel-flow-footnote">La entrada y la respuesta se registran con el mismo identificador de correlación. El departamento se asigna por la ruta HTTP observada; las etapas internas de cada servicio se incorporarán mediante instrumentación específica.</small>
                 </section>
+                    </div>
                 <p class="sentinel-module-note" id="sentinelMapNote">Supabase/PostgreSQL es el núcleo de persistencia: recibe y devuelve las operaciones de datos observadas. Las ramas representan la entrada URL, navegador, frontend, API, autenticación, departamentos de tienda y tablas consultadas. Cada impulso corresponde a una transición instrumentada; una conexión estructural no significa que haya ocurrido una petición. Seguridad mantiene su canal independiente.</p>
             </article>
             <article class="sentinel-module">
@@ -2226,6 +2269,7 @@ document.addEventListener('click', event => {
     const systemButton = event.target.closest('[data-sentinel-system]');
     if (systemButton) {
         const systemId = systemButton.getAttribute('data-sentinel-system');
+        document.querySelectorAll('[data-sentinel-system]').forEach(button => button.classList.toggle('active', button === systemButton));
         if (systemId === 'global') {
             selectedSentinelStore = null;
             selectedSentinelSystem = null;
