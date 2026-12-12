@@ -18,22 +18,24 @@
   // Topología jerárquica: el cerebro coordina y las ramas representan sistemas reales.
   // Las ramas internas agrupan identidad/sesión y operación central; las externas, comercio y datos.
   const systems = [
-    {id:'web',label:'URL / NAVEGADOR',x:-3.72,y:1.35,z:.12,color:[.32,.82,.96],keys:/url|browser|navegador|web/i},
-    {id:'frontend',label:'FRONTEND',x:-3.72,y:.15,z:.12,color:[.32,.82,.96],keys:/frontend|html|css|javascript|client/i},
-    {id:'customer',label:'SESIONES',x:-1.75,y:1.45,z:.18,color:[.30,.86,.78],keys:/customer|cliente|session|sesion/i},
-    {id:'google',label:'ACCESO GOOGLE',x:-3.05,y:2.25,z:.08,color:[.55,.78,1],keys:/google|oauth|login|auth|sign.?in/i},
-    {id:'staff',label:'PERSONAL',x:-.75,y:2.55,z:.12,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i},
-    {id:'admin',label:'ADMIN CENTRAL',x:1.55,y:1.45,z:.18,color:[.55,.78,1],keys:/admin|superadmin|administracion|panel/i},
-    {id:'agents',label:'AGENTES POR TIENDA',x:3.72,y:.15,z:.18,color:[.68,.55,.98],keys:/agent_|agente|chat|conversation|whatsapp/i},
-    {id:'plans',label:'PLANES',x:3.0,y:2.25,z:.08,color:[.55,.78,1],keys:/plan|planes|register|registro|subscription|suscripcion/i},
-    {id:'store',label:'TIENDAS',x:-1.75,y:-.35,z:.24,color:[.30,.86,.78],keys:/store|tienda|page_view|home/i},
-    {id:'products',label:'PRODUCTOS',x:-3.05,y:-1.25,z:.12,color:[.30,.86,.78],keys:/category|categor|product|producto|cart|carrito|form/i},
-    {id:'orders',label:'PEDIDOS',x:-2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/order|pedido|checkout|purchase|compra/i},
-    {id:'communications',label:'COMUNICACIONES',x:3.72,y:-2.28,z:.18,color:[.32,.82,.96],keys:/outbox|communication|comunicacion|orchestrator|distribution/i},
-    {id:'server',label:'SERVIDOR / API',x:1.55,y:-.35,z:.16,color:[.96,.75,.39],keys:/server|servidor|api|request|route/i},
-    {id:'supabase',label:'SUPABASE · NÚCLEO BD',x:0,y:2.02,z:.18,color:[.68,.55,.98],layer:'datos',keys:/supabase|postgres|postgrest|storage|database|db/i},
-    {id:'approvals',label:'APROBACIONES',x:2.05,y:-2.35,z:.22,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
-    {id:'security',label:'SEGURIDAD',x:0,y:-2.85,z:.38,color:[1,.28,.40],keys:/threat|attack|security|seguridad|blocked|bloqueo|sentinela|abuse/i}
+    // Hemisferio izquierdo: navegación y operación comercial.
+    {id:'web',label:'URL / NAVEGADOR',x:-3.05,y:1.72,z:.12,color:[.32,.82,.96],keys:/url|browser|navegador|web/i},
+    {id:'frontend',label:'FRONTEND',x:-3.28,y:.48,z:.12,color:[.32,.82,.96],keys:/frontend|html|css|javascript|client/i},
+    {id:'customer',label:'SESIONES',x:-2.05,y:1.05,z:.18,color:[.30,.86,.78],keys:/customer|cliente|session|sesion/i},
+    {id:'google',label:'ACCESO GOOGLE',x:-1.12,y:2.48,z:.08,color:[.55,.78,1],keys:/google|oauth|login|auth|sign.?in/i},
+    {id:'staff',label:'PERSONAL',x:-.92,y:1.38,z:.12,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i},
+    // Hemisferio derecho: gobierno, datos, inspección y contención.
+    {id:'admin',label:'ADMIN CENTRAL',x:1.18,y:1.42,z:.18,color:[.55,.78,1],keys:/admin|superadmin|administracion|panel/i},
+    {id:'agents',label:'AGENTES POR TIENDA',x:3.18,y:.48,z:.18,color:[.68,.55,.98],keys:/agent_|agente|chat|conversation|whatsapp/i},
+    {id:'plans',label:'PLANES',x:2.05,y:2.42,z:.08,color:[.55,.78,1],keys:/plan|planes|register|registro|subscription|suscripcion/i},
+    {id:'store',label:'TIENDAS',x:-2.05,y:-.48,z:.24,color:[.30,.86,.78],keys:/store|tienda|page_view|home/i},
+    {id:'products',label:'PRODUCTOS',x:-3.12,y:-1.62,z:.12,color:[.30,.86,.78],keys:/category|categor|product|producto|cart|carrito|form/i},
+    {id:'orders',label:'PEDIDOS',x:-1.95,y:-2.48,z:.22,color:[.96,.75,.39],keys:/order|pedido|checkout|purchase|compra/i},
+    {id:'communications',label:'COMUNICACIONES',x:3.12,y:-1.72,z:.18,color:[.32,.82,.96],keys:/outbox|communication|comunicacion|orchestrator|distribution/i},
+    {id:'server',label:'SERVIDOR / API',x:1.62,y:-.48,z:.16,color:[.96,.75,.39],keys:/server|servidor|api|request|route/i},
+    {id:'supabase',label:'SUPABASE · NÚCLEO BD',x:.12,y:2.48,z:.18,color:[.68,.55,.98],layer:'datos',keys:/supabase|postgres|postgrest|storage|database|db/i},
+    {id:'approvals',label:'APROBACIONES',x:2.02,y:-2.48,z:.22,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
+    {id:'security',label:'SEGURIDAD',x:.12,y:-2.82,z:.38,color:[1,.28,.40],keys:/threat|attack|security|seguridad|blocked|bloqueo|sentinela|abuse/i}
   ];
   // Topología por capas: entrada, identidad/administración, operación y persistencia.
   // Las conexiones describen rutas posibles del sistema; los pulsos siguen llegando solo de telemetría.
@@ -342,7 +344,8 @@
   }
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
-  const cameraDistance=()=>width<640?9.15:width<1000?8.5:7.1;
+  // La distancia se adapta al formato real del mapa; evita recortes en tarjetas estrechas.
+  const cameraDistance=()=>width<640?10.1:width<1000?8.9:7.8;
   let pulses=[],seen=new Set(),sessions=new Map(),latestBySession=new Map(),activeDepartmentFlows=new Map(),activeDepartmentCounts=new Map(),hitTargets=[],selectedSession=null,selectedStoreId=null,selectedSystemId=null,storeFocusAt=0;
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const nowTime=()=>Date.now();
@@ -533,7 +536,7 @@
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-    const projection=perspective(Math.PI/4,Math.max(.75,width/height),.1,60);
+    const projection=perspective(Math.PI/4,Math.max(.45,width/height),.1,60);
     gl.uniformMatrix4fv(locations.mvp,false,multiply(projection,viewMatrix(0)));
     gl.uniform1f(locations.pixelRatio,dpr);
 
@@ -679,7 +682,7 @@
     const x=display.x*c+display.z*s,z=-display.x*s+display.z*c;
     const y=display.y*Math.cos(-.12)-z*Math.sin(-.12);
     const zz=display.y*Math.sin(-.12)+z*Math.cos(-.12)-cameraDistance();
-    const f=1/Math.tan(Math.PI/8),aspect=Math.max(.75,width/height);
+    const f=1/Math.tan(Math.PI/8),aspect=Math.max(.45,width/height);
     const ndcX=(x*f/aspect)/(-zz),ndcY=(y*f)/(-zz);
     return {x:(ndcX+1)*width/2,y:(1-ndcY)*height/2};
   }
@@ -737,12 +740,15 @@
       let y=yBase,attempt=0;
       const labelHeight=mobile?34:24;
       const overlaps=value=>placed.some(item=>Math.abs(item.x-x)<(item.half+half+5)&&Math.abs(item.y-value)<labelHeight);
-      while(overlaps(y)&&attempt<5){
-        const offset=(attempt%2===0?1:-1)*Math.ceil((attempt+1)/2)*labelHeight;
-        y=Math.max(8,Math.min(height-labelHeight-6,yBase+offset));
+      const maxY=Math.max(8,height-labelHeight-6);
+      while(overlaps(y)&&attempt<14){
+        const step=Math.ceil((attempt+1)/2)*(labelHeight+4);
+        const offset=(attempt%2===0?1:-1)*step;
+        y=Math.max(8,Math.min(maxY,yBase+offset));
         attempt++;
       }
-      if(overlaps(y)&&mobile&&!selectedStoreId&&n.id!=='supabase'&&n.id!=='server'&&n.id!=='security'){el.style.display='none';continue;}
+      // Nunca ocultar un subsistema por una colisión de etiquetas:
+      // si el espacio es limitado, conserva el nodo visible y prioriza su selección.
       placed.push({x,y,half});
       el.style.fontSize=mobile?'8px':'9px';
       el.style.transform='translate(-50%, 0)';
