@@ -288,28 +288,32 @@ app.use((req, res, next) => {
         correlationSession: traceContext?.visitorSession || null
     };
 
-    // Se inicia el registro sin bloquear la respuesta HTTP. La promesa se conserva
-    // para garantizar que la señal de entrada preceda a la señal de salida.
-    const startWrite = Promise.resolve(supabase.from('security_log').insert({
-        timestamp: new Date(startedAt).toISOString(),
-        ip: null,
-        user_agent: null,
-        action: 'api_request_started',
-        type: 'sentinela_navigation',
-        severity: 'info',
-        details: JSON.stringify({ ...baseDetails, flowStage: 'request_received', flowState: 'processing', identityStatus: 'pending_verification' }),
-        user_id: null,
-        blocked: false
-    }));
-    startWrite.then(({ error }) => {
-        if (error) console.error('[Sentinela] No se pudo registrar entrada API:', error.code || 'API_FLOW_START_FAILED');
-    }).catch(error => {
-        console.error('[Sentinela] Error registrando entrada API:', error?.code || 'API_FLOW_START_FAILED');
-    });
+    // Las lecturas quedan registradas una vez, al completar la respuesta.
+    // Las mutaciones conservan entrada + salida para mostrar su ciclo completo en vivo.
+    const startWrite = requestClass === 'mutation'
+        ? Promise.resolve(supabase.from('security_log').insert({
+            timestamp: new Date(startedAt).toISOString(),
+            ip: null,
+            user_agent: null,
+            action: 'api_request_started',
+            type: 'sentinela_navigation',
+            severity: 'info',
+            details: JSON.stringify({ ...baseDetails, flowStage: 'request_received', flowState: 'processing', identityStatus: 'pending_verification' }),
+            user_id: null,
+            blocked: false
+        }))
+        : null;
+    if (startWrite) {
+        startWrite.then(({ error }) => {
+            if (error) console.error('[Sentinela] No se pudo registrar entrada API:', error.code || 'API_FLOW_START_FAILED');
+        }).catch(error => {
+            console.error('[Sentinela] Error registrando entrada API:', error?.code || 'API_FLOW_START_FAILED');
+        });
+    }
 
     res.once('finish', () => {
         void (async () => {
-            await startWrite;
+            if (startWrite) await startWrite;
             // La identidad se verifica al cerrar la respuesta; nunca se infiere
             // desde parámetros o cabeceras no validadas.
             const actor = await resolveSentinelaActor(req);
