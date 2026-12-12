@@ -24,6 +24,7 @@
     {id:'google',label:'ACCESO GOOGLE',x:-3.05,y:2.25,z:.08,color:[.55,.78,1],keys:/google|oauth|login|auth|sign.?in/i},
     {id:'staff',label:'PERSONAL',x:-.75,y:2.55,z:.12,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i},
     {id:'admin',label:'ADMIN CENTRAL',x:1.55,y:1.45,z:.18,color:[.55,.78,1],keys:/admin|superadmin|administracion|panel/i},
+    {id:'agents',label:'AGENTES POR TIENDA',x:3.72,y:.15,z:.18,color:[.68,.55,.98],keys:/agent_|agente|chat|conversation|whatsapp/i},
     {id:'plans',label:'PLANES',x:3.0,y:2.25,z:.08,color:[.55,.78,1],keys:/plan|planes|register|registro|subscription|suscripcion/i},
     {id:'store',label:'TIENDAS',x:-1.75,y:-.35,z:.24,color:[.30,.86,.78],keys:/store|tienda|page_view|home/i},
     {id:'products',label:'PRODUCTOS',x:-3.05,y:-1.25,z:.12,color:[.30,.86,.78],keys:/category|categor|product|producto|cart|carrito|form/i},
@@ -39,7 +40,7 @@
   const flowEdges = [
     ['web','frontend'],['frontend','server'],['server','supabase'],
     ['server','customer'],['customer','google'],['server','staff'],['server','admin'],['admin','plans'],
-    ['server','store'],['store','products'],['products','orders'],['orders','communications'],
+    ['server','store'],['server','agents'],['agents','communications'],['store','products'],['products','orders'],['orders','communications'],
     ['communications','server'],['server','approvals'],['server','security'],['core','server']
   ];
   const dynamicStores = new Map();
