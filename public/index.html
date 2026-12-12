@@ -447,21 +447,33 @@
 
     <script>
         window.supabaseClient = null;
+        let supabaseInitPromise = null;
         let globalConfig = null;
         let pagoDataTemporal = null;
         let metodosAdminGlobal = {};
 
         async function initSupabase() {
             if (window.supabaseClient?.auth) return window.supabaseClient;
-            if (!window.supabase?.createClient) throw new Error('El módulo de autenticación no terminó de cargar.');
-            const res = await fetch('/api/public-config', { cache: 'no-store' });
-            if (!res.ok) throw new Error('No se pudo obtener la configuración de autenticación.');
-            globalConfig = await res.json();
-            if (!globalConfig?.supabaseUrl || !globalConfig?.supabaseAnonKey) {
-                throw new Error('La autenticación no está configurada correctamente.');
+            if (supabaseInitPromise) return supabaseInitPromise;
+
+            supabaseInitPromise = (async () => {
+                if (!window.supabase?.createClient) throw new Error('El módulo de autenticación no terminó de cargar.');
+                const res = await fetch('/api/public-config', { cache: 'no-store' });
+                if (!res.ok) throw new Error('No se pudo obtener la configuración de autenticación.');
+                globalConfig = await res.json();
+                if (!globalConfig?.supabaseUrl || !globalConfig?.supabaseAnonKey) {
+                    throw new Error('La autenticación no está configurada correctamente.');
+                }
+                window.supabaseClient = window.supabase.createClient(globalConfig.supabaseUrl, globalConfig.supabaseAnonKey);
+                return window.supabaseClient;
+            })();
+
+            try {
+                return await supabaseInitPromise;
+            } catch (error) {
+                supabaseInitPromise = null;
+                throw error;
             }
-            window.supabaseClient = window.supabase.createClient(globalConfig.supabaseUrl, globalConfig.supabaseAnonKey);
-            return window.supabaseClient;
         }
         window.initSupabase = initSupabase;
 
