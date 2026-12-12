@@ -690,7 +690,7 @@
     if(!layer){
       layer=document.createElement('div');layer.className='sentinel-webgl-labels';
       layer.setAttribute('aria-label','Nodos interactivos del mapa Centinela');
-      Object.assign(layer.style,{position:'absolute',inset:'0',pointerEvents:'none',overflow:'hidden'});
+      Object.assign(layer.style,{position:'absolute',inset:'0',zIndex:'3',pointerEvents:'none',overflow:'hidden'});
       layer.addEventListener('click',event=>{
         const button=event.target.closest('[data-sentinel-node]');
         if(!button)return;
