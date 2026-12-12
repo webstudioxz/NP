@@ -768,7 +768,7 @@ app.use(async (req, res, next) => {
     const publicAgentConversation = req.method === 'POST' &&
         /^\/api\/agente\/public\/[a-zA-Z0-9_-]{1,80}\/(?:session|messages)$/.test(pathname);
     const customerOperations = req.method === 'POST' &&
-        ['/api/pedidos', '/api/recetas/subir', '/api/reservas', '/api/product-ratings'].includes(pathname);
+        ['/api/pedidos', '/api/reservas', '/api/product-ratings'].includes(pathname);
     const ownerOrAdminOperations = /^\/api\/(?:mi-tienda|mis-productos|mis-pedidos|reservas)(?:\/|$)/.test(pathname);
     const ownerUpgradeRequest = req.method === 'POST' && pathname === '/api/solicitar-upgrade-plan';
     const pushOperations = (req.method === 'POST' && ['/api/push/subscribe', '/api/push/test'].includes(pathname)) ||
