@@ -203,6 +203,7 @@
     pixelRatio:gl.getUniformLocation(program,'uPixelRatio'),
     pointMode:gl.getUniformLocation(program,'uPointMode')
   };
+  const surfaceBuffer = gl.createBuffer();
   const lineBuffer = gl.createBuffer();
   const pointBuffer = gl.createBuffer();
   const stride = 8 * Float32Array.BYTES_PER_ELEMENT;
@@ -250,7 +251,7 @@
 
   // Geometría cortical: dos hemisferios simétricos con pliegues y surcos visibles.
   // La malla se genera una sola vez; los eventos reales solo recorren sus conexiones.
-  const neurons=[],edges=[],foldEdges=[],coreShell=[];
+  const neurons=[],edges=[],foldEdges=[],coreShell=[],surfaceTriangles=[];
   const corticalPaths=[[],[]],corticalWaves=[];
   const brainRows=25,brainColumns=37;
   const brainSurface=(side,row,column)=>{
@@ -277,6 +278,17 @@
     for(let row=0;row<brainRows;row++){
       for(let column=0;column<brainColumns;column++){
         neurons.push(brainSurface(side,row,column));
+      }
+    }
+
+    // Superficie cortical continua: da volumen al cerebro sin sustituir los impulsos neuronales.
+    for(let row=0;row<brainRows-1;row++){
+      for(let column=0;column<brainColumns-1;column++){
+        const a=brainIndex(sideIndex,row,column);
+        const b=brainIndex(sideIndex,row,column+1);
+        const c=brainIndex(sideIndex,row+1,column+1);
+        const d=brainIndex(sideIndex,row+1,column);
+        surfaceTriangles.push([a,b,c,sideIndex],[a,c,d,sideIndex]);
       }
     }
 
@@ -524,7 +536,14 @@
     gl.uniformMatrix4fv(locations.mvp,false,multiply(projection,viewMatrix(0)));
     gl.uniform1f(locations.pixelRatio,dpr);
 
-    const lines=[],points=[];
+    const lines=[],points=[],surfaces=[];
+    // Capa volumétrica translúcida bajo los pliegues corticales.
+    for(const [a,b,c,sideIndex] of surfaceTriangles){
+      const color=sideIndex===0?[.12,.72,.66]:[.16,.43,.86];
+      pushVertex(surfaces,neurons[a],color,1,.14);
+      pushVertex(surfaces,neurons[b],color,1,.14);
+      pushVertex(surfaces,neurons[c],color,1,.14);
+    }
     // Vista global: arquitectura completa. Vista de tienda: solo su rama y sus usuarios.
     const storeBranchEdges = [
       ['core','store:'+selectedStoreId],
@@ -555,6 +574,11 @@
           addLine(lines,systemDisplayPoint(a),systemDisplayPoint(b),isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
         }
       }
+    }
+    if(surfaces.length){
+      bindBuffer(surfaceBuffer,surfaces);
+      gl.uniform1f(locations.pointMode,0);
+      gl.drawArrays(gl.TRIANGLES,0,surfaces.length/8);
     }
     for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.72,.82,1],.48,1.05);
     // Pliegues corticales: cian en el hemisferio izquierdo y azul eléctrico en el derecho.
