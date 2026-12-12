@@ -399,7 +399,7 @@
       activeDepartmentCounts.set(departmentId, (activeDepartmentCounts.get(departmentId) || 0) + 1);
     }
   }
-  function ingest(events,threats,dbEvents,stores,communicationEvents){
+  function ingest(events,threats,dbEvents,stores,communicationEvents,deliveryEvents){
     for(const store of stores){
       if(store&&typeof store.id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(store.id))ensureStoreNode(store.id,store.name,store.status);
     }
@@ -525,9 +525,11 @@
       pulse('supabase','core',signal);
       if(item.severity!=='info')pulse('core','security','threat');
     }
-    // La cola muestra el estado actual confirmado del evento, no simula envíos de WhatsApp.
+    // La cola representa el procesamiento interno; no equivale a entrega externa.
+    const outboxById=new Map();
     for(const item of communicationEvents.slice().reverse()){
       if(!item?.id||!item.storeId)continue;
+      outboxById.set(String(item.id),item);
       if(selectedStoreId&&item.storeId!==selectedStoreId)continue;
       const key='outbox:'+item.id+':'+item.status+':'+String(item.updatedAt||item.createdAt||'');
       if(seen.has(key))continue;
@@ -538,6 +540,26 @@
       else if(item.status==='processing')pulse('communications','server','flow');
       else if(item.status==='completed'){pulse('server','communications','return');pulse('communications','core','return');}
       else if(item.status==='failed')pulse('communications','orders','warning');
+    }
+    // Las confirmaciones por canal se representan aparte del estado de la cola.
+    // Solo se usa el resultado persistido de la entrega; nunca se infiere desde "completed".
+    for(const delivery of deliveryEvents.slice().reverse()){
+      if(!delivery?.outboxId)continue;
+      const outbox=outboxById.get(String(delivery.outboxId));
+      if(!outbox?.storeId)continue;
+      if(selectedStoreId&&outbox.storeId!==selectedStoreId)continue;
+      const stamp=String(delivery.updatedAt||delivery.createdAt||'');
+      const key='delivery:'+delivery.outboxId+':'+String(delivery.channel||'')+':'+String(delivery.status||'')+':'+stamp;
+      if(seen.has(key))continue;
+      seen.add(key);
+      const delivered=Number(delivery.delivered||0);
+      const targets=Number(delivery.targets||0);
+      if(delivery.status==='failed'||delivery.status==='uncertain'||delivery.status==='partial'||(targets>0&&delivered<targets&&delivered>0)){
+        pulse('communications','server','warning');
+      }else if(delivery.status==='sent'||delivery.status==='delivered'||(targets>0&&delivered>=targets)){
+        pulse('server','communications','return');
+        pulse('communications','core','return');
+      }
     }
     if(seen.size>16000)seen=new Set(Array.from(seen).slice(-8000));
     const empty=document.getElementById('sentinelMapEmpty');
@@ -901,8 +923,8 @@
       if(!document.hidden&&!raf){lastFrame=0;raf=requestAnimationFrame(render);}
       return true;
     },
-    update(events,threats,dbEvents,stores,communicationEvents){
-      ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[],Array.isArray(stores)?stores:[],Array.isArray(communicationEvents)?communicationEvents:[]);
+    update(events,threats,dbEvents,stores,communicationEvents,deliveryEvents){
+      ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[],Array.isArray(stores)?stores:[],Array.isArray(communicationEvents)?communicationEvents:[],Array.isArray(deliveryEvents)?deliveryEvents:[]);
       const status=document.getElementById('sentinelMapMeta');
       if(status)status.textContent=(threats||[]).length
         ?'CEREBRO 3D ACTIVO · '+threats.length+' ALERTAS REALES'
