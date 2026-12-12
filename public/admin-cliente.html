@@ -2088,6 +2088,19 @@
     async function logout() {
         if (!confirm('¿Cerrar sesión?')) return;
         if (window.storeApprovalTimer) clearInterval(window.storeApprovalTimer);
+        if (window.__centralAdminSession) {
+            try {
+                const response = await fetch('/api/admin/logout', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+                if (!response.ok) throw new Error('No se pudo revocar la sesión central.');
+            } catch (error) {
+                alert('No se pudo cerrar la sesión central. Comprueba la conexión e inténtalo de nuevo.');
+                return;
+            }
+        }
         await supabaseClient.auth.signOut();
         window.location.href = '/';
     }

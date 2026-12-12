@@ -24,6 +24,9 @@ export const login = async (req, res) => {
     const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 64);
 
     try {
+        if (!isTrustedAdminOrigin(req)) {
+            return res.status(403).json({ success: false, error: 'Origen no autorizado.', code: 'ADMIN_CSRF_BLOCKED' });
+        }
         const configuredPassword = process.env.ADMIN_PASSWORD || '';
         if (!configuredPassword) {
             console.error('[security] ADMIN_PASSWORD no está configurada en el entorno del servidor.');
@@ -94,7 +97,7 @@ export const verifySession = async (req, res) => {
 export const logout = async (req, res) => {
     const token = getAdminSessionToken(req);
     try {
-        if (token && !isTrustedAdminOrigin(req)) {
+        if (!isTrustedAdminOrigin(req)) {
             return res.status(403).json({ success: false, error: 'Origen no autorizado.', code: 'ADMIN_CSRF_BLOCKED' });
         }
         if (token) await revokeAdminSession(token);

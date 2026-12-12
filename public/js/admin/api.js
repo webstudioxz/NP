@@ -33,6 +33,7 @@ window.AdminAPI = {
     async login(password) {
         const res = await fetch('/api/admin/login', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({ password })
         });
