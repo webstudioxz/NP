@@ -90,17 +90,6 @@ window.StoreAPI = {
         return { Authorization: `Bearer ${token}` };
     },
 
-    async subirReceta(tienda, file) {
-        const authHeaders = await this.getCustomerAuthHeaders();
-        const form = new FormData();
-        form.append('tienda', tienda || this.storeId);
-        form.append('receta', file, file.name || 'receta');
-        const res = await fetch('/api/recetas/subir', { method: 'POST', body: form, headers: { 'Accept': 'application/json', ...authHeaders } });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success || !data.receta_url) throw new Error(data.error || 'No se pudo subir la receta');
-        return data;
-    },
-
     async crearPedido(payload) {
         const authHeaders = await this.getCustomerAuthHeaders();
         let sentinelaSessionId = null;
