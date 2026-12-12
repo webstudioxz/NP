@@ -79,8 +79,8 @@
     const index = dynamicStores.size;
     const lane = Math.floor(index / 36) % 3;
     const slot = index % 36;
-    const angle = (slot / 36) * Math.PI * 2 + lane * .055;
-    const radius = 3.15 + lane * .48;
+    const angle = (slot / 36) * Math.PI * 2 + (lane % 2) * (Math.PI / 36);
+    const radius = 3.12 + lane * .43;
     node = {
       id, label: String(name || slug).slice(0, 24),
       x: Math.cos(angle) * radius,
@@ -136,11 +136,17 @@
     // Conservar sesiones independientes; la selección visual no debe borrar su identidad.
     // El límite es de protección de memoria, no una sustitución silenciosa de sesiones.
     if (dynamicUsers.size >= 2000) return null;
-    const index = dynamicUsers.size;
-    const angle = (stableHash(flowId) / 4294967296) * Math.PI * 2;
-    const radius = .52 + (index % 3) * .12;
+    // Cada tienda organiza sus sesiones en anillos propios; nunca se mezclan
+    // posiciones de clientes pertenecientes a comercios distintos.
+    let index = 0;
+    for (const record of dynamicUsers.values()) if (record.storeId === storeNode.id) index++;
+    const ring = Math.floor(index / 32) % 8;
+    const slot = index % 32;
+    const hashOffset = (stableHash(flowId) / 4294967296) * .012;
+    const angle = (slot / 32) * Math.PI * 2 + (ring % 2) * (Math.PI / 32) + hashOffset;
+    const radius = .46 + ring * .13;
     const userLabel = actorUserId ? 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase() : 'USUARIO / SESIÓN · ' + sessionId.slice(0, 6).toUpperCase();
-    node = { id: 'user:' + flowId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .32, color: [.40,1,.86], kind: 'user', sessionId, flowId };
+    node = { id: 'user:' + flowId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .25 + ring * .008, color: [.40,1,.86], kind: 'user', sessionId, flowId };
     systems.push(node);
     dynamicUsers.set(flowId, { storeId: storeNode.id, node });
     flowEdges.push([node.id, storeNode.id]);
@@ -645,7 +651,12 @@
       const focused=n.id==='store:'+selectedStoreId;
       const focusedSystem=n.id===selectedSystemId;
       const selectedUser=n.kind==='user'&&n.flowId===selectedSession;
-      addPoint(points,systemDisplayPoint(n),(focused||focusedSystem||selectedUser)?[.55,1,.94]:activeFlowCount>0?[.34,1,.78]:n.color,focused?17:focusedSystem?15:selectedUser?15:activeFlowCount>0?13:active?12:8,(focused||focusedSystem||selectedUser||activeFlowCount>0) ? .99 : active ? .98 : .82);
+      const nodeColor=(focused||focusedSystem||selectedUser)?[.55,1,.94]:activeFlowCount>0?[.34,1,.78]:n.color;
+      const nodeSize=focused?17:focusedSystem?15:selectedUser?15:activeFlowCount>0?13:active?12:8;
+      const nodeAlpha=(focused||focusedSystem||selectedUser||activeFlowCount>0) ? .99 : active ? .98 : .82;
+      // Halo discreto para distinguir nodos de arquitectura sin convertirlos en focos saturados.
+      addPoint(points,systemDisplayPoint(n),nodeColor,nodeSize*2.05,focused||focusedSystem||selectedUser?.24:active?.20:.12);
+      addPoint(points,systemDisplayPoint(n),nodeColor,nodeSize,nodeAlpha);
       if(n.kind!=='user')hitTargets.push({id:n.id,point:n,r:focused?28:20});
     }
     // Cada nodo dinámico de usuario representa una sesión real asociada a una tienda.
