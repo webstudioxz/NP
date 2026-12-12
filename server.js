@@ -226,6 +226,45 @@ app.use((req, res, next) => {
         pathname === '/api/sentinela/event' ||
         (req.method === 'GET' && pathname.startsWith('/api/admin/sentinela/threats/'))) return next();
 
+    // El overview se consulta periódicamente para mantener vivo el panel.
+    // Las lecturas correctas no se guardan una por una en security_log:
+    // solo se conserva un evento si la respuesta termina en error/rechazo.
+    if (req.method === 'GET' && pathname === '/api/admin/sentinela/overview') {
+        const startedAt = Date.now();
+        const traceContext = getSentinelaTraceContext();
+        res.once('finish', () => {
+            if (res.statusCode < 400) return;
+            const statusCode = res.statusCode;
+            const { error } = supabase.from('security_log').insert({
+                timestamp: new Date().toISOString(),
+                ip: null,
+                user_agent: null,
+                action: 'api_request',
+                type: 'sentinela_navigation',
+                severity: statusCode >= 500 ? 'high' : 'medium',
+                details: JSON.stringify({
+                    origin: 'server',
+                    flowId: traceContext?.flowId || crypto.randomUUID(),
+                    department: 'security',
+                    route: pathname,
+                    method: req.method,
+                    requestClass: 'read',
+                    flowStage: 'response_sent',
+                    flowState: statusCode >= 500 ? 'failed' : 'rejected',
+                    httpStatus: statusCode,
+                    durationMs: Math.max(0, Date.now() - startedAt),
+                    identityStatus: req.admin?.role === 'superadmin' ? 'verified_admin_session' : 'unverified'
+                }),
+                user_id: null,
+                blocked: [401, 403, 429].includes(statusCode)
+            });
+            Promise.resolve({ error }).then(result => {
+                if (result.error) console.error('[Sentinela] No se pudo registrar fallo del overview:', result.error.code || 'OVERVIEW_FAILURE_LOG_FAILED');
+            }).catch(error => console.error('[Sentinela] Error registrando fallo del overview:', error?.code || 'OVERVIEW_FAILURE_LOG_FAILED'));
+        });
+        return next();
+    }
+
     const startedAt = Date.now();
     const traceContext = getSentinelaTraceContext();
     const flowId = traceContext?.flowId || crypto.randomUUID();
