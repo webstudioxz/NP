@@ -603,7 +603,7 @@ export async function getSentinelaOverview(supabase) {
     events24h: countResult.count || 0,
     events: recent.slice(0, 250),
     errors: recent.filter(item =>
-      ['failed', 'rejected'].includes(item.flowState) ||
+      item.event === 'checkout_error' || ['failed', 'rejected'].includes(item.flowState) ||
       (Number.isInteger(item.httpStatus) && item.httpStatus >= 400) ||
       item.dbOutcome === 'error' || Boolean(item.errorCode || item.dbErrorCode)
     ).map(item => ({
