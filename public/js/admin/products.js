@@ -3,6 +3,23 @@
 // ============================================================
 
 window.AdminProducts = {
+    escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+    },
+
+    safeImageUrl(value) {
+        const fallback = 'https://via.placeholder.com/45';
+        const raw = String(value ?? '').trim();
+        if (!raw) return fallback;
+        try {
+            const url = new URL(raw, window.location.origin);
+            if (url.protocol === 'https:' || url.origin === window.location.origin) return url.href;
+        } catch (_) {}
+        return fallback;
+    },
+
     categoriasActuales: [],
     productModal: null,
     currentImageMode: 'url',
@@ -28,9 +45,10 @@ window.AdminProducts = {
         const s = document.getElementById('prodCategory');
         if (!s) return;
         if (this.categoriasActuales.length) {
-            s.innerHTML = this.categoriasActuales.map(c =>
-                `<option value="${c}">${c}</option>`
-            ).join('');
+            s.innerHTML = this.categoriasActuales.map(c => {
+                const safe = this.escapeHtml(c);
+                return `<option value="${safe}">${safe}</option>`;
+            }).join('');
         } else {
             s.innerHTML = '<option value="otros">otros</option>';
         }
@@ -78,39 +96,44 @@ window.AdminProducts = {
                 return;
             }
 
-            list.innerHTML = p.map(x => `
+            list.innerHTML = p.map(x => {
+                const id = Number(x.id);
+                const safeId = Number.isSafeInteger(id) && id > 0 ? id : null;
+                const image = this.escapeHtml(this.safeImageUrl(x.imagen));
+                const name = this.escapeHtml(x.nombre || 'Producto');
+                const category = this.escapeHtml(x.categoria || 'otros');
+                const contact = this.escapeHtml(x.contacto_nombre || '');
+                const whatsapp = this.escapeHtml(x.whatsapp_proveedor || '');
+                const price = Number(x.precio);
+                const discount = Number(x.descuento || 0);
+                return `
                 <tr>
                     <td>
-                        <img src="${x.imagen || 'https://via.placeholder.com/45'}"
-                             style="width:42px;height:42px;border-radius:10px;object-fit:cover;"
-                             onerror="this.src='https://via.placeholder.com/45'">
+                        <img src="${image}" alt="" style="width:42px;height:42px;border-radius:10px;object-fit:cover;"
+                             onerror="this.onerror=null;this.src='https://via.placeholder.com/45'">
                     </td>
-                    <td class="fw-semibold">${x.nombre}</td>
-                    <td>$${parseFloat(x.precio).toFixed(2)}</td>
-                    <td>${x.descuento || 0}%</td>
-                    <td><span class="badge bg-light text-dark">${x.categoria || 'otros'}</span></td>
+                    <td class="fw-semibold">${name}</td>
+                    <td>${Number.isFinite(price) ? price.toFixed(2) : '0.00'}</td>
+                    <td>${Number.isFinite(discount) ? discount : 0}%</td>
+                    <td><span class="badge bg-light text-dark">${category}</span></td>
                     <td>
-                        ${x.contacto_nombre
-                            ? `<span class="badge bg-info text-dark" title="Nombre del contacto"><i class="fas fa-user"></i> ${x.contacto_nombre}</span>`
+                        ${contact
+                            ? `<span class="badge bg-info text-dark" title="Nombre del contacto"><i class="fas fa-user"></i> ${contact}</span>`
                             : '<span class="text-muted small">—</span>'}
                     </td>
                     <td>
-                        ${x.whatsapp_proveedor
-                            ? `<span class="badge bg-warning text-dark" title="WhatsApp del proveedor"><i class="fab fa-whatsapp"></i> ${x.whatsapp_proveedor}</span>`
+                        ${whatsapp
+                            ? `<span class="badge bg-warning text-dark" title="WhatsApp del proveedor"><i class="fab fa-whatsapp"></i> ${whatsapp}</span>`
                             : '<span class="text-muted small">—</span>'}
                     </td>
                     <td>${x.requiere_carnet ? '<span class="badge bg-info text-dark">🪪 Sí</span>' : '<span class="text-muted small">No</span>'}</td>
                     <td>${x.disponible ? '<span class="badge bg-success">Disponible</span>' : '<span class="badge bg-danger">Agotado</span>'}</td>
                     <td style="text-align:right;white-space:nowrap;">
-                        <button class="btn btn-sm btn-outline-primary me-1" onclick="AdminProducts.editProduct(${x.id})">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button class="btn btn-sm btn-outline-danger" onclick="AdminProducts.deleteProduct(${x.id})">
-                            <i class="fas fa-trash"></i>
-                        </button>
+                        ${safeId ? `<button class="btn btn-sm btn-outline-primary me-1" onclick="AdminProducts.editProduct(${safeId})"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="AdminProducts.deleteProduct(${safeId})"><i class="fas fa-trash"></i></button>` : '<span class="text-muted small">ID inválido</span>'}
                     </td>
                 </tr>
-            `).join('');
+            `}).join('');
         } catch (e) {
             console.error('Error cargando productos:', e);
             AdminUI.showToast('❌ Error cargando productos', 'error');
