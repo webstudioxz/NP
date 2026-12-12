@@ -59,7 +59,7 @@
   const dynamicStores = new Map();
   const dynamicTables = new Map();
   const dynamicUsers = new Map();
-  const sessionSequenceByStore = new Map();
+  const sessionSlotsByStore = new Map();
   const byId = id => systems.find(s => s.id === id);
   const core = {x:0,y:0,z:0};
   const eventsToSystem = value => {
@@ -128,6 +128,12 @@
     const id = 'user:' + flowId;
     const index = systems.findIndex(item => item.id === id);
     if (index >= 0) systems.splice(index, 1);
+    const record = dynamicUsers.get(flowId);
+    if (record) {
+      const slots = sessionSlotsByStore.get(record.storeId);
+      slots?.delete(record.slot);
+      if (slots && slots.size === 0) sessionSlotsByStore.delete(record.storeId);
+    }
     dynamicUsers.delete(flowId);
     for (let i = flowEdges.length - 1; i >= 0; i--) if (flowEdges[i][0] === id || flowEdges[i][1] === id) flowEdges.splice(i, 1);
     sessions.delete(flowId);
@@ -146,17 +152,20 @@
     // Conservar sesiones independientes; la selección visual no debe borrar su identidad.
     // El límite es de protección de memoria, no una sustitución silenciosa de sesiones.
     if (dynamicUsers.size >= 2000) return null;
-    // Cada tienda mantiene su propia secuencia; la espiral evita que las sesiones
-    // vuelvan a ocupar las mismas posiciones al superar los anillos iniciales.
-    const index = sessionSequenceByStore.get(storeNode.id) || 0;
-    sessionSequenceByStore.set(storeNode.id, index + 1);
+    // Cada tienda mantiene sus propios espacios activos. Al cerrar una sesión,
+    // su posición queda libre y puede reutilizarse sin hacer crecer la espiral.
+    const slots = sessionSlotsByStore.get(storeNode.id) || new Set();
+    sessionSlotsByStore.set(storeNode.id, slots);
+    let index = 0;
+    while (slots.has(index)) index++;
+    slots.add(index);
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
     const angle = index * goldenAngle + (stableHash(flowId) / 4294967296) * .012;
     const radius = .42 + Math.sqrt(index) * .032;
     const userLabel = actorUserId ? 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase() : 'USUARIO / SESIÓN · ' + sessionId.slice(0, 6).toUpperCase();
     node = { id: 'user:' + flowId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .25 + ring * .008, color: [.40,1,.86], kind: 'user', sessionId, flowId };
     systems.push(node);
-    dynamicUsers.set(flowId, { storeId: storeNode.id, node });
+    dynamicUsers.set(flowId, { storeId: storeNode.id, node, slot: index });
     flowEdges.push([node.id, storeNode.id]);
     return node;
   }
@@ -924,7 +933,7 @@
         ?'CEREBRO 3D ACTIVO · '+threats.length+' ALERTAS REALES'
         :'CEREBRO 3D · TELEMETRÍA EN TIEMPO REAL';
     },
-    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;selectedStoreId=null;selectedSystemId=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();sessionSequenceByStore.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
+    reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;selectedStoreId=null;selectedSystemId=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();sessionSlotsByStore.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
     refreshLayout:refreshVisibleLayout,
     renderer:'webgl-3d'
   };
