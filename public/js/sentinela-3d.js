@@ -45,6 +45,17 @@
     ['server','store'],['server','agents'],['agents','communications'],['store','products'],['products','orders'],['orders','communications'],
     ['communications','server'],['server','approvals'],['server','security'],['core','server']
   ];
+  // Estilos por dominio: las rutas son arquitectura conocida; solo los pulsos indican eventos reales.
+  function connectionStyle(from,to){
+    if(from==='security'||to==='security')return {color:[1,.28,.40],alpha:.58,width:1.65};
+    if(to==='supabase'||from==='supabase')return {color:[.72,.58,1],alpha:.52,width:1.55};
+    if(from==='communications'&&to==='server')return {color:[.34,.68,1],alpha:.48,width:1.45};
+    if(from==='admin'||to==='admin'||from==='plans'||to==='plans'||from==='approvals'||to==='approvals'||from==='staff'||to==='staff')
+      return {color:[1,.72,.36],alpha:.43,width:1.3};
+    if(from==='store'||to==='store'||from==='products'||to==='products'||from==='orders'||to==='orders')
+      return {color:[.30,.92,.78],alpha:.48,width:1.4};
+    return {color:[.28,.68,.82],alpha:.38,width:1.15};
+  }
   const dynamicStores = new Map();
   const dynamicTables = new Map();
   const dynamicUsers = new Map();
@@ -580,7 +591,10 @@
       const branchAlpha=.24+.58*(1-Math.pow(1-branchProgress,3));
       for(const [from,to] of storeBranchEdges){
         const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
-        if(a&&b)addLine(lines,systemDisplayPoint(a),systemDisplayPoint(b),[.28,.88,1],branchAlpha,1.25+branchProgress*1.1);
+        if(a&&b){
+          const style=connectionStyle(from,to);
+          addLine(lines,systemDisplayPoint(a),systemDisplayPoint(b),style.color,Math.min(.96,branchAlpha*(.9+style.alpha*.12)),style.width+branchProgress*.55);
+        }
       }
       // El usuario se conecta exclusivamente con la tienda a la que pertenece.
       for(const [flowId,record] of dynamicUsers){
@@ -592,8 +606,8 @@
       for(const [from,to] of flowEdges){
         const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
         if(a&&b){
-          const isSecurity=from==='security'||to==='security';
-          addLine(lines,systemDisplayPoint(a),systemDisplayPoint(b),isSecurity?[.95,.25,.38]:[.22,.62,.72],isSecurity?.62:.42,isSecurity?1.5:1.15);
+          const style=connectionStyle(from,to);
+          addLine(lines,systemDisplayPoint(a),systemDisplayPoint(b),style.color,style.alpha,style.width);
         }
       }
     }
