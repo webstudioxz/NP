@@ -690,7 +690,202 @@
           #view-sentinela .sentinel-brain-stage .sentinel-map3d{height:390px}
         }
 
-        </style>
+        
+        /* Centinela · interfaz de referencia reconstruida en componentes reales */
+        #view-sentinela.sentinel-reference{width:100%;max-width:none;min-width:0;margin:0;padding:0;color:#EAF5FF;background:#03101F;border:1px solid #12334C;border-radius:18px;overflow:hidden;box-shadow:0 18px 55px rgba(0,13,27,.24)}
+        #view-sentinela .sentinel-reference-topbar{display:grid;grid-template-columns:minmax(220px,1.25fr) minmax(170px,.9fr) repeat(3,minmax(130px,.9fr)) minmax(110px,.55fr) 38px;align-items:center;gap:10px;padding:13px 17px;background:linear-gradient(100deg,#03101F,#06192B 55%,#03101D);border-bottom:1px solid #10344E}
+        #view-sentinela .sentinel-brand{display:flex;align-items:center;gap:13px;min-width:0}
+        #view-sentinela .sentinel-brand-icon{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:2px solid #16CFFF;border-radius:14px;color:#70E8FF;font-size:1.35rem;box-shadow:0 0 22px rgba(0,195,255,.28),inset 0 0 15px rgba(0,195,255,.12)}
+        #view-sentinela .sentinel-brand strong,#view-sentinela .sentinel-brand small{display:block}
+        #view-sentinela .sentinel-brand strong{color:#F4FAFF;font-size:1.35rem;letter-spacing:-.04em}
+        #view-sentinela .sentinel-brand small{color:#91B9D2;font-size:.73rem}
+        #view-sentinela .sentinel-reference-status{display:grid;grid-template-columns:10px 1fr;align-items:center;column-gap:8px;padding:9px 12px;border:1px solid #0B3B4A;border-radius:11px;background:rgba(0,197,151,.07)}
+        #view-sentinela .sentinel-status-dot{grid-row:1/3;width:9px;height:9px;border-radius:50%;background:#00E7A0;box-shadow:0 0 12px #00E7A0}
+        #view-sentinela .sentinel-reference-status strong{color:#24E7B0;font-size:.8rem}
+        #view-sentinela .sentinel-reference-status small{color:#8AB9C1;font-size:.58rem}
+        #view-sentinela .sentinel-top-kpi{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 11px;border:1px solid #12405D;border-radius:11px;background:linear-gradient(145deg,rgba(5,29,49,.92),rgba(4,19,34,.9))}
+        #view-sentinela .sentinel-top-kpi>i{color:#28C9F5;font-size:1.35rem}
+        #view-sentinela .sentinel-top-kpi span{display:block;min-width:0;color:#A8C6D9;font-size:.62rem;line-height:1.3}
+        #view-sentinela .sentinel-top-kpi strong{display:block;color:#F3FAFF;font-size:1.22rem;line-height:1.25}
+        #view-sentinela .sentinel-top-kpi small{display:block;color:#00E5A3;font-size:.57rem}
+        #view-sentinela .sentinel-clock{display:grid;grid-template-columns:17px 1fr;align-items:center;column-gap:5px;padding:8px 10px;border:1px solid #12405D;border-radius:10px}
+        #view-sentinela .sentinel-clock i{color:#6ACFF0}
+        #view-sentinela .sentinel-clock strong{color:#F3FAFF;font-size:.9rem}
+        #view-sentinela .sentinel-clock small{grid-column:2;color:#9BB8CA;font-size:.56rem}
+        #view-sentinela .sentinel-refresh{width:36px;height:36px;border:1px solid #155174;border-radius:9px;background:#08243A;color:#5DDCFF}
+        #view-sentinela .sentinel-app-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;min-width:0}
+        #view-sentinela .sentinel-reference-sidebar{align-self:stretch;min-width:0;padding:17px 13px 14px;background:linear-gradient(180deg,#061B31,#041426);border-right:1px solid #123A57}
+        #view-sentinela .sentinel-sidebar-title{display:flex;align-items:center;gap:11px;padding:2px 7px 14px;margin-bottom:8px;border-bottom:1px solid rgba(89,177,218,.2)}
+        #view-sentinela .sentinel-sidebar-title>i{color:#5ADFFF;font-size:1.45rem}
+        #view-sentinela .sentinel-sidebar-title strong,#view-sentinela .sentinel-sidebar-title small{display:block}
+        #view-sentinela .sentinel-sidebar-title strong{color:#F0F8FF;font-size:.88rem}
+        #view-sentinela .sentinel-sidebar-title small{margin-top:2px;color:#8EADC2;font-size:.65rem}
+        #view-sentinela .sentinel-reference-nav{display:grid;gap:3px}
+        #view-sentinela .sentinel-nav-group{padding:11px 8px 4px;color:#4D9DBB;font-size:.55rem;font-weight:900;letter-spacing:.14em}
+        #view-sentinela .sentinel-reference-nav>button{display:flex;align-items:center;gap:9px;width:100%;min-width:0;padding:8px 8px;border:1px solid transparent;border-radius:8px;background:transparent;color:#C4D9E8;text-align:left;font-size:.7rem;font-weight:650;transition:background .18s,border-color .18s}
+        #view-sentinela .sentinel-reference-nav>button>i{width:17px;flex:0 0 17px;color:#55CFF3;text-align:center}
+        #view-sentinela .sentinel-reference-nav>button>span{display:block;min-width:0;flex:1}
+        #view-sentinela .sentinel-reference-nav>button small{display:block;margin-top:2px;color:#7696AA;font-size:.56rem;font-weight:450}
+        #view-sentinela .sentinel-reference-nav>button>b{padding:3px 6px;border-radius:20px;background:rgba(0,218,161,.12);color:#37E7B1;font-size:.58rem}
+        #view-sentinela .sentinel-reference-nav>button:hover{background:rgba(26,164,212,.12);border-color:rgba(71,193,235,.22);color:#fff}
+        #view-sentinela .sentinel-reference-nav>button.active{background:linear-gradient(100deg,rgba(0,173,224,.23),rgba(0,111,163,.1));border-color:rgba(38,198,238,.42);box-shadow:inset 3px 0 #23C8F1;color:#fff}
+        #view-sentinela .sentinel-sidebar-store-list{display:grid;gap:2px;padding:2px 0 4px 24px}
+        #view-sentinela .sentinel-sidebar-store-list button{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;padding:6px 7px;border:0;border-radius:6px;background:transparent;color:#B8D4E3;text-align:left;font-size:.64rem}
+        #view-sentinela .sentinel-sidebar-store-list button:hover{background:rgba(37,159,204,.12);color:#fff}
+        #view-sentinela .sentinel-sidebar-store-list button>span:first-child{width:7px;height:7px;border-radius:50%;background:#00D99B;box-shadow:0 0 7px rgba(0,217,155,.55)}
+        #view-sentinela .sentinel-sidebar-store-list button small{color:#78A1B7;font-size:.55rem}
+        #view-sentinela .sentinel-sidebar-empty{padding:5px 7px;color:#7696AA;font-size:.59rem}
+        #view-sentinela .sentinel-sidebar-foot{display:flex;gap:8px;margin:14px 4px 0;padding-top:11px;border-top:1px solid rgba(89,177,218,.16);color:#7C9FB4;font-size:.57rem;line-height:1.5}
+        #view-sentinela .sentinel-sidebar-foot span{width:7px;height:7px;flex:0 0 7px;margin-top:3px;border-radius:50%;background:#20D9A5}
+        #view-sentinela .sentinel-reference-main{min-width:0;padding:18px;background:radial-gradient(ellipse at 50% 24%,rgba(10,59,91,.2),transparent 60%),#041322}
+        #view-sentinela .sentinel-core-grid{display:grid;grid-template-columns:minmax(175px,.88fr) minmax(300px,1.42fr) minmax(175px,.88fr);grid-template-rows:minmax(190px,auto) minmax(190px,auto);gap:13px;align-items:stretch}
+        #view-sentinela .sentinel-orbit-card{position:relative;min-width:0;padding:15px 14px;border:1px solid #087FA6;border-radius:17px;background:linear-gradient(145deg,rgba(4,28,48,.98),rgba(3,18,33,.98));box-shadow:0 0 24px rgba(0,165,220,.07),inset 0 0 20px rgba(0,122,177,.04);overflow:hidden}
+        #view-sentinela .sentinel-card-stores{border-color:#00BCEB}
+        #view-sentinela .sentinel-card-users{border-color:#00D7A0}
+        #view-sentinela .sentinel-card-functions{border-color:#B17BFF}
+        #view-sentinela .sentinel-card-security{border-color:#F2A13D}
+        #view-sentinela .sentinel-orbit-head{display:flex;align-items:center;gap:11px;padding-bottom:10px;border-bottom:1px solid rgba(125,190,218,.17)}
+        #view-sentinela .sentinel-orbit-head>i{font-size:1.65rem;color:#35D8FF}
+        #view-sentinela .sentinel-card-users .sentinel-orbit-head>i{color:#20E9B0}
+        #view-sentinela .sentinel-card-functions .sentinel-orbit-head>i{color:#C29AFF}
+        #view-sentinela .sentinel-card-security .sentinel-orbit-head>i{color:#FFB84D}
+        #view-sentinela .sentinel-orbit-head strong,#view-sentinela .sentinel-orbit-head small{display:block}
+        #view-sentinela .sentinel-orbit-head strong{color:#F3FAFF;font-size:.94rem}
+        #view-sentinela .sentinel-orbit-head small{margin-top:3px;color:#8EB4C8;font-size:.62rem}
+        #view-sentinela .sentinel-orbit-card ul{display:grid;gap:7px;margin:12px 0;padding:0;list-style:none}
+        #view-sentinela .sentinel-orbit-card li{position:relative;padding-left:18px;color:#C2D9E8;font-size:.68rem}
+        #view-sentinela .sentinel-orbit-card li:before{content:"";position:absolute;left:1px;top:5px;width:8px;height:8px;border:2px solid #16D5B2;border-radius:50%}
+        #view-sentinela .sentinel-card-users li:before{border-color:#20E9B0}
+        #view-sentinela .sentinel-card-functions li:before{border-color:#B88BFF}
+        #view-sentinela .sentinel-card-security li:before{border-color:#FFAD42}
+        #view-sentinela .sentinel-card-link{display:inline-flex;align-items:center;gap:7px;padding:5px 0;border:0;background:transparent;color:#6DDCFF;font-size:.63rem;font-weight:800}
+        #view-sentinela .sentinel-card-link:hover{color:#fff}
+        #view-sentinela .sentinel-card-metrics{display:flex;gap:13px;margin:3px 0 7px}
+        #view-sentinela .sentinel-card-metrics span{color:#A7BFD0;font-size:.58rem}
+        #view-sentinela .sentinel-card-metrics strong{display:block;color:#F5FAFF;font-size:1rem}
+        #view-sentinela .sentinel-security-count{display:flex;align-items:baseline;gap:7px;margin:2px 0 5px}
+        #view-sentinela .sentinel-security-count strong{color:#FFB64D;font-size:1.25rem}
+        #view-sentinela .sentinel-security-count span{color:#B5C7D4;font-size:.59rem}
+        #view-sentinela .sentinel-brain-module{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px!important;border:1px solid #14527A!important;border-radius:17px!important;background:radial-gradient(ellipse at 50% 46%,#092B46 0%,#061A2D 62%,#041322 100%)!important;box-shadow:0 0 35px rgba(0,160,255,.1),inset 0 0 45px rgba(0,124,196,.09)!important;overflow:hidden!important}
+        #view-sentinela .sentinel-brain-heading{display:flex;align-items:center;gap:9px;min-width:0;padding:3px 4px 9px;border-bottom:1px solid rgba(97,177,217,.2);color:#E4F7FF;font-size:.66rem;font-weight:900;letter-spacing:.07em}
+        #view-sentinela .sentinel-brain-heading>span{flex:1}
+        #view-sentinela .sentinel-brain-heading>span i{margin-right:6px;color:#57DEFF}
+        #view-sentinela .sentinel-brain-heading small{color:#83B6D0;font-size:.52rem;text-align:right}
+        #view-sentinela .sentinel-brain-heading .sentinel-expand-btn{padding:5px 7px;font-size:.56rem;white-space:nowrap}
+        #view-sentinela .sentinel-map3d{position:relative;width:100%;height:clamp(340px,34vw,510px);min-height:300px;margin:0;border:0;border-radius:12px;background:radial-gradient(ellipse at 50% 48%,#0A3A5A 0%,#06233B 55%,#041526 100%);box-shadow:inset 0 0 50px rgba(0,169,255,.13);overflow:hidden;isolation:isolate}
+        #view-sentinela #sentinelNeuralCanvas{position:absolute;inset:0;z-index:1;width:100%;height:100%}
+        #view-sentinela .sentinel-map3d:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(73,163,208,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(73,163,208,.055) 1px,transparent 1px);background-size:32px 32px;mask-image:radial-gradient(ellipse at center,#000 18%,transparent 82%)}
+        #view-sentinela .sentinel-brain-core-label{position:absolute;z-index:2;left:50%;top:52%;display:grid;place-items:center;gap:3px;width:105px;height:92px;transform:translate(-50%,-50%);border:2px solid #21D6FF;border-radius:48% 48% 42% 42%;background:rgba(4,34,61,.78);box-shadow:0 0 24px rgba(0,205,255,.35),inset 0 0 18px rgba(0,160,255,.16);pointer-events:none}
+        #view-sentinela .sentinel-brain-core-label i{color:#7CEBFF;font-size:1.65rem}
+        #view-sentinela .sentinel-brain-core-label strong{color:#fff;font-size:.72rem;letter-spacing:.08em}
+        #view-sentinela .sentinel-brain-core-label small{color:#8ED8F1;font-size:.5rem}
+        #view-sentinela .sentinel-map-legend{position:absolute;z-index:4;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:9px;padding:6px 8px;border:1px solid rgba(102,178,214,.2);border-radius:8px;background:rgba(2,15,28,.78);color:#C6DFEC;font-size:.54rem}
+        #view-sentinela .sentinel-map-empty{position:absolute;z-index:3;left:50%;top:76%;transform:translateX(-50%);width:max-content;max-width:90%;color:#9FC7D9;font-size:.6rem;text-align:center}
+        #view-sentinela .sentinel-brain-caption{display:flex;justify-content:space-between;gap:8px;padding:4px 4px 8px;color:#70B7D5;font-size:.49rem;font-weight:800;letter-spacing:.05em}
+        #view-sentinela .sentinel-flow-trace{margin-top:2px;padding:9px;border:1px solid rgba(91,178,207,.2);border-radius:9px;background:rgba(2,16,29,.7);color:#C9E2EE}
+        #view-sentinela .sentinel-flow-trace-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:.62rem}
+        #view-sentinela .sentinel-flow-trace-head strong{color:#DDF5FF}
+        #view-sentinela .sentinel-flow-trace-head span{color:#35DCA9;font-size:.52rem}
+        #view-sentinela .sentinel-flow-footnote{display:block;margin-top:7px;color:#769CAF;font-size:.53rem}
+        #view-sentinela .sentinel-flow-empty{color:#85AFC4;font-size:.59rem}
+        #view-sentinela .sentinel-system-health{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;padding:11px;border:1px solid #0788A8;border-radius:14px;background:linear-gradient(90deg,#061B2E,#072B43,#061B2E);text-align:center}
+        #view-sentinela .sentinel-system-health>i{color:#19E0B1;font-size:1.4rem}
+        #view-sentinela .sentinel-system-health strong,#view-sentinela .sentinel-system-health small{display:block}
+        #view-sentinela .sentinel-system-health strong{color:#5CEAC4;font-size:.82rem}
+        #view-sentinela .sentinel-system-health small{margin-top:2px;color:#8CB2C7;font-size:.57rem}
+        #view-sentinela .sentinel-bottom-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:13px;margin-top:14px}
+        #view-sentinela .sentinel-bottom-panel{min-width:0;padding:14px;border:1px solid #124866;border-radius:14px;background:linear-gradient(145deg,#061B2E,#041425);box-shadow:inset 0 0 25px rgba(0,117,170,.05)}
+        #view-sentinela .sentinel-bottom-heading{display:flex;justify-content:space-between;gap:9px;padding-bottom:10px;border-bottom:1px solid rgba(103,170,205,.18);color:#E7F6FF;font-size:.75rem;font-weight:800}
+        #view-sentinela .sentinel-bottom-heading i{margin-right:7px;color:#55DFFF}
+        #view-sentinela .sentinel-bottom-heading small{color:#7EACC4;font-size:.53rem;text-align:right}
+        #view-sentinela .sentinel-activity-preview{display:grid;gap:0}
+        #view-sentinela .sentinel-preview-row{display:grid;grid-template-columns:60px 18px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 3px;border-bottom:1px solid rgba(103,170,205,.12);color:#D7EAF5;font-size:.64rem}
+        #view-sentinela .sentinel-preview-row time{color:#8DAFC2;font-variant-numeric:tabular-nums}
+        #view-sentinela .sentinel-preview-row>i{color:#32D9C2;text-align:center}
+        #view-sentinela .sentinel-preview-row small{color:#55DDF4}
+        #view-sentinela .sentinel-preview-empty{padding:18px 4px;color:#8DAFC2;font-size:.65rem}
+        #view-sentinela .sentinel-bottom-panel .sentinel-card-link{margin-top:7px}
+        #view-sentinela .sentinel-flow-overview .sentinel-event-bars{display:grid;gap:10px;padding:14px 2px 8px}
+        #view-sentinela .sentinel-event-bar{display:grid;grid-template-columns:minmax(75px,100px) minmax(0,1fr) 32px;align-items:center;gap:8px;color:#B9D2E1;font-size:.58rem}
+        #view-sentinela .sentinel-event-bar-track{height:8px;border-radius:20px;background:#112F45;overflow:hidden}
+        #view-sentinela .sentinel-event-bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#13BFEF,#16E2AE)}
+        #view-sentinela .sentinel-event-bar b{color:#EAF8FF;font-size:.59rem;text-align:right}
+        #view-sentinela .sentinel-flow-legend{display:flex;flex-wrap:wrap;gap:12px;padding-top:9px;border-top:1px solid rgba(103,170,205,.14);color:#89AFC3;font-size:.53rem}
+        #view-sentinela .sentinel-reference-footnote{padding:12px 3px;color:#7898AC;font-size:.59rem;line-height:1.5}
+        #view-sentinela .sentinel-inspection-details{margin-top:8px;border:1px solid #17435D;border-radius:12px;background:#06182A;overflow:hidden}
+        #view-sentinela .sentinel-inspection-details>summary{padding:13px 15px;color:#C5E3F2;font-size:.7rem;font-weight:800;cursor:pointer;list-style:none}
+        #view-sentinela .sentinel-inspection-details>summary::-webkit-details-marker{display:none}
+        #view-sentinela .sentinel-inspection-details>summary i{margin-right:8px;color:#53D8F1}
+        #view-sentinela .sentinel-inspection-content{display:grid;gap:12px;padding:0 12px 14px}
+        #view-sentinela .sentinel-inspection-content .sentinel-module{min-width:0;padding:14px;border:1px solid #1A4059;border-radius:10px;background:#081E31;color:#D5E9F5}
+        #view-sentinela .sentinel-inspection-content .sentinel-module-head{color:#D9EDF7}
+        #view-sentinela .sentinel-inspection-content .sentinel-module-note{color:#8EADBF}
+        #view-sentinela .sentinel-inspection-content .table{color:#D4E7F2}
+        #view-sentinela .sentinel-inspection-content .table th{background:#0B2940;color:#8FB3C7;border-color:#1B4059}
+        #view-sentinela .sentinel-inspection-content .table td{color:#C8DFEB;border-color:#17384F}
+        #view-sentinela .sentinel-inspection-content .text-muted{color:#86A5B8!important}
+        #view-sentinela .sentinel-inspection-content .list-group-item{background:#0A2135;color:#D1E6F1;border-color:#1B4059}
+        #view-sentinela .sentinel-security-note{display:flex;gap:9px;margin-top:12px;padding:10px 12px;border:1px solid #17435D;border-radius:9px;background:#06182A;color:#8EAFC2;font-size:.59rem;line-height:1.5}
+        #view-sentinela .sentinel-security-note i{color:#54D8F1}
+        #view-sentinela .sentinel-brain-module.is-expanded{position:fixed;inset:12px;z-index:3000;display:flex;flex-direction:column;padding:18px!important;background:#041526!important;border:1px solid #1C668E!important;box-shadow:0 20px 80px rgba(0,0,0,.65)!important}
+        #view-sentinela .sentinel-brain-module.is-expanded .sentinel-map3d{height:calc(100dvh - 240px);min-height:300px;flex:1}
+        @media(max-width:1250px){
+          #view-sentinela .sentinel-reference-topbar{grid-template-columns:minmax(190px,1fr) minmax(150px,.8fr) repeat(3,minmax(110px,.75fr)) 36px}
+          #view-sentinela .sentinel-clock{display:none}
+          #view-sentinela .sentinel-app-grid{grid-template-columns:230px minmax(0,1fr)}
+          #view-sentinela .sentinel-core-grid{grid-template-columns:minmax(150px,.85fr) minmax(260px,1.2fr) minmax(150px,.85fr);gap:9px}
+        }
+        @media(max-width:1000px){
+          #view-sentinela .sentinel-reference-topbar{grid-template-columns:1fr 1fr 1fr;gap:8px}
+          #view-sentinela .sentinel-brand{grid-column:1}
+          #view-sentinela .sentinel-reference-status{grid-column:2}
+          #view-sentinela .sentinel-refresh{grid-column:3;justify-self:end}
+          #view-sentinela .sentinel-app-grid{grid-template-columns:1fr}
+          #view-sentinela .sentinel-reference-sidebar{border-right:0;border-bottom:1px solid #123A57}
+          #view-sentinela .sentinel-reference-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+          #view-sentinela .sentinel-nav-group{grid-column:1/-1;padding:8px 6px 2px}
+          #view-sentinela .sentinel-sidebar-store-list{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px 0}
+          #view-sentinela .sentinel-sidebar-foot{margin-top:8px}
+        }
+        @media(max-width:720px){
+          #view-sentinela.sentinel-reference{border-radius:11px}
+          #view-sentinela .sentinel-reference-topbar{grid-template-columns:1fr 1fr;padding:11px;gap:7px}
+          #view-sentinela .sentinel-brand{grid-column:1/-1}
+          #view-sentinela .sentinel-reference-status{grid-column:1}
+          #view-sentinela .sentinel-refresh{grid-column:2;grid-row:2;align-self:center}
+          #view-sentinela .sentinel-top-kpi{padding:8px;gap:7px}
+          #view-sentinela .sentinel-top-kpi>i{font-size:1rem}
+          #view-sentinela .sentinel-top-kpi strong{font-size:1rem}
+          #view-sentinela .sentinel-clock{display:grid;grid-column:1/-1}
+          #view-sentinela .sentinel-reference-sidebar{padding:12px 9px}
+          #view-sentinela .sentinel-reference-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+          #view-sentinela .sentinel-sidebar-store-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+          #view-sentinela .sentinel-reference-main{padding:11px}
+          #view-sentinela .sentinel-core-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:8px}
+          #view-sentinela .sentinel-brain-module{grid-column:1/-1;grid-row:1}
+          #view-sentinela .sentinel-map3d{height:390px;min-height:320px}
+          #view-sentinela .sentinel-orbit-card{padding:11px 10px;border-radius:12px}
+          #view-sentinela .sentinel-orbit-head>i{font-size:1.3rem}
+          #view-sentinela .sentinel-orbit-head strong{font-size:.82rem}
+          #view-sentinela .sentinel-orbit-card li{font-size:.61rem}
+          #view-sentinela .sentinel-system-health{grid-column:1/-1}
+          #view-sentinela .sentinel-bottom-grid{grid-template-columns:1fr}
+          #view-sentinela .sentinel-preview-row{grid-template-columns:48px 16px minmax(0,1fr);gap:6px;font-size:.6rem}
+          #view-sentinela .sentinel-preview-row small{grid-column:3}
+          #view-sentinela .sentinel-brain-caption{font-size:.43rem}
+        }
+        @media(max-width:420px){
+          #view-sentinela .sentinel-reference-nav>button{padding:7px 5px;font-size:.64rem}
+          #view-sentinela .sentinel-reference-nav>button small{font-size:.51rem}
+          #view-sentinela .sentinel-map3d{height:350px;min-height:300px}
+          #view-sentinela .sentinel-brain-heading{flex-wrap:wrap}
+          #view-sentinela .sentinel-brain-heading small{margin-left:auto}
+          #view-sentinela .sentinel-brain-caption{display:none}
+          #view-sentinela .sentinel-orbit-card ul{gap:5px}
+          #view-sentinela .sentinel-bottom-panel{padding:11px}
+        }
+
+</style>
 </head>
 <body>
 
@@ -1142,142 +1337,144 @@
     </div>
 
 
-<section id="view-sentinela" style="display:none;" aria-labelledby="sentinelaTitle">
-        <div class="view-header sentinel-header">
-            <div>
-                <div class="sentinel-eyebrow"><span class="sentinel-pulse"></span> MOTOR DE OBSERVABILIDAD ACTIVO</div>
-                <h1 id="sentinelaTitle"><i class="fas fa-satellite-dish"></i> Sentinela</h1>
-                <div class="subtitle">Telemetría real, detección de abuso y contención automática de solicitudes críticas.</div>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-                <span class="sentinel-live-pill"><span></span> Captura activa</span>
-                <button class="btn btn-outline-primary" onclick="loadSentinela()"><i class="fas fa-sync-alt"></i> Actualizar</button>
-            </div>
+<section id="view-sentinela" class="sentinel-reference" style="display:none;" aria-labelledby="sentinelaTitle">
+    <header class="sentinel-reference-topbar">
+        <div class="sentinel-brand">
+            <span class="sentinel-brand-icon"><i class="fas fa-brain"></i></span>
+            <span><strong id="sentinelaTitle">El Centinela</strong><small>Cerebro Neural del Sistema</small></span>
         </div>
+        <div class="sentinel-reference-status"><span class="sentinel-status-dot"></span><strong>En Línea</strong><small>Monitoreo según telemetría recibida</small></div>
+        <div class="sentinel-top-kpi"><i class="fas fa-store"></i><span>Tiendas activas<strong id="sentinelStoreTotal">—</strong><small id="sentinelStoreActive">Esperando datos</small></span></div>
+        <div class="sentinel-top-kpi"><i class="fas fa-users"></i><span>Usuarios activos<strong id="sentinelActiveUsers">—</strong><small id="sentinelActiveVisitors">Visitantes: —</small></span></div>
+        <div class="sentinel-top-kpi"><i class="fas fa-bolt"></i><span>Eventos · 24 h<strong id="sentinelEvents24h">—</strong><small>Registros consultados</small></span></div>
+        <div class="sentinel-clock"><i class="far fa-clock"></i><strong id="sentinelClock">--:--:--</strong><small id="sentinelUpdatedAt">SIN ACTUALIZAR</small></div>
+        <button type="button" class="sentinel-refresh" onclick="loadSentinela()" aria-label="Actualizar telemetría" title="Actualizar telemetría"><i class="fas fa-sync-alt"></i></button>
+    </header>
 
-        <div class="sentinel-command">
-            <div class="sentinel-command-copy">
-                <span class="sentinel-kicker"><span class="sentinel-command-dot"></span> CENTRO DE DEFENSA Y OBSERVABILIDAD</span>
-                <h2>Control operativo del ecosistema</h2>
-                <p>Supervisión de sesiones, tiendas, API, base de datos y aprobaciones. Las señales del mapa proceden de eventos registrados; la contención de amenazas se muestra según su estado real.</p>
-            </div>
-            <div class="sentinel-command-status">
-                <div class="sentinel-command-state"><span class="sentinel-state-indicator"></span><div><strong>MOTOR ACTIVO</strong><small>Reglas y telemetría disponibles</small></div></div>
-                <div class="sentinel-command-tags"><span>EVENTOS REALES</span><span>ACCESO CENTRAL</span><span>CONTENCIÓN 24 H</span></div>
-            </div>
-        </div>
+    <div class="sentinel-app-grid">
+        <aside class="sentinel-reference-sidebar" aria-label="Estructura del sistema Centinela">
+            <div class="sentinel-sidebar-title"><i class="fas fa-layer-group"></i><span><strong>Estructura del Sistema</strong><small>Capas y funciones</small></span></div>
+            <nav class="sentinel-reference-nav" aria-label="Navegación del ecosistema">
+                <div class="sentinel-nav-group">VISIÓN GENERAL</div>
+                <button type="button" class="active" data-sentinel-system="global"><i class="fas fa-globe"></i><span>Vista global<small>Todo el ecosistema</small></span></button>
+                <div class="sentinel-nav-group">TIENDAS</div>
+                <button type="button" data-sentinel-system="store"><i class="fas fa-store"></i><span>Tiendas<small>Estado y actividad comercial</small></span><b id="sentinelNavStoreCount">—</b></button>
+                <div id="sentinelSidebarStores" class="sentinel-sidebar-store-list"><span class="sentinel-sidebar-empty">Cargando tiendas...</span></div>
+                <div class="sentinel-nav-group">USUARIOS Y ACCESOS</div>
+                <button type="button" data-sentinel-system="customer"><i class="fas fa-users"></i><span>Clientes y sesiones<small>Visitantes y usuarios activos</small></span></button>
+                <button type="button" data-sentinel-system="google"><i class="fab fa-google"></i><span>Autenticación<small>Accesos y validaciones</small></span></button>
+                <button type="button" data-sentinel-system="staff"><i class="fas fa-user-tie"></i><span>Personal<small>Roles y permisos internos</small></span></button>
+                <button type="button" data-sentinel-system="admin"><i class="fas fa-user-shield"></i><span>Administración<small>Operaciones del panel central</small></span></button>
+                <div class="sentinel-nav-group">FUNCIONES DEL SISTEMA</div>
+                <button type="button" data-sentinel-system="orders"><i class="fas fa-cart-shopping"></i><span>Pedidos y compras<small>Checkout y confirmaciones</small></span></button>
+                <button type="button" data-sentinel-system="plans"><i class="fas fa-credit-card"></i><span>Pagos y suscripciones<small>Planes y registros</small></span></button>
+                <button type="button" data-sentinel-system="communications"><i class="fas fa-bell"></i><span>Notificaciones<small>Cola y canales de entrega</small></span></button>
+                <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i><span>Catálogo y productos<small>Vistas, fichas y carrito</small></span></button>
+                <div class="sentinel-nav-group">SERVICIOS Y DATOS</div>
+                <button type="button" data-sentinel-system="supabase"><i class="fas fa-database"></i><span>Base de datos<small>Supabase y auditoría</small></span></button>
+                <button type="button" data-sentinel-system="server"><i class="fas fa-server"></i><span>API y servicios<small>Solicitudes y respuestas</small></span></button>
+                <button type="button" data-sentinel-system="approvals"><i class="fas fa-clipboard-check"></i><span>Aprobaciones<small>Decisiones administrativas</small></span></button>
+                <button type="button" data-sentinel-system="security"><i class="fas fa-shield-halved"></i><span>Seguridad y accesos<small>Alertas y contención</small></span></button>
+            </nav>
+            <div class="sentinel-sidebar-foot"><span></span> Solo se muestran señales recibidas y verificables.</div>
+        </aside>
 
-        <div class="sentinel-kpis">
-            <article><span>Usuarios autenticados activos · 5 min</span><strong id="sentinelActiveUsers">—</strong><small>Identidades verificadas</small></article>
-            <article><span>Visitantes activos · 5 min</span><strong id="sentinelActiveVisitors">—</strong><small>Sesiones anónimas únicas</small></article>
-            <article><span>Eventos · 24 horas</span><strong id="sentinelEvents24h">—</strong><small>Registros confirmados en Supabase</small></article>
-            <article><span>Productos vistos</span><strong id="sentinelProducts">—</strong><small>Vistas y aperturas de producto</small></article>
-            <article><span>Pedidos iniciados</span><strong id="sentinelOrders">—</strong><small>Inicio y envío de checkout</small></article>
-            <article class="sentinel-threat-kpi"><span>Amenazas detectadas</span><strong id="sentinelThreatCount">—</strong><small>Alertas críticas y altas</small></article>
-        </div>
+        <main class="sentinel-reference-main">
+            <div class="sentinel-core-grid">
+                <article class="sentinel-orbit-card sentinel-card-stores">
+                    <div class="sentinel-orbit-head"><i class="fas fa-store"></i><span><strong>Tiendas</strong><small id="sentinelStoreActiveCard">Estado consultado</small></span></div>
+                    <ul><li>Actividad por tienda</li><li>Pedidos y órdenes</li><li>Estado de cada negocio</li></ul>
+                    <button type="button" class="sentinel-card-link" data-sentinel-system="store">Inspeccionar tiendas <i class="fas fa-arrow-right"></i></button>
+                </article>
 
-        <div class="sentinel-grid">
-            <article class="sentinel-module sentinel-outbox">
-                <div class="sentinel-module-head"><span><i class="fas fa-diagram-project"></i> Orquestador de comunicaciones · Cola persistente</span><small id="sentinelOutboxStatus" class="sentinel-outbox-state">CONSULTANDO ESTADO</small></div>
-                <div class="sentinel-outbox-stats">
-                    <article><span>PENDIENTES</span><strong id="sentinelOutboxPending">—</strong></article>
-                    <article><span>EN PROCESO</span><strong id="sentinelOutboxProcessing">—</strong></article>
-                    <article><span>COMPLETADOS</span><strong id="sentinelOutboxCompleted">—</strong></article>
-                    <article><span>FALLIDOS</span><strong id="sentinelOutboxFailed">—</strong></article>
-                </div>
-                <div class="table-responsive"><table class="table sentinel-outbox-table mb-0"><thead><tr><th>Evento</th><th>Tienda</th><th>Pedido</th><th>Estado de cola</th><th>Canal / entrega</th><th>Intentos</th><th>Última actualización</th></tr></thead><tbody id="sentinelOutboxRows"><tr><td colspan="7" class="text-center text-muted py-3">Leyendo cola persistente...</td></tr></tbody></table></div>
-                <p class="sentinel-module-note mb-0">La cola registra pedidos y resultados por canal. El aviso push muestra aceptación del servicio de notificaciones, no lectura del dispositivo. WhatsApp manual no se marca como enviado; WhatsApp Cloud permanece desactivado hasta integrar y verificar el proveedor.</p>
-            </article>
-            <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
-                <div class="sentinel-module-head"><span><i class="fas fa-brain"></i> Cerebro neuronal y ecosistema</span><div class="sentinel-brain-controls"><small id="sentinelMapMeta">VISTA GLOBAL</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar vista</button></div></div>
-                <div class="sentinel-brain-layout">
-                    <aside class="sentinel-structure" aria-label="Estructura del sistema Centinela">
-                        <div class="sentinel-structure-title"><i class="fas fa-layer-group"></i><span>ESTRUCTURA DEL SISTEMA<small>Capas y funciones</small></span></div>
-                        <nav class="sentinel-system-nav" aria-label="Navegación del ecosistema">
-                            <div class="sentinel-nav-group">VISIÓN GENERAL</div>
-                            <button type="button" class="active" data-sentinel-system="global"><i class="fas fa-globe"></i> Vista global</button>
-                            <div class="sentinel-nav-group">IDENTIDAD Y ACCESOS</div>
-                            <button type="button" data-sentinel-system="customer"><i class="fas fa-users"></i> Sesiones y clientes</button>
-                            <button type="button" data-sentinel-system="google"><i class="fab fa-google"></i> Accesos</button>
-                            <button type="button" data-sentinel-system="staff"><i class="fas fa-user-tie"></i> Personal</button>
-                            <button type="button" data-sentinel-system="admin"><i class="fas fa-user-shield"></i> Administración</button>
-                            <div class="sentinel-nav-group">OPERACIÓN COMERCIAL</div>
-                            <button type="button" data-sentinel-system="store"><i class="fas fa-store"></i> Tiendas</button>
-                            <button type="button" data-sentinel-system="products"><i class="fas fa-box"></i> Productos</button>
-                            <button type="button" data-sentinel-system="orders"><i class="fas fa-cart-shopping"></i> Pedidos y compras</button>
-                            <button type="button" data-sentinel-system="plans"><i class="fas fa-layer-group"></i> Planes y suscripciones</button>
-                            <button type="button" data-sentinel-system="communications"><i class="fas fa-diagram-project"></i> Comunicaciones</button>
-                            <button type="button" data-sentinel-system="approvals"><i class="fas fa-clipboard-check"></i> Aprobaciones</button>
-                            <div class="sentinel-nav-group">INFRAESTRUCTURA Y SEGURIDAD</div>
-                            <button type="button" data-sentinel-system="server"><i class="fas fa-server"></i> Servidor y API</button>
-                            <button type="button" data-sentinel-system="supabase"><i class="fas fa-database"></i> Base de datos</button>
-                            <button type="button" data-sentinel-system="security"><i class="fas fa-shield-halved"></i> Seguridad y accesos</button>
-                        </nav>
-                        <div class="sentinel-structure-foot"><span></span> Los indicadores muestran eventos observados</div>
-                    </aside>
-                    <div class="sentinel-brain-stage">
-                <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Cerebro neuronal central con ramas operativas de sesiones, comercio, comunicaciones, administración, datos y seguridad">
-                    <canvas id="sentinelNeuralCanvas" aria-hidden="true"></canvas>
-                    <div class="sentinel-map-legend"><span><i class="legend-user"></i> Sesiones reales</span><span><i class="legend-flow"></i> Impulsos observados</span><span><i class="legend-threat"></i> Amenazas</span></div>
-                    <div class="sentinel-map-empty" id="sentinelMapEmpty">Esperando señales reales de navegación y seguridad...</div>
-                </div>
-                <section class="sentinel-flow-trace" aria-live="polite" aria-label="Recorridos API en vivo">
-                    <div class="sentinel-flow-trace-head"><strong><i class="fas fa-route"></i> Recorridos de solicitudes en vivo</strong><span id="sentinelFlowLiveCount">ESPERANDO SEÑALES</span></div>
-                    <div id="sentinelFlowTrace"><div class="sentinel-flow-empty">Esperando solicitudes API reales...</div></div>
-                    <small class="sentinel-flow-footnote">La entrada y la respuesta se registran con el mismo identificador de correlación. El departamento se asigna por la ruta HTTP observada; las etapas internas de cada servicio se incorporarán mediante instrumentación específica.</small>
-                </section>
+                <article class="sentinel-orbit-card sentinel-card-users">
+                    <div class="sentinel-orbit-head"><i class="fas fa-users"></i><span><strong>Usuarios</strong><small id="sentinelUserSummary">Identidades y sesiones</small></span></div>
+                    <ul><li>Clientes y visitantes activos</li><li>Panel de usuarios</li><li>Actividad de sesiones</li></ul>
+                    <button type="button" class="sentinel-card-link" data-sentinel-system="customer">Inspeccionar sesiones <i class="fas fa-arrow-right"></i></button>
+                </article>
+
+                <article class="sentinel-module sentinel-brain-module" id="sentinelBrainModule">
+                    <div class="sentinel-brain-heading"><span><i class="fas fa-brain"></i> CENTINELA · MOTOR CENTRAL</span><small id="sentinelMapMeta">ESPERANDO TELEMETRÍA</small><button type="button" class="sentinel-expand-btn" id="sentinelExpandBtn" aria-expanded="false" aria-controls="sentinelMap3d"><i class="fas fa-expand"></i> Ampliar</button></div>
+                    <div class="sentinel-map3d" id="sentinelMap3d" aria-label="Cerebro neuronal central con conexiones de actividad del sistema">
+                        <canvas id="sentinelNeuralCanvas" aria-hidden="true"></canvas>
+                        <div class="sentinel-brain-core-label"><i class="fas fa-shield-halved"></i><strong>CENTINELA</strong><small>Coordinación de eventos</small></div>
+                        <div class="sentinel-map-legend"><span><i class="legend-user"></i> Sesiones</span><span><i class="legend-flow"></i> Flujo observado</span><span><i class="legend-threat"></i> Alertas</span></div>
+                        <div class="sentinel-map-empty" id="sentinelMapEmpty">Esperando señales reales de navegación y seguridad...</div>
                     </div>
-                <p class="sentinel-module-note" id="sentinelMapNote">Supabase/PostgreSQL es el núcleo de persistencia: recibe y devuelve las operaciones de datos observadas. Las ramas representan la entrada URL, navegador, frontend, API, autenticación, departamentos de tienda y tablas consultadas. Cada impulso corresponde a una transición instrumentada; una conexión estructural no significa que haya ocurrido una petición. Seguridad mantiene su canal independiente.</p>
-            </article>
-            <article class="sentinel-module">
-                <div class="sentinel-module-head"><span><i class="fas fa-chart-line"></i> Distribución de eventos</span><small>ÚLTIMOS 250</small></div>
-                <div class="sentinel-event-bars" id="sentinelEventBars"><div class="sentinel-no-data">Aún no hay eventos registrados.</div></div>
-            </article>
-        </div>
+                    <div class="sentinel-brain-caption"><span>HEMISFERIO DE NAVEGACIÓN Y TRÁNSITO COMERCIAL</span><span>HEMISFERIO DE INSPECCIÓN Y CONTENCIÓN</span></div>
+                    <section class="sentinel-flow-trace" aria-live="polite" aria-label="Recorridos API en vivo">
+                        <div class="sentinel-flow-trace-head"><strong><i class="fas fa-route"></i> Recorridos de solicitudes en vivo</strong><span id="sentinelFlowLiveCount">ESPERANDO SEÑALES</span></div>
+                        <div id="sentinelFlowTrace"><div class="sentinel-flow-empty">Esperando solicitudes API reales...</div></div>
+                    </section>
+                </article>
 
-        <article class="sentinel-module sentinel-activity" id="sentinelStoreEcosystem">
-            <div class="sentinel-module-head"><span><i class="fas fa-shop"></i> Ecosistema por tienda</span><small>SEPARACIÓN MULTI-TENANT · DATOS OBSERVADOS</small></div>
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead><tr><th>Tienda</th><th>Estado</th><th>Usuarios autenticados · 5 min</th><th>Visitantes · 5 min</th><th>Sesiones · 5 min</th><th>Eventos recientes</th><th>Última señal</th></tr></thead>
-                    <tbody id="sentinelStoreRows"><tr><td colspan="7" class="text-center text-muted py-4">Cargando actividad por tienda...</td></tr></tbody>
-                </table>
+                <article class="sentinel-orbit-card sentinel-card-functions">
+                    <div class="sentinel-orbit-head"><i class="fas fa-gears"></i><span><strong>Funciones</strong><small id="sentinelFunctionSummary">Operación comercial</small></span></div>
+                    <ul><li>Pedidos y compras</li><li>Pagos y suscripciones</li><li>Catálogo y notificaciones</li></ul>
+                    <div class="sentinel-card-metrics"><span>Productos vistos<strong id="sentinelProducts">—</strong></span><span>Pedidos iniciados<strong id="sentinelOrders">—</strong></span></div>
+                    <button type="button" class="sentinel-card-link" data-sentinel-system="orders">Ver recorridos comerciales <i class="fas fa-arrow-right"></i></button>
+                </article>
+
+                <article class="sentinel-orbit-card sentinel-card-security">
+                    <div class="sentinel-orbit-head"><i class="fas fa-shield-halved"></i><span><strong>Seguridad</strong><small id="sentinelSecuritySummary">Protección y revisión</small></span></div>
+                    <ul><li>Bloqueos y alertas registradas</li><li>Intentos sospechosos</li><li>Sesiones y accesos</li></ul>
+                    <div class="sentinel-security-count"><strong id="sentinelThreatCount">—</strong><span>Amenazas registradas</span></div>
+                    <button type="button" class="sentinel-card-link" data-sentinel-system="security">Inspeccionar seguridad <i class="fas fa-arrow-right"></i></button>
+                </article>
+
+                <div class="sentinel-system-health"><i class="fas fa-shield-check"></i><span><strong id="sentinelSystemHealth">Estado pendiente de consulta</strong><small>Estado derivado de las señales recibidas; no representa una certificación global de disponibilidad.</small></span></div>
             </div>
-            <p class="sentinel-module-note">Las sesiones se agrupan por identificador de tienda. Los eventos recientes corresponden a la ventana visible de telemetría; cero eventos no significa que la tienda esté desconectada.</p>
-        </article>
-        <article class="sentinel-module sentinel-activity" id="sentinelSelectedSession" aria-live="polite">
-            <div class="sentinel-module-head"><span><i class="fas fa-diagram-project"></i> Sistema o flujo seleccionado</span><small id="sentinelSelectedStatus">VISTA GLOBAL DEL ECOSISTEMA</small></div>
-            <div id="sentinelSelectedDetails" class="sentinel-module-note">Vista global: el mapa muestra la arquitectura de Tienda NP. Selecciona un subsistema o una tienda para inspeccionar su rama. Los impulsos representan únicamente eventos reales recibidos.</div>
-        </article>
-        <article class="sentinel-module sentinel-activity">
-            <div class="sentinel-module-head"><span><i class="fas fa-wave-square"></i> Actividad reciente</span><small id="sentinelUpdatedAt">SIN ACTUALIZAR</small></div>
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Usuario / identidad</th><th>Ruta</th><th>Método HTTP</th><th>Resultado / latencia</th><th>Sesión</th></tr></thead>
-                    <tbody id="sentinelActivityRows"><tr><td colspan="8" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody>
-                </table>
+
+            <div class="sentinel-bottom-grid">
+                <article class="sentinel-bottom-panel">
+                    <div class="sentinel-bottom-heading"><span><i class="fas fa-wave-square"></i> Actividad en tiempo real</span><small id="sentinelActivityLive">LIVE · EVENTOS CONSULTADOS</small></div>
+                    <div id="sentinelActivityPreview" class="sentinel-activity-preview"><div class="sentinel-preview-empty">Esperando eventos reales...</div></div>
+                    <button type="button" class="sentinel-card-link" data-sentinel-open-details="activity">Abrir registro completo <i class="fas fa-arrow-right"></i></button>
+                </article>
+                <article class="sentinel-bottom-panel sentinel-flow-overview">
+                    <div class="sentinel-bottom-heading"><span><i class="fas fa-chart-column"></i> Flujo general del sistema</span><small>EVENTOS POR CATEGORÍA</small></div>
+                    <div class="sentinel-event-bars" id="sentinelEventBars"><div class="sentinel-no-data">Aún no hay eventos registrados.</div></div>
+                    <div class="sentinel-flow-legend"><span>Tiendas</span><span>Usuarios</span><span>Pedidos</span><span>Seguridad</span></div>
+                </article>
             </div>
-        </article>
-        <article class="sentinel-module sentinel-activity">
-            <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><small>DETECCIÓN ACTIVA · BLOQUEO AUTOMÁTICO CRÍTICO</small></div>
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead><tr><th>Hora</th><th>Patrón detectado</th><th>Ruta / acción</th><th>Usuario verificado</th><th>Origen parcial</th><th>Estado</th></tr></thead>
-                    <tbody id="sentinelThreatRows"><tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos ni abusos registrados.</td></tr></tbody>
-                </table>
-            </div>
-        </article>
-        <article class="sentinel-module sentinel-activity">
-            <div class="sentinel-module-head"><span><i class="fas fa-database"></i> Actividad observada en Supabase</span><small id="sentinelSupabaseStatus">AUDITORÍA PENDIENTE</small></div>
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead><tr><th>Hora</th><th>Servicio</th><th>Ruta / origen</th><th>Estado</th><th>Nivel</th></tr></thead>
-                    <tbody id="sentinelSupabaseRows"><tr><td colspan="5" class="text-center text-muted py-4">Conecta la auditoría de Supabase para ver eventos directos de Auth, Postgres y API.</td></tr></tbody>
-                </table>
-            </div>
-        </article>
-        <div class="sentinel-security-note"><i class="fas fa-user-shield"></i><span><strong>Privacidad:</strong> identificadores aleatorios por pestaña. No se almacenan IP, user-agent, nombre, teléfono, dirección, credenciales, receta médica ni contenido de formularios en los eventos de navegación.</span></div>
-    </section>
+
+            <div class="sentinel-reference-footnote" id="sentinelMapNote">Las conexiones representan la arquitectura del sistema. Los impulsos y recorridos aparecen únicamente cuando se reciben eventos instrumentados.</div>
+
+            <details class="sentinel-inspection-details" id="sentinelInspectionDetails">
+                <summary><i class="fas fa-microscope"></i> Inspección detallada · registros, tiendas, API y persistencia</summary>
+                <div class="sentinel-inspection-content">
+                    <article class="sentinel-module sentinel-outbox">
+                        <div class="sentinel-module-head"><span><i class="fas fa-diagram-project"></i> Orquestador de comunicaciones · Cola persistente</span><small id="sentinelOutboxStatus" class="sentinel-outbox-state">CONSULTANDO ESTADO</small></div>
+                        <div class="sentinel-outbox-stats"><article><span>PENDIENTES</span><strong id="sentinelOutboxPending">—</strong></article><article><span>EN PROCESO</span><strong id="sentinelOutboxProcessing">—</strong></article><article><span>COMPLETADOS</span><strong id="sentinelOutboxCompleted">—</strong></article><article><span>FALLIDOS</span><strong id="sentinelOutboxFailed">—</strong></article></div>
+                        <div class="table-responsive"><table class="table sentinel-outbox-table mb-0"><thead><tr><th>Evento</th><th>Tienda</th><th>Pedido</th><th>Estado de cola</th><th>Canal / entrega</th><th>Intentos</th><th>Última actualización</th></tr></thead><tbody id="sentinelOutboxRows"><tr><td colspan="7" class="text-center text-muted py-3">Leyendo cola persistente...</td></tr></tbody></table></div>
+                        <p class="sentinel-module-note mb-0">La cola registra pedidos y resultados por canal. WhatsApp manual no se marca como enviado sin confirmación verificable del proveedor.</p>
+                    </article>
+                    <article class="sentinel-module sentinel-activity" id="sentinelStoreEcosystem">
+                        <div class="sentinel-module-head"><span><i class="fas fa-shop"></i> Ecosistema por tienda</span><small>SEPARACIÓN MULTI-TENANT</small></div>
+                        <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Tienda</th><th>Estado</th><th>Usuarios · 5 min</th><th>Visitantes · 5 min</th><th>Sesiones · 5 min</th><th>Eventos</th><th>Última señal</th></tr></thead><tbody id="sentinelStoreRows"><tr><td colspan="7" class="text-center text-muted py-4">Cargando actividad por tienda...</td></tr></tbody></table></div>
+                    </article>
+                    <article class="sentinel-module sentinel-activity" id="sentinelSelectedSession" aria-live="polite">
+                        <div class="sentinel-module-head"><span><i class="fas fa-diagram-project"></i> Sistema o flujo seleccionado</span><small id="sentinelSelectedStatus">VISTA GLOBAL DEL ECOSISTEMA</small></div>
+                        <div id="sentinelSelectedDetails" class="sentinel-module-note">Selecciona un subsistema o una tienda para inspeccionar su actividad registrada.</div>
+                    </article>
+                    <article class="sentinel-module sentinel-activity" id="sentinelActivityDetail">
+                        <div class="sentinel-module-head"><span><i class="fas fa-list"></i> Actividad y solicitudes recientes</span><small id="sentinelActivityDetailMeta">REGISTROS CONSULTADOS</small></div>
+                        <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Usuario / identidad</th><th>Ruta</th><th>Método HTTP</th><th>Resultado / latencia</th><th>Sesión</th></tr></thead><tbody id="sentinelActivityRows"><tr><td colspan="8" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody></table></div>
+                    </article>
+                    <article class="sentinel-module sentinel-activity">
+                        <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><small>DETECCIÓN Y REVISIÓN</small></div>
+                        <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Patrón detectado</th><th>Ruta / acción</th><th>Usuario verificado</th><th>Origen parcial</th><th>Estado</th></tr></thead><tbody id="sentinelThreatRows"><tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos registrados.</td></tr></tbody></table></div>
+                    </article>
+                    <article class="sentinel-module sentinel-activity">
+                        <div class="sentinel-module-head"><span><i class="fas fa-database"></i> Actividad observada en Supabase</span><small id="sentinelSupabaseStatus">AUDITORÍA PENDIENTE</small></div>
+                        <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Servicio</th><th>Ruta / origen</th><th>Estado</th><th>Nivel</th></tr></thead><tbody id="sentinelSupabaseRows"><tr><td colspan="5" class="text-center text-muted py-4">Conecta la auditoría de Supabase para ver eventos directos.</td></tr></tbody></table></div>
+                    </article>
+                </div>
+            </details>
+            <div class="sentinel-security-note"><i class="fas fa-user-shield"></i><span><strong>Privacidad:</strong> los registros visibles no deben incluir contraseñas, credenciales, datos personales de formularios ni contenido sensible.</span></div>
+        </main>
+    </div>
+</section>
 
 <div class="modal fade" id="sentinelThreatModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -2465,6 +2662,43 @@ async function loadSentinela() {
         document.getElementById('sentinelProducts').textContent = productCount.toLocaleString('es-ES');
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
         document.getElementById('sentinelThreatCount').textContent = Number(data.threats?.length || 0).toLocaleString('es-ES');
+        const storeList = Array.isArray(data.stores) ? data.stores : [];
+        const activeStoreCount = storeList.filter(store => store.status === 'active').length;
+        const storeTotalEl = document.getElementById('sentinelStoreTotal');
+        if (storeTotalEl) storeTotalEl.textContent = storeList.length.toLocaleString('es-ES');
+        const activeStoreEl = document.getElementById('sentinelStoreActive');
+        if (activeStoreEl) activeStoreEl.textContent = activeStoreCount.toLocaleString('es-ES') + ' activas · ' + Math.max(0, storeList.length - activeStoreCount).toLocaleString('es-ES') + ' otros estados';
+        const navStoreCount = document.getElementById('sentinelNavStoreCount');
+        if (navStoreCount) navStoreCount.textContent = storeList.length.toLocaleString('es-ES');
+        const storeSummary = document.getElementById('sentinelStoreActiveCard');
+        if (storeSummary) storeSummary.textContent = activeStoreCount.toLocaleString('es-ES') + ' activas de ' + storeList.length.toLocaleString('es-ES');
+        const userSummary = document.getElementById('sentinelUserSummary');
+        if (userSummary) userSummary.textContent = Number(data.activeUsers || 0).toLocaleString('es-ES') + ' usuarios · ' + Number(data.activeVisitors || 0).toLocaleString('es-ES') + ' visitantes';
+        const functionSummary = document.getElementById('sentinelFunctionSummary');
+        if (functionSummary) functionSummary.textContent = productCount.toLocaleString('es-ES') + ' productos vistos · ' + orderCount.toLocaleString('es-ES') + ' pedidos iniciados';
+        const securitySummary = document.getElementById('sentinelSecuritySummary');
+        if (securitySummary) securitySummary.textContent = Number(data.threats?.length || 0) ? 'Alertas registradas para revisión' : 'Sin alertas en la ventana consultada';
+        const systemHealth = document.getElementById('sentinelSystemHealth');
+        if (systemHealth) systemHealth.textContent = Number(data.threats?.length || 0) ? 'Hay alertas registradas que requieren revisión' : 'Sin amenazas registradas en la ventana consultada';
+        const activityLive = document.getElementById('sentinelActivityLive');
+        if (activityLive) activityLive.textContent = 'LIVE · ' + (Array.isArray(data.events) ? data.events.length : 0) + ' señales consultadas';
+        const clock = document.getElementById('sentinelClock');
+        if (clock) clock.textContent = data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString('es-ES') : '--:--:--';
+        const preview = document.getElementById('sentinelActivityPreview');
+        if (preview) {
+            const previewEvents = Array.isArray(data.events) ? data.events.slice(0, 4) : [];
+            const labels = {page_view:'Visita a tienda',product_view:'Producto consultado',product_modal:'Detalle de producto',order_start:'Inicio de pedido',order_submitted:'Pedido enviado',api_request:'Solicitud API',store_approved:'Tienda aprobada',store_registration_pending:'Registro pendiente',checkout_error:'Error de checkout'};
+            preview.innerHTML = previewEvents.length ? previewEvents.map(item => {
+                const stamp = new Date(item.timestamp);
+                const time = Number.isNaN(stamp.getTime()) ? '--:--:--' : stamp.toLocaleTimeString('es-ES');
+                const title = labels[item.event] || String(item.event || 'Evento').replaceAll('_',' ');
+                const icon = item.event === 'checkout_error' ? 'fa-triangle-exclamation' : item.event.includes('order') ? 'fa-cart-shopping' : item.event.includes('product') ? 'fa-box' : 'fa-wave-square';
+                return '<div class="sentinel-preview-row"><time>' + escapeHtml(time) + '</time><i class="fas ' + icon + '"></i><span>' + escapeHtml(title) + '</span><small>' + escapeHtml(item.storeName || item.store || 'Sistema') + '</small></div>';
+            }).join('') : '<div class="sentinel-preview-empty">No hay eventos recientes en la ventana consultada.</div>';
+        }
+        const sidebarStores = document.getElementById('sentinelSidebarStores');
+        if (sidebarStores) sidebarStores.innerHTML = storeList.length ? storeList.slice(0, 6).map(store => '<button type="button" data-sentinel-store="' + escapeHtml(store.id) + '" title="Inspeccionar ' + escapeHtml(store.name || store.id) + '"><span></span><span>' + escapeHtml(store.name || store.id) + '</span><small>' + Number(store.activeSessions || 0).toLocaleString('es-ES') + ' ses.</small></button>').join('') : '<span class="sentinel-sidebar-empty">No hay tiendas en la consulta.</span>';
+
         try {
             window.Sentinela3D?.update(data.events || [], data.threats || [], data.supabaseActivity || [], data.stores || [], data.communicationOutbox?.recent || []);
         } catch (rendererError) {
