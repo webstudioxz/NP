@@ -1049,23 +1049,8 @@ window.StoreApp = {
         if (cg) cg.style.display = req ? 'block' : 'none';
         if (!req) { const el = document.getElementById('cliCarnet'); if (el) el.value = ''; }
         const opticalEnabled = this.storeConfig?.tipo_negocio === 'optica' && this.storeConfig?.modulo_optica === true;
-        const recipeGroup = document.getElementById('opticalRecipeGroup');
-        if (recipeGroup) recipeGroup.style.display = opticalEnabled ? 'block' : 'none';
-        const recipeInput = document.getElementById('opticalRecipeFile');
-        if (recipeInput && !opticalEnabled) recipeInput.value = '';
-        if (recipeInput && !recipeInput.dataset.previewBound) {
-            recipeInput.dataset.previewBound = 'true';
-            recipeInput.addEventListener('change', () => {
-                const file = recipeInput.files?.[0];
-                const preview = document.getElementById('opticalRecipePreview');
-                const status = document.getElementById('opticalRecipeStatus');
-                if (preview) { if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl); preview.removeAttribute('src'); preview.style.display = 'none'; }
-                if (!file) { if (status) status.textContent = 'La receta se compartirá con el dueño mediante un enlace temporal de 24 horas.'; return; }
-                if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { recipeInput.value = ''; if (status) status.textContent = 'Formato no válido o imagen superior a 5 MB.'; StoreUI.showToast('Selecciona JPG, PNG o WEBP de hasta 5 MB.', 'error'); return; }
-                if (preview) { const url = URL.createObjectURL(file); preview.src = url; preview.dataset.objectUrl = url; preview.style.display = 'block'; }
-                if (status) status.textContent = 'Receta seleccionada. El dueño recibirá un enlace temporal.';
-            });
-        }
+        const opticalNote = document.getElementById('opticalWhatsAppRecipeNote');
+        if (opticalNote) opticalNote.style.display = opticalEnabled ? 'block' : 'none';
         const metodosRaw = this.storeConfig?.metodos_pago;
         const metodos = Array.isArray(metodosRaw)
             ? [...new Set(metodosRaw.map(m => String(m).trim()).filter(m => m && m.length <= 40))]
@@ -1107,10 +1092,7 @@ window.StoreApp = {
     cancelarCheckout() {
         document.getElementById('cartItemsView').style.display = 'flex';
         document.getElementById('checkoutFormView').style.display = 'none';
-        ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress', 'opticalRecipeFile'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-        const preview = document.getElementById('opticalRecipePreview');
-        if (preview?.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
-        if (preview) { preview.removeAttribute('src'); preview.style.display = 'none'; delete preview.dataset.objectUrl; }
+        ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     },
 
     async enviarPedido() {
@@ -1133,17 +1115,7 @@ window.StoreApp = {
         try {
             const total = Cart.getTotal();
             const opticalEnabled = this.storeConfig?.tipo_negocio === 'optica' && this.storeConfig?.modulo_optica === true;
-            let recetaUrl = null;
-            let recipeFile = null;
-            if (opticalEnabled) {
-                recipeFile = document.getElementById('opticalRecipeFile')?.files?.[0];
-                if (!recipeFile) throw new Error('Adjunta la foto de la receta óptica para continuar.');
-                const recipeStatus = document.getElementById('opticalRecipeStatus');
-                if (recipeStatus) recipeStatus.textContent = 'Subiendo receta de forma privada…';
-                const uploadedRecipe = await StoreAPI.subirReceta(this.currentStore, recipeFile);
-                recetaUrl = uploadedRecipe.receta_url;
-                if (recipeStatus) recipeStatus.textContent = 'Receta preparada. Enlace temporal válido por 24 horas.';
-            }
+            // La receta se adjunta manualmente en WhatsApp; el pedido no depende de una carga.
             const payload = {
                 tienda: this.currentStore, nombre, telefono, carnet: carnet || null, direccion,
                 // El servidor recupera imagen y precio desde Supabase; no enviar imágenes al endpoint.
@@ -1190,7 +1162,7 @@ window.StoreApp = {
                 let whatsappUrl = '';
                 let whatsappMessage = '';
                 let waPhone = '';
-                if ((modo === 'whatsapp' || modo === 'ambos') && data.whatsapp_destino) {
+                if ((modo === 'whatsapp' || modo === 'ambos' || opticalEnabled) && data.whatsapp_destino) {
                     const orderItems = Array.isArray(data.items) ? data.items : payload.items;
                     const waDigits = String(data.whatsapp_destino).replace(/\D/g, '');
                     waPhone = waDigits.length === 8 ? `53${waDigits}` : waDigits;
@@ -1218,7 +1190,6 @@ window.StoreApp = {
                             `Pedido:\n${itemsText}`,
                             ...imageLinks,
                             `Total: ${totalConfirmado.toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`,
-                            recetaUrl ? `Foto de la receta (enlace privado válido 24 horas): ${recetaUrl}` : '',
                             `WhatsApp de la tienda: +${waPhone}`,
                             data.contacto_nombre ? `Atención: ${String(data.contacto_nombre).slice(0, 80)}` : ''
                         ].filter(Boolean).join('\n\n');
@@ -1229,61 +1200,8 @@ window.StoreApp = {
                 Cart.clear(); Cart.items = [];
                 localStorage.removeItem(`tienda-fg_cart_${this.currentStore}`);
                 StoreUI.updateCartUI();
-                if (whatsappUrl && opticalEnabled && recipeFile) {
-                    const checkoutView = document.getElementById('checkoutFormView');
-                    const status = document.getElementById('opticalRecipeStatus');
-                    if (status) status.textContent = 'Pedido guardado. Pulsa el botón para compartir la receta con WhatsApp.';
-                    const panel = document.createElement('section');
-                    panel.id = 'orderSharePanel';
-                    panel.setAttribute('role', 'status');
-                    panel.style.cssText = 'margin:16px 0;padding:18px;border:1px solid #B6D7F5;border-radius:14px;background:#F4F9FD;';
-                    const title = document.createElement('h3');
-                    title.textContent = 'Pedido guardado correctamente';
-                    title.style.cssText = 'margin:0 0 8px;color:#0C2D48;font-weight:800;';
-                    const description = document.createElement('p');
-                    description.textContent = 'Para adjuntar la foto, pulsa Compartir receta. En el menú del teléfono selecciona WhatsApp y el chat del dueño. Si tu navegador no admite adjuntos, usa el enlace privado de respaldo.';
-                    description.style.cssText = 'margin:0 0 14px;color:#334155;font-size:0.9rem;';
-                    const shareButton = document.createElement('button');
-                    shareButton.type = 'button';
-                    shareButton.textContent = 'Compartir receta y pedido';
-                    shareButton.style.cssText = 'width:100%;padding:13px;border:0;border-radius:10px;background:#0C2D48;color:#fff;font-weight:800;';
-                    shareButton.addEventListener('click', async () => {
-                        shareButton.disabled = true;
-                        try {
-                            const recipeExtension = recipeFile.type === 'image/png' ? 'png' : recipeFile.type === 'image/webp' ? 'webp' : 'jpg';
-                            const safeRecipeFile = new File([recipeFile], `receta-optica.${recipeExtension}`, { type: recipeFile.type });
-                            const shareData = { files: [safeRecipeFile], title: `Pedido #${data.orderId}`, text: whatsappMessage };
-                            if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: shareData.files })) {
-                                await navigator.share(shareData);
-                                StoreUI.showToast('Se abrió el menú para compartir la receta.');
-                            } else {
-                                window.location.assign(whatsappUrl);
-                            }
-                        } catch (shareError) {
-                            if (shareError?.name === 'AbortError') {
-                                StoreUI.showToast('Compartir se canceló. Puedes usar el enlace privado de respaldo.', 'warning');
-                            } else {
-                                StoreUI.showToast('No se pudo adjuntar el archivo. Usa el enlace privado de respaldo.', 'warning');
-                            }
-                        } finally {
-                            shareButton.disabled = false;
-                        }
-                    });
-                    const fallback = document.createElement('a');
-                    fallback.href = whatsappUrl;
-                    fallback.target = '_blank';
-                    fallback.rel = 'noopener noreferrer';
-                    fallback.textContent = 'Abrir WhatsApp con enlace privado de la receta';
-                    fallback.style.cssText = 'display:block;margin-top:10px;text-align:center;color:#075985;font-weight:700;text-decoration:underline;';
-                    const closeButton = document.createElement('button');
-                    closeButton.type = 'button';
-                    closeButton.textContent = 'Volver a la tienda';
-                    closeButton.style.cssText = 'width:100%;margin-top:12px;padding:11px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#334155;font-weight:700;';
-                    closeButton.addEventListener('click', () => { this.cancelarCheckout(); this.toggleCart(false); });
-                    panel.append(title, description, shareButton, fallback, closeButton);
-                    checkoutView?.appendChild(panel);
-                    btn.style.display = 'none';
-                } else {
+                if (whatsappUrl) {
+                    window.location.assign(whatsappUrl);
                     if (whatsappUrl) {
                         window.location.assign(whatsappUrl);
                     } else {
@@ -1292,7 +1210,7 @@ window.StoreApp = {
                         btn.innerHTML = 'Pedido guardado';
                         btn.disabled = true;
                     }
-                    ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress', 'opticalRecipeFile'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                    ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
                 }
             } else throw new Error(data.error || 'Error');
         } catch (e) {
