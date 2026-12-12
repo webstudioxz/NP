@@ -618,6 +618,25 @@
         #view-sentinela .sentinel-inspection-details>summary::-webkit-details-marker{display:none}
         #view-sentinela .sentinel-inspection-details>summary i{margin-right:8px;color:#53D8F1}
         #view-sentinela .sentinel-inspection-content{display:grid;gap:12px;padding:0 12px 14px}
+        /* Los módulos del menú son vistas exclusivas: evita que se apilen y parezcan el mismo panel. */
+        #view-sentinela .sentinel-inspection-content>.sentinel-module[hidden]{display:none!important}
+        #view-sentinela .sentinel-inspection-content .table-responsive{width:100%;max-width:100%;overflow-x:auto!important;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+        #view-sentinela .sentinel-inspection-content .table{width:100%;min-width:680px;display:table!important;white-space:normal}
+        #view-sentinela .sentinel-inspection-content .table thead{display:table-header-group!important}
+        #view-sentinela .sentinel-inspection-content .table tbody{display:table-row-group!important}
+        #view-sentinela .sentinel-inspection-content .table tr{display:table-row!important;width:auto!important}
+        #view-sentinela .sentinel-inspection-content .table th,
+        #view-sentinela .sentinel-inspection-content .table td{display:table-cell!important;width:auto!important;min-width:105px;vertical-align:middle;overflow-wrap:anywhere}
+        #view-sentinela .sentinel-inspection-content .table th:first-child,
+        #view-sentinela .sentinel-inspection-content .table td:first-child{min-width:90px}
+        #view-sentinela .sentinel-inspection-content .sentinel-module-head{flex-wrap:wrap;align-items:flex-start;line-height:1.45}
+        #view-sentinela .sentinel-inspection-content .sentinel-module-head>span{min-width:0;overflow-wrap:anywhere}
+        @media(max-width:575px){
+          #view-sentinela .sentinel-inspection-content{padding:0 8px 12px;gap:9px}
+          #view-sentinela .sentinel-inspection-content .sentinel-module{padding:12px}
+          #view-sentinela .sentinel-inspection-content .sentinel-module-head{font-size:.76rem;gap:8px}
+          #view-sentinela .sentinel-inspection-content .sentinel-module-head small{font-size:.55rem}
+        }
         #view-sentinela .sentinel-inspection-content .sentinel-module{min-width:0;padding:14px;border:1px solid #1A4059;border-radius:10px;background:#081E31;color:#D5E9F5}
         #view-sentinela .sentinel-inspection-content .sentinel-module-head{color:#D9EDF7}
         #view-sentinela .sentinel-inspection-content .sentinel-module-note{color:#8EADBF}
@@ -2863,6 +2882,31 @@ function renderSentinelaStoreDetail(storeId) {
       '<div class="small text-muted mt-2">Último evento: ' + escapeHtml(store.lastEvent || 'Sin evento reciente') + '. Solo se muestran eventos recibidos y asociados a esta tienda.</div>';
 }
 
+function setSentinelaMenuPanel(systemId) {
+    const details = document.getElementById('sentinelInspectionDetails');
+    if (details) details.open = true;
+    const panelBySection = {
+        store: ['sentinelStoreEcosystem'],
+        security: ['sentinelSecurityDetail'],
+        blocked: ['sentinelBlockedDetail'],
+        errors: ['sentinelErrorsDetail']
+    };
+    const allowed = new Set(panelBySection[systemId] || panelBySection.store);
+    const panelIds = [
+        'sentinelFlowTracePanel','sentinelCommunicationsDetail','sentinelStoreEcosystem',
+        'sentinelActivityDetail','sentinelSecurityDetail','sentinelBlockedDetail',
+        'sentinelErrorsDetail','sentinelDatabaseDetail'
+    ];
+    panelIds.forEach(id => {
+        const panel = document.getElementById(id);
+        if (panel) panel.hidden = !allowed.has(id);
+    });
+    document.querySelectorAll('#view-sentinela [data-sentinel-system]').forEach(button => {
+        button.classList.toggle('active', button.getAttribute('data-sentinel-system') === systemId);
+    });
+    return panelBySection[systemId]?.[0] || 'sentinelStoreEcosystem';
+}
+
 document.addEventListener('click', event => {
     const detailsButton = event.target.closest('[data-sentinel-open-details]');
     if (detailsButton) {
@@ -2898,17 +2942,19 @@ document.addEventListener('click', event => {
         } else {
             selectedSentinelStore=null;
             selectedSentinelSystem=systemId;
-            const inspection = document.getElementById('sentinelInspectionDetails');
-            if (inspection) inspection.open = true;
-            let targetId = 'sentinelSecurityDetail';
+            const targetId = setSentinelaMenuPanel(systemId);
             if (systemId === 'store') {
                 window.Sentinela3D?.selectGlobal();
                 renderSentinelaStoreDetail(null);
-                targetId = 'sentinelStoreEcosystem';
+            } else if (systemId === 'security') {
+                window.Sentinela3D?.selectGlobal();
+                if (sentinelaOverviewCache) {
+                    renderSentinelaOperationalPanels(sentinelaOverviewCache);
+                    renderSentinelaSystemDetail('security');
+                }
             } else if (systemId === 'blocked' || systemId === 'errors') {
                 window.Sentinela3D?.selectGlobal();
                 if (sentinelaOverviewCache) renderSentinelaOperationalPanels(sentinelaOverviewCache);
-                targetId = systemId === 'blocked' ? 'sentinelBlockedDetail' : 'sentinelErrorsDetail';
             } else {
                 window.Sentinela3D?.selectSystem(systemId);
                 if (sentinelaOverviewCache) renderSentinelaSystemDetail(systemId);
@@ -2917,7 +2963,7 @@ document.addEventListener('click', event => {
                 renderSentinelOutbox(sentinelaOverviewCache.communicationOutbox || {});
                 renderSentinelaActivityRows(document.getElementById('sentinelActivityRows'), sentinelaOverviewCache.events || []);
             }
-            document.getElementById(targetId)?.scrollIntoView({behavior:'smooth',block:'start'});
+            requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView({behavior:'smooth',block:'start'}));
         }
         return;
     }
@@ -3141,10 +3187,15 @@ async function loadSentinela() {
         }
         window.dispatchEvent(new CustomEvent('sentinela:flow-update', { detail: { events: data.events || [] } }));
         renderSentinelOutbox(data.communicationOutbox || {});
-        // La vista inicial conserva el ecosistema completo; la tienda se abre por selección explícita.
-        if (!selectedSentinelStore && !selectedSentinelSystem) renderSentinelaStoreDetail(null);
-        else if (selectedSentinelSystem === 'blocked' || selectedSentinelSystem === 'errors') renderSentinelaOperationalPanels(data);
-        else if (selectedSentinelSystem) renderSentinelaSystemDetail(selectedSentinelSystem);
+        // Cada sección mantiene visible únicamente su propio panel durante las recargas periódicas.
+        const activeSection = selectedSentinelSystem || 'store';
+        const activePanelId = setSentinelaMenuPanel(activeSection);
+        if (activeSection === 'store') renderSentinelaStoreDetail(selectedSentinelStore);
+        else if (activeSection === 'blocked' || activeSection === 'errors') renderSentinelaOperationalPanels(data);
+        else if (activeSection === 'security') {
+            renderSentinelaOperationalPanels(data);
+            renderSentinelaSystemDetail('security');
+        } else renderSentinelaSystemDetail(activeSection);
         const storeRows = document.getElementById('sentinelStoreRows');
         if (storeRows) {
             const stores = Array.isArray(data.stores) ? data.stores : [];
@@ -5031,7 +5082,7 @@ async function guardarPrivacidad() {
 })();
 </script>
 
-<script src="/js/sentinela-3d.js?v=20261212-operational-menu-26" defer></script>
+<script src="/js/sentinela-3d.js?v=20261212-panel-isolation-27" defer></script>
 <script src="/js/sentinela-flow.js?v=20261212-session-tenant-scope-8" defer></script>
 <script>
 // Registro global del Service Worker y comprobación de nuevas versiones.
