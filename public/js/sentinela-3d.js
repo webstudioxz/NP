@@ -256,20 +256,22 @@
   // La malla se genera una sola vez; los eventos reales solo recorren sus conexiones.
   const neurons=[],edges=[],foldEdges=[],coreShell=[],surfaceTriangles=[];
   const corticalPaths=[[],[]],corticalWaves=[];
-  const brainRows=25,brainColumns=37;
+  const brainRows=29,brainColumns=45;
   const brainSurface=(side,row,column)=>{
     const v=-.96+(row/(brainRows-1))*1.92;
     const u=-Math.PI/2+(column/(brainColumns-1))*Math.PI;
     const radius=Math.sqrt(Math.max(.018,1-v*v));
     // Volumen más continuo: lóbulos amplios y pliegues corticales de frecuencia gradual.
-    const lobe=1+.052*Math.sin(v*4.4+u*1.1)+.026*Math.cos(v*8.6-u*2.1);
+    // Relieve los lóbulos con curvas amplias y pliegues de baja frecuencia.
+    // Evita el aspecto de malla arrugada y conserva una silueta cortical continua.
+    const lobe=1+.035*Math.cos(v*3.8+Math.sin(u*1.8)*.35)+.018*Math.cos(u*4.1-v*1.3);
     const fold=lobe
-      +.078*Math.sin(u*6.1+v*7.4)
-      +.041*Math.sin(u*10.2-v*11.3)
-      +.014*Math.cos(u*16.5+v*6.2);
-    const lateral=.12+Math.cos(u)*1.035*radius*fold;
+      +.045*Math.sin(u*5.2+v*6.1)
+      +.022*Math.sin(u*8.4-v*9.0)
+      +.008*Math.cos(u*12.2+v*7.1);
+    const lateral=.11+Math.cos(u)*1.035*radius*fold;
     const depth=.025+Math.sin(u)*.805*radius*fold;
-    const vertical=v*1.285+.025*Math.sin(u*2.7+v*4.2)*radius;
+    const vertical=v*1.285+.032*Math.sin(u*2.5+v*3.6)*radius;
     // El cerebro debe ser el elemento central y legible también en pantallas móviles.
     // Se amplía su geometría sin acercar la cámara ni desplazar los nodos del ecosistema.
     const brainScale=1.42;
@@ -296,31 +298,32 @@
     }
 
     // Surcos transversales curvos: sustituyen la retícula cuadrada por pliegues orgánicos.
-    for(let fold=0;fold<8;fold++){
+    for(let fold=0;fold<6;fold++){
       const rowAt=column=>Math.max(1,Math.min(brainRows-2,
-        2+fold*2+Math.round(1.25*Math.sin(column*.24+fold*.91)+.65*Math.sin(column*.48+fold*1.7))));
-      for(let column=0;column<brainColumns-1;column++){
-        foldEdges.push([brainIndex(sideIndex,rowAt(column),column),brainIndex(sideIndex,rowAt(column+1),column+1)]);
+        3+fold*4+Math.round(1.1*Math.sin(column*.19+fold*.83)+.45*Math.sin(column*.37+fold*1.4))));
+      for(let column=0;column<brainColumns-1;column+=2){
+        foldEdges.push([brainIndex(sideIndex,rowAt(column),column),brainIndex(sideIndex,rowAt(Math.min(brainColumns-1,column+2)),Math.min(brainColumns-1,column+2))]);
       }
     }
 
-    // Surcos longitudinales discontinuos, con curvatura variable por hemisferio.
-    for(let fold=0;fold<5;fold++){
+    // Surcos longitudinales: menos trazos, más separados y de curvatura suave.
+    for(let fold=0;fold<4;fold++){
       const columnAt=row=>Math.max(1,Math.min(brainColumns-2,
-        3+fold*5+Math.round(1.35*Math.sin(row*.27+fold*.83))));
-      for(let row=0;row<brainRows-1;row++){
-        foldEdges.push([brainIndex(sideIndex,row,columnAt(row)),brainIndex(sideIndex,row+1,columnAt(row+1))]);
+        5+fold*10+Math.round(1.1*Math.sin(row*.21+fold*.77))));
+      for(let row=0;row<brainRows-1;row+=2){
+        const nextRow=Math.min(brainRows-1,row+2);
+        foldEdges.push([brainIndex(sideIndex,row,columnAt(row)),brainIndex(sideIndex,nextRow,columnAt(nextRow))]);
       }
     }
 
     // Contorno anatómico de cada hemisferio y cisura central.
-    for(let column=0;column<brainColumns-1;column++){
-      foldEdges.push([brainIndex(sideIndex,0,column),brainIndex(sideIndex,0,column+1)]);
-      foldEdges.push([brainIndex(sideIndex,brainRows-1,column),brainIndex(sideIndex,brainRows-1,column+1)]);
+    for(let column=0;column<brainColumns-1;column+=2){
+      foldEdges.push([brainIndex(sideIndex,0,column),brainIndex(sideIndex,0,Math.min(brainColumns-1,column+2))]);
+      foldEdges.push([brainIndex(sideIndex,brainRows-1,column),brainIndex(sideIndex,brainRows-1,Math.min(brainColumns-1,column+2))]);
     }
-    for(let row=0;row<brainRows-1;row++){
-      foldEdges.push([brainIndex(sideIndex,row,0),brainIndex(sideIndex,row+1,0)]);
-      foldEdges.push([brainIndex(sideIndex,row,brainColumns-1),brainIndex(sideIndex,row+1,brainColumns-1)]);
+    for(let row=0;row<brainRows-1;row+=2){
+      foldEdges.push([brainIndex(sideIndex,row,0),brainIndex(sideIndex,Math.min(brainRows-1,row+2),0)]);
+      foldEdges.push([brainIndex(sideIndex,row,brainColumns-1),brainIndex(sideIndex,Math.min(brainRows-1,row+2),brainColumns-1)]);
     }
   }
   // Puentes neuronales entre hemisferios, concentrados en el cuerpo calloso.
@@ -541,24 +544,21 @@
     gl.uniform1f(locations.pixelRatio,dpr);
 
     const lines=[],points=[],surfaces=[];
-    // Corteza con volumen: iluminación difusa calculada por cara para dar relieve
-    // sin depender de extensiones WebGL ni alterar la topología neuronal.
+    // Iluminación suave por vértice: evita facetas triangulares y mantiene el relieve.
     const light={x:.42,y:.68,z:.60};
-    for(const [a,b,c,sideIndex] of surfaceTriangles){
-      const p0=neurons[a],p1=neurons[b],p2=neurons[c];
-      const ux=p1.x-p0.x,uy=p1.y-p0.y,uz=p1.z-p0.z;
-      const vx=p2.x-p0.x,vy=p2.y-p0.y,vz=p2.z-p0.z;
-      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+    const corticalColor=(point,sideIndex)=>{
+      const nx=point.x/2.35,ny=point.y/1.88,nz=point.z/1.58;
       const length=Math.hypot(nx,ny,nz)||1;
-      nx/=length;ny/=length;nz/=length;
-      const diffuse=Math.abs(nx*light.x+ny*light.y+nz*light.z);
-      const rim=Math.pow(Math.abs(nz),5);
-      const shade=.28+.58*diffuse+.14*rim;
+      const diffuse=Math.max(0,(nx*light.x+ny*light.y+nz*light.z)/length);
+      const rim=Math.pow(Math.abs(nz)/length,4);
+      const shade=.48+.36*diffuse+.12*rim;
       const base=sideIndex===0?[.18,.92,.84]:[.22,.56,1.0];
-      const color=[base[0]*shade,base[1]*shade,base[2]*shade];
-      pushVertex(surfaces,p0,color,1,.56);
-      pushVertex(surfaces,p1,color,1,.56);
-      pushVertex(surfaces,p2,color,1,.56);
+      return [base[0]*shade,base[1]*shade,base[2]*shade];
+    };
+    for(const [a,b,c,sideIndex] of surfaceTriangles){
+      pushVertex(surfaces,neurons[a],corticalColor(neurons[a],sideIndex),1,.58);
+      pushVertex(surfaces,neurons[b],corticalColor(neurons[b],sideIndex),1,.58);
+      pushVertex(surfaces,neurons[c],corticalColor(neurons[c],sideIndex),1,.58);
     }
     // Vista global: arquitectura completa. Vista de tienda: solo su rama y sus usuarios.
     const storeBranchEdges = [
@@ -601,7 +601,7 @@
     for(const [a,b] of foldEdges){
       const midX=(neurons[a].x+neurons[b].x)*.5;
       const color=midX<0?[.28,.94,.88]:[.43,.68,1];
-      addLine(lines,neurons[a],neurons[b],color,.68,1.35);
+      addLine(lines,neurons[a],neurons[b],color,.40,1.0);
     }
 
     // Dos hemisferios con identidad cromática propia y respiración luminosa muy sutil.
