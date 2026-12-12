@@ -114,7 +114,7 @@ window.StoreApp = {
         const c = document.getElementById('dynamicContent');
         const skeleton = document.getElementById('skeletonLoader');
         if (skeleton) skeleton.style.display = 'none';
-        if (c) c.innerHTML = `<div class="empty-products" style="grid-column:1/-1; text-align:center; padding:40px;"><i class="fas fa-leaf" style="font-size:3rem;color:#cbd5e1;margin-bottom:15px;"></i><h3>${msg}</h3></div>`;
+        if (c) c.innerHTML = `<div class="empty-products" style="grid-column:1/-1; text-align:center; padding:40px;"><i class="fas fa-leaf" style="font-size:3rem;color:#cbd5e1;margin-bottom:15px;"></i><h3>${StoreUtils.escapeHtml(msg)}</h3></div>`;
     },
 
     filterByCategory(cat) {
@@ -156,16 +156,23 @@ window.StoreApp = {
     openProductModal(id) {
         const p = this.products.find(x => x.id == id);
         if (!p) return;
-        this.currentProductName = p.nombre;
+        this.currentProductName = String(p.nombre || 'Producto');
+        const productId = Number(p.id);
+        if (!Number.isSafeInteger(productId) || productId <= 0) return;
+        const escape = value => StoreUtils.escapeHtml(String(value ?? ''));
+        const safeName = escape(p.nombre || 'Producto');
+        const safeCategory = escape(p.categoria || 'General');
+        const safeDescription = escape(p.descripcion || 'Sin descripción detallada.');
         const available = p.disponible === true || p.disponible === 'true';
         const finalPrice = p.precio * (1 - (p.descuento || 0) / 100);
-        const img = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen || 'https://via.placeholder.com/500';
+        const rawImage = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
+        const img = escape(StoreUtils.safeImageUrl(rawImage, 'https://via.placeholder.com/500'));
         const modalBody = document.getElementById('modalBody');
         if (!modalBody) return;
 
         const cfg = this.storeConfig || {};
-        const envio = cfg.envio?.disponible ? `Sí, envío a domicilio (${cfg.envio.tiempo_estimado || '24-48h'})` : 'Solo retiro en tienda';
-        const garantia = cfg.garantia?.disponible ? (cfg.garantia.duracion || '12 meses') : 'Sin garantía';
+        const envio = escape(cfg.envio?.disponible ? `Sí, envío a domicilio (${cfg.envio.tiempo_estimado || '24-48h'})` : 'Solo retiro en tienda');
+        const garantia = escape(cfg.garantia?.disponible ? (cfg.garantia.duracion || '12 meses') : 'Sin garantía');
         // Prioridad al WhatsApp de confirmación
         const telefono = cfg.datos_bancarios?.whatsapp_confirmacion || cfg.contacto?.telefono || '';
         const msgWa = encodeURIComponent(`Hola, estoy interesado en el producto: *${p.nombre}*. ¿Me pueden dar más información?`);
@@ -178,14 +185,14 @@ window.StoreApp = {
 
         let starsHtml = '';
         for (let i = 1; i <= 5; i++) {
-            starsHtml += `<i class="fas fa-star" style="color: ${i <= Math.round(avg) ? '#FFB800' : '#E2E8F0'}" onclick="StoreApp.rateProduct(${p.id}, ${i})"></i>`;
+            starsHtml += `<i class="fas fa-star" style="color: ${i <= Math.round(avg) ? '#FFB800' : '#E2E8F0'}" onclick="StoreApp.rateProduct(${productId}, ${i})"></i>`;
         }
 
         modalBody.innerHTML = `
-            <div class="modal-product-image"><img src="${img}" alt="${p.nombre}"></div>
+            <div class="modal-product-image"><img src="${img}" alt="${safeName}"></div>
             <div class="modal-product-info">
-                <span class="modal-product-category">${p.categoria || 'General'}</span>
-                <h2 class="modal-product-name">${p.nombre}</h2>
+                <span class="modal-product-category">${safeCategory}</span>
+                <h2 class="modal-product-name">${safeName}</h2>
                 
                 <div class="d-flex align-items-center gap-2 mb-3">
                     <div class="modal-rating-stars">${starsHtml}</div>
@@ -197,7 +204,7 @@ window.StoreApp = {
                     ${p.descuento ? `<span class="old-price" style="margin-left:10px; text-decoration:line-through; color:var(--muted);">${StoreUI.formatPrice(p.precio)}</span>` : ''}
                 </div>
                 
-                <p class="modal-product-description">${p.descripcion || 'Sin descripción detallada.'}</p>
+                <p class="modal-product-description">${safeDescription}</p>
                 
                 <div class="modal-features-list">
                     <div class="modal-feature-row"><i class="fas fa-truck"></i> <span><strong>Envío:</strong> ${envio}</span></div>
@@ -211,7 +218,7 @@ window.StoreApp = {
                         <span class="modal-qty-val" id="modalQty">1</span>
                         <button class="modal-qty-btn" onclick="StoreUI.updateModalQty(1)" ${!available ? 'disabled' : ''}>+</button>
                     </div>
-                    <button class="modal-btn-add" onclick="StoreApp.addToCartFromModal(${p.id})" ${!available ? 'disabled' : ''}>
+                    <button class="modal-btn-add" onclick="StoreApp.addToCartFromModal(${productId})" ${!available ? 'disabled' : ''}>
                         <i class="fas fa-cart-plus"></i> Añadir
                     </button>
                     ${waLink ? `<a href="${waLink}" target="_blank" class="modal-btn-wa"><i class="fab fa-whatsapp"></i></a>` : ''}
