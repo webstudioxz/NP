@@ -295,9 +295,9 @@
     const lateral=.11+Math.cos(u)*1.035*radius*fold;
     const depth=.025+Math.sin(u)*.805*radius*fold;
     const vertical=v*1.285+.032*Math.sin(u*2.5+v*3.6)*radius;
-    // El cerebro debe ser el elemento central y legible también en pantallas móviles.
-    // Se amplía su geometría sin acercar la cámara ni desplazar los nodos del ecosistema.
-    const brainScale=1.42;
+    // El cerebro conserva el protagonismo sin ocupar el espacio de los nodos y recorridos.
+    // Se reduce solo la geometría cortical; la topología y las posiciones de tiendas no cambian.
+    const brainScale=1.12;
     return {x:side*lateral*brainScale,y:vertical*brainScale,z:depth*brainScale,phase:(row*brainColumns+column)/((brainRows*brainColumns)-1)};
   };
   const brainIndex=(sideIndex,row,column)=>sideIndex*brainRows*brainColumns+row*brainColumns+column;
