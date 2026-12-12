@@ -189,9 +189,11 @@
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   } catch (error) {
     console.error('[Sentinela 3D] WebGL:', error);
+    canvas.parentElement?.setAttribute('data-renderer-status', 'webgl-initialization-error');
     return;
   }
   gl.useProgram(program);
+  canvas.parentElement?.setAttribute('data-renderer-status', 'webgl-3d');
 
   const locations = {
     position:gl.getAttribLocation(program,'aPosition'),
