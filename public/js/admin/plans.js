@@ -33,28 +33,37 @@ window.AdminPlans = {
             cont.innerHTML = '<div class="alert alert-info">No hay planes configurados. Crea uno con el botón superior.</div>';
             return;
         }
-        cont.innerHTML = this.planes.map(p => `
+        const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+        cont.innerHTML = this.planes.map(p => {
+            const id = String(p.id ?? '');
+            const safeId = /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : '';
+            const nombre = escape(p.nombre || id || 'Plan');
+            const caracteristicas = Array.isArray(p.caracteristicas) ? p.caracteristicas.map(escape).join(', ') : 'Sin características';
+            const maxProductos = Number(p.max_productos) || 0;
+            const duracion = Number(p.duracion_dias) || 30;
+            const precio = Number(p.precio) || 0;
+            return `
             <div class="plan-card-mini mb-2 ${p.activo === false ? 'inactivo' : ''}">
                 <div>
                     <div class="plan-name">
-                        ${p.nombre || p.id}
+                        ${nombre}
                         ${p.activo === false ? '<span class="badge bg-secondary" style="font-size:0.6rem;">Inactivo</span>' : ''}
                     </div>
                     <div class="plan-meta">
-                        ID: <code>${p.id}</code> ·
-                        Max ${p.max_productos || 0} prod ·
-                        ${p.duracion_dias || 30} días ·
-                        ${(p.caracteristicas || []).join(', ') || 'Sin características'}
+                        ID: <code>${escape(id)}</code> ·
+                        Max ${maxProductos} prod ·
+                        ${duracion} días ·
+                        ${caracteristicas}
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-3">
-                    <div class="plan-price">$${parseFloat(p.precio || 0).toFixed(2)}</div>
-                    <button class="btn btn-sm btn-outline-primary" onclick="AdminPlans.editar('${p.id}')" title="Editar">
-                        <i class="fas fa-edit"></i>
-                    </button>
+                    <div class="plan-price">$ ${precio.toFixed(2)}</div>
+                    ${safeId ? `<button class="btn btn-sm btn-outline-primary" onclick="AdminPlans.editar('${safeId}')" title="Editar"><i class="fas fa-edit"></i></button>` : ''}
                 </div>
-            </div>
-        `).join('');
+            </div>`;
+        }).join('');
     },
 
     // ------------------------------------------------------------
