@@ -2276,6 +2276,13 @@ function openAdminLogin() {
 }
 
 async function bootstrapAdminPanel() {
+    // Acceso manual explícito: permite abrir el formulario de contraseña
+    // sin ejecutar primero la restauración automática de sesión.
+    if (new URLSearchParams(window.location.search).get('login') === '1') {
+        openAdminLogin();
+        return;
+    }
+
     const check = document.getElementById('authCheckScreen');
     const message = document.getElementById('authCheckMessage');
     const retry = document.getElementById('authRetryButton');
