@@ -1163,9 +1163,9 @@
             <span class="sentinel-brand-icon"><i class="fas fa-brain"></i></span>
             <span><strong id="sentinelaTitle">El Centinela</strong><small>Cerebro Neural del Sistema</small></span>
         </div>
-        <div class="sentinel-reference-status"><span class="sentinel-status-dot"></span><strong>En Línea</strong><small>Monitoreo según telemetría recibida</small></div>
+        <div class="sentinel-reference-status"><span class="sentinel-status-dot"></span><strong id="sentinelConnectionLabel">Conectando</strong><small>Monitoreo según telemetría recibida</small></div>
         <div class="sentinel-top-kpi"><i class="fas fa-store"></i><span>Tiendas activas<strong id="sentinelStoreTotal">—</strong><small id="sentinelStoreActive">Esperando datos</small></span></div>
-        <div class="sentinel-top-kpi"><i class="fas fa-users"></i><span>Usuarios activos<strong id="sentinelActiveUsers">—</strong><small id="sentinelActiveVisitors">Visitantes: —</small></span></div>
+        <div class="sentinel-top-kpi"><i class="fas fa-users"></i><span>Usuarios activos<strong id="sentinelActiveUsers">—</strong><small>Visitantes: <span id="sentinelActiveVisitors">—</span></small></span></div>
         <div class="sentinel-top-kpi"><i class="fas fa-bolt"></i><span>Eventos · 24 h<strong id="sentinelEvents24h">—</strong><small>Registros consultados</small></span></div>
         <div class="sentinel-clock"><i class="far fa-clock"></i><strong id="sentinelClock">--:--:--</strong><small id="sentinelUpdatedAt">SIN ACTUALIZAR</small></div>
         <button type="button" class="sentinel-refresh" onclick="loadSentinela()" aria-label="Actualizar telemetría" title="Actualizar telemetría"><i class="fas fa-sync-alt"></i></button>
@@ -2485,6 +2485,8 @@ async function loadSentinela() {
         if (!response.ok || !result.success) throw new Error(result.error || 'Sentinela no disponible');
         const data = result.overview || {};
         sentinelaOverviewCache = data;
+        const connectionLabel = document.getElementById('sentinelConnectionLabel');
+        if (connectionLabel) connectionLabel.textContent = 'En Línea';
         const counts = data.eventCounts || {};
         const productCount = (counts.product_view || 0) + (counts.product_modal || 0);
         const orderCount = (counts.order_start || 0) + (counts.order_submitted || 0);
@@ -2610,6 +2612,8 @@ async function loadSentinela() {
         renderSentinelaActivityRows(rows, data.events || []);
         if (selectedSentinelStore) renderSentinelaStoreDetail(selectedSentinelStore);
     } catch (error) {
+        const connectionLabel = document.getElementById('sentinelConnectionLabel');
+        if (connectionLabel) connectionLabel.textContent = 'Sin conexión';
         rows.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">No se pudo conectar con Sentinela. Comprueba la sesión y vuelve a actualizar.</td></tr>';
         console.error('[Sentinela UI]', error);
     } finally {
