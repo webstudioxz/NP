@@ -1130,14 +1130,22 @@ window.StoreApp = {
                 carnet: payload.carnet, direccion: payload.direccion, items: payload.items,
                 moneda: payload.moneda, metodoPago: payload.metodoPago
             });
+            // Persistir solo un hash SHA-256 del contenido, nunca nombre, teléfono,
+            // dirección o carnet del cliente en sessionStorage.
+            if (!window.crypto?.subtle || !window.crypto?.getRandomValues) {
+                throw new Error('No se puede proteger la solicitud en este navegador. Actualiza el navegador e inténtalo nuevamente.');
+            }
+            const fingerprintBytes = new TextEncoder().encode(fingerprint);
+            const fingerprintDigest = await window.crypto.subtle.digest('SHA-256', fingerprintBytes);
+            const fingerprintHash = Array.from(new Uint8Array(fingerprintDigest), b => b.toString(16).padStart(2, '0')).join('');
             const storageKey = 'fg_pending_order_' + this.currentStore;
             let pending = null;
             try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch (_) {}
-            if (!pending || pending.fingerprint !== fingerprint || !/^[A-F0-9]{16}$/.test(pending.code || '')) {
+            if (!pending || pending.fingerprintHash !== fingerprintHash || !/^[A-F0-9]{16}$/.test(pending.code || '')) {
                 const bytes = new Uint8Array(8);
                 window.crypto.getRandomValues(bytes);
                 const code = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-                pending = { fingerprint, code };
+                pending = { fingerprintHash, code };
                 try { sessionStorage.setItem(storageKey, JSON.stringify(pending)); } catch (_) {}
             }
             payload.codigoCliente = pending.code;
