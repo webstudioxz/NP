@@ -2499,9 +2499,9 @@ async function loadSentinela() {
         const storeList = Array.isArray(data.stores) ? data.stores : [];
         const activeStoreCount = storeList.filter(store => store.status === 'active').length;
         const storeTotalEl = document.getElementById('sentinelStoreTotal');
-        if (storeTotalEl) storeTotalEl.textContent = storeList.length.toLocaleString('es-ES');
+        if (storeTotalEl) storeTotalEl.textContent = activeStoreCount.toLocaleString('es-ES');
         const activeStoreEl = document.getElementById('sentinelStoreActive');
-        if (activeStoreEl) activeStoreEl.textContent = activeStoreCount.toLocaleString('es-ES') + ' activas · ' + Math.max(0, storeList.length - activeStoreCount).toLocaleString('es-ES') + ' otros estados';
+        if (activeStoreEl) activeStoreEl.textContent = storeList.length.toLocaleString('es-ES') + ' registradas · ' + Math.max(0, storeList.length - activeStoreCount).toLocaleString('es-ES') + ' no activas';
         const navStoreCount = document.getElementById('sentinelNavStoreCount');
         if (navStoreCount) navStoreCount.textContent = storeList.length.toLocaleString('es-ES');
         const storeSummary = document.getElementById('sentinelStoreActiveCard');
