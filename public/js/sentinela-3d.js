@@ -697,13 +697,6 @@
         event.preventDefault();
         selectNode(button.getAttribute('data-sentinel-node'));
       });
-      layer.addEventListener('keydown',event=>{
-        if(event.key!=='Enter'&&event.key!==' ')return;
-        const button=event.target.closest('[data-sentinel-node]');
-        if(!button)return;
-        event.preventDefault();
-        selectNode(button.getAttribute('data-sentinel-node'));
-      });
       host.appendChild(layer);
     }
     if(layer.childElementCount!==systems.length){
@@ -712,7 +705,7 @@
         const el=document.createElement('button');el.type='button';el.dataset.system=n.id;el.dataset.sentinelNode=n.id;
         el.textContent=n.label;
         el.setAttribute('aria-label','Inspeccionar '+n.label);
-        Object.assign(el.style,{position:'absolute',appearance:'none',cursor:'pointer',pointerEvents:'auto',font:'800 9px system-ui',letterSpacing:'.045em',color:'#E4FAFC',whiteSpace:'nowrap',maxWidth:'140px',overflow:'hidden',textOverflow:'ellipsis',padding:'5px 7px',borderRadius:'7px',background:'rgba(5,20,34,.94)',border:'1px solid rgba(119,210,220,.58)',boxShadow:'0 2px 9px rgba(0,0,0,.28)',textShadow:'0 1px 4px #061421',transform:'translate(-50%, 0)'});
+        Object.assign(el.style,{position:'absolute',appearance:'none',cursor:'pointer',pointerEvents:'auto',touchAction:'manipulation',minHeight:'32px',font:'800 9px system-ui',letterSpacing:'.045em',color:'#E4FAFC',whiteSpace:'nowrap',maxWidth:'140px',overflow:'hidden',textOverflow:'ellipsis',padding:'5px 7px',borderRadius:'7px',background:'rgba(5,20,34,.94)',border:'1px solid rgba(119,210,220,.58)',boxShadow:'0 2px 9px rgba(0,0,0,.28)',textShadow:'0 1px 4px #061421',transform:'translate(-50%, 0)'});
         el.addEventListener('focus',()=>{el.style.borderColor='#7CF5E8';el.style.boxShadow='0 0 0 2px rgba(70,230,210,.25)';});
         el.addEventListener('blur',()=>{el.style.borderColor='rgba(119,210,220,.58)';el.style.boxShadow='0 2px 9px rgba(0,0,0,.28)';});
         layer.appendChild(el);
@@ -742,7 +735,7 @@
       const labelOffset=n.id==='supabase'?-42:n.id==='security'?18:11;
       const yBase=Math.max(8,Math.min(height-30,p.y+labelOffset));
       let y=yBase,attempt=0;
-      const labelHeight=mobile?22:24;
+      const labelHeight=mobile?34:24;
       const overlaps=value=>placed.some(item=>Math.abs(item.x-x)<(item.half+half+5)&&Math.abs(item.y-value)<labelHeight);
       while(overlaps(y)&&attempt<5){
         const offset=(attempt%2===0?1:-1)*Math.ceil((attempt+1)/2)*labelHeight;
