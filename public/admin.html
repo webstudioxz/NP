@@ -965,16 +965,22 @@
           #view-sentinela .sentinel-map-legend{left:7px;bottom:7px;gap:7px;padding:6px 8px;font-size:.48rem}
           #view-sentinela .sentinel-brain-caption{font-size:.42rem;letter-spacing:.06em}
         }
-/* Inspección neuronal interna por subsistema */
-#view-sentinela .sentinel-subsystem-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0;padding:14px;border:1px solid rgba(58,177,218,.22);border-radius:14px;background:rgba(2,17,31,.72)}
-#view-sentinela .sentinel-subsystem-node{display:flex;align-items:center;gap:9px;min-height:54px;padding:10px;border:1px solid rgba(68,190,215,.42);border-radius:10px;background:linear-gradient(145deg,rgba(7,42,62,.96),rgba(4,25,43,.96));color:#DDF7FF;text-align:left;font-size:.72rem;font-weight:700}
-#view-sentinela .sentinel-subsystem-node:before{content:'';width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#45DCCB;box-shadow:0 0 10px rgba(69,220,203,.75)}
-#view-sentinela .sentinel-subsystem-node:nth-child(even):before{background:#58A9FF;box-shadow:0 0 10px rgba(88,169,255,.75)}
-#view-sentinela .sentinel-subsystem-node[aria-pressed='true']{border-color:#7DF5E8;background:rgba(9,76,91,.98);box-shadow:0 0 0 2px rgba(77,225,216,.12)}
-#view-sentinela .sentinel-subsystem-node small{display:block;margin-top:3px;color:#86B8CB;font-size:.58rem;font-weight:500}
+/* Grafo neuronal SVG del subsistema */
+#view-sentinela .sentinel-subsystem-map{display:block;margin:12px 0;padding:10px;border:1px solid rgba(58,177,218,.22);border-radius:14px;background:radial-gradient(ellipse at 50% 0,rgba(20,112,155,.16),transparent 70%),rgba(2,17,31,.72);overflow:hidden}
+#view-sentinela .sentinel-neural-graph{display:block;width:100%;height:auto;max-height:640px;overflow:visible}
+#view-sentinela .sentinel-neural-edge{cursor:pointer;outline:none}
+#view-sentinela .sentinel-neural-edge path{fill:none;stroke:rgba(77,183,224,.52);stroke-width:2.4;stroke-dasharray:5 7;pointer-events:stroke}
+#view-sentinela .sentinel-neural-edge circle{fill:#5ECDF5;filter:drop-shadow(0 0 5px rgba(94,205,245,.8));pointer-events:none}
+#view-sentinela .sentinel-neural-edge:focus path,#view-sentinela .sentinel-neural-edge.is-selected path{stroke:#8BF5E9;stroke-width:4;stroke-dasharray:none}
+#view-sentinela .sentinel-neural-node{cursor:pointer;outline:none}
+#view-sentinela .sentinel-neural-node rect{fill:#08283E;stroke:rgba(75,184,215,.62);stroke-width:1.5}
+#view-sentinela .sentinel-neural-node circle{fill:#43E0D0;filter:drop-shadow(0 0 5px rgba(67,224,208,.8))}
+#view-sentinela .sentinel-neural-node:nth-of-type(even) circle{fill:#62ACFF}
+#view-sentinela .sentinel-neural-node text{fill:#E0F6FF;font-size:13px;font-weight:700;pointer-events:none}
+#view-sentinela .sentinel-neural-node[aria-pressed=true] rect,#view-sentinela .sentinel-neural-node:focus rect{fill:#0A4A5A;stroke:#91F5E9;stroke-width:3}
+#view-sentinela .sentinel-subsystem-map-note{padding:8px 5px 2px;color:#7FA9BC;font-size:.65rem;line-height:1.5}
 #view-sentinela .sentinel-subsystem-component-detail{min-height:62px;margin:0 0 12px;padding:12px 14px;border-left:3px solid #39D6D0;border-radius:0 9px 9px 0;background:rgba(5,35,53,.7);color:#C8E4EF;font-size:.72rem;line-height:1.55}
-#view-sentinela .sentinel-subsystem-map-note{grid-column:1/-1;color:#7FA9BC;font-size:.6rem;line-height:1.5}
-@media(max-width:600px){#view-sentinela .sentinel-subsystem-map{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}#view-sentinela .sentinel-subsystem-node{min-height:48px;padding:8px;font-size:.65rem}}
+@media(max-width:600px){#view-sentinela .sentinel-subsystem-map{padding:5px}#view-sentinela .sentinel-neural-graph{max-height:none}#view-sentinela .sentinel-neural-node text{font-size:14px}}
 </style>
 </head>
 <body>
@@ -2388,15 +2394,27 @@ async function contenerAmenaza(id) {
 }
 
 document.addEventListener('click', event => {
-    const componentButton = event.target.closest('#view-sentinela [data-sentinel-component-index]');
-    if (componentButton) {
-        const host = document.getElementById('sentinelSubsystemComponentDetail');
-        const index = Number(componentButton.dataset.sentinelComponentIndex);
+        const componentButton = event.target.closest('#view-sentinela [data-sentinel-component-index]');
+    const edgeButton = event.target.closest('#view-sentinela [data-sentinel-edge-index]');
+    if (componentButton || edgeButton) {
+        const detail = document.getElementById('sentinelSubsystemComponentDetail');
         const definition = sentinelSystemCatalog[selectedSentinelSystem];
-        const component = Number.isInteger(index) ? definition?.components[index] : null;
-        if (host && component) {
-            host.innerHTML = '<strong>' + escapeHtml(component) + '</strong><br>Componente seleccionado. La actividad asociada se consulta en los eventos observados; si no hay registros, no se mostrará actividad inventada.';
-            document.querySelectorAll('#view-sentinela [data-sentinel-component-index]').forEach(button => button.setAttribute('aria-pressed', String(button === componentButton)));
+        if (componentButton && detail && definition) {
+            const index = Number(componentButton.dataset.sentinelComponentIndex);
+            const component = Number.isInteger(index) ? definition.components[index] : null;
+            if (component) {
+                detail.innerHTML = '<strong>' + escapeHtml(component) + '</strong><br>Componente del subsistema seleccionado. La actividad y los resultados se consultan en los eventos observados; si no hay registros, no se mostrará actividad inventada.';
+                document.querySelectorAll('#view-sentinela [data-sentinel-component-index]').forEach(node => node.setAttribute('aria-pressed', String(node === componentButton)));
+                document.querySelectorAll('#view-sentinela [data-sentinel-edge-index]').forEach(edge => edge.classList.remove('is-selected'));
+            }
+        } else if (edgeButton && detail && definition) {
+            const index = Number(edgeButton.dataset.sentinelEdgeIndex);
+            const from = definition.components[index], to = definition.components[index + 1];
+            if (from && to) {
+                detail.innerHTML = '<strong>Conexión funcional</strong><br>Origen: ' + escapeHtml(from) + '<br>Destino: ' + escapeHtml(to) + '<br>Relación secuencial descrita en el catálogo del subsistema. No confirma una llamada o transferencia en tiempo real.';
+                document.querySelectorAll('#view-sentinela [data-sentinel-edge-index]').forEach(edge => edge.classList.toggle('is-selected', edge === edgeButton));
+                document.querySelectorAll('#view-sentinela [data-sentinel-component-index]').forEach(node => node.setAttribute('aria-pressed', 'false'));
+            }
         }
         return;
     }
@@ -2562,9 +2580,12 @@ function renderSentinelSubsystemTimeline(sourceEvents){
 }
 
 function renderSentinelSubsystemMap(definition){
- const nodes=definition.components.map((component,index)=>'<button type="button" class="sentinel-subsystem-node" data-sentinel-component-index="'+index+'" aria-pressed="'+(index===0?'true':'false')+'"><span>'+escapeHtml(component)+'<small>Componente '+(index+1)+' · inspeccionar</small></span></button>').join('');
- const first=definition.components[0]||'Componente';
- return '<div class="small fw-bold text-muted mb-2">MAPA NEURONAL INTERNO · COMPONENTES</div><div class="sentinel-subsystem-map">'+nodes+'<div class="sentinel-subsystem-map-note">La secuencia representa la organización funcional documentada. Las conexiones no implican actividad en vivo; los eventos reales se muestran en la trazabilidad inferior.</div></div><div class="sentinel-subsystem-component-detail" id="sentinelSubsystemComponentDetail" aria-live="polite"><strong>'+escapeHtml(first)+'</strong><br>Componente seleccionado. Consulta su actividad en la secuencia de eventos observados.</div>';
+ const items=definition.components||[];const rowCount=Math.ceil(items.length/2);const height=Math.max(220,rowCount*112+50);
+ const points=items.map((label,index)=>({label,index,x:index%2===0?155:445,y:58+Math.floor(index/2)*112}));
+ const edges=points.slice(1).map((point,index)=>{const from=points[index];return '<g class="sentinel-neural-edge" data-sentinel-edge-index="'+index+'" tabindex="0" role="button" aria-label="Inspeccionar conexión: '+escapeHtml(from.label)+' hacia '+escapeHtml(point.label)+'"><path d="M '+from.x+' '+from.y+' C '+(from.x+(point.x-from.x)*.45)+' '+(from.y+35)+', '+(point.x-(point.x-from.x)*.45)+' '+(point.y-35)+', '+point.x+' '+point.y+'"/><circle cx="'+((from.x+point.x)/2)+'" cy="'+((from.y+point.y)/2)+'" r="4"/></g>';}).join('');
+ const nodes=points.map(point=>'<g class="sentinel-neural-node" data-sentinel-component-index="'+point.index+'" tabindex="0" role="button" aria-pressed="'+(point.index===0?'true':'false')+'" aria-label="Inspeccionar '+escapeHtml(point.label)+'"><rect x="'+(point.x-122)+'" y="'+(point.y-25)+'" width="244" height="50" rx="12"/><circle cx="'+(point.x-101)+'" cy="'+point.y+'" r="6"/><text x="'+(point.x-86)+'" y="'+(point.y+5)+'">'+escapeHtml(point.label.length>27?point.label.slice(0,26)+'…':point.label)+'</text></g>').join('');
+ const first=items[0]||'Componente';
+ return '<div class="small fw-bold text-muted mb-2">MAPA NEURONAL INTERNO · COMPONENTES Y CONEXIONES</div><div class="sentinel-subsystem-map"><svg class="sentinel-neural-graph" viewBox="0 0 600 '+height+'" role="group" aria-label="Grafo funcional de '+escapeHtml(definition.title)+'">'+edges+nodes+'</svg><div class="sentinel-subsystem-map-note">Las líneas muestran la secuencia funcional descrita para este subsistema; no representan tráfico en vivo. Solo los eventos registrados aparecen en la trazabilidad.</div></div><div class="sentinel-subsystem-component-detail" id="sentinelSubsystemComponentDetail" aria-live="polite"><strong>'+escapeHtml(first)+'</strong><br>Selecciona un nodo para inspeccionarlo o una conexión para conocer su origen y destino.</div>';
 }
 function renderSentinelaSystemDetail(systemId){
  const status=document.getElementById('sentinelSelectedStatus'),host=document.getElementById('sentinelSelectedDetails');
