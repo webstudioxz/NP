@@ -2424,7 +2424,7 @@ document.addEventListener('click', event => {
             const from = definition.components[Number(observedEdgeButton.dataset.fromIndex)];
             const to = definition.components[Number(observedEdgeButton.dataset.toIndex)];
             if (from && to) {
-                detail.innerHTML = '<strong>Secuencia observada en una misma sesión</strong><br>Origen: ' + escapeHtml(from) + '<br>Destino: ' + escapeHtml(to) + '<br>' + Number(observedEdgeButton.dataset.eventCount || 0) + ' transiciones cronológicas correlacionadas por tienda y sesión. Esto acredita el orden de las señales, no una llamada interna directa entre componentes.';
+                detail.innerHTML = '<strong>Secuencia observada en una misma sesión</strong><br>Origen: ' + escapeHtml(from) + '<br>Destino: ' + escapeHtml(to) + '<br>' + Number(observedEdgeButton.dataset.eventCount || 0) + ' transiciones cronológicas correlacionadas por tienda y sesión, correlación o flujo. Esto acredita el orden de las señales, no una llamada interna directa entre componentes.';
                 document.querySelectorAll('#view-sentinela [data-sentinel-observed-edge-index]').forEach(edge => edge.classList.toggle('is-selected', edge === observedEdgeButton));
                 document.querySelectorAll('#view-sentinela [data-sentinel-component-index]').forEach(node => node.setAttribute('aria-pressed', 'false'));
             }
@@ -2601,14 +2601,19 @@ function renderSentinelSubsystemTimeline(sourceEvents){
 }
 
 function sentinelObservedComponentIndex(systemId,item){
- const event=String(item.event||'').toLowerCase();
+ const event=String(item.stage||item.event||'').toLowerCase();
  const maps={
-  orders:{order_start:0,order_submitted:1,order_created:2,order_replayed:2,checkout_error:3},
+  orders:{order_start:0,order_received:0,order_submitted:1,order_payload_validated:1,order_store_verified:1,order_products_loaded:1,order_totals_calculated:1,order_insert_started:2,order_created:2,order_persisted:2,order_replayed:2,order_duplicate_verified:2,order_replay_response:2,order_response_ready:2,checkout_error:3,order_processing_failed:3,order_invalid_store:3,order_invalid_request_id:3,order_invalid_payment_method:3,order_invalid_currency:3,order_incomplete_payload:3,order_payload_limit_rejected:3,order_store_not_found:3,order_store_unavailable:3,order_store_reservations_only:3,order_payment_method_not_allowed:3,order_invalid_product_quantity:3,order_quantity_limit:3,order_product_store_mismatch:3,order_product_unavailable:3,order_invalid_product_price:3,order_idempotency_conflict:3},
   products:{category_view:0,product_view:1,product_modal:2,cart_open:3},
   customer:{page_view:1,category_view:1,product_view:1,product_modal:2,cart_open:2,order_start:3,order_submitted:3,checkout_error:3},
   approvals:{store_registration_pending:0,store_approved:1,store_rejected:2,store_deleted:3},
-  security:{threat_detected:0,security_alert:0,threat_blocked:1,blocked:1,abuse_detected:0},
-  communications:{order_created:0,outbox_queued:1,outbox_retry:3,communication_retry:3,provider_delivery_confirmed:4,whatsapp_delivery_confirmed:4}
+  security:{threat_detected:0,security_alert:0,abuse_detected:0,threat_blocked:1,blocked:1,account_security_check_failed:0,account_access_blocked:1,account_security_verified:2},
+  communications:{order_created:0,outbox_queued:1,outbox_retry:3,communication_retry:3,provider_delivery_confirmed:4,whatsapp_delivery_confirmed:4},
+  server:{api_request_received:0,api_request_started:0,api_response_completed:2,api_response_rejected:2,api_response_failed:3,order_received:1,order_processing_failed:3},
+  supabase:{db_operation:0,order_insert_started:0,order_persisted:3,audit_log:1,security_audit:1},
+  admin:{admin_session_verified:0,admin_session_rejected:1,admin_session_validation_failed:1,admin_audit:3},
+  google:{login:0,signin:0,sign_in:0,oauth_callback:1,auth_success:2,identity_verified:2,session_created:3},
+  store:{store_registration_pending:0,store_approved:1,store_rejected:2,store_deleted:3}
  };
  const map=maps[systemId];
  return map&&Object.prototype.hasOwnProperty.call(map,event)?map[event]:null;
@@ -2619,7 +2624,7 @@ function renderSentinelSubsystemMap(definition,sourceEvents,systemId){
  const events=(sourceEvents||[]).slice().sort((a,b)=>(Date.parse(a.timestamp)||0)-(Date.parse(b.timestamp)||0));
  const counts=new Map();const observedEdges=new Map();const groups=new Map();
  for(const item of events){const index=sentinelObservedComponentIndex(systemId,item);if(index===null||index>=points.length)continue;counts.set(index,(counts.get(index)||0)+1);
-  if(typeof item.store==='string'&&typeof item.session==='string'&&item.session){const key=item.store+'::'+item.session;if(!groups.has(key))groups.set(key,[]);groups.get(key).push({index,item});}
+  const correlation=String(item.session||item.correlationSession||item.flowId||'');if(typeof item.store==='string'&&item.store&&correlation){const key=item.store+'::'+correlation;if(!groups.has(key))groups.set(key,[]);groups.get(key).push({index,item});}
  }
  for(const group of groups.values()){for(let i=1;i<group.length;i++){const from=group[i-1],to=group[i];if(from.index===to.index)continue;const key=from.index+'>'+to.index;const record=observedEdges.get(key)||{from:from.index,to:to.index,count:0,last:to.item};record.count++;record.last=to.item;observedEdges.set(key,record);}}
  const baseEdges=points.slice(1).map((point,index)=>{const from=points[index];return '<g class="sentinel-neural-edge" data-sentinel-edge-index="'+index+'" tabindex="0" role="button" aria-label="Inspeccionar conexión arquitectónica: '+escapeHtml(from.label)+' hacia '+escapeHtml(point.label)+'"><path d="M '+from.x+' '+from.y+' C '+(from.x+(point.x-from.x)*.45)+' '+(from.y+35)+', '+(point.x-(point.x-from.x)*.45)+' '+(point.y-35)+', '+point.x+' '+point.y+'"/><circle cx="'+((from.x+point.x)/2)+'" cy="'+((from.y+point.y)/2)+'" r="3"/></g>';}).join('');
