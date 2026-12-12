@@ -254,10 +254,18 @@
     pushVertex(out,b,color,size,alpha);
   }
   function addPoint(out,p,color,size=3,alpha=1) { pushVertex(out,p,color,size,alpha); }
-  // En móvil la arquitectura se ordena en dos columnas verticales para el teléfono en posición normal.
+  // En teléfono vertical se usa una retícula de tres columnas para mantener
+  // toda la arquitectura dentro del mapa sin exigir girar el dispositivo.
+  const isPortraitLayout=()=>window.innerHeight>window.innerWidth;
   function systemDisplayPoint(p){
-    if(width<700&&p?.id){const i=mobileOrder.indexOf(p.id);if(i>=0)return {x:i%2===0?-.92:.92,y:2.28-Math.floor(i/2)*.48,z:p.z||.12};}
-    if(width<700)return {x:p.x*.72,y:p.y*.92,z:p.z};
+    if(isPortraitLayout()&&p?.id){
+      const i=mobileOrder.indexOf(p.id);
+      if(i>=0){
+        const columns=[-1.34,0,1.34];
+        return {x:columns[i%3],y:2.05-Math.floor(i/3)*.66,z:p.z||.12};
+      }
+    }
+    if(isPortraitLayout())return {x:p.x*.58,y:p.y*.72,z:p.z};
     return p;
   }
 
@@ -669,15 +677,18 @@
       if(selectedStoreId&&n.kind==='store'&&n.id!=='store:'+selectedStoreId){el.style.display='none';continue;}
       el.style.display='';
       const p=projectToScreen(n);
-      const maxLabelWidth=width<640?92:148;
+      const mobileLayout=isPortraitLayout();
+      const maxLabelWidth=mobileLayout?Math.min(104,Math.max(70,width/3-6)):(width<640?92:148);
       const placeLeft=p.x>width-maxLabelWidth-18;
       el.style.left=Math.max(5,Math.min(width-5,p.x))+'px';
       el.style.top=Math.max(12,Math.min(height-12,p.y))+'px';
       el.style.maxWidth=maxLabelWidth+'px';
       const selected=selectedSystemId===n.id||(n.kind==='store'&&selectedStoreId&&n.id==='store:'+selectedStoreId)||(n.kind==='user'&&selectedSession===n.flowId);
-      el.style.transform=selected
-        ?(placeLeft?'translate(calc(-100% - 8px),-50%) scale(1.06)':'translate(8px,-50%) scale(1.06)')
-        :(placeLeft?'translate(calc(-100% - 8px),-50%)':'translate(8px,-50%)');
+      el.style.transform=mobileLayout
+        ?(selected?'translate(-50%,-50%) scale(1.04)':'translate(-50%,-50%)')
+        :(selected
+          ?(placeLeft?'translate(calc(-100% - 8px),-50%) scale(1.06)':'translate(8px,-50%) scale(1.06)')
+          :(placeLeft?'translate(calc(-100% - 8px),-50%)':'translate(8px,-50%)'));
       el.style.background=selected?'rgba(7,66,72,.96)':(n.x<0?'rgba(3,35,43,.88)':'rgba(5,29,53,.9)');
       el.style.borderColor=selected?'#A5FFF1':(n.x<0?'rgba(67,224,208,.55)':'rgba(100,171,255,.55)');
       el.style.zIndex=selected?'4':'1';
