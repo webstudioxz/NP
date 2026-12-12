@@ -10,8 +10,84 @@
     alpha: true, antialias: true, depth: true, powerPreference: 'low-power'
   });
   if (!gl) {
+    const ctx = canvas.getContext('2d');
     const host = canvas.parentElement;
-    if (host) host.setAttribute('data-renderer-status', 'webgl-no-disponible');
+    if (host) host.setAttribute('data-renderer-status', ctx ? 'canvas-2d-fallback' : 'renderer-unavailable');
+    if (ctx) {
+      const nodes = [
+        { id:'web', label:'URL / NAVEGADOR', x:0, y:0 },
+        { id:'frontend', label:'FRONTEND', x:1, y:0 },
+        { id:'api', label:'API / RUTAS', x:2, y:0 },
+        { id:'server', label:'SERVIDOR', x:3, y:0 },
+        { id:'validation', label:'VALIDACIONES', x:4, y:0 },
+        { id:'supabase', label:'SUPABASE / DATOS', x:4, y:1 },
+        { id:'response', label:'RESPUESTA HTTP', x:2, y:1 },
+        { id:'store', label:'TIENDAS', x:0, y:1 },
+        { id:'products', label:'PRODUCTOS', x:1, y:2 },
+        { id:'orders', label:'PEDIDOS', x:2, y:2 },
+        { id:'communications', label:'COMUNICACIONES', x:3, y:2 },
+        { id:'security', label:'SEGURIDAD', x:4, y:2 }
+      ];
+      const edges = [['web','frontend'],['frontend','api'],['api','server'],['server','validation'],['validation','supabase'],['supabase','response'],['response','frontend'],['server','store'],['store','products'],['products','orders'],['orders','communications'],['server','security']];
+      let selected = null, frame = 0, width = 0, height = 0, dpr = 1;
+      const positions = new Map();
+      function draw() {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) { frame = requestAnimationFrame(draw); return; }
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.round(rect.width * dpr), h = Math.round(rect.height * dpr);
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        width = rect.width; height = rect.height;
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        ctx.clearRect(0,0,width,height);
+        const mobile = width < 620;
+        const cols = mobile ? 3 : 4;
+        const rows = Math.ceil(nodes.length / cols);
+        const padX = mobile ? 36 : 64, padY = 48;
+        const cellW = (width - padX * 2) / Math.max(1, cols - 1);
+        const cellH = (height - padY * 2) / Math.max(1, rows - 1);
+        positions.clear();
+        nodes.forEach((node,index) => {
+          const col = mobile ? index % cols : node.x;
+          const row = mobile ? Math.floor(index / cols) : node.y;
+          positions.set(node.id,{x:padX+col*cellW,y:padY+row*cellH});
+        });
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(76,190,224,.55)';
+        edges.forEach(([from,to]) => {
+          const p=positions.get(from),q=positions.get(to);
+          if(!p||!q)return;
+          ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+        });
+        nodes.forEach(node => {
+          const p=positions.get(node.id),active=selected===node.id;
+          ctx.beginPath();ctx.arc(p.x,p.y,active?8:6,0,Math.PI*2);
+          ctx.fillStyle=active?'#37E7C0':'#49BFEA';ctx.fill();
+          ctx.strokeStyle=active?'#E0FFF8':'rgba(168,229,255,.8)';ctx.lineWidth=active?2.5:1;ctx.stroke();
+          ctx.font='700 '+(mobile?'9':'11')+'px Inter,Arial,sans-serif';
+          ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle=active?'#FFFFFF':'#D9F2FF';
+          ctx.fillText(node.label,p.x,p.y+12,Math.max(70,cellW-8));
+        });
+        frame=requestAnimationFrame(draw);
+      }
+      const resize = () => { if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(draw); };
+      canvas.addEventListener('click',event=>{
+        const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+        let best=null,distance=Infinity;
+        for(const node of nodes){const p=positions.get(node.id);if(!p)continue;const d=Math.hypot(x-p.x,y-p.y);if(d<22&&d<distance){best=node;distance=d;}}
+        if(best){selected=best.id;window.dispatchEvent(new CustomEvent('sentinela:system-select',{detail:{systemId:best.id,system:best.label}}));}
+      });
+      window.addEventListener('resize',resize,{passive:true});
+      window.addEventListener('orientationchange',resize,{passive:true});
+      if('ResizeObserver'in window){const observer=new ResizeObserver(resize);observer.observe(host);}
+      resize();
+      window.Sentinela3D={selectGlobal(){selected=null;return true;},selectSystem(id){if(!nodes.some(n=>n.id===id))return false;selected=id;return true;},selectStore(){return false;},selectSession(){return false;},update(){},reset(){selected=null;},refreshLayout:resize,renderer:'canvas-2d-fallback'};
+    } else {
+      const notice = document.createElement('div');
+      notice.className = 'sentinel-renderer-error';
+      notice.textContent = 'No se pudo iniciar el mapa visual en este navegador.';
+      host?.appendChild(notice);
+    }
     return;
   }
 
@@ -168,7 +244,7 @@
     const angle = index * goldenAngle + (stableHash(flowId) / 4294967296) * .012;
     const radius = .42 + Math.sqrt(index) * .032;
     const userLabel = actorUserId ? 'USUARIO · ' + actorUserId.slice(0, 6).toUpperCase() : 'USUARIO / SESIÓN · ' + sessionId.slice(0, 6).toUpperCase();
-    node = { id: 'user:' + flowId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .25 + ring * .008, color: [.40,1,.86], kind: 'user', sessionId, flowId };
+    node = { id: 'user:' + flowId, label: userLabel, x: storeNode.x + Math.cos(angle) * radius, y: storeNode.y + Math.sin(angle) * radius, z: storeNode.z + .25 + (index % 7) * .008, color: [.40,1,.86], kind: 'user', sessionId, flowId };
     systems.push(node);
     dynamicUsers.set(flowId, { storeId: storeNode.id, node, slot: index });
     flowEdges.push([node.id, storeNode.id]);
