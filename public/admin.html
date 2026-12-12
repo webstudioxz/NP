@@ -683,6 +683,28 @@
           #view-sentinela .sentinel-bottom-panel{padding:11px}
         }
 
+
+        #view-sentinela #sentinelSelectedSession{padding:15px;border:1px solid #164662;border-radius:12px;background:linear-gradient(145deg,#061B2E,#041425);color:#D6EAF5;box-shadow:inset 0 0 25px rgba(0,117,170,.05)}
+        #view-sentinela #sentinelSelectedSession .sentinel-module-head{color:#E5F6FF;border-bottom:1px solid rgba(103,170,205,.18);padding-bottom:10px}
+        #view-sentinela #sentinelSelectedSession .sentinel-module-note{color:#A6C0D1}
+        #view-sentinela .sentinel-component-chip{display:inline-flex;align-items:center;gap:7px;margin:0 7px 7px 0;padding:8px 10px;border:1px solid #1A506B;border-radius:7px;background:#09263A;color:#C9E7F4;font-size:.66rem}
+        #view-sentinela .sentinel-component-chip i{color:#47D5F4}
+        #view-sentinela .sentinel-system-state{display:inline-block;padding:6px 9px;border:1px solid #1C5B70;border-radius:6px;background:#092B3D;color:#65E1C0;font-size:.59rem;font-weight:850;letter-spacing:.035em}
+        #view-sentinela .sentinel-system-metric{height:100%;min-height:68px;padding:10px;border:1px solid #17435B;border-radius:7px;background:#082136}
+        #view-sentinela .sentinel-system-metric small{display:block;color:#82AFC3;font-size:.56rem;font-weight:800;letter-spacing:.04em}
+        #view-sentinela .sentinel-system-metric strong{display:block;margin-top:5px;color:#E8F7FF;font-size:1.05rem}
+        #view-sentinela .sentinel-system-metric .sentinel-system-last{font-size:.7rem;line-height:1.35}
+        #view-sentinela .sentinel-subsystem-event{background:#082136;border-color:#19455F}
+        #view-sentinela .sentinel-subsystem-event-head strong{color:#D7EDF7}
+        #view-sentinela .sentinel-subsystem-event-head time,#view-sentinela .sentinel-subsystem-event-meta{color:#88AFC3}
+        #view-sentinela .sentinel-subsystem-event-route{color:#63D8F4}
+        #view-sentinela .sentinel-event-inspector{border-color:#19455F}
+        #view-sentinela .sentinel-event-inspector summary{color:#66DDF5}
+        #view-sentinela .sentinel-event-inspector dl div{background:#0B2A40}
+        #view-sentinela .sentinel-event-inspector dt{color:#88AFC3}
+        #view-sentinela .sentinel-event-inspector dd{color:#D2E9F4}
+        #view-sentinela .sentinel-event-inspector-empty{color:#89AFC2}
+
 </style>
 </head>
 <body>
@@ -2312,10 +2334,17 @@ function renderSentinelaStoreDetail(storeId) {
 }
 
 document.addEventListener('click', event => {
+    const detailsButton = event.target.closest('[data-sentinel-open-details]');
+    if (detailsButton) {
+        const details = document.getElementById('sentinelInspectionDetails');
+        if (details) details.open = true;
+        document.getElementById('sentinelActivityDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+    }
     const systemButton = event.target.closest('[data-sentinel-system]');
     if (systemButton) {
         const systemId = systemButton.getAttribute('data-sentinel-system');
-        document.querySelectorAll('[data-sentinel-system]').forEach(button => button.classList.toggle('active', button === systemButton));
+        document.querySelectorAll('[data-sentinel-system]').forEach(button => button.classList.toggle('active', button.getAttribute('data-sentinel-system') === systemId));
         if (systemId === 'global') {
             selectedSentinelStore = null;
             selectedSentinelSystem = null;
