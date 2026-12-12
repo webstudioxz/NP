@@ -371,7 +371,7 @@ export async function getSentinelaOverview(supabase) {
   const since24h = new Date(now - 24 * 60 * 60 * 1000).toISOString();
   const since5m = new Date(now - 5 * 60 * 1000).toISOString();
 
-  const [countResult, recentResult, activeResult, threatResult, storesResult,
+  const [countResult, recentResult, activeResult, threatResult, storesResult, accountBansResult, ipBansResult,
     outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult, deliveryRecentResult, workerHeartbeatResult] = await Promise.all([
     supabase.from('security_log').select('id', { count: 'exact', head: true })
       .eq('type', 'sentinela_navigation').gte('timestamp', since24h),
@@ -390,6 +390,8 @@ export async function getSentinelaOverview(supabase) {
       .or('severity.eq.critical,severity.eq.high,type.eq.rate_limit')
       .order('timestamp', { ascending: false }).limit(80),
     supabase.from('stores').select('id,nombre,created_at,activa,estado_pago').order('created_at', { ascending: false }).limit(100),
+    supabase.from('security_account_bans').select('user_id,reason,detection_types,banned_by,active,revoked_at').eq('active', true),
+    supabase.from('security_bans').select('id,ip,reason,banned_at,expires_at,banned_by,active').eq('active', true).gt('expires_at', new Date(now).toISOString()).order('banned_at', { ascending: false }).limit(500),
     supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'processing'),
     supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
@@ -412,6 +414,8 @@ export async function getSentinelaOverview(supabase) {
   if (activeResult.error) throw activeResult.error;
   if (threatResult.error) throw threatResult.error;
   if (storesResult.error) throw storesResult.error;
+  if (accountBansResult.error) throw accountBansResult.error;
+  if (ipBansResult.error) throw ipBansResult.error;
 
   const outboxResults = [outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult, deliveryRecentResult];
   const outboxError = outboxResults.find(result => result.error)?.error || null;
@@ -598,6 +602,47 @@ export async function getSentinelaOverview(supabase) {
     activeVisitors: activeVisitorSessionIds.size,
     events24h: countResult.count || 0,
     events: recent.slice(0, 250),
+    errors: recent.filter(item =>
+      ['failed', 'rejected'].includes(item.flowState) ||
+      (Number.isInteger(item.httpStatus) && item.httpStatus >= 400) ||
+      item.dbOutcome === 'error' || Boolean(item.errorCode || item.dbErrorCode)
+    ).map(item => ({
+      id: item.id,
+      timestamp: item.timestamp,
+      event: item.event,
+      route: item.route,
+      method: item.method,
+      store: item.store,
+      storeName: item.storeName,
+      session: item.session,
+      flowId: item.flowId,
+      flowStage: item.flowStage,
+      flowState: item.flowState,
+      httpStatus: item.httpStatus,
+      errorCode: item.errorCode || item.dbErrorCode || null,
+      diagnosis: item.diagnosis || null,
+      dbOutcome: item.dbOutcome,
+      dbErrorCode: item.dbErrorCode,
+      durationMs: item.durationMs,
+      identityVerified: item.identityVerified
+    })),
+    blockedAccounts: (accountBansResult.data || []).map(row => ({
+      userId: typeof row.user_id === 'string' ? row.user_id : null,
+      reason: typeof row.reason === 'string' ? row.reason.slice(0, 500) : 'Sin motivo registrado',
+      detections: Array.isArray(row.detection_types) ? row.detection_types.slice(0, 10) : [],
+      bannedBy: typeof row.banned_by === 'string' ? row.banned_by : null,
+      active: row.active === true,
+      revokedAt: row.revoked_at || null
+    })),
+    blockedIps: (ipBansResult.data || []).map(row => ({
+      id: row.id,
+      source: typeof row.ip === 'string' ? (row.ip.includes('.') ? row.ip.split('.').slice(0, 3).join('.') + '.x' : row.ip.slice(0, 12) + '…') : 'unknown',
+      reason: typeof row.reason === 'string' ? row.reason.slice(0, 500) : 'Sin motivo registrado',
+      bannedAt: row.banned_at || null,
+      expiresAt: row.expires_at || null,
+      bannedBy: typeof row.banned_by === 'string' ? row.banned_by : null,
+      active: row.active === true
+    })),
     stores: (storesResult.data || []).filter(row => typeof row.id === 'string' && SLUG_RE.test(row.id)).map(row => {
       const activity = recentByStore.get(row.id) || { recentEvents: 0, lastEvent: null, lastSeen: null, eventCounts: {} };
       return {
