@@ -497,7 +497,7 @@
         session.actorRole=typeof item.actorRole==='string'?item.actorRole:null;
         session.category=item.category||null;
         session.productId=item.productId||null;
-        session.history.push({event:session.lastEvent,timestamp:item.timestamp,route:session.route,store:session.store,storeName:session.storeName});
+        session.history.push({event:session.lastEvent,timestamp:item.timestamp,route:session.route,store:session.store,storeName:session.storeName,stage:target});
         if(session.history.length>40)session.history.shift();
         sessions.set(flowId,session);
       }else{
@@ -601,6 +601,20 @@
         if(record.storeId!=='store:'+selectedStoreId)continue;
         const store=byId(record.storeId);
         if(store)addLine(lines,systemDisplayPoint(record.node),systemDisplayPoint(store),[.30,1,.83],.82,1.7);
+      }
+      // Al inspeccionar una sesión, resaltar únicamente las etapas que constan en su historial.
+      if(selectedSession){
+        const session=sessions.get(selectedSession);
+        const record=dynamicUsers.get(selectedSession);
+        const stages=(session?.history||[]).map(entry=>entry.stage).filter((stage,index,array)=>stage&&array.indexOf(stage)===index);
+        let previous=record?.node||null;
+        for(const stageId of stages){
+          const current=byId(stageId);
+          if(current&&previous){
+            addLine(lines,systemDisplayPoint(previous),systemDisplayPoint(current),[.42,.98,.88],.92,2.35);
+          }
+          if(current)previous=current;
+        }
       }
     }else{
       for(const [from,to] of flowEdges){
