@@ -94,7 +94,7 @@ export const requireAuth = (req, res, next) => {
         // La consulta periódica del panel Sentinela ya verifica esta sesión.
         // No persistir una fila por cada lectura correcta; los rechazos y fallos
         // de autenticación continúan registrándose en recordSentinelaStage.
-        if (req.method === 'GET' && req.path === '/api/admin/sentinela/overview') return next();
+        if (req.method === 'GET' && String(req.originalUrl || '').split('?')[0] === '/api/admin/sentinela/overview') return next();
         await recordSentinelaStage({
             stage: 'admin_session_verified',
             state: 'completed',
