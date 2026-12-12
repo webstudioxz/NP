@@ -535,15 +535,21 @@ window.StoreApp = {
                 window.history.pushState({}, '', url); 
             } 
             
-            container.innerHTML = tiendas.map(t => `
-                <a href="/?tienda=${t.id}" class="tienda-link ${t.id === this.currentStore ? 'active' : ''}">
+            container.innerHTML = tiendas.map(t => {
+                const storeId = String(t.id ?? '').trim();
+                if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) return '';
+                const safeId = StoreUtils.escapeHtml(encodeURIComponent(storeId));
+                const safeName = StoreUtils.escapeHtml(t.nombre || 'Tienda');
+                const safeDescription = StoreUtils.escapeHtml(t.descripcion || 'Bienvenido a ' + (t.nombre || 'esta tienda'));
+                return `
+                <a href="/?tienda=${safeId}" class="tienda-link ${storeId === this.currentStore ? 'active' : ''}">
                     <i class="fas fa-store"></i>
                     <div>
-                        <strong>${t.nombre}</strong>
-                        <small>${t.descripcion || 'Bienvenido a ' + t.nombre}</small>
+                        <strong>${safeName}</strong>
+                        <small>${safeDescription}</small>
                     </div>
-                </a>
-            `).join(''); 
+                </a>`;
+            }).join(''); 
         } catch (e) { console.error(e); } 
     },
 
