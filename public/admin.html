@@ -623,6 +623,15 @@
         #view-sentinela .sentinel-inspection-content .table td{color:#C8DFEB;border-color:#17384F}
         #view-sentinela .sentinel-inspection-content .text-muted{color:#86A5B8!important}
         #view-sentinela .sentinel-inspection-content .list-group-item{background:#0A2135;color:#D1E6F1;border-color:#1B4059}
+        #view-sentinela .sentinel-session-route{display:grid;gap:9px;margin-top:10px}
+        #view-sentinela .sentinel-session-route-step{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;min-width:0}
+        #view-sentinela .sentinel-session-route-step:not(:last-child):before{content:"";position:absolute;left:13px;top:27px;bottom:-10px;width:1px;background:linear-gradient(rgba(69,213,203,.55),rgba(69,213,203,.08))}
+        #view-sentinela .sentinel-session-route-index{position:relative;z-index:1;display:grid;place-items:center;width:27px;height:27px;border:1px solid rgba(75,220,205,.48);border-radius:50%;background:#0A3445;color:#A9FFF0;font-size:.65rem;font-weight:800}
+        #view-sentinela .sentinel-session-route-body{display:grid;gap:3px;min-width:0;padding:5px 9px 8px;border:1px solid rgba(91,178,207,.16);border-radius:8px;background:rgba(5,27,44,.72)}
+        #view-sentinela .sentinel-session-route-body strong{color:#E3F5FF;font-size:.7rem;text-transform:capitalize;overflow-wrap:anywhere}
+        #view-sentinela .sentinel-session-route-path{color:#7DE4E0;font-family:monospace;font-size:.63rem;overflow-wrap:anywhere}
+        #view-sentinela .sentinel-session-route-path i{margin-right:5px}
+        #view-sentinela .sentinel-session-route-body small{color:#83A9BE;font-size:.57rem}
         #view-sentinela .sentinel-security-note{display:flex;gap:9px;margin-top:12px;padding:10px 12px;border:1px solid #17435D;border-radius:9px;background:#06182A;color:#8EAFC2;font-size:.59rem;line-height:1.5}
         #view-sentinela .sentinel-security-note i{color:#54D8F1}
         #view-sentinela .sentinel-brain-module.is-expanded{position:fixed;inset:12px;z-index:3000;display:flex;flex-direction:column;padding:18px!important;background:#041526!important;border:1px solid #1C668E!important;box-shadow:0 20px 80px rgba(0,0,0,.65)!important}
@@ -870,7 +879,7 @@
           border-right:1px solid rgba(89,177,218,.18);border-bottom:0;
         }
         #view-sentinela .sentinel-reference-main{
-          min-width:0;min-height:0;height:100%;overflow:auto;padding:clamp(12px,1.8vw,24px);
+          min-width:0;min-height:0;height:100%;overflow:auto;padding:clamp(4px,.8vw,10px) 14px 16px;
           background:radial-gradient(ellipse at 50% 35%,rgba(7,65,101,.28),transparent 58%),#030D19;
         }
         #view-sentinela .sentinel-core-grid{display:block;min-height:100%;margin:0}
@@ -912,7 +921,7 @@
           }
           #view-sentinela.sentinel-menu-open .sentinel-reference-sidebar,
           #view-sentinela .sentinel-reference-sidebar.is-open{transform:translateX(0)}
-          #view-sentinela .sentinel-reference-main{height:100%;padding:8px;overflow:auto}
+          #view-sentinela .sentinel-reference-main{height:100%;padding:4px 8px 8px;overflow:auto}
           #view-sentinela .sentinel-brain-module{min-height:calc(100dvh - 82px);padding:10px!important;border-radius:12px!important}
           #view-sentinela .sentinel-map3d{height:calc(100dvh - 190px);min-height:340px}
           #view-sentinela .sentinel-brain-caption{font-size:.43rem}
@@ -2361,11 +2370,14 @@ window.addEventListener('sentinela:session-select', event => {
     if(!status||!host||!session)return;
     const identity=session.identityVerified===true&&session.actorRole==='superadmin'?'ADMIN CENTRAL · SESIÓN VERIFICADA':(session.actorUserId?'IDENTIDAD VERIFICADA · '+session.actorUserId.slice(0,8).toUpperCase():'VISITANTE · IDENTIDAD NO VERIFICADA');
     status.textContent='FLUJO INDIVIDUAL · '+String(session.sessionId||event.detail.sessionId||'').slice(0,10).toUpperCase();
-    const rows=(session.history||[]).map(item=>{
-      const date=new Date(item.timestamp),time=Number.isNaN(date.getTime())?'—':date.toLocaleString('es-ES');
-      return '<div class="d-flex justify-content-between gap-3 py-2 border-bottom"><span><strong>'+escapeHtml(String(item.event||'').replaceAll('_',' '))+'</strong><br><small class="text-muted">'+escapeHtml(item.route||'/')+'</small></span><small class="text-muted text-end">'+escapeHtml(time)+'</small></div>';
+    const history=Array.isArray(session.history)?session.history:[];
+    const rows=history.map((item,index)=>{
+      const date=new Date(item.timestamp),time=Number.isNaN(date.getTime())?'Fecha no disponible':date.toLocaleString('es-ES');
+      const eventName=String(item.event||'Evento sin nombre').replaceAll('_',' ');
+      const route=String(item.route||'Ruta no registrada');
+      return '<div class="sentinel-session-route-step"><span class="sentinel-session-route-index">'+(index+1)+'</span><div class="sentinel-session-route-body"><strong>'+escapeHtml(eventName)+'</strong><span class="sentinel-session-route-path"><i class="fas fa-location-dot"></i> '+escapeHtml(route)+'</span><small>'+escapeHtml(time)+'</small></div></div>';
     }).join('');
-    host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><strong>'+escapeHtml(identity)+'</strong><small class="d-block text-muted">Tienda: '+escapeHtml(session.storeName||session.store||'—')+' · Sesión: '+escapeHtml(String(session.sessionId||event.detail.sessionId||'—').slice(0,16))+'</small></div><button type="button" class="btn btn-sm btn-outline-secondary" data-sentinel-user-back>Volver a la tienda</button></div><div class="row g-2 mb-3"><div class="col-md-4"><small class="text-muted">ETAPA ACTUAL</small><div class="fw-bold">'+escapeHtml(session.stage||'—')+'</div></div><div class="col-md-4"><small class="text-muted">ÚLTIMA ACCIÓN</small><div class="fw-bold">'+escapeHtml(session.lastEvent||'—')+'</div></div><div class="col-md-4"><small class="text-muted">EVENTOS DEL RECORRIDO</small><div class="fw-bold">'+(session.history||[]).length+'</div></div></div><div class="small fw-bold text-muted mb-1">RECORRIDO REGISTRADO</div>'+(rows||'<small class="text-muted">No hay más eventos disponibles para esta sesión.</small>');
+    host.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><strong>'+escapeHtml(identity)+'</strong><small class="d-block text-muted">Tienda: '+escapeHtml(session.storeName||session.store||'—')+' · Sesión: '+escapeHtml(String(session.sessionId||event.detail.sessionId||'—').slice(0,16))+'</small></div><button type="button" class="btn btn-sm btn-outline-secondary" data-sentinel-user-back>Volver a la tienda</button></div><div class="row g-2 mb-3"><div class="col-md-4"><small class="text-muted">ETAPA ACTUAL</small><div class="fw-bold">'+escapeHtml(session.stage||'Sin clasificar')+'</div></div><div class="col-md-4"><small class="text-muted">ÚLTIMA ACCIÓN</small><div class="fw-bold">'+escapeHtml(session.lastEvent||'Sin evento')+'</div></div><div class="col-md-4"><small class="text-muted">EVENTOS DEL RECORRIDO</small><div class="fw-bold">'+history.length+'</div></div></div><div class="small fw-bold text-muted mb-1"><i class="fas fa-route me-1"></i> RECORRIDO REGISTRADO · ORDEN CRONOLÓGICO</div>'+(rows?'<div class="sentinel-session-route">'+rows+'</div>':'<small class="text-muted">Esta sesión todavía no contiene etapas registradas.</small>')+'<small class="d-block mt-2 text-muted">Cada etapa muestra la ruta y el evento recibidos en la telemetría. No se agregan pasos que no estén registrados.</small>';
 });
 
 async function investigarAmenaza(id) {
