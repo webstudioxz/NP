@@ -2601,7 +2601,8 @@ function renderSentinelSubsystemTimeline(sourceEvents){
 }
 
 function sentinelObservedComponentIndex(systemId,item){
- const event=String(item.stage||item.event||'').toLowerCase();
+ const event=String(item.event||'').toLowerCase();
+ const stage=String(item.stage||'').toLowerCase();
  const maps={
   orders:{order_start:0,order_received:0,order_submitted:1,order_payload_validated:1,order_store_verified:1,order_products_loaded:1,order_totals_calculated:1,order_insert_started:2,order_created:2,order_persisted:2,order_replayed:2,order_duplicate_verified:2,order_replay_response:2,order_response_ready:2,checkout_error:3,order_processing_failed:3,order_invalid_store:3,order_invalid_request_id:3,order_invalid_payment_method:3,order_invalid_currency:3,order_incomplete_payload:3,order_payload_limit_rejected:3,order_store_not_found:3,order_store_unavailable:3,order_store_reservations_only:3,order_payment_method_not_allowed:3,order_invalid_product_quantity:3,order_quantity_limit:3,order_product_store_mismatch:3,order_product_unavailable:3,order_invalid_product_price:3,order_idempotency_conflict:3},
   products:{category_view:0,product_view:1,product_modal:2,cart_open:3},
@@ -2616,7 +2617,7 @@ function sentinelObservedComponentIndex(systemId,item){
   store:{store_registration_pending:0,store_approved:1,store_rejected:2,store_deleted:3}
  };
  const map=maps[systemId];
- return map&&Object.prototype.hasOwnProperty.call(map,event)?map[event]:null;
+ if(!map)return null;if(Object.prototype.hasOwnProperty.call(map,event))return map[event];return Object.prototype.hasOwnProperty.call(map,stage)?map[stage]:null;
 }
 function renderSentinelSubsystemMap(definition,sourceEvents,systemId){
  const items=definition.components||[];const rowCount=Math.ceil(items.length/2);const height=Math.max(220,rowCount*112+50);
