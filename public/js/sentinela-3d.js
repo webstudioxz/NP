@@ -66,6 +66,7 @@
   const desktopPositions={web:[-3,2.2],frontend:[-1.5,2.2],api:[0,2.2],server:[1.5,2.2],validation:[3,2.2],response:[0,.85],supabase:[1.5,.85],customer:[-3,.85],google:[-1.5,.85],staff:[3,.85],admin:[-3,-.5],agents:[-1.5,-.5],plans:[0,-.5],store:[1.5,-.5],products:[-3,-1.85],orders:[-1.5,-1.85],communications:[0,-1.85],approvals:[1.5,-1.85],security:[3,-1.85]};
   for(const node of systems){const pos=desktopPositions[node.id];if(pos){node.x=pos[0];node.y=pos[1];node.z=.12;}}
   const mobileOrder=['web','frontend','api','server','validation','supabase','response','customer','google','staff','admin','agents','plans','store','products','orders','communications','approvals','security'];
+  const mobileGridSlots=Array.from({length:21},(_,index)=>index).filter(index=>index!==10);
   const eventsToSystem = value => {
     const raw = String(value || '');
     const node = systems.find(s => s.keys && s.keys.test(raw));
@@ -258,14 +259,20 @@
   // toda la arquitectura dentro del mapa sin exigir girar el dispositivo.
   const isPortraitLayout=()=>window.innerHeight>window.innerWidth;
   function systemDisplayPoint(p){
-    if(isPortraitLayout()&&p?.id){
-      const i=mobileOrder.indexOf(p.id);
-      if(i>=0){
-        const columns=[-1.34,0,1.34];
-        return {x:columns[i%3],y:2.05-Math.floor(i/3)*.66,z:p.z||.12};
+    if(isPortraitLayout()){
+      // Reservar la celda central para el núcleo evita que se superponga
+      // con una función del sistema en la distribución vertical.
+      if(p===core)return {x:0,y:0,z:p.z||.12};
+      if(p?.id){
+        const index=mobileOrder.indexOf(p.id);
+        if(index>=0){
+          const slot=mobileGridSlots[index];
+          const columns=[-1.18,0,1.18];
+          return {x:columns[slot%3],y:2.34-Math.floor(slot/3)*.78,z:p.z||.12};
+        }
       }
+      return {x:p.x*.45,y:p.y*.55,z:p.z};
     }
-    if(isPortraitLayout())return {x:p.x*.58,y:p.y*.72,z:p.z};
     return p;
   }
 
