@@ -1189,6 +1189,7 @@ window.StoreApp = {
                             `Dirección: ${direccion}`,
                             `Pedido:\n${itemsText}`,
                             ...imageLinks,
+                            opticalEnabled ? 'Enviaré la foto de mi receta por este chat para validar la graduación.' : '',
                             `Total: ${totalConfirmado.toFixed(2)} ${data.moneda || StoreUI.currentCurrency}`,
                             `WhatsApp de la tienda: +${waPhone}`,
                             data.contacto_nombre ? `Atención: ${String(data.contacto_nombre).slice(0, 80)}` : ''
@@ -1202,16 +1203,13 @@ window.StoreApp = {
                 StoreUI.updateCartUI();
                 if (whatsappUrl) {
                     window.location.assign(whatsappUrl);
-                    if (whatsappUrl) {
-                        window.location.assign(whatsappUrl);
-                    } else {
-                        StoreUI.showToast('Pedido guardado en el panel. No hay un WhatsApp válido configurado para esta tienda.', 'warning');
-                        btn.style.display = 'flex';
-                        btn.innerHTML = 'Pedido guardado';
-                        btn.disabled = true;
-                    }
-                    ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                } else {
+                    StoreUI.showToast('Pedido guardado en el panel. No hay un WhatsApp válido configurado para esta tienda.', 'warning');
+                    btn.style.display = 'flex';
+                    btn.innerHTML = 'Pedido guardado';
+                    btn.disabled = true;
                 }
+                ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
             } else throw new Error(data.error || 'Error');
         } catch (e) {
             StoreUI.showToast(e.message || 'Error', 'error');
