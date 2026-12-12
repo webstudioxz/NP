@@ -191,9 +191,31 @@
     security:/threat|attack|security|seguridad|blocked|bloqueo|abuse/i
   };
   function scopedEvents() {
+    if (selectedStore) {
+      // La tienda se atribuye solo con un identificador explícito y exacto.
+      // Después se recuperan las demás etapas del mismo ciclo correlacionado.
+      const storeFlows = new Set(latestEvents
+        .filter(item => String(item.store || item.storeId || '') === selectedStore)
+        .map(item => item.flowId)
+        .filter(Boolean));
+      return latestEvents.filter(item =>
+        String(item.store || item.storeId || '') === selectedStore ||
+        Boolean(item.flowId && storeFlows.has(item.flowId))
+      );
+    }
+    if (selectedSession) {
+      // Una sesión puede tener varias solicitudes; se incluyen sus etapas
+      // correlacionadas sin incorporar eventos de otras sesiones.
+      const sessionFlows = new Set(latestEvents
+        .filter(item => String(item.session || item.correlationSession || '') === selectedSession)
+        .map(item => item.flowId)
+        .filter(Boolean));
+      return latestEvents.filter(item =>
+        String(item.session || item.correlationSession || '') === selectedSession ||
+        Boolean(item.flowId && sessionFlows.has(item.flowId))
+      );
+    }
     return latestEvents.filter(item => {
-      if (selectedStore) return (item.store || item.storeId) === selectedStore;
-      if (selectedSession) return (item.session || item.correlationSession) === selectedSession;
       if (!selectedSystem || selectedSystem === 'global') return true;
       if (selectedSystem === 'customer') return Boolean(item.session || item.correlationSession);
       if (selectedSystem === 'store') return Boolean(item.store || item.storeId);
