@@ -1001,6 +1001,124 @@
 #view-sentinela .sentinel-legend-architecture,#view-sentinela .sentinel-legend-observed{display:inline-block;width:14px;height:3px;margin:0 4px 2px 8px;background:rgba(77,183,224,.5)}
 #view-sentinela .sentinel-legend-observed{background:#5AF0D6;box-shadow:0 0 6px rgba(90,240,214,.8)}
 #view-sentinela .sentinel-neural-edge-observed.is-selected path{stroke:#FFFFFF;stroke-width:5}
+
+        /* Centinela · navegación clara y scroll independiente */
+        #view-sentinela .sentinel-app-grid{
+          min-height:0;
+          overflow:hidden;
+        }
+        #view-sentinela .sentinel-reference-sidebar{
+          min-height:0;
+          height:100%;
+          max-height:100%;
+          overflow-x:hidden;
+          overflow-y:auto;
+          overscroll-behavior:contain;
+          -webkit-overflow-scrolling:touch;
+          scrollbar-width:thin;
+          scrollbar-color:#A9C3D1 #EAF2F6;
+          background:linear-gradient(180deg,#F5FAFC 0%,#EAF3F7 100%)!important;
+          border-right:1px solid #D5E3EA!important;
+          color:#244354;
+        }
+        #view-sentinela .sentinel-sidebar-title{
+          border-bottom-color:#D7E5EC;
+        }
+        #view-sentinela .sentinel-sidebar-title>i{color:#087F9F}
+        #view-sentinela .sentinel-sidebar-title strong{color:#173B4D}
+        #view-sentinela .sentinel-sidebar-title small{color:#688493}
+        #view-sentinela .sentinel-reference-nav{gap:4px}
+        #view-sentinela .sentinel-nav-group{
+          color:#527D91;
+          padding-top:13px;
+        }
+        #view-sentinela .sentinel-reference-nav>button{
+          color:#35586A;
+          border-color:transparent;
+          background:transparent;
+        }
+        #view-sentinela .sentinel-reference-nav>button>i{color:#1686A5}
+        #view-sentinela .sentinel-reference-nav>button small{color:#718B99}
+        #view-sentinela .sentinel-reference-nav>button>b{
+          background:#D9F5EC;color:#087A5A;
+        }
+        #view-sentinela .sentinel-reference-nav>button:hover{
+          background:#E2F1F6;border-color:#C8E0E9;color:#123D52;
+        }
+        #view-sentinela .sentinel-reference-nav>button.active{
+          background:linear-gradient(100deg,#D9F1F7,#EAF6FA);
+          border-color:#A8D6E4;
+          box-shadow:inset 3px 0 #0787A8;
+          color:#123D52;
+        }
+        #view-sentinela .sentinel-sidebar-store-list button{color:#35586A}
+        #view-sentinela .sentinel-sidebar-store-list button:hover{background:#E2F1F6;color:#123D52}
+        #view-sentinela .sentinel-sidebar-store-list button small{color:#718B99}
+        #view-sentinela .sentinel-sidebar-empty{color:#718B99}
+        #view-sentinela .sentinel-sidebar-foot{
+          border-top-color:#D7E5EC;color:#688493;
+        }
+        #view-sentinela .sentinel-menu-close{
+          border-color:#C8DDE6!important;
+          background:#E4F1F6!important;
+          color:#24566C!important;
+        }
+        #view-sentinela .sentinel-reference-main{
+          min-height:0;
+          overscroll-behavior:contain;
+          -webkit-overflow-scrolling:touch;
+          scrollbar-width:thin;
+          scrollbar-color:#285C78 #071B2C;
+        }
+        @media(max-width:720px){
+          #view-sentinela .sentinel-app-grid{
+            display:block;
+            position:relative;
+            height:calc(100dvh - 62px);
+            min-height:0;
+            overflow:hidden;
+          }
+          #view-sentinela .sentinel-reference-sidebar{
+            position:fixed!important;
+            z-index:2601!important;
+            inset:62px auto 0 0!important;
+            width:min(320px,88vw)!important;
+            height:auto!important;
+            max-height:none!important;
+            overflow-x:hidden!important;
+            overflow-y:auto!important;
+            padding:14px 12px 22px!important;
+            transform:translateX(-105%);
+            box-shadow:18px 0 45px rgba(17,54,72,.22);
+          }
+          #view-sentinela.sentinel-menu-open .sentinel-reference-sidebar,
+          #view-sentinela .sentinel-reference-sidebar.is-open{
+            transform:translateX(0);
+          }
+          #view-sentinela.sentinel-menu-open:after{
+            z-index:2600;
+            background:rgba(20,48,64,.34);
+          }
+          #view-sentinela .sentinel-reference-main{
+            position:relative;
+            z-index:1;
+            width:100%;
+            height:100%!important;
+            min-height:0;
+            max-height:100%;
+            overflow-x:hidden!important;
+            overflow-y:auto!important;
+            padding:8px 10px 22px!important;
+          }
+          #view-sentinela .sentinel-brain-module{
+            min-height:0!important;
+          }
+          #view-sentinela .sentinel-map3d{
+            height:clamp(340px,58dvh,560px)!important;
+            min-height:320px!important;
+          }
+        }
+
 </style>
 </head>
 <body>
