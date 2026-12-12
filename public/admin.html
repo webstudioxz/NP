@@ -3093,7 +3093,7 @@ async function loadSentinela() {
 
         const latest = data.events?.[0];
         const rendererStatus = document.getElementById('sentinelMap3d')?.getAttribute('data-renderer-status') || 'renderer-not-detected';
-        const rendererLabel = rendererStatus === 'webgl-3d' ? 'CEREBRO 3D ACTIVO'
+        const rendererLabel = rendererStatus === 'webgl-architecture-layers' ? 'ARQUITECTURA POR CAPAS ACTIVA'
             : rendererStatus === 'webgl-no-disponible' ? 'WEBGL NO DISPONIBLE'
                 : rendererStatus.includes('error') ? 'ERROR DEL RENDERIZADOR'
                     : 'RENDERIZADOR NO DETECTADO';
