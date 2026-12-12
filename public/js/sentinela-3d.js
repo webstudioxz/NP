@@ -15,12 +15,12 @@
     return;
   }
 
-  // Topología jerárquica: el cerebro coordina y las ramas representan sistemas reales.
-  // Las ramas internas agrupan identidad/sesión y operación central; las externas, comercio y datos.
+  // Arquitectura por capas: cada nodo identifica un componente o etapa del sistema.
   const systems = [
     // Hemisferio izquierdo: navegación y operación comercial.
-    {id:'web',label:'URL / NAVEGADOR',x:-3.05,y:1.72,z:.12,color:[.32,.82,.96],keys:/url|browser|navegador|web/i},
-    {id:'frontend',label:'FRONTEND',x:-3.28,y:.48,z:.12,color:[.32,.82,.96],keys:/frontend|html|css|javascript|client/i},
+    {id:'web',label:'URL / NAVEGADOR',x:-3,y:2.2,z:.12,color:[.32,.82,.96],keys:/url|browser|navegador|web/i},
+    {id:'frontend',label:'FRONTEND',x:-1.5,y:2.2,z:.12,color:[.32,.82,.96],keys:/frontend|html|css|javascript|client/i},
+    {id:'api',label:'API / RUTAS',x:0,y:2.2,z:.12,color:[.32,.82,.96],keys:/api|endpoint|request|route/i},
     {id:'customer',label:'SESIONES',x:-2.05,y:1.05,z:.18,color:[.30,.86,.78],keys:/customer|cliente|session|sesion/i},
     {id:'google',label:'ACCESO GOOGLE',x:-1.12,y:2.48,z:.08,color:[.55,.78,1],keys:/google|oauth|login|auth|sign.?in/i},
     {id:'staff',label:'PERSONAL',x:-.92,y:1.38,z:.12,color:[.55,.78,1],keys:/staff|personal|employee|empleado|team/i},
@@ -32,18 +32,19 @@
     {id:'products',label:'PRODUCTOS',x:-3.12,y:-1.62,z:.12,color:[.30,.86,.78],keys:/category|categor|product|producto|cart|carrito|form/i},
     {id:'orders',label:'PEDIDOS',x:-1.95,y:-2.48,z:.22,color:[.96,.75,.39],keys:/order|pedido|checkout|purchase|compra/i},
     {id:'communications',label:'COMUNICACIONES',x:3.12,y:-1.72,z:.18,color:[.32,.82,.96],keys:/outbox|communication|comunicacion|orchestrator|distribution/i},
-    {id:'server',label:'SERVIDOR / API',x:1.62,y:-.48,z:.16,color:[.96,.75,.39],keys:/server|servidor|api|request|route/i},
-    {id:'supabase',label:'SUPABASE · NÚCLEO BD',x:.12,y:2.48,z:.18,color:[.68,.55,.98],layer:'datos',keys:/supabase|postgres|postgrest|storage|database|db/i},
+    {id:'server',label:'SERVIDOR',x:1.5,y:2.2,z:.16,color:[.96,.75,.39],keys:/server|servidor/i},
+    {id:'validation',label:'VALIDACIONES',x:3,y:2.2,z:.16,color:[1,.68,.36],keys:/validation|validacion|middleware|authorization|autorizacion/i},
+    {id:'supabase',label:'SUPABASE · BASE DE DATOS',x:1.5,y:.85,z:.18,color:[.68,.55,.98],layer:'datos',keys:/supabase|postgres|postgrest|storage|database|db/i},
+    {id:'response',label:'RESPUESTA HTTP',x:0,y:.85,z:.16,color:[.32,.82,.96],keys:/response|respuesta|http.?response/i},
     {id:'approvals',label:'APROBACIONES',x:2.02,y:-2.48,z:.22,color:[.96,.75,.39],keys:/approv|aprob|pending/i},
     {id:'security',label:'SEGURIDAD',x:.12,y:-2.82,z:.38,color:[1,.28,.40],keys:/threat|attack|security|seguridad|blocked|bloqueo|sentinela|abuse/i}
   ];
-  // Topología por capas: entrada, identidad/administración, operación y persistencia.
-  // Las conexiones describen rutas posibles del sistema; los pulsos siguen llegando solo de telemetría.
+  // La topología base es arquitectura definida; los pulsos dependen de telemetría recibida.
   const flowEdges = [
-    ['web','frontend'],['frontend','server'],['server','supabase'],
+    ['web','frontend'],['frontend','api'],['api','server'],['server','validation'],['validation','supabase'],['supabase','response'],['response','frontend'],
     ['server','customer'],['customer','google'],['server','staff'],['server','admin'],['admin','plans'],
     ['server','store'],['server','agents'],['agents','communications'],['store','products'],['products','orders'],['orders','communications'],
-    ['communications','server'],['server','approvals'],['server','security'],['core','server']
+    ['communications','server'],['server','approvals'],['server','security'],['core','server'],['core','api'],['core','supabase']
   ];
   // Estilos por dominio: las rutas son arquitectura conocida; solo los pulsos indican eventos reales.
   function connectionStyle(from,to){
@@ -61,7 +62,10 @@
   const dynamicUsers = new Map();
   const sessionSlotsByStore = new Map();
   const byId = id => systems.find(s => s.id === id);
-  const core = {x:0,y:0,z:0};
+  const core = {x:0,y:-.65,z:.12};
+  const desktopPositions={web:[-3,2.2],frontend:[-1.5,2.2],api:[0,2.2],server:[1.5,2.2],validation:[3,2.2],response:[0,.85],supabase:[1.5,.85],customer:[-3,.85],google:[-1.5,.85],staff:[3,.85],admin:[-3,-.5],agents:[-1.5,-.5],plans:[0,-.5],store:[1.5,-.5],products:[-3,-1.85],orders:[-1.5,-1.85],communications:[0,-1.85],approvals:[1.5,-1.85],security:[3,-1.85]};
+  for(const node of systems){const pos=desktopPositions[node.id];if(pos){node.x=pos[0];node.y=pos[1];node.z=.12;}}
+  const mobileOrder=['web','frontend','api','server','validation','supabase','response','customer','google','staff','admin','agents','plans','store','products','orders','communications','approvals','security'];
   const eventsToSystem = value => {
     const raw = String(value || '');
     const node = systems.find(s => s.keys && s.keys.test(raw));
@@ -229,7 +233,6 @@
     pixelRatio:gl.getUniformLocation(program,'uPixelRatio'),
     pointMode:gl.getUniformLocation(program,'uPointMode')
   };
-  const surfaceBuffer = gl.createBuffer();
   const lineBuffer = gl.createBuffer();
   const pointBuffer = gl.createBuffer();
   const stride = 8 * Float32Array.BYTES_PER_ELEMENT;
@@ -251,11 +254,11 @@
     pushVertex(out,b,color,size,alpha);
   }
   function addPoint(out,p,color,size=3,alpha=1) { pushVertex(out,p,color,size,alpha); }
-  // En pantallas estrechas se comprime la topología (no la corteza) para mantener
-  // todos los departamentos dentro del mapa sin recortar nodos ni rutas.
+  // En móvil la arquitectura se ordena en dos columnas verticales para el teléfono en posición normal.
   function systemDisplayPoint(p){
-    if(width>=700)return p;
-    return {x:p.x*.70,y:p.y*.84,z:p.z};
+    if(width<700&&p?.id){const i=mobileOrder.indexOf(p.id);if(i>=0)return {x:i%2===0?-.92:.92,y:2.28-Math.floor(i/2)*.48,z:p.z||.12};}
+    if(width<700)return {x:p.x*.72,y:p.y*.92,z:p.z};
+    return p;
   }
 
   function multiply(a,b) {
@@ -275,99 +278,9 @@
     return multiply(rotateX,rotateY);
   }
 
-  // Geometría cortical: dos hemisferios simétricos con pliegues y surcos visibles.
-  // La malla se genera una sola vez; los eventos reales solo recorren sus conexiones.
-  const neurons=[],edges=[],foldEdges=[],coreShell=[],surfaceTriangles=[];
-  const corticalPaths=[[],[]],corticalWaves=[];
-  const brainRows=29,brainColumns=45;
-  const brainSurface=(side,row,column)=>{
-    const v=-.96+(row/(brainRows-1))*1.92;
-    const u=-Math.PI/2+(column/(brainColumns-1))*Math.PI;
-    const radius=Math.sqrt(Math.max(.018,1-v*v));
-    // Volumen más continuo: lóbulos amplios y pliegues corticales de frecuencia gradual.
-    // Relieve los lóbulos con curvas amplias y pliegues de baja frecuencia.
-    // Evita el aspecto de malla arrugada y conserva una silueta cortical continua.
-    const lobe=1+.035*Math.cos(v*3.8+Math.sin(u*1.8)*.35)+.018*Math.cos(u*4.1-v*1.3);
-    const fold=lobe
-      +.045*Math.sin(u*5.2+v*6.1)
-      +.022*Math.sin(u*8.4-v*9.0)
-      +.008*Math.cos(u*12.2+v*7.1);
-    const lateral=.11+Math.cos(u)*1.035*radius*fold;
-    const depth=.025+Math.sin(u)*.805*radius*fold;
-    const vertical=v*1.285+.032*Math.sin(u*2.5+v*3.6)*radius;
-    // El cerebro conserva el protagonismo sin ocupar el espacio de los nodos y recorridos.
-    // Se reduce solo la geometría cortical; la topología y las posiciones de tiendas no cambian.
-    const brainScale=1.12;
-    return {x:side*lateral*brainScale,y:vertical*brainScale,z:depth*brainScale,phase:(row*brainColumns+column)/((brainRows*brainColumns)-1)};
-  };
-  const brainIndex=(sideIndex,row,column)=>sideIndex*brainRows*brainColumns+row*brainColumns+column;
-  for(let sideIndex=0;sideIndex<2;sideIndex++){
-    const side=sideIndex===0?-1:1;
-    for(let row=0;row<brainRows;row++){
-      for(let column=0;column<brainColumns;column++){
-        neurons.push(brainSurface(side,row,column));
-      }
-    }
-
-    // Superficie cortical continua: da volumen al cerebro sin sustituir los impulsos neuronales.
-    for(let row=0;row<brainRows-1;row++){
-      for(let column=0;column<brainColumns-1;column++){
-        const a=brainIndex(sideIndex,row,column);
-        const b=brainIndex(sideIndex,row,column+1);
-        const c=brainIndex(sideIndex,row+1,column+1);
-        const d=brainIndex(sideIndex,row+1,column);
-        surfaceTriangles.push([a,b,c,sideIndex],[a,c,d,sideIndex]);
-      }
-    }
-
-    // Surcos transversales curvos: sustituyen la retícula cuadrada por pliegues orgánicos.
-    for(let fold=0;fold<6;fold++){
-      const rowAt=column=>Math.max(1,Math.min(brainRows-2,
-        3+fold*4+Math.round(1.1*Math.sin(column*.19+fold*.83)+.45*Math.sin(column*.37+fold*1.4))));
-      for(let column=0;column<brainColumns-1;column+=2){
-        foldEdges.push([brainIndex(sideIndex,rowAt(column),column),brainIndex(sideIndex,rowAt(Math.min(brainColumns-1,column+2)),Math.min(brainColumns-1,column+2))]);
-      }
-    }
-
-    // Surcos longitudinales: menos trazos, más separados y de curvatura suave.
-    for(let fold=0;fold<4;fold++){
-      const columnAt=row=>Math.max(1,Math.min(brainColumns-2,
-        5+fold*10+Math.round(1.1*Math.sin(row*.21+fold*.77))));
-      for(let row=0;row<brainRows-1;row+=2){
-        const nextRow=Math.min(brainRows-1,row+2);
-        foldEdges.push([brainIndex(sideIndex,row,columnAt(row)),brainIndex(sideIndex,nextRow,columnAt(nextRow))]);
-      }
-    }
-
-    // Contorno anatómico de cada hemisferio y cisura central.
-    for(let column=0;column<brainColumns-1;column+=2){
-      foldEdges.push([brainIndex(sideIndex,0,column),brainIndex(sideIndex,0,Math.min(brainColumns-1,column+2))]);
-      foldEdges.push([brainIndex(sideIndex,brainRows-1,column),brainIndex(sideIndex,brainRows-1,Math.min(brainColumns-1,column+2))]);
-    }
-    for(let row=0;row<brainRows-1;row+=2){
-      foldEdges.push([brainIndex(sideIndex,row,0),brainIndex(sideIndex,Math.min(brainRows-1,row+2),0)]);
-      foldEdges.push([brainIndex(sideIndex,row,brainColumns-1),brainIndex(sideIndex,Math.min(brainRows-1,row+2),brainColumns-1)]);
-    }
-  }
-  // Puentes neuronales entre hemisferios, concentrados en el cuerpo calloso.
-  for(let row=2;row<brainRows-2;row+=2){
-    const mid=Math.floor((brainColumns-1)/2);
-    const left=brainIndex(0,row,mid);
-    const right=brainIndex(1,row,mid);
-    edges.push([left,right]);
-    if(row+1<brainRows-1)edges.push([brainIndex(0,row+1,mid-1),brainIndex(1,row+1,mid+1)]);
-  }
-  for(let i=0;i<64;i++){
-    const t=(i/63)*Math.PI*2;
-    coreShell.push({x:Math.cos(t)*.19,y:Math.sin(t)*.24,z:.035*Math.sin(t*2)});
-  }
-  // Recorridos corticales continuos en zigzag: cada señal avanza por neuronas reales de la malla.
-  for(let sideIndex=0;sideIndex<2;sideIndex++){
-    for(let row=0;row<brainRows;row++){
-      const columns=row%2===0?[...Array(brainColumns).keys()]:[...Array(brainColumns).keys()].reverse();
-      for(const column of columns)corticalPaths[sideIndex].push(neurons[brainIndex(sideIndex,row,column)]);
-    }
-  }
+  // Núcleo coordinador compacto, sin hemisferios ni superficie anatómica.
+  const coreShell=[];
+  for(let i=0;i<48;i++){const angle=i/48*Math.PI*2;coreShell.push({x:Math.cos(angle)*.27,y:core.y+Math.sin(angle)*.27,z:.04*Math.sin(angle*2)});}
 
   let width=1,height=1,dpr=1,lastFrame=0,raf=0,resizeObserver=null;
   // La distancia se adapta al formato real del mapa; evita recortes en tarjetas estrechas.
@@ -386,11 +299,8 @@
     const a=from==='core'?core:byId(from),b=to==='core'?core:byId(to);
     if(!a||!b)return;
     const signalType=type||'flow';
-    pulses.push({a:{...a},b:{...b},from,to,type:signalType,t:0,duration:signalType==='threat'?3.1:2.45});
+    pulses.push({a:{...systemDisplayPoint(a)},b:{...systemDisplayPoint(b)},from,to,type:signalType,t:0,duration:signalType==='threat'?3.1:2.45});
     if(pulses.length>180)pulses.splice(0,pulses.length-180);
-    // La corteza solo se activa cuando pulse() recibe un evento o transición real.
-    corticalWaves.push({side:stableHash(from+'>'+to+'>'+signalType)%2,t:0,type:signalType,duration:signalType==='threat'?2.8:1.9});
-    if(corticalWaves.length>90)corticalWaves.splice(0,corticalWaves.length-90);
   }
   function setActiveDepartmentFlow(flowKey, departmentId, active) {
     const previous = activeDepartmentFlows.get(flowKey);
@@ -472,10 +382,10 @@
         }
         continue;
       }
-      if(item.event==='url_entry'){pulse('web','frontend','flow');pulse('frontend','server','flow');continue;}
-      if(item.event==='url_response'){pulse('server','frontend','return');pulse('frontend','web','return');continue;}
-      if(item.event==='api_request_started'){pulse('frontend','server','flow');continue;}
-      if(item.event==='api_request'){setActiveDepartmentFlow(item.flowId||String(item.id),'server',false);pulse('server','frontend','return');continue;}
+      if(item.event==='url_entry'){pulse('web','frontend','flow');continue;}
+      if(item.event==='url_response'){pulse('response','frontend','return');pulse('frontend','web','return');continue;}
+      if(item.event==='api_request_started'){pulse('frontend','api','flow');pulse('api','server','flow');continue;}
+      if(item.event==='api_request'){setActiveDepartmentFlow(item.flowId||String(item.id),'server',false);pulse('server','response','return');continue;}
       if(sessionId){
         const previous=latestBySession.get(flowId);
         // Solo los eventos de navegador activan el recorrido usuario -> módulo.
@@ -588,23 +498,7 @@
     gl.uniformMatrix4fv(locations.mvp,false,multiply(projection,viewMatrix(0)));
     gl.uniform1f(locations.pixelRatio,dpr);
 
-    const lines=[],points=[],surfaces=[];
-    // Iluminación suave por vértice: evita facetas triangulares y mantiene el relieve.
-    const light={x:.42,y:.68,z:.60};
-    const corticalColor=(point,sideIndex)=>{
-      const nx=point.x/2.35,ny=point.y/1.88,nz=point.z/1.58;
-      const length=Math.hypot(nx,ny,nz)||1;
-      const diffuse=Math.max(0,(nx*light.x+ny*light.y+nz*light.z)/length);
-      const rim=Math.pow(Math.abs(nz)/length,4);
-      const shade=.48+.36*diffuse+.12*rim;
-      const base=sideIndex===0?[.18,.92,.84]:[.22,.56,1.0];
-      return [base[0]*shade,base[1]*shade,base[2]*shade];
-    };
-    for(const [a,b,c,sideIndex] of surfaceTriangles){
-      pushVertex(surfaces,neurons[a],corticalColor(neurons[a],sideIndex),1,.58);
-      pushVertex(surfaces,neurons[b],corticalColor(neurons[b],sideIndex),1,.58);
-      pushVertex(surfaces,neurons[c],corticalColor(neurons[c],sideIndex),1,.58);
-    }
+    const lines=[],points=[];
     // Vista global: arquitectura completa. Vista de tienda: solo su rama y sus usuarios.
     const storeBranchEdges = [
       ['core','store:'+selectedStoreId],
@@ -653,49 +547,13 @@
         }
       }
     }
-    if(surfaces.length){
-      bindBuffer(surfaceBuffer,surfaces);
-      gl.uniform1f(locations.pointMode,0);
-      gl.drawArrays(gl.TRIANGLES,0,surfaces.length/8);
-    }
-    for(const [a,b] of edges)addLine(lines,neurons[a],neurons[b],[.72,.82,1],.48,1.05);
-    // Pliegues corticales: cian en el hemisferio izquierdo y azul eléctrico en el derecho.
-    for(const [a,b] of foldEdges){
-      const midX=(neurons[a].x+neurons[b].x)*.5;
-      const color=midX<0?[.28,.94,.88]:[.43,.68,1];
-      addLine(lines,neurons[a],neurons[b],color,.40,1.0);
-    }
+    // El núcleo es un coordinador visual; no simula actividad por sí mismo.
+    const coreGlow=reducedMotion?.78:.78+.22*Math.sin(now/1450);
+    for(const point of coreShell)addPoint(points,point,[.48,.82,1],2.2+coreGlow,.42+coreGlow*.12);
+    addPoint(points,core,[.88,.97,1],10+coreGlow*2,.96);
+    addPoint(points,core,[.30,.72,1],24+coreGlow*5,.16);
 
-    // Dos hemisferios con identidad cromática propia y respiración luminosa muy sutil.
-    // El brillo es ambiental; solo los impulsos recibidos representan actividad registrada.
-    for(let i=0;i<neurons.length;i++){
-      const p=neurons[i],left=p.x<0;
-      const phase=left?0:Math.PI;
-      const f=reducedMotion?.72:.72+.28*Math.sin(now/1250+phase+p.phase*2.2);
-      const color=left?[.24,.91,.84]:[.39,.67,1];
-      addPoint(points,p,color,2.45+f*1.85,.66+f*.30);
-    }
-    const coreGlow=reducedMotion?.72:.72+.28*Math.sin(now/620);
-    for(const p of coreShell)addPoint(points,p,[.76,.88,1],2.2+coreGlow,.62+coreGlow*.18);
-    addPoint(points,{x:0,y:0,z:0},[.91,.98,1],14+coreGlow*3,.96);
-    addPoint(points,{x:0,y:0,z:0},[.42,.72,1],32+coreGlow*8,.2);
-
-    // Descarga sináptica viajera: un pulso recorre la corteza y deja una estela breve.
-    for(let i=corticalWaves.length-1;i>=0;i--){
-      const wave=corticalWaves[i];
-      wave.t+=dt/(reducedMotion?wave.duration*2:wave.duration);
-      if(wave.t>=1){corticalWaves.splice(i,1);continue;}
-      const path=corticalPaths[wave.side];
-      const index=Math.min(path.length-1,Math.floor(wave.t*(path.length-1)));
-      const color=wave.type==='threat'?[1,.28,.42]:wave.type==='db'?[.76,.62,1]:wave.type==='return'?[.38,.72,1]:[.43,1,.88];
-      for(let trail=4;trail>=0;trail--){
-        const point=path[Math.max(0,index-trail)];
-        addPoint(points,point,color,trail===0?9:5,.96-trail*.16);
-      }
-      if(index>0)addLine(lines,path[index-1],path[index],color,.9,2.1);
-    }
-
-    const selectedBranchSystems=new Set(['products','orders','communications','server','supabase']);
+    const selectedBranchSystems=new Set(['products','orders','communications','server','api','validation','response','supabase']);
     for(const n of systems){
       // La vista global prioriza la topología y las tiendas; las sesiones se
       // despliegan al entrar en una tienda para evitar solapamientos entre comercios.
@@ -733,7 +591,7 @@
       const t=p.t*p.t*(3-2*p.t);
       const point={x:p.a.x+(p.b.x-p.a.x)*t,y:p.a.y+(p.b.y-p.a.y)*t,z:p.a.z+(p.b.z-p.a.z)*t};
       const color=p.type==='threat'?[1,.24,.39]:p.type==='warning'?[1,.68,.24]:p.type==='db'?[.72,.57,1]:p.type==='return'?[.30,.68,1]:[.36,1,.88];
-      addPoint(points,systemDisplayPoint(point),color,p.type==='threat'?13:10,1);
+      addPoint(points,point,color,p.type==='threat'?13:10,1);
     }
 
     bindBuffer(lineBuffer,lines);
@@ -807,11 +665,11 @@
       el.setAttribute('aria-label','Inspeccionar '+(n.label||n.id));
       if(n.kind==='user'&&selectedStoreId&&(dynamicUsers.get(n.flowId)?.storeId!=='store:'+selectedStoreId||(selectedSession&&n.flowId!==selectedSession))){el.style.display='none';continue;}
       if(n.kind==='user'&&!selectedStoreId&&n.flowId!==selectedSession){el.style.display='none';continue;}
-      if(selectedStoreId&&!n.kind&&!['store:'+selectedStoreId,'products','orders','server','supabase'].includes(n.id)){el.style.display='none';continue;}
+      if(selectedStoreId&&!n.kind&&!['store:'+selectedStoreId,'products','orders','communications','server','api','validation','response','supabase'].includes(n.id)){el.style.display='none';continue;}
       if(selectedStoreId&&n.kind==='store'&&n.id!=='store:'+selectedStoreId){el.style.display='none';continue;}
       el.style.display='';
       const p=projectToScreen(n);
-      const maxLabelWidth=width<640?112:148;
+      const maxLabelWidth=width<640?92:148;
       const placeLeft=p.x>width-maxLabelWidth-18;
       el.style.left=Math.max(5,Math.min(width-5,p.x))+'px';
       el.style.top=Math.max(12,Math.min(height-12,p.y))+'px';
@@ -935,11 +793,11 @@
       ingest(Array.isArray(events)?events:[],Array.isArray(threats)?threats:[],Array.isArray(dbEvents)?dbEvents:[],Array.isArray(stores)?stores:[],Array.isArray(communicationEvents)?communicationEvents:[],Array.isArray(deliveryEvents)?deliveryEvents:[]);
       const status=document.getElementById('sentinelMapMeta');
       if(status)status.textContent=(threats||[]).length
-        ?'CEREBRO 3D ACTIVO · '+threats.length+' ALERTAS REALES'
-        :'CEREBRO 3D · TELEMETRÍA EN TIEMPO REAL';
+        ?'ARQUITECTURA ACTIVA · '+threats.length+' ALERTAS REALES'
+        :'ARQUITECTURA · TELEMETRÍA EN TIEMPO REAL';
     },
     reset(){pulses=[];seen.clear();latestBySession.clear();sessions.clear();selectedSession=null;selectedStoreId=null;selectedSystemId=null;for(const id of [...dynamicUsers.keys()])removeUserNode(id);for(const [slug] of dynamicStores){const id='store:'+slug;const index=systems.findIndex(node=>node.id===id);if(index>=0)systems.splice(index,1);}dynamicStores.clear();sessionSlotsByStore.clear();for(let i=flowEdges.length-1;i>=0;i--)if(flowEdges[i][0].startsWith('store:')||flowEdges[i][1].startsWith('store:'))flowEdges.splice(i,1);},
     refreshLayout:refreshVisibleLayout,
-    renderer:'webgl-3d'
+    renderer:'webgl-architecture-layers'
   };
 })();
