@@ -37,7 +37,7 @@ window.AdminUI = {
         icon.style.color = color;
         icon.className = icons[type] || icons.success;
 
-        msgSpan.innerHTML = message;
+        msgSpan.textContent = String(message ?? '');
         toast.classList.add('show');
 
         this.toastTimeout = setTimeout(() => {
