@@ -4,7 +4,7 @@
 // Nunca sirve HTML ni respuestas API desde caché.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v29';
+const CACHE_NAME = 'tienda-fg-v30';
 const SHELL_ASSETS = [
     '/manifest-admin.json',
     '/css/admin.css',
@@ -31,7 +31,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
         const keys = await caches.keys();
-        await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
+        // Solo administrar cachés que pertenecen a Tienda FG. No borrar cachés
+        // de otras aplicaciones alojadas bajo el mismo origen.
+        await Promise.all(keys.filter((key) => key.startsWith('tienda-fg-') && key !== CACHE_NAME).map((key) => caches.delete(key)));
         await self.clients.claim();
     })());
 });
@@ -121,7 +123,17 @@ self.addEventListener('notificationclick', (event) => {
     const data = event.notification.data || {};
     let targetUrl = data.url || '/admin';
     if (!data.url && data.tienda) targetUrl = `/admin-cliente?tienda=${encodeURIComponent(data.tienda)}`;
-    const urlToOpen = new URL(targetUrl, self.location.origin).href;
+    // Las notificaciones no pueden dirigir al navegador a otro origen.
+    let safeTarget;
+    try {
+        safeTarget = new URL(targetUrl, self.location.origin);
+    } catch (_) {
+        safeTarget = new URL('/admin', self.location.origin);
+    }
+    if (safeTarget.origin !== self.location.origin) {
+        safeTarget = new URL('/admin', self.location.origin);
+    }
+    const urlToOpen = safeTarget.href;
 
     event.waitUntil((async () => {
         const allClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
