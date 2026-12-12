@@ -1158,6 +1158,7 @@ window.StoreApp = {
             const data = await StoreAPI.crearPedido(payload);
             if (data.success) {
                 try { sessionStorage.removeItem('fg_pending_order_' + this.currentStore); } catch (_) {}
+                this._pendingOrderAttempt = null;
                 const totalConfirmado = Number.isFinite(Number(data.totalDisplay)) ? Number(data.totalDisplay) : total;
                 const code5 = (data.codigoCliente || 'PEDIDO').toString().substring(0, 5).toUpperCase();
                 const savedOrders = StoreUI.readLocalJSON('mis_pedidos_fg', []);
