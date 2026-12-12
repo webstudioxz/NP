@@ -191,9 +191,24 @@
     security:/threat|attack|security|seguridad|blocked|bloqueo|abuse/i
   };
   function scopedEvents() {
+    if (selectedSession) {
+      // La sesión se filtra junto con su tienda para evitar colisiones entre tenants.
+      const belongsToSelectedStore = item =>
+        !selectedStore || String(item.store || item.storeId || '') === selectedStore;
+      const matchingSession = item =>
+        belongsToSelectedStore(item) &&
+        String(item.session || item.correlationSession || '') === selectedSession;
+      const sessionFlows = new Set(latestEvents
+        .filter(matchingSession)
+        .map(item => item.flowId)
+        .filter(Boolean));
+      return latestEvents.filter(item =>
+        matchingSession(item) ||
+        (belongsToSelectedStore(item) && Boolean(item.flowId && sessionFlows.has(item.flowId)))
+      );
+    }
     if (selectedStore) {
       // La tienda se atribuye solo con un identificador explícito y exacto.
-      // Después se recuperan las demás etapas del mismo ciclo correlacionado.
       const storeFlows = new Set(latestEvents
         .filter(item => String(item.store || item.storeId || '') === selectedStore)
         .map(item => item.flowId)
@@ -201,18 +216,6 @@
       return latestEvents.filter(item =>
         String(item.store || item.storeId || '') === selectedStore ||
         Boolean(item.flowId && storeFlows.has(item.flowId))
-      );
-    }
-    if (selectedSession) {
-      // Una sesión puede tener varias solicitudes; se incluyen sus etapas
-      // correlacionadas sin incorporar eventos de otras sesiones.
-      const sessionFlows = new Set(latestEvents
-        .filter(item => String(item.session || item.correlationSession || '') === selectedSession)
-        .map(item => item.flowId)
-        .filter(Boolean));
-      return latestEvents.filter(item =>
-        String(item.session || item.correlationSession || '') === selectedSession ||
-        Boolean(item.flowId && sessionFlows.has(item.flowId))
       );
     }
     return latestEvents.filter(item => {
@@ -244,8 +247,9 @@
     renderCurrentScope();
   });
   window.addEventListener('sentinela:session-select', event => {
-    selectedSession = event.detail?.sessionId || event.detail?.session?.sessionId || null;
-    selectedStore = null;
+    const session = event.detail?.session || {};
+    selectedSession = session.sessionId || event.detail?.sessionId || null;
+    selectedStore = session.store || null;
     selectedSystem = null;
     renderCurrentScope();
   });
