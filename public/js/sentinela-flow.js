@@ -11,6 +11,26 @@
     products: 'Productos', orders: 'Pedidos', communications: 'Comunicaciones',
     security: 'Seguridad', server: 'Servidor / API', web: 'Entrada web', data: 'Datos', plans: 'Planes'
   };
+  const browserEventLabels = {
+    page_view:'Vista de página', page_load:'Carga de página', click:'Clic',
+    submit:'Envío de formulario', input:'Entrada de datos', change:'Cambio de campo',
+    visibilitychange:'Cambio de visibilidad', popstate:'Cambio de navegación',
+    hashchange:'Cambio de dirección', online:'Conexión restablecida',
+    offline:'Conexión perdida', beforeunload:'Salida de página',
+    focus:'Campo seleccionado', blur:'Campo deseleccionado',
+    scroll:'Desplazamiento', keydown:'Tecla presionada'
+  };
+  const eventLabels = {
+    url_entry:'Entrada web', url_response:'Respuesta web',
+    api_request_started:'Solicitud API iniciada', api_request:'Respuesta API',
+    db_operation:'Operación de base de datos', flow_stage:'Etapa del proceso',
+    page_view:'Vista de página', page_load:'Carga de página',
+    order_created:'Pedido creado', order_received:'Pedido recibido',
+    auth_success:'Acceso verificado', auth_failed:'Acceso rechazado',
+    session_created:'Sesión iniciada', session_destroyed:'Sesión cerrada'
+  };
+  const browserEventLabel = value => browserEventLabels[String(value || '').toLowerCase()] || 'Actividad de navegación';
+  const eventLabel = value => eventLabels[String(value || '').toLowerCase()] || 'Evento técnico registrado';
   const stageLabels = {
     order_received:'Pedido recibido',
     order_payload_validated:'Datos del pedido validados',
@@ -95,7 +115,7 @@
       ));
     }).length;
     if (count) count.textContent = active
-      ? active + ' SOLICITUD(ES) EN PROCESO'
+      ? active + (active === 1 ? ' SOLICITUD EN CURSO' : ' SOLICITUDES EN CURSO')
       : 'CICLOS REGISTRADOS · SIN SOLICITUD ACTIVA';
     if (!recent.length) {
       host.innerHTML = '<div class="sentinel-flow-empty">No hay ciclos API en la ventana consultada.</div>';
@@ -125,8 +145,8 @@
         if (step.event === 'api_request') return { name:'Respuesta API', detail:'HTTP ' + (step.httpStatus || '—') + (step.durationMs ? ' · ' + step.durationMs + ' ms' : ''), state:(step.httpStatus || 0) >= 400 ? 'error' : 'done' };
         if (step.event === 'db_operation') return { name:(step.operation || 'query').toUpperCase() + ' · ' + (step.table || 'BD'), detail:(step.dbOutcome === 'error' ? 'Error ' + (step.dbErrorCode || '') : 'Confirmada') + (step.dbDurationMs != null ? ' · ' + step.dbDurationMs + ' ms' : ''), state:step.dbOutcome === 'error' ? 'error' : 'done' };
         if (step.event === 'flow_stage') return { name:stageLabels[step.flowStage] || String(step.flowStage || 'Etapa interna').replaceAll('_',' '), detail:step.flowState === 'rejected' ? 'Rechazada' : step.flowState === 'failed' ? 'Error' : step.flowState === 'processing' ? 'En proceso' : 'Completada', state:step.flowState === 'failed' || step.flowState === 'rejected' ? 'error' : 'done' };
-        if (step.browserEvent) return { name:'Navegación · ' + step.browserEvent, detail:step.category || step.route || '/', state:'done' };
-        return { name:step.event || 'Evento', detail:step.route || '', state:'done' };
+        if (step.browserEvent) return { name:'Navegación · ' + browserEventLabel(step.browserEvent), detail:step.category || step.route || '/', state:'done' };
+        return { name:eventLabel(step.event), detail:step.route || '', state:'done' };
       });
       const stageHtml = stageItems.map((stage,index) => {
         const isLast = index === stageItems.length - 1;
