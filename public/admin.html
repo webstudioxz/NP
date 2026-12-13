@@ -1210,6 +1210,9 @@
     <button class="nav-item" data-section="contacto" onclick="showSection('contacto')"><span class="icon"><i class="fas fa-address-card"></i></span> Contacto de plataforma</button>
     <button class="nav-item" data-section="portada" onclick="showSection('portada')"><span class="icon"><i class="fas fa-panorama"></i></span> Portada oficial</button>
 
+    <div class="sidebar-section-label">Desarrollo y continuidad</div>
+    <button class="nav-item" data-section="entregas" onclick="showSection('entregas')"><span class="icon"><i class="fas fa-file-zipper"></i></span> Entregas de código</button>
+
     <div class="sidebar-divider"></div>
     <button class="nav-item" id="notifBtn" onclick="AdminNotifications.toggle()" style="color:#F4C46A;"><span class="icon"><i class="fas fa-bell-slash"></i></span> Notificaciones</button>
     <a href="/" target="_blank" rel="noopener noreferrer" class="nav-item"><span class="icon"><i class="fas fa-external-link-alt"></i></span> Ver sitio público</a>
@@ -1555,6 +1558,23 @@
             </div>
             <div class="d-flex justify-content-end gap-2 mt-4"><button class="btn btn-outline-secondary" type="button" onclick="loadHomepageConfig()"><i class="fas fa-rotate"></i> Recargar</button><button class="btn btn-primary" type="button" id="saveHomepageButton" onclick="saveHomepageConfig()"><i class="fas fa-save"></i> Guardar portada</button></div>
         </div></div>
+    </div>
+
+    <!-- ENTREGAS DE CÓDIGO: SOLO ADMINISTRACIÓN CENTRAL -->
+    <div id="view-entregas" style="display:none;">
+        <div class="view-header">
+            <div><h1><i class="fas fa-file-zipper"></i> Entregas de código</h1><div class="subtitle">Gestión central de expedientes para entregar versiones independientes de tiendas y desarrollos autorizados.</div></div>
+            <span class="badge bg-warning text-dark">Exportación deshabilitada</span>
+        </div>
+        <div class="alert alert-warning border-0" style="border-radius:12px;"><strong>La descarga todavía no está habilitada.</strong> Esta sección inicia el control administrativo. No se generarán archivos hasta que el sistema pueda separar el código de cada tienda del núcleo de la plataforma, revisar secretos y licencias, y probar la instalación en un entorno aislado.</div>
+        <div class="row g-3">
+            <div class="col-lg-6"><div class="card h-100"><div class="card-header"><span><i class="fas fa-cloud me-2"></i>Servicio alojado</span></div><div class="card-body"><p>El cliente utiliza la tienda dentro de la infraestructura de la plataforma. La suscripción no transfiere el código central ni la propiedad de la empresa proveedora.</p><span class="badge bg-secondary">Modalidad de servicio</span></div></div></div>
+            <div class="col-lg-6"><div class="card h-100"><div class="card-header"><span><i class="fas fa-code me-2"></i>Código independiente</span></div><div class="card-body"><p>Entrega limitada a componentes y derechos expresamente autorizados en un contrato. Los datos del cliente se preparan mediante un proceso separado.</p><span class="badge bg-secondary">Requiere validación y contrato</span></div></div></div>
+            <div class="col-lg-6"><div class="card h-100"><div class="card-header"><span><i class="fas fa-screwdriver-wrench me-2"></i>Instalación y mantenimiento</span></div><div class="card-body"><p>Servicios opcionales con alcance, precio, responsabilidades, plazos y condiciones propios. No se activan automáticamente al entregar código.</p><span class="badge bg-secondary">Servicio independiente</span></div></div></div>
+            <div class="col-lg-6"><div class="card h-100"><div class="card-header"><span><i class="fas fa-building-columns me-2"></i>Continuidad y transferencia empresarial</span></div><div class="card-body"><p>La futura transferencia de la empresa operadora o de activos se documentará en un expediente corporativo separado. No forma parte de la venta de una tienda.</p><span class="badge bg-secondary">Proceso corporativo separado</span></div></div></div>
+        </div>
+        <div class="card mt-3"><div class="card-header"><span><i class="fas fa-list-check me-2"></i>Controles obligatorios antes de habilitar una entrega</span></div><div class="card-body"><ol class="mb-0"><li>Verificar comprador, tienda y contrato; confirmar los derechos autorizados.</li><li>Identificar y separar componentes exportables del núcleo compartido.</li><li>Excluir secretos, credenciales, datos de terceros y herramientas internas.</li><li>Revisar dependencias, licencias y obligaciones de atribución.</li><li>Construir el paquete en entorno aislado y reproducible.</li><li>Probar instalación, funciones y seguridad antes de la aprobación final.</li><li>Entregar mediante enlace privado temporal y registrar versión, hash y destinatario.</li></ol></div></div>
+        <div class="card mt-3"><div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-3"><div><strong>Estado del módulo</strong><div class="text-muted small">Fase inicial: reglas comerciales e interfaz de control preparadas. No existen todavía expedientes ni paquetes descargables.</div></div><button class="btn btn-outline-secondary" type="button" disabled title="Se habilitará después de implementar y validar el exportador"><i class="fas fa-lock me-1"></i> Generar paquete — próximamente</button></div></div>
     </div>
 
     <!-- DATOS DE PAGO (PREMIUM) -->
@@ -3340,7 +3360,7 @@ function showSection(section) {
         dashboard:'Resumen ejecutivo',tiendas:'Gestión de tiendas',pedidos:'Pedidos globales',
         solicitudes:'Solicitudes',pagos:'Pagos pendientes',planes:'Planes y suscripciones',
         seguridad:'Seguridad',privacidad:'Privacidad',sentinela:'Sentinela · Observabilidad',
-        configpagos:'Datos de pago',contacto:'Contacto de plataforma',portada:'Portada oficial'
+        configpagos:'Datos de pago',contacto:'Contacto de plataforma',portada:'Portada oficial',entregas:'Entregas de código'
     };
     const currentTitle = document.getElementById('centralCurrentSection');
     if (currentTitle) currentTitle.textContent = sectionNames[section] || 'Administración central';
