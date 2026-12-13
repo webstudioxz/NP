@@ -180,7 +180,7 @@ main,#main-content{width:100%;max-width:none;margin:0 auto!important;padding:0 0
   .product-modal-content{flex-direction:row}.product-modal-content #modalBody{flex-direction:row}.modal-product-image{width:48%;flex-basis:48%;height:100%;max-height:none;min-height:0}.modal-product-image img{max-height:none}.modal-product-info{width:52%;height:100%;padding:clamp(24px,4vw,42px)}
   .bottom-nav{display:none}.site-footer{padding-bottom:40px}
 }
-@media(min-width:1024px){.grid-productos{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}.header-inner{min-height:80px}.hero{min-height:320px}.hero::before{width:66%}}
+@media(min-width:1024px){.grid-productos{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}.header-inner{min-height:80px}.hero{min-height:320px}}
 @media(max-width:699px){
     .header-inner{min-height:60px;padding:8px 13px!important;gap:9px}.logo-img{width:38px!important;height:38px!important}.brand-name{font-size:.94rem!important}.brand-copy small{font-size:.6rem;margin-top:3px}
   .header-right{gap:7px}.currency-dropdown{display:block!important}.currency-btn{padding:7px 9px;font-size:.7rem}.menu-toggle,.icon-action{width:34px;height:34px;font-size:.85rem}
