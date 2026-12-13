@@ -692,12 +692,21 @@ body.store-sales-template.store-theme-black {
 }
 body.store-sales-template.store-theme-ivory #main-content,
 body.store-sales-template.store-theme-white #main-content,
-body.store-sales-template.store-theme-black #main-content,
-body.store-sales-template.store-theme-ivory .site-footer,
-body.store-sales-template.store-theme-white .site-footer,
-body.store-sales-template.store-theme-black .site-footer {
+body.store-sales-template.store-theme-black #main-content {
     background: var(--sales-page-bg) !important;
     color: var(--sales-text);
+}
+/* El footer conserva una superficie sólida y contraste propio en cada tema. */
+body.store-sales-template.store-theme-ivory .site-footer,
+body.store-sales-template.store-theme-white .site-footer {
+    background: #0C2D48 !important;
+    color: #F3F8FC !important;
+    border-top: 1px solid rgba(186,230,253,.2);
+}
+body.store-sales-template.store-theme-black .site-footer {
+    background: #191D21 !important;
+    color: #F3F4F6 !important;
+    border-top: 1px solid #343A40;
 }
 body.store-sales-template.store-theme-ivory .style-finder,
 body.store-sales-template.store-theme-white .style-finder,
