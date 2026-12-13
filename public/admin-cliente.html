@@ -366,6 +366,30 @@
         #view-settings .btn { min-height:40px; }
         #view-settings .danger-card { border-color:#fecaca !important; }
         #view-security > .card { border:1px solid #e8eef6; box-shadow:0 5px 18px rgba(28,55,90,.045); }
+        #view-security.security-layout { display:grid; gap:18px; align-content:start; }
+        #view-security .security-page-header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 24px; margin:0; border:1px solid #e5edf7; border-radius:16px; background:linear-gradient(120deg,#fff 0%,#f4f8ff 100%); }
+        #view-security .security-page-header h1 { margin:0; color:#183653; font:800 clamp(1.25rem,2vw,1.65rem) var(--font-display); }
+        #view-security .security-page-header p { max-width:650px; color:#718198; line-height:1.6; }
+        #view-security .security-sessions-card { overflow:hidden; border-radius:16px; }
+        #view-security .security-sessions-card .card-header { min-height:58px; padding:17px 22px; color:#203b5e; background:#fbfdff; border-bottom:1px solid #eaf0f7; font-weight:800; }
+        #view-security .security-sessions-card .card-body { padding:22px; }
+        #view-security .security-session-list { display:grid; gap:10px; }
+        #view-security .security-session-item { min-width:0; padding:16px 18px; border:1px solid #e5edf6; border-radius:13px; background:#fff; transition:border-color .18s ease,box-shadow .18s ease; }
+        #view-security .security-session-item:hover { border-color:#c6d8ef; box-shadow:0 5px 16px rgba(28,55,90,.05); }
+        #view-security .security-session-item strong { color:#29425f; overflow-wrap:anywhere; }
+        #view-security .security-session-item .small { line-height:1.65; overflow-wrap:anywhere; }
+        #view-security .security-actions { padding-top:18px; border-top:1px solid #edf1f6; }
+        #view-security .security-actions .btn { min-height:42px; }
+        #view-security .alert-info { border:1px solid #d6e8fb; border-radius:12px; background:#f2f8ff; color:#42617f; line-height:1.6; }
+        @media(max-width:760px) {
+            #view-security.security-layout { gap:14px; }
+            #view-security .security-page-header { align-items:stretch; flex-direction:column; padding:17px; }
+            #view-security .security-page-header > button { align-self:flex-start; }
+            #view-security .security-sessions-card .card-body { padding:15px; }
+            #view-security .security-session-item { padding:14px; }
+            #view-security .security-actions { flex-direction:column; }
+            #view-security .security-actions .btn { width:100%; }
+        }
         @media (max-width:760px) {
             .panel-navigation-bar { margin-bottom:14px; }
             #view-settings.settings-layout { grid-template-columns:minmax(0,1fr); gap:14px; }
@@ -559,17 +583,17 @@
         </section>
     </div>
 
-    <div id="view-security" style="display:none;">
-        <div class="page-header">
+    <div id="view-security" class="security-layout" style="display:none;">
+        <div class="page-header security-page-header">
             <div><h1><i class="fas fa-shield-alt"></i> Seguridad y dispositivos</h1>
             <p class="text-muted mb-0 mt-2">Consulta los registros de sesión de tu cuenta y cierra los demás accesos cuando sea necesario.</p></div>
             <button class="btn btn-outline-primary" type="button" onclick="cargarSesiones()"><i class="fas fa-sync-alt me-1"></i> Actualizar</button>
         </div>
-        <div class="card">
+        <div class="card security-sessions-card">
             <div class="card-header"><i class="fas fa-laptop me-2"></i> Sesiones registradas</div>
             <div class="card-body">
-                <div id="sessionsList" aria-live="polite"><div class="text-muted">Cargando sesiones...</div></div>
-                <div class="d-flex flex-wrap gap-2 mt-4">
+                <div id="sessionsList" class="security-session-list" aria-live="polite"><div class="text-muted">Cargando sesiones...</div></div>
+                <div class="security-actions d-flex flex-wrap gap-2 mt-4">
                     <button class="btn btn-warning" type="button" onclick="revocarOtrasSesiones()"><i class="fas fa-sign-out-alt me-1"></i> Cerrar las demás sesiones</button>
                     <button class="btn btn-outline-danger" type="button" onclick="revocarTodasSesiones()"><i class="fas fa-lock me-1"></i> Cerrar todas las sesiones</button>
                 </div>
@@ -2088,7 +2112,7 @@
 
         Object.entries(views).forEach(([key, id]) => {
             const view = document.getElementById(id);
-            if (view) view.style.display = key === section ? (key === 'settings' ? 'grid' : 'block') : 'none';
+            if (view) view.style.display = key === section ? (['settings', 'security'].includes(key) ? 'grid' : 'block') : 'none';
         });
         document.querySelectorAll('.sidebar .nav-item[data-section]').forEach(item => {
             item.classList.toggle('active', item.dataset.section === section);
@@ -2123,7 +2147,7 @@
                     ? '<span class="badge bg-success ms-2">Este dispositivo</span>'
                     : '<span class="badge bg-secondary ms-2">Otra sesión</span>';
                 return `
-                    <div class="border rounded-3 p-3 mb-2">
+                    <article class="security-session-item">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                             <strong><i class="fas fa-laptop me-2 text-primary"></i>${agent}</strong>
                             <span>${badge}</span>
@@ -2131,7 +2155,7 @@
                         <div class="small text-muted mt-2">IP: ${ip}</div>
                         <div class="small text-muted">Inicio: ${escapeHtml(created)}</div>
                         <div class="small text-muted">Última actualización: ${escapeHtml(active)}</div>
-                    </div>`;
+                    </article>`;
             }).join('');
         } catch (error) {
             container.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(error.message || 'No se pudieron consultar las sesiones.')}</div>`;
