@@ -778,12 +778,20 @@
                         <button class="btn btn-outline-primary" onclick="copiarInput('miUrlTienda')"><i class="fas fa-copy"></i></button>
                     </div>
                 </div>
-                <div class="mb-0">
+                <div class="mb-3">
                     <label class="form-label">🔒 URL Admin</label>
                     <div class="d-flex gap-2 flex-wrap">
                         <input type="text" id="miUrlAdmin" class="form-control flex-grow-1" readonly>
-                        <button class="btn btn-outline-primary" onclick="copiarInput('miUrlAdmin')"><i class="fas fa-copy"></i></button>
+                        <button class="btn btn-outline-primary" onclick="copiarInput('miUrlAdmin')" aria-label="Copiar URL del panel de administración"><i class="fas fa-copy"></i></button>
                     </div>
+                </div>
+                <div class="mb-0" id="miUrlPosGroup">
+                    <label class="form-label">🧾 URL Punto de venta (POS)</label>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <input type="text" id="miUrlPos" class="form-control flex-grow-1" readonly>
+                        <button class="btn btn-outline-primary" onclick="copiarInput('miUrlPos')" aria-label="Copiar URL del punto de venta"><i class="fas fa-copy"></i></button>
+                    </div>
+                    <small class="text-muted">Abre el POS desde otro dispositivo. Para consultar la tienda se requiere iniciar sesión con una cuenta autorizada.</small>
                 </div>
             </div>
         </div>
@@ -1452,6 +1460,8 @@
             const baseUrl = window.location.origin;
             document.getElementById('miUrlTienda').value = `${baseUrl}/?tienda=${myStore.id}`;
             document.getElementById('miUrlAdmin').value = `${baseUrl}/admin-cliente?tienda=${myStore.id}`;
+            document.getElementById('miUrlPos').value = `${baseUrl}/pos.html?tienda=${encodeURIComponent(myStore.id)}`;
+            document.getElementById('miUrlPosGroup').style.display = myStore.configuracion?.tipo === 'reserva' ? 'none' : '';
             document.getElementById('badgePlan').innerText = (myStore.plan || 'prueba').toUpperCase();
             document.getElementById('maxProductos').innerText = `${myStore.max_productos || 10} productos`;
             document.getElementById('fechaVencimiento').innerText = formatOwnerSubscriptionExpiry(myStore.fecha_vencimiento);

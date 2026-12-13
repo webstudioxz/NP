@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1d38">
+  <meta name="description" content="Punto de venta de Tienda NP">
+  <title>POS · Tienda NP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/pos.css?v=20261213-pos-secure-gate-1">
+</head>
+<body>
+  <div class="pos-app">
+    <aside class="pos-sidebar" id="posSidebar">
+      <a class="brand" href="/" aria-label="Tienda NP"><span class="brand-mark"><i class="fa-solid fa-bag-shopping"></i></span><span><strong>TIENDA <b>NP</b></strong><small>Punto de venta</small></span></a>
+      <div class="side-store"><span class="online-dot"></span><span id="sideStoreName">Cargando tienda…</span></div>
+      <nav class="side-nav" aria-label="Navegación del POS">
+        <a class="side-link active" href="#ventas" data-section="ventas"><i class="fa-solid fa-cash-register"></i><span>Ventas</span></a>
+        <a class="side-link" href="#inventario" data-section="inventario"><i class="fa-solid fa-boxes-stacked"></i><span>Inventario</span><em>Próximamente</em></a>
+        <a class="side-link" href="#reportes" data-section="reportes"><i class="fa-solid fa-chart-column"></i><span>Reportes</span><em>Próximamente</em></a>
+        <a class="side-link" href="#ipv" data-section="ipv"><i class="fa-solid fa-clipboard-check"></i><span>IPV</span><em>Próximamente</em></a>
+        <a class="side-link" href="#configuracion" data-section="configuracion"><i class="fa-solid fa-sliders"></i><span>Configuración</span><em>Próximamente</em></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection-card"><span class="connection-indicator" id="connectionIndicator"></span><div><strong id="connectionLabel">Comprobando conexión</strong><small id="syncLabel">Catálogo en preparación</small></div></div>
+        <div class="cashier-profile"><span class="avatar"><i class="fa-solid fa-user"></i></span><span><strong id="cashierName">Cajero</strong><small>Sesión de tienda</small></span></div>
+        <a class="back-owner" id="ownerPanelLink" href="#"><i class="fa-solid fa-arrow-left"></i> Volver al panel</a>
+      </div>
+    </aside>
+
+    <main class="pos-main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menú"><i class="fa-solid fa-bars"></i></button>
+        <div class="store-heading"><span class="store-symbol"><i class="fa-solid fa-store"></i></span><div><strong id="topStoreName">Mi tienda</strong><small><span class="online-dot"></span> <span id="registerLabel">Caja 01 · Salón principal</span></small></div></div>
+        <label class="global-search"><i class="fa-solid fa-magnifying-glass"></i><input id="productSearch" type="search" placeholder="Buscar producto, código o SKU…" autocomplete="off"><kbd>/</kbd></label>
+        <button class="scan-button" id="scanFocus" type="button"><i class="fa-solid fa-barcode"></i><span>Escanear</span></button>
+        <div class="topbar-meta"><span class="meta-icon"><i class="fa-regular fa-clock"></i></span><span><strong id="clock">--:--</strong><small id="dateLabel">--</small></span></div>
+        <button class="icon-button" type="button" aria-label="Configuración"><i class="fa-solid fa-gear"></i></button>
+      </header>
+
+      <section class="workspace" id="ventas">
+        <div class="catalog-column">
+          <section class="metrics-grid" aria-label="Resumen de caja">
+            <article class="metric-card"><span class="metric-icon blue"><i class="fa-solid fa-basket-shopping"></i></span><div><small>Productos en catálogo</small><strong id="metricProducts">—</strong><em>Productos registrados</em></div></article>
+            <article class="metric-card"><span class="metric-icon teal"><i class="fa-solid fa-box-open"></i></span><div><small>Existencias físicas</small><strong id="metricStock">Pendiente</strong><em>Inventario por configurar</em></div></article>
+            <article class="metric-card"><span class="metric-icon amber"><i class="fa-solid fa-triangle-exclamation"></i></span><div><small>Por reordenar</small><strong id="metricReorder">—</strong><em>Requiere datos de stock</em></div></article>
+            <article class="metric-card"><span class="metric-icon violet"><i class="fa-solid fa-receipt"></i></span><div><small>Ventas del turno</small><strong id="metricSales">—</strong><em>Se habilitará con caja</em></div></article>
+          </section>
+
+          <div class="catalog-heading"><div><span class="eyebrow">PUNTO DE VENTA</span><h1>Catálogo de productos</h1><p>Selecciona un artículo para preparar la venta.</p></div><span class="catalog-count" id="catalogCount">Cargando catálogo</span></div>
+          <div class="category-strip" id="categoryStrip" aria-label="Categorías"><button class="category-chip active" data-category="all"><i class="fa-solid fa-grip"></i> Todos</button></div>
+          <div class="product-grid" id="productGrid"><div class="catalog-state"><span class="loader-ring"></span><strong>Cargando catálogo</strong><small>Conectando con los productos de tu tienda…</small></div></div>
+
+          <section class="inventory-overview" id="inventario">
+            <div class="overview-title"><span class="overview-icon"><i class="fa-solid fa-boxes-stacked"></i></span><div><strong>Control de inventario por caja</strong><small>Resumen de unidades vendidas, disponibles y por reponer.</small></div><span class="setup-tag">Configuración pendiente</span></div>
+            <div class="inventory-columns"><div><small>Unidades vendidas</small><strong>—</strong><em>Se calculará por turno</em></div><div><small>Existencias restantes</small><strong>—</strong><em>Falta configurar stock físico</em></div><div class="reorder-column"><small>Unidades por reordenar</small><strong>—</strong><em>Según mínimo establecido</em></div></div>
+          </section>
+        </div>
+
+        <aside class="sale-column" aria-label="Venta actual">
+          <section class="sale-panel">
+            <div class="sale-panel-header"><div><span class="cart-icon"><i class="fa-solid fa-cart-shopping"></i></span><div><strong>Venta actual</strong><small id="cartItemCount">0 artículos</small></div></div><button class="text-button" id="clearCart" type="button"><i class="fa-regular fa-trash-can"></i> Limpiar</button></div>
+            <div class="cart-head"><span>Producto</span><span>Cant.</span><span>Importe</span></div>
+            <div class="cart-items" id="cartItems"><div class="cart-empty"><i class="fa-solid fa-basket-shopping"></i><strong>La venta está vacía</strong><small>Agrega productos desde el catálogo.</small></div></div>
+            <div class="sale-totals"><div><span>Subtotal</span><strong id="subtotal">$0.00</strong></div><div class="discount-row"><label for="discountValue">Descuento</label><div class="discount-input"><input id="discountValue" type="number" min="0" max="100" step="0.01" value="0" disabled><span>%</span></div><strong id="discountAmount">$0.00</strong></div><div><span>Impuestos</span><strong id="taxAmount">No configurado</strong></div><div class="grand-total"><span>Total a pagar</span><strong id="grandTotal">$0.00</strong></div></div>
+          </section>
+
+          <section class="payment-panel">
+            <div class="section-heading"><div><strong>Recepción de pago</strong><small>Vista previa del cálculo · cobro aún no habilitado</small></div><span class="secure-tag"><i class="fa-solid fa-shield-halved"></i> Caja segura</span></div>
+            <div class="payment-methods"><button class="payment-method active" type="button" disabled><i class="fa-solid fa-money-bill-wave"></i><span>Efectivo</span></button><button class="payment-method" type="button" disabled><i class="fa-regular fa-credit-card"></i><span>Tarjeta</span></button><button class="payment-method" type="button" disabled><i class="fa-solid fa-building-columns"></i><span>Transferencia</span></button><button class="payment-method" type="button" disabled><i class="fa-solid fa-layer-group"></i><span>Mixto</span></button></div>
+            <div class="cash-entry"><label for="cashReceived">Efectivo recibido</label><div class="cash-input-wrap"><span>$</span><input id="cashReceived" type="number" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div></div>
+            <div class="change-card" id="changeCard" aria-live="polite"><span class="change-icon"><i class="fa-solid fa-calculator"></i></span><div><strong id="changeTitle">Cálculo de vuelto</strong><small id="changeMessage">Introduce el efectivo recibido para calcular el resultado.</small></div><strong class="change-value" id="changeValue">—</strong></div>
+            <div class="missing-cash" id="missingCash" hidden><div><span class="warning-icon"><i class="fa-solid fa-circle-exclamation"></i></span><span><strong>Falta dinero para completar el pago</strong><small id="missingAmount">Faltan $0.00</small></span></div><button id="reportMissing" type="button" disabled>Informar faltante</button></div>
+            <button class="charge-button" id="chargeButton" type="button" disabled><i class="fa-solid fa-lock"></i><span>Procesar cobro</span><small>Próxima etapa</small></button>
+            <p class="payment-note">Los cobros se activarán cuando estén implementados el inventario transaccional, la apertura de caja y el registro seguro de ventas.</p>
+          </section>
+        </aside>
+      </section>
+
+      <footer class="pos-footer"><span><i class="fa-solid fa-circle-check"></i> Interfaz POS inicial</span><span id="footerStore">Tienda sin seleccionar</span><span><i class="fa-solid fa-cloud-arrow-up"></i> Sincronización pendiente de implementar</span><span>TIENDA NP · POS</span></footer>
+    </main>
+  </div>
+  <section class="pos-auth-gate" id="posAuthGate" hidden aria-labelledby="posAuthTitle">
+    <div class="pos-auth-card">
+      <span class="pos-auth-mark"><i class="fa-solid fa-cash-register"></i></span>
+      <span class="pos-auth-eyebrow">ACCESO SEGURO · TIENDA NP</span>
+      <h1 id="posAuthTitle">Acceso al punto de venta</h1>
+      <p>El acceso al punto de venta está protegido. Estamos preparando la activación segura del dispositivo y las cuentas individuales de los trabajadores.</p>
+      <small id="posAuthStatus" role="status" aria-live="polite">Acceso temporalmente deshabilitado. No se permiten sesiones ni operaciones hasta completar la autorización del dispositivo.</small>
+      <a href="/">Volver a Tienda NP</a>
+    </div>
+  </section>
+  <div class="sidebar-scrim" id="sidebarScrim"></div>
+  <div class="toast-message" id="toastMessage" role="status" aria-live="polite"></div>
+  <script src="/js/pos/app.js?v=20261213-pos-secure-gate-1" defer></script>
+</body>
+</html>
