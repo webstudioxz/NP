@@ -414,18 +414,11 @@ window.StoreUI = {
         const rawImg = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
         const img = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(rawImg, 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=400&auto=format&fit=crop'));
         const safeName = StoreUtils.escapeHtml(p.nombre || 'Producto');
-        const safeCategory = StoreUtils.escapeHtml(p.categoria || 'otros');
         const productId = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
 
-        const likes = this.readLikes();
-        const isLiked = !!likes[productId];
         const ratings = StoreApp.productRatings && typeof StoreApp.productRatings === 'object' ? StoreApp.productRatings : {};
         const pRating = ratings[productId] || { sum: 0, count: 0 };
         const avg = pRating.count > 0 ? (pRating.sum / pRating.count).toFixed(1) : '0.0';
-        const count = pRating.count;
-        const starsHtml = '★'.repeat(Math.round(avg)) + '☆'.repeat(5 - Math.round(avg));
-        const heartStyle = isLiked ? 'background: var(--danger); color: #fff;' : '';
-        const heartClass = isLiked ? 'active' : '';
 
         let footerHtml = '';
         if (this.storeReadOnly) {
@@ -433,12 +426,7 @@ window.StoreUI = {
         } else if (this.isBookingMode) {
             footerHtml = `<button class="btn-add" onclick="StoreApp.openProductModal(${productId})" style="background:var(--brand);color:#fff;width:100%;justify-content:center;padding:10px;"><i class="fas fa-calendar-check"></i><span>Reservar</span></button>`;
         } else {
-            footerHtml = `<div class="qty-control">
-                            <button class="qty-btn" onclick="StoreUI.updateCardQty(this,-1)" ${!available ? 'disabled' : ''}>−</button>
-                            <span class="qty-val">1</span>
-                            <button class="qty-btn" onclick="StoreUI.updateCardQty(this,1)" ${!available ? 'disabled' : ''}>+</button>
-                          </div>
-                          <button class="btn-add" onclick="StoreApp.addToCartFromCard(${productId},this)" ${!available ? 'disabled' : ''}>
+            footerHtml = `<button class="btn-add" onclick="StoreApp.addToCartFromCard(${productId},this)" ${!available ? 'disabled' : ''}>
                             <i class="fas fa-plus"></i><span>Añadir</span>
                           </button>`;
         }
@@ -447,21 +435,19 @@ window.StoreUI = {
             <article class="producto-card" tabindex="0" aria-label="Ver detalles del producto" aria-haspopup="dialog" onclick="if (!event.target.closest('button, a, input, select, textarea')) StoreApp.openProductModal(${productId})" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); StoreApp.openProductModal(${productId}); }">
                 <div class="card-img-wrapper">
                     <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop';this.alt='Imagen no disponible'">
-                    ${p.descuento > 0 ? `<span class="availability-badge badge-offer">Oferta</span>` : (available ? `<span class="availability-badge badge-available">Disponible</span>` : `<span class="availability-badge badge-soldout">Agotado</span>`)}
-                    <button class="card-wishlist ${heartClass}" style="${heartStyle}" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${productId})"><i class="fas fa-heart"></i></button>
+                    <button class="card-wishlist ${this.readLikes()[productId] ? 'active' : ''}" aria-label="Guardar en favoritos" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${productId})"><i class="fas fa-heart"></i></button>
                 </div>
                 <div class="card-body">
-                    <span class="card-category">${safeCategory}</span>
-                    <h3 class="card-title">${safeName}</h3>
-                    <div class="card-rating">
-                        <span class="stars" style="color:${avg > 0 ? '#FFB800' : '#E2E8F0'}">${starsHtml}</span>
-                        <span>${avg} · ${count}</span>
+                    <div class="card-title-row">
+                        <h3 class="card-title">${safeName}</h3>
+                        <div class="card-rating" aria-label="Valoración ${avg} de 5">
+                            <span class="stars">★</span><span>${avg}</span>
+                        </div>
                     </div>
                     <div class="price-box">
-                        ${p.descuento ? `<span class="old-price">${this.formatPrice(p.precio)}</span>` : ''}
                         <span class="new-price">${this.formatPrice(d)}</span>
+                        ${footerHtml}
                     </div>
-                    <div class="card-footer">${footerHtml}</div>
                 </div>
             </article>
         `;
@@ -487,13 +473,6 @@ window.StoreUI = {
         }
         localStorage.setItem('tienda-fg_likes', JSON.stringify(likes));
         StoreApp.renderContent();
-    },
-
-    updateCardQty(btn, delta) {
-        const val = btn.parentElement.querySelector('.qty-val');
-        if (!val) return;
-        let v = parseInt(val.innerText) + delta;
-        if (v >= 1 && v <= 3) val.innerText = v;
     },
 
     updateModalQty(delta) {

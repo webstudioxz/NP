@@ -949,9 +949,7 @@ window.StoreApp = {
     addToCartFromCard(id, btn) {
         if (this.isBookingMode || this.storeReadOnly) return;
         const card = btn.closest('.producto-card');
-        const qty = parseInt(card.querySelector('.qty-val')?.innerText || 1);
-        this.addToCart(id, qty);
-        const qv = card.querySelector('.qty-val'); if (qv) qv.innerText = '1';
+        this.addToCart(id, 1);
         const orig = btn.innerHTML;
         btn.innerHTML = '<i class="fas fa-check"></i><span>Añadido</span>';
         btn.style.background = 'var(--success)'; btn.style.color = 'white';
