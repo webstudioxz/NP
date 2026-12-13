@@ -139,6 +139,7 @@ router.get('/platform-homepage', async (_req, res) => {
                 description: String(store.descripcion || '').slice(0, 300),
                 icon: String(store.icono || '🛍️').slice(0, 12),
                 type: store.configuracion?.tipo === 'reserva' ? 'RESERVAS ONLINE' : 'E-COMMERCE & RETAIL',
+                image: (() => { const raw = store.configuracion?.branding?.logo_url; if (typeof raw !== 'string' || raw.length > 2048) return ''; try { const parsed = new URL(raw); return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : ''; } catch { return ''; } })(),
                 url: '/tienda/' + encodeURIComponent(store.id)
             }));
         }
