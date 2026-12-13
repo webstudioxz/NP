@@ -486,6 +486,9 @@
             document.body.style.overflow = 'hidden';
             if (type === 'platform') loadPlatformInfo();
         }
+        if (new URLSearchParams(window.location.search).get('open') === 'plans') {
+            openOverlay('plans');
+        }
 
         async function loadPlatformInfo() {
             const container = document.getElementById('platformContactContent');
