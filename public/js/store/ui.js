@@ -173,9 +173,15 @@ window.StoreUI = {
             button.onclick = () => move(button.dataset.lookbookDirection === 'next' ? 1 : -1);
         });
         const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (track._lookbookPauseHandler) {
+            ['pointerdown', 'touchstart', 'wheel', 'focusin'].forEach(eventName => track.removeEventListener(eventName, track._lookbookPauseHandler));
+        }
+        let interactionUntil = 0;
+        track._lookbookPauseHandler = () => { interactionUntil = Date.now() + 6500; };
+        ['pointerdown', 'touchstart', 'wheel', 'focusin'].forEach(eventName => track.addEventListener(eventName, track._lookbookPauseHandler, { passive: true }));
         if (!reducedMotion) {
             track._lookbookTimer = window.setInterval(() => {
-                if (!section.matches(':hover') && !track.contains(document.activeElement)) move(1);
+                if (!section.matches(':hover') && !track.contains(document.activeElement) && Date.now() > interactionUntil) move(1);
             }, 4200);
         }
     },
@@ -214,7 +220,7 @@ window.StoreUI = {
             return;
         }
         document.getElementById('bookingStorefront')?.remove();
-        this.renderEditorialLookbook(currentCategory === 'todos' ? products : products.filter(product => (product.categoria || 'otros') === currentCategory));
+        this.renderEditorialLookbook(products);
         this.renderExclusiveCapsule(products);
         this.destroyCategoryCarousels();
         const container = document.getElementById('dynamicContent');
@@ -467,7 +473,7 @@ window.StoreUI = {
                     <div class="card-title-row">
                         <h3 class="card-title">${safeName}</h3>
                         <div class="card-rating" aria-label="Valoración ${avg} de 5">
-                            <span class="stars" aria-hidden="true">${'★'.repeat(Math.max(0, Math.min(5, Math.round(Number(avg)))))}${'☆'.repeat(5 - Math.max(0, Math.min(5, Math.round(Number(avg)))))}</span><span class="rating-value">${avg}</span>
+                            <span class="stars" aria-hidden="true">${'★'.repeat(Math.max(1, Math.min(5, Math.round(Number(avg)))))}${'☆'.repeat(5 - Math.max(1, Math.min(5, Math.round(Number(avg)))))}</span><span class="rating-value">${avg}</span>
                         </div>
                     </div>
                     <div class="price-box">
