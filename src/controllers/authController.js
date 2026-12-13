@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { createAdminSessionToken, getAdminSession, persistAdminSession, revokeAdminSession, getAdminSessionToken, setAdminSessionCookieValue, clearAdminSessionCookie, isTrustedAdminOrigin } from '../middlewares/auth.js';
 import { supabase } from '../config/supabase.js';
+import { runtimeConfig } from '../config/runtime.js';
 
 const LOGIN_ATTEMPT_ACTION = 'admin_login_failed';
 const LOGIN_ATTEMPT_RETENTION_MS = 24 * 60 * 60 * 1000;
@@ -27,7 +28,7 @@ export const login = async (req, res) => {
         if (!isTrustedAdminOrigin(req)) {
             return res.status(403).json({ success: false, error: 'Origen no autorizado.', code: 'ADMIN_CSRF_BLOCKED' });
         }
-        const configuredPassword = process.env.ADMIN_PASSWORD || '';
+        const configuredPassword = runtimeConfig.adminPassword;
         if (!configuredPassword) {
             console.error('[security] ADMIN_PASSWORD no está configurada en el entorno del servidor.');
             return res.status(503).json({ success: false, error: 'Autenticación administrativa no configurada.' });

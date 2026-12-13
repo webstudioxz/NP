@@ -249,14 +249,16 @@ export async function recordSentinelaEvent(supabase, input) {
   return { ok: true };
 }
 
+import { runtimeConfig } from '../config/runtime.js';
+
 let supabaseLogCache = { until: 0, status: 'token_required', events: [] };
 
 async function getSupabaseSecurityLogs() {
   const now = Date.now();
   if (supabaseLogCache.until > now) return supabaseLogCache;
 
-  const token = process.env.SUPABASE_ACCESS_TOKEN;
-  const projectUrl = process.env.SUPABASE_URL;
+  const token = runtimeConfig.supabaseAccessToken;
+  const projectUrl = runtimeConfig.supabase.url;
   if (!token || !projectUrl) {
     supabaseLogCache = { until: now + 30000, status: 'token_required', events: [] };
     return supabaseLogCache;

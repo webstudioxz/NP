@@ -1,11 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
-import dotenv from 'dotenv';
 import { instrumentSupabaseClient } from '../services/sentinelaTracing.js';
+import { runtimeConfig } from './runtime.js';
 
-dotenv.config();
-
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_URL = runtimeConfig.supabase.url;
+const SUPABASE_SERVICE_ROLE_KEY = runtimeConfig.supabase.serviceRoleKey;
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     console.error('❌ ERROR: Faltan credenciales de Supabase');

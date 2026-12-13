@@ -7,7 +7,6 @@ import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 
 import apiRoutes from './src/routes/apiRoutes.js';
@@ -22,19 +21,10 @@ import { instrumentSupabaseClient, sentinelaRequestContext, getSentinelaTraceCon
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
 import { addCalendarMonths, calculateSubscriptionExpiry, getSubscriptionDaysRemaining, isExpiredSubscription, isPermanentExpiry, PERMANENT_EXPIRY } from './src/utils/subscription.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
+import { runtimeConfig } from './src/config/runtime.js';
 
 const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
-
-const envPaths = [
-    path.join(__dirname, '.env'),
-    path.join(__dirname, '../.env'),
-    path.join(process.cwd(), '.env'),
-    path.join(process.cwd(), '../.env')
-];
-for (const p of envPaths) {
-    if (fs.existsSync(p)) { dotenv.config({ path: p }); console.log(`✅ [ENV] ${p}`); break; }
-}
 
 let PROJECT_ROOT = __dirname;
 if (__dirname.endsWith('/src') || __dirname.endsWith('\\src')) PROJECT_ROOT = path.dirname(__dirname);
@@ -45,10 +35,10 @@ if (!fs.existsSync(PUBLIC_PATH)) {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = runtimeConfig.port;
 
 // 🚨 NUEVA VARIABLE DE ENTORNO: URL Base (Configurable desde Render)
-const APP_URL = process.env.APP_URL || 'https://tienda-fg.onrender.com';
+const APP_URL = runtimeConfig.appUrl;
 
 // 🚨 Decirle a Express que confíe en el proxy (necesario para Render)
 app.set('trust proxy', 1);
@@ -66,12 +56,12 @@ app.use((req, res, next) => {
 });
 
 const supabase = instrumentSupabaseClient(createClient(
-    process.env.SUPABASE_URL || 'https://placeholder.supabase.co',
-    process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder'
+    runtimeConfig.supabase.url || 'https://placeholder.supabase.co',
+    runtimeConfig.supabase.serviceRoleKey || 'placeholder'
 ));
 setSupabaseClient(supabase);
 
-const SUPERADMIN_EMAILS = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+const SUPERADMIN_EMAILS = runtimeConfig.superadminEmails;
 
 async function logStoreFlowEvent(input) {
     try {
@@ -836,6 +826,9 @@ app.use((req, res, next) => {
     next();
 });
 
+// La portada de tienda se sirve con metadatos del dominio configurado.
+app.get('/index.html', (req, res) => sendHtml(res, 'index.html'));
+
 // Desactivar el index automático para que la ruta raíz decida entre portada institucional y tienda.
 app.use(express.static(PUBLIC_PATH, { index: false }));
 
@@ -844,6 +837,10 @@ function sendHtml(res, filename) {
     let foundPath = null;
     for (const p of posiblesRutas) { if (fs.existsSync(p)) { foundPath = p; break; } }
     if (!foundPath) return res.status(500).send(`<h1>Error 500</h1><p>No encontrado: ${filename}</p>`);
+    if (filename === 'index.html') {
+        const html = fs.readFileSync(foundPath, 'utf8').replace('content="__APP_URL__/"', `content="${APP_URL}/"`);
+        return res.type('html').send(html);
+    }
     res.sendFile(foundPath, (err) => { if (err && !res.headersSent) res.status(500).send('Error'); });
 }
 
@@ -883,10 +880,10 @@ function normalizeDias(dias) {
 
 // ============ PUBLIC CONFIG ============
 app.get('/api/public-config', (req, res) => {
-    if (!process.env.SUPABASE_URL) return res.status(500).json({ error: "Faltan credenciales" });
+    if (!runtimeConfig.supabase.url) return res.status(500).json({ error: "Faltan credenciales" });
     res.json({
-        supabaseUrl: process.env.SUPABASE_URL,
-        supabaseAnonKey: process.env.SUPABASE_ANON_KEY,
+        supabaseUrl: runtimeConfig.supabase.url,
+        supabaseAnonKey: runtimeConfig.supabase.anonKey,
         appUrl: APP_URL
     });
 });
@@ -1012,7 +1009,7 @@ app.get('/api/check-device', (req, res) => {
 });
 
 // ============ PUSH ============
-app.get('/api/push/public-key', (req, res) => res.json({ publicKey: process.env.VAPID_PUBLIC_KEY }));
+app.get('/api/push/public-key', (req, res) => res.json({ publicKey: runtimeConfig.vapid.publicKey }));
 
 app.get('/api/push/check', requireOwnerOrAdmin, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -2270,8 +2267,8 @@ app.post('/api/superadmin/tiendas/:id/cancelar', async (req, res) => {
 });
 
 app.get('/api/public/auth-config', (req, res) => {
-    const url = process.env.SUPABASE_URL || '';
-    const anonKey = process.env.SUPABASE_ANON_KEY || '';
+    const url = runtimeConfig.supabase.url;
+    const anonKey = runtimeConfig.supabase.anonKey;
     if (!url || !anonKey) return res.status(503).json({ success: false, error: 'Falta configurar SUPABASE_URL o SUPABASE_ANON_KEY en Render.' });
     return res.json({ url, anonKey });
 });
@@ -2674,10 +2671,11 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         };
         if (features !== undefined) {
             if (!features || typeof features !== 'object' || Array.isArray(features) ||
-                typeof features.whatsapp_agent !== 'boolean') {
+                typeof features.whatsapp_agent !== 'boolean' ||
+                typeof features.pos !== 'boolean') {
                 return res.status(400).json({ success: false, error: 'Permisos del plan inválidos' });
             }
-            payload.features = { whatsapp_agent: features.whatsapp_agent };
+            payload.features = { whatsapp_agent: features.whatsapp_agent, pos: features.pos };
         }
         const { error } = await supabase.from('plans').upsert({ id, ...payload });
         if (error) throw error;

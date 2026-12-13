@@ -13,6 +13,7 @@ import { getAdminSession, getAdminSessionToken } from '../middlewares/auth.js';
 
 import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
+import { runtimeConfig } from '../config/runtime.js';
 import { generateCatalogReply, generateReservationReply, generatePlatformReply } from '../services/agentConversationEngine.js';
 
 async function getAgentAccessibleStore(req, storeId, columns = 'id') {
@@ -1220,7 +1221,7 @@ router.post('/solicitar-upgrade-plan', requireSupabaseAuth, async (req, res) => 
     }
 });
 
-router.get('/push/public-key', (req, res) => res.json({ publicKey: process.env.VAPID_PUBLIC_KEY }));
+router.get('/push/public-key', (req, res) => res.json({ publicKey: runtimeConfig.vapid.publicKey }));
 
 
 

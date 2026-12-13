@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import { URL } from 'url';
 import sharp from 'sharp';
 import { supabase } from '../config/supabase.js';
+import { runtimeConfig } from '../config/runtime.js';
 
 // Defensa adicional: SVG no forma parte de los formatos admitidos.
 // Bloquear su decodificador impide que una carga manipulada active el parser SVG.
@@ -97,10 +98,10 @@ export async function rebuildImage(file) {
 }
 
 function getTrustedStorageObjectPath(imageUrl) {
-    if (typeof imageUrl !== 'string' || !imageUrl || !process.env.SUPABASE_URL) return null;
+    if (typeof imageUrl !== 'string' || !imageUrl || !runtimeConfig.supabase.url) return null;
 
     try {
-        const trustedOrigin = new URL(process.env.SUPABASE_URL).origin;
+        const trustedOrigin = new URL(runtimeConfig.supabase.url).origin;
         const parsed = new URL(imageUrl);
 
         if (parsed.origin !== trustedOrigin || parsed.username || parsed.password) return null;

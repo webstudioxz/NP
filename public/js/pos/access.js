@@ -23,6 +23,19 @@
         form.querySelectorAll('button,input').forEach(element => { element.disabled = value; });
     }
 
+    function showUnavailable(message) {
+        gate.hidden = false;
+        app.hidden = true;
+        app.setAttribute('aria-hidden', 'true');
+        activationForm.hidden = true;
+        loginForm.hidden = true;
+        registerForm.hidden = true;
+        showRegisterButton.hidden = true;
+        showLoginButton.hidden = true;
+        changeDeviceButton.hidden = true;
+        setStatus(message, true);
+    }
+
     function showActivation() {
         gate.hidden = false;
         app.hidden = true;
@@ -89,7 +102,11 @@
             headers: { ...(options.headers || {}) }
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok || data.success === false) throw new Error(data.error || 'No se pudo completar la operación.');
+        if (!response.ok || data.success === false) {
+            const error = new Error(data.error || 'No se pudo completar la operación.');
+            error.code = data.code || null;
+            throw error;
+        }
         return data;
     }
 
@@ -192,6 +209,10 @@
                 else showRegister();
             } else showActivation();
         } catch (error) {
+            if (error.code === 'POS_NOT_ENTITLED') {
+                showUnavailable('Esta tienda no tiene el POS habilitado. La Administración Central debe autorizar esta función en el plan correspondiente.');
+                return;
+            }
             showActivation();
             setStatus(error.message || 'No se pudo comprobar el dispositivo.', true);
         }

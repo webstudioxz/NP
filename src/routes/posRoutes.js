@@ -4,6 +4,8 @@ import { promisify } from 'node:util';
 import { supabase } from '../config/supabase.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
 import { requireAuth } from '../middlewares/auth.js';
+import { getStorePlanEntitlements } from '../services/planEntitlements.js';
+import { runtimeConfig } from '../config/runtime.js';
 
 const router = express.Router();
 const scrypt = promisify(scryptCallback);
@@ -23,7 +25,7 @@ function getCookie(req, name) {
 }
 
 function setCookie(res, req, name, value, maxAgeSeconds) {
-    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || runtimeConfig.nodeEnv === 'production';
     const attributes = `Path=/api/pos; Max-Age=${maxAgeSeconds}; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`;
     const current = res.getHeader('Set-Cookie');
     const values = Array.isArray(current) ? current : current ? [current] : [];
@@ -39,7 +41,7 @@ function isSameOrigin(req) {
     const origin = req.get('origin');
     if (!origin) return false;
     try {
-        const expected = new URL(process.env.APP_URL || 'https://tienda-fg.onrender.com').origin;
+        const expected = new URL(runtimeConfig.appUrl).origin;
         return new URL(origin).origin === expected;
     } catch {
         return false;
@@ -48,6 +50,11 @@ function isSameOrigin(req) {
 
 function validStoreId(value) {
     return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
+}
+
+async function hasPosEntitlement(storeId) {
+    const entitlements = await getStorePlanEntitlements(supabase, storeId);
+    return entitlements.exists && entitlements.features.pos === true;
 }
 
 async function getOwnedSalesStore(req, storeId) {
@@ -61,6 +68,7 @@ async function getOwnedSalesStore(req, storeId) {
     const { data, error } = await query.maybeSingle();
     if (error) throw error;
     if (!data || (data.configuracion?.tipo || data.tipo) === 'reserva') return null;
+    if (!await hasPosEntitlement(storeId)) return null;
     return data;
 }
 
@@ -78,7 +86,7 @@ function requireSameOrigin(req, res, next) {
 }
 
 function getIpBucket(req, storeId) {
-    const secret = process.env.POS_RATE_LIMIT_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+    const secret = runtimeConfig.posRateLimitSecret || runtimeConfig.supabase.serviceRoleKey;
     if (!secret) throw new Error('POS_RATE_LIMIT_SECRET_MISSING');
     const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 128);
     return createHmac('sha256', secret).update(`${storeId}:${ip}`).digest('hex');
@@ -131,6 +139,10 @@ async function getActivePosSession(req, storeId = null) {
     if (!device || device.status !== 'active' || !deviceToken || device.device_token_hash !== sha256(deviceToken)) return null;
     if (!worker || worker.status !== 'active' || worker.deleted_at || worker.store_id !== session.store_id) return null;
     if (!store || (store.configuracion?.tipo || store.tipo) === 'reserva') return null;
+    if (!await hasPosEntitlement(store.id)) {
+        await supabase.from('pos_sessions').update({ revoked_at: new Date().toISOString() }).eq('id', session.id).is('revoked_at', null);
+        return null;
+    }
     if (worker.store_id && session.store_id !== store.id) return null;
     return { session, device, worker, store };
 }
@@ -228,6 +240,7 @@ router.post('/workers', requireSameOrigin, async (req, res) => {
     try {
         const storeId = req.body?.storeId;
         if (!validStoreId(storeId)) return res.status(400).json({ success: false, error: 'Tienda inválida.' });
+        if (!await hasPosEntitlement(storeId)) return res.status(403).json({ success: false, error: 'El POS no está incluido o autorizado para esta tienda.', code: 'POS_NOT_ENTITLED' });
         const device = await getActiveDevice(req, storeId);
         if (!device) return res.status(403).json({ success: false, error: 'Este dispositivo no está autorizado.' });
         const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
@@ -309,6 +322,7 @@ router.get('/device', async (req, res) => {
     try {
         const storeId = typeof req.query.storeId === 'string' ? req.query.storeId : null;
         if (!validStoreId(storeId)) return res.status(400).json({ success: false, error: 'Tienda inválida.' });
+        if (!await hasPosEntitlement(storeId)) return res.status(403).json({ success: false, error: 'El POS no está incluido o autorizado para esta tienda.', code: 'POS_NOT_ENTITLED' });
         const device = await getActiveDevice(req, storeId);
         let hasWorkers = false;
         if (device) {
@@ -330,6 +344,7 @@ router.post('/activate', requireSameOrigin, async (req, res) => {
         const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
         const deviceName = typeof req.body?.deviceName === 'string' ? req.body.deviceName.trim().slice(0, 120) : 'Dispositivo POS';
         if (!validStoreId(storeId) || !/^[A-HJ-NP-Z2-9]{8}$/.test(code)) return res.status(400).json({ success: false, error: 'El código debe tener 8 caracteres alfanuméricos.' });
+        if (!await hasPosEntitlement(storeId)) return res.status(403).json({ success: false, error: 'El POS no está incluido o autorizado para esta tienda.', code: 'POS_NOT_ENTITLED' });
         const bucketHash = getIpBucket(req, `activation:${storeId}`);
         const { data: allowed, error: limitError } = await supabase.rpc('consume_pos_activation_attempt', { p_bucket_hash: bucketHash, p_now: new Date().toISOString() });
         if (limitError) throw limitError;
@@ -356,6 +371,7 @@ router.post('/login', requireSameOrigin, async (req, res) => {
         const storeId = req.body?.storeId;
         const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
         const password = typeof req.body?.password === 'string' ? req.body.password : '';
+        if (!validStoreId(storeId) || !await hasPosEntitlement(storeId)) return res.status(403).json({ success: false, error: 'El POS no está incluido o autorizado para esta tienda.', code: 'POS_NOT_ENTITLED' });
         const device = await getActiveDevice(req, storeId);
         if (!device) return res.status(401).json({ success: false, error: 'Este dispositivo no está autorizado. Solicita un código al propietario.' });
         if (!validStoreId(storeId) || !/^[a-z0-9._-]{3,40}$/.test(username) || password.length > 128) return res.status(401).json({ success: false, error: 'Usuario o contraseña incorrectos.' });

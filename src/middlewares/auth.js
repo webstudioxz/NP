@@ -1,14 +1,15 @@
 import crypto from 'node:crypto';
 import { supabase } from '../config/supabase.js';
+import { runtimeConfig } from '../config/runtime.js';
 import { recordSentinelaStage } from '../services/sentinelaTracing.js';
 
 function getSigningKey() {
-    const secret = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || '';
+    const secret = runtimeConfig.adminSessionSecret || runtimeConfig.adminPassword;
     return secret ? crypto.createHash('sha256').update('tienda-fg:admin-session:v1:' + secret, 'utf8').digest() : null;
 }
 
 export function getAdminAuthFingerprint() {
-    const secret = process.env.ADMIN_PASSWORD || '';
+    const secret = runtimeConfig.adminPassword;
     return secret ? crypto.createHash('sha256').update(secret, 'utf8').digest('hex') : null;
 }
 
@@ -28,13 +29,13 @@ export function getAdminSessionToken(req) {
 
 export function setAdminSessionCookieValue(res, token, expiry, req) {
     const maxAge = Math.max(0, Math.min(30 * 24 * 60 * 60 * 1000, Number(expiry) - Date.now()));
-    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || runtimeConfig.nodeEnv === 'production';
     const attributes = `Path=/; Max-Age=${Math.floor(maxAge / 1000)}; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`;
     res.setHeader('Set-Cookie', `${ADMIN_SESSION_COOKIE}=${token}; ${attributes}`);
 }
 
 export function clearAdminSessionCookie(res, req) {
-    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' || runtimeConfig.nodeEnv === 'production';
     res.setHeader('Set-Cookie', `${ADMIN_SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`);
 }
 
@@ -42,7 +43,7 @@ export function isTrustedAdminOrigin(req) {
     const origin = req.get('origin');
     if (!origin) return false;
     try {
-        const expected = new URL(process.env.APP_URL || 'https://tienda-fg.onrender.com').origin;
+        const expected = new URL(runtimeConfig.appUrl).origin;
         return new URL(origin).origin === expected;
     } catch {
         return false;

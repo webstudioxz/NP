@@ -1,4 +1,5 @@
 import { recordSentinelaStage } from '../services/sentinelaTracing.js';
+import { runtimeConfig } from '../config/runtime.js';
 
 export const createSupabaseAuthMiddleware = (client) => async (req, res, next) => {
     const authorization = typeof req.headers.authorization === 'string'
@@ -43,7 +44,7 @@ export const createSupabaseAuthMiddleware = (client) => async (req, res, next) =
 
         req.user = data.user;
         await recordSentinelaStage({ stage: 'account_security_verified', state: 'completed', department: 'security' });
-        const centralAdmins = (process.env.SUPERADMIN_EMAILS || '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
+        const centralAdmins = runtimeConfig.superadminEmails;
         req.isCentralAdmin = centralAdmins.includes(String(data.user.email || '').trim().toLowerCase());
         return next();
     } catch (error) {

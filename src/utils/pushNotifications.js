@@ -1,11 +1,12 @@
 import webpush from 'web-push';
 import { supabase } from '../config/supabase.js';
+import { runtimeConfig } from '../config/runtime.js';
 
 function configurarVapid() {
     try {
-        const publicKey = process.env.VAPID_PUBLIC_KEY?.trim().replace(/\s/g, '');
-        const privateKey = process.env.VAPID_PRIVATE_KEY?.trim().replace(/\s/g, '');
-        const subject = process.env.VAPID_SUBJECT || 'mailto:webstudioxz@gmail.com';
+        const publicKey = runtimeConfig.vapid.publicKey.trim().replace(/\s/g, '');
+        const privateKey = runtimeConfig.vapid.privateKey.trim().replace(/\s/g, '');
+        const subject = runtimeConfig.vapid.subject;
 
         if (!publicKey || !privateKey) return false;
         webpush.setVapidDetails(subject, publicKey, privateKey);

@@ -785,7 +785,7 @@
                         <button class="btn btn-outline-primary" onclick="copiarInput('miUrlAdmin')" aria-label="Copiar URL del panel de administración"><i class="fas fa-copy"></i></button>
                     </div>
                 </div>
-                <div class="mb-0" id="miUrlPosGroup">
+                <div class="mb-0" id="miUrlPosGroup" style="display:none;">
                     <label class="form-label">🧾 URL Punto de venta (POS)</label>
                     <div class="d-flex gap-2 flex-wrap">
                         <input type="text" id="miUrlPos" class="form-control flex-grow-1" readonly>
@@ -1481,9 +1481,7 @@
             document.getElementById('miUrlTienda').value = `${baseUrl}/?tienda=${myStore.id}`;
             document.getElementById('miUrlAdmin').value = `${baseUrl}/admin-cliente?tienda=${myStore.id}`;
             document.getElementById('miUrlPos').value = `${baseUrl}/pos.html?tienda=${encodeURIComponent(myStore.id)}`;
-            document.getElementById('miUrlPosGroup').style.display = myStore.configuracion?.tipo === 'reserva' ? 'none' : '';
-            document.getElementById('cardPOSAccess').style.display = myStore.configuracion?.tipo === 'reserva' ? 'none' : '';
-            if (myStore.configuracion?.tipo !== 'reserva') { void cargarDispositivosPOS(); void cargarTrabajadoresPOS(); }
+            void configurarAccesoPOS();
             document.getElementById('badgePlan').innerText = (myStore.plan || 'prueba').toUpperCase();
             document.getElementById('maxProductos').innerText = `${myStore.max_productos || 10} productos`;
             document.getElementById('fechaVencimiento').innerText = formatOwnerSubscriptionExpiry(myStore.fecha_vencimiento);
@@ -2709,6 +2707,29 @@
         const n = normalizePhone(o.telefono);
         if (!n) return;
         window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    async function configurarAccesoPOS() {
+        const urlGroup = document.getElementById('miUrlPosGroup');
+        const accessCard = document.getElementById('cardPOSAccess');
+        if (!urlGroup || !accessCard || !myStore?.id || myStore.configuracion?.tipo === 'reserva') {
+            if (urlGroup) urlGroup.style.display = 'none';
+            if (accessCard) accessCard.style.display = 'none';
+            return;
+        }
+        urlGroup.style.display = 'none';
+        accessCard.style.display = 'none';
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/entitlements?tienda=' + encodeURIComponent(myStore.id), { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron verificar los permisos del POS.');
+            if (data.features?.pos !== true) return;
+            urlGroup.style.display = '';
+            accessCard.style.display = '';
+            await Promise.all([cargarDispositivosPOS(), cargarTrabajadoresPOS()]);
+        } catch (error) {
+            console.warn('[POS] Función no habilitada o permisos no verificables:', error.message);
+        }
     }
 
     async function generarCodigoActivacionPOS() {
