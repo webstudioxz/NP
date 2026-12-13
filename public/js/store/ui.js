@@ -439,6 +439,26 @@ window.StoreUI = {
         }
         if (!state.paused && this.carouselIntervals[carouselId]) this.scheduleCategoryCarousel(carouselId);
     },
+    refreshProductCardData() {
+        document.querySelectorAll('.producto-card[data-product-id]').forEach(card => {
+            const productId = card.dataset.productId;
+            const finalPrice = Number(card.dataset.finalPrice);
+            const priceElement = card.querySelector('.new-price');
+            if (priceElement && Number.isFinite(finalPrice)) priceElement.textContent = this.formatPrice(finalPrice);
+
+            const rating = StoreApp.productRatings?.[productId] || { sum: 0, count: 0 };
+            const count = Number(rating.count) || 0;
+            const average = count > 0 ? ((Number(rating.sum) || 0) / count).toFixed(1) : '0.0';
+            const rounded = Math.max(1, Math.min(5, Math.round(Number(average))));
+            const ratingElement = card.querySelector('.card-rating');
+            if (ratingElement) ratingElement.setAttribute('aria-label', 'Valoración ' + average + ' de 5');
+            const stars = ratingElement?.querySelector('.stars');
+            const value = ratingElement?.querySelector('.rating-value');
+            if (stars) stars.textContent = '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
+            if (value) value.textContent = average;
+        });
+    },
+
     renderProductCard(p, likes = null) {
         const d = Number(p.precio || 0) * (1 - (Number(p.descuento || 0) / 100));
         const available = p.disponible === true || p.disponible === 'true';
@@ -464,7 +484,7 @@ window.StoreUI = {
         }
 
         return `
-            <article class="producto-card" tabindex="0" aria-label="Ver detalles del producto" aria-haspopup="dialog" onclick="if (!event.target.closest('button, a, input, select, textarea')) StoreApp.openProductModal(${productId})" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); StoreApp.openProductModal(${productId}); }">
+            <article class="producto-card" data-product-id="${productId}" data-final-price="${Number.isFinite(d) ? d : 0}" tabindex="0" aria-label="Ver detalles del producto" aria-haspopup="dialog" onclick="if (!event.target.closest('button, a, input, select, textarea')) StoreApp.openProductModal(${productId})" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); StoreApp.openProductModal(${productId}); }">
                 <div class="card-img-wrapper">
                     <span class="availability-badge ${available ? 'badge-available' : 'badge-soldout'}">${available ? '<i class="fas fa-check-circle"></i> Disponible' : '<i class="fas fa-circle-xmark"></i> Agotado'}</span>
                     <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop';this.alt='Imagen no disponible'">

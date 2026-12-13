@@ -161,7 +161,9 @@ window.StoreApp = {
                 if (Number.isFinite(usdRate) && usdRate > 0) StoreUI.exchangeRates.USD = 1 / usdRate;
                 if (Number.isFinite(eurRate) && eurRate > 0) StoreUI.exchangeRates.EUR = 1 / eurRate;
             }
-            this.renderContent();
+            // Refrescar solo datos variables: reconstruir todas las tarjetas
+            // reiniciaba carruseles y provocaba trabajo de layout durante el scroll.
+            StoreUI.refreshProductCardData();
             try { StoreUI.updateCartUI(); } catch (error) {}
         }).catch(error => console.warn('[StoreApp] Datos secundarios no disponibles:', error));
     },
