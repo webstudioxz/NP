@@ -352,8 +352,9 @@ window.StoreApp = {
         const show = typeof force === 'boolean' ? force : !cart.classList.contains('mostrar');
         cart.classList.toggle('mostrar', show);
         const menuActive = document.getElementById('sideMenu')?.classList.contains('mostrar');
+        const productModalActive = document.getElementById('productModal')?.classList.contains('active');
         overlay.classList.toggle('mostrar', show || menuActive);
-        document.body.style.overflow = (show || menuActive) ? 'hidden' : '';
+        document.body.style.overflow = (show || menuActive || productModalActive) ? 'hidden' : '';
         if (show) {
             document.getElementById('cartItemsView').style.display = 'flex';
             document.getElementById('checkoutFormView').style.display = 'none';
@@ -947,10 +948,14 @@ window.StoreApp = {
     // ============================================================
     addToCartFromModal(id) {
         if (this.isBookingMode || this.storeReadOnly) return;
-        const qty = parseInt(document.getElementById('modalQty')?.innerText || 1);
+        const qty = Math.max(1, parseInt(document.getElementById('modalQty')?.innerText || 1, 10) || 1);
         const sourceImage = document.querySelector('#modalBody .modal-product-image img');
-        this.addToCart(id, qty, sourceImage);
-        this.closeProductModal();
+        const addButton = document.querySelector('#modalBody .modal-btn-add');
+        const modalCartIcon = addButton?.querySelector('i');
+        if (!this.addToCart(id, qty, sourceImage, modalCartIcon)) return;
+        if (addButton) addButton.disabled = true;
+        // Mantiene el modal visible mientras el producto llega al icono Añadir.
+        window.setTimeout(() => this.closeProductModal(), 820);
     },
 
     addToCartFromCard(id, btn) {
@@ -963,30 +968,34 @@ window.StoreApp = {
         setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; btn.style.color = ''; }, 1200);
     },
 
-    animateProductIntoCart(product, sourceImage) {
-        const cartButton = document.getElementById(window.matchMedia('(min-width:700px)').matches ? 'cartBtnDesktop' : 'cartBtn');
-        const target = cartButton?.querySelector('i');
-        if (!cartButton || !target || !sourceImage?.getBoundingClientRect || !product?.imagen || !window.Element.prototype.animate) return;
+    animateProductIntoCart(product, sourceImage, targetElement = null) {
+        const cartButton = targetElement ? targetElement.closest('.modal-btn-add') : document.getElementById(window.matchMedia('(min-width:700px)').matches ? 'cartBtnDesktop' : 'cartBtn');
+        const target = targetElement || cartButton?.querySelector('i');
+        if (!cartButton || !target || !sourceImage?.getBoundingClientRect || !window.Element.prototype.animate) return false;
         const from = sourceImage.getBoundingClientRect();
         const to = target.getBoundingClientRect();
-        if (!from.width || !from.height || !to.width || !to.height) return;
+        if (!from.width || !from.height || !to.width || !to.height) return false;
 
         const flyer = document.createElement('img');
+        const imageScale = Math.min(1, 140 / Math.max(from.width, from.height));
+        const flyerWidth = from.width * imageScale;
+        const flyerHeight = from.height * imageScale;
         flyer.className = 'cart-product-flight';
         flyer.src = sourceImage.currentSrc || sourceImage.src;
         flyer.alt = '';
         flyer.setAttribute('aria-hidden', 'true');
         Object.assign(flyer.style, {
-            position: 'fixed', left: `${from.left}px`, top: `${from.top}px`,
-            width: `${Math.min(from.width, 150)}px`, height: `${Math.min(from.height, 150)}px`,
-            objectFit: 'cover', borderRadius: '12px', zIndex: '10001', pointerEvents: 'none',
+            position: 'fixed', left: `${from.left + (from.width - flyerWidth) / 2}px`, top: `${from.top + (from.height - flyerHeight) / 2}px`,
+            width: `${flyerWidth}px`, height: `${flyerHeight}px`,
+            objectFit: 'contain', borderRadius: '12px', zIndex: '10001', pointerEvents: 'none',
             margin: '0', padding: '0', boxShadow: '0 12px 30px rgba(4,25,45,.28)',
             transformOrigin: 'center center'
         });
         document.body.appendChild(flyer);
-        cartButton.classList.remove('cart-animating');
+        const animationClass = targetElement ? 'modal-cart-animating' : 'cart-animating';
+        cartButton.classList.remove(animationClass);
         void cartButton.offsetWidth;
-        cartButton.classList.add('cart-animating');
+        cartButton.classList.add(animationClass);
         const startX = from.left + from.width / 2;
         const startY = from.top + from.height / 2;
         const endX = to.left + to.width / 2;
@@ -1000,20 +1009,24 @@ window.StoreApp = {
             { transform: `translate(${dx}px,${dy}px) scale(${scale}) rotate(12deg)`, opacity: .15, borderRadius: '50%'}
         ], { duration: 680, easing: 'cubic-bezier(.22,.75,.25,1)', fill: 'forwards' });
         animation.finished.catch(() => {}).finally(() => flyer.remove());
-        window.setTimeout(() => cartButton.classList.remove('cart-animating'), 720);
+        window.setTimeout(() => cartButton.classList.remove(animationClass), 760);
+        return true;
     },
 
-    addToCart(id, qty, sourceImage = null) {
-        if (this.isBookingMode || this.storeReadOnly) return;
+    addToCart(id, qty, sourceImage = null, targetElement = null) {
+        if (this.isBookingMode || this.storeReadOnly) return false;
         const p = this.products.find(x => x.id == id);
-        if (!p) return;
+        if (!p) return false;
         const r = Cart.add(p, qty);
         if (r.success) {
             StoreUI.updateCartUI();
             this.toggleCart(false);
-            this.animateProductIntoCart(p, sourceImage);
+            this.animateProductIntoCart(p, sourceImage, targetElement);
             StoreUI.showToast(`${StoreUtils.escapeHtml(p.nombre)} agregado`);
-        } else StoreUI.showToast(r.message, 'error');
+            return true;
+        }
+        StoreUI.showToast(r.message, 'error');
+        return false;
     },
 
     modifyCartQty(idx, delta) {

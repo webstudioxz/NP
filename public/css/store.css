@@ -496,13 +496,19 @@ body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
 .cart-animating::after{content:"";position:absolute;inset:3px;border:2px solid rgba(56,189,248,0);border-radius:inherit;animation:cart-bag-glow .72s ease-out;pointer-events:none}
 .cart-animating i{transform-origin:50% 20%;animation:cart-bag-mouth .72s cubic-bezier(.22,.75,.25,1);filter:drop-shadow(0 2px 5px rgba(2,132,199,.28))}
 .cart-animating .cart-badge{animation:cart-bag-count .72s ease-out}
+.modal-btn-add.modal-cart-animating{position:relative;isolation:isolate;animation:modal-cart-impact .76s cubic-bezier(.22,.75,.25,1)}
+.modal-btn-add.modal-cart-animating::after{content:"";position:absolute;inset:3px;border:2px solid rgba(255,255,255,0);border-radius:inherit;animation:modal-cart-flash .76s ease-out;pointer-events:none}
+.modal-btn-add.modal-cart-animating i{transform-origin:50% 60%;animation:modal-cart-icon .76s cubic-bezier(.22,.75,.25,1)}
 .cart-product-flight{will-change:transform,opacity;backface-visibility:hidden}
 @keyframes cart-bag-open{0%,100%{transform:scale(1)}20%{transform:scale(1.16) translateY(-3px)}48%{transform:scale(.94) translateY(1px)}72%{transform:scale(1.07)} }
 @keyframes cart-bag-flap{0%,100%{transform:perspective(40px) rotateX(0);opacity:0}22%,48%{transform:perspective(40px) rotateX(-48deg);opacity:1}75%{transform:perspective(40px) rotateX(12deg);opacity:.8}}
 @keyframes cart-bag-mouth{0%,100%{transform:rotate(0) scale(1)}22%{transform:rotate(-18deg) scale(1.18)}48%{transform:rotate(9deg) scale(.94)}72%{transform:rotate(-5deg) scale(1.06)}}
 @keyframes cart-bag-count{0%,100%{transform:scale(1)}35%{transform:scale(1.45)}65%{transform:scale(.9)}}
+@keyframes modal-cart-impact{0%,100%{transform:scale(1)}22%{transform:scale(1.055)}48%{transform:scale(.97)}72%{transform:scale(1.025)}}
+@keyframes modal-cart-icon{0%,100%{transform:translateY(0) rotate(0) scale(1)}24%{transform:translateY(-5px) rotate(-12deg) scale(1.2)}48%{transform:translateY(1px) rotate(8deg) scale(.92)}72%{transform:translateY(-1px) rotate(0) scale(1.08)}}
+@keyframes modal-cart-flash{0%{border-color:rgba(255,255,255,0);transform:scale(.8);opacity:0}38%{border-color:rgba(255,255,255,.85);transform:scale(1.03);opacity:1}100%{border-color:rgba(255,255,255,0);transform:scale(1.15);opacity:0}}
 @keyframes cart-bag-glow{0%{border-color:rgba(56,189,248,0);transform:scale(.72);opacity:0}38%{border-color:rgba(56,189,248,.9);transform:scale(1.08);opacity:1}100%{border-color:rgba(56,189,248,0);transform:scale(1.28);opacity:0}}
-@media(prefers-reduced-motion:reduce){.cart-animating,.cart-animating::before,.cart-animating::after,.cart-animating i,.cart-animating .cart-badge{animation:none!important}.cart-product-flight{display:none!important}}
+@media(prefers-reduced-motion:reduce){.cart-animating,.cart-animating::before,.cart-animating::after,.cart-animating i,.cart-animating .cart-badge,.modal-btn-add.modal-cart-animating,.modal-btn-add.modal-cart-animating::after,.modal-btn-add.modal-cart-animating i{animation:none!important}.cart-product-flight{display:none!important}}
 
 /* Ajustes de modal, notificaciones y accesibilidad */
 .product-modal-content #modalBody .modal-product-image{background:#F5F6FB}
