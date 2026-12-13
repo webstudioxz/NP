@@ -1574,7 +1574,29 @@
             <div class="col-lg-6"><div class="card h-100"><div class="card-header"><span><i class="fas fa-building-columns me-2"></i>Continuidad y transferencia empresarial</span></div><div class="card-body"><p>La futura transferencia de la empresa operadora o de activos se documentará en un expediente corporativo separado. No forma parte de la venta de una tienda.</p><span class="badge bg-secondary">Proceso corporativo separado</span></div></div></div>
         </div>
         <div class="card mt-3"><div class="card-header"><span><i class="fas fa-list-check me-2"></i>Controles obligatorios antes de habilitar una entrega</span></div><div class="card-body"><ol class="mb-0"><li>Verificar comprador, tienda y contrato; confirmar los derechos autorizados.</li><li>Identificar y separar componentes exportables del núcleo compartido.</li><li>Excluir secretos, credenciales, datos de terceros y herramientas internas.</li><li>Revisar dependencias, licencias y obligaciones de atribución.</li><li>Construir el paquete en entorno aislado y reproducible.</li><li>Probar instalación, funciones y seguridad antes de la aprobación final.</li><li>Entregar mediante enlace privado temporal y registrar versión, hash y destinatario.</li></ol></div></div>
-        <div class="card mt-3"><div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-3"><div><strong>Estado del módulo</strong><div class="text-muted small">Fase inicial: reglas comerciales e interfaz de control preparadas. No existen todavía expedientes ni paquetes descargables.</div></div><button class="btn btn-outline-secondary" type="button" disabled title="Se habilitará después de implementar y validar el exportador"><i class="fas fa-lock me-1"></i> Generar paquete — próximamente</button></div></div>
+        <div class="card mt-3">
+            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2"><span><i class="fas fa-folder-plus me-2"></i>Nuevo expediente comercial</span><span class="badge bg-secondary">Borrador · sin descarga</span></div>
+            <div class="card-body">
+                <form id="codeDeliveryCreateForm" class="row g-3">
+                    <div class="col-md-6"><label class="form-label" for="deliveryBuyerName">Nombre del comprador *</label><input class="form-control" id="deliveryBuyerName" maxlength="180" required autocomplete="name"></div>
+                    <div class="col-md-6"><label class="form-label" for="deliveryBuyerEmail">Correo electrónico</label><input class="form-control" id="deliveryBuyerEmail" type="email" maxlength="254" autocomplete="email"></div>
+                    <div class="col-md-4"><label class="form-label" for="deliveryBuyerType">Tipo de comprador</label><select class="form-select" id="deliveryBuyerType"><option value="individual">Persona</option><option value="business">Empresa</option><option value="reseller">Distribuidor</option></select></div>
+                    <div class="col-md-4"><label class="form-label" for="deliveryStoreId">ID de tienda (opcional)</label><input class="form-control" id="deliveryStoreId" maxlength="80" placeholder="Identificador de la tienda"></div>
+                    <div class="col-md-4"><label class="form-label" for="deliveryBuyerPhone">Teléfono</label><input class="form-control" id="deliveryBuyerPhone" maxlength="40" autocomplete="tel"></div>
+                    <div class="col-md-6"><label class="form-label" for="deliveryMode">Modalidad comercial *</label><select class="form-select" id="deliveryMode" required><option value="hosted_service">Servicio alojado</option><option value="independent_code">Código independiente</option><option value="code_installation">Código + instalación</option><option value="code_maintenance">Código + mantenimiento</option><option value="code_installation_maintenance">Código + instalación y mantenimiento</option></select></div>
+                    <div class="col-md-3"><label class="form-label" for="deliveryAmount">Importe acordado</label><input class="form-control" id="deliveryAmount" type="number" min="0" max="999999999999.99" step="0.01" value="0"></div>
+                    <div class="col-md-3"><label class="form-label" for="deliveryCurrency">Moneda</label><select class="form-select" id="deliveryCurrency"><option>USD</option><option>EUR</option><option>CUP</option><option>MXN</option></select></div>
+                    <div class="col-12"><label class="form-label" for="deliveryNotes">Notas internas</label><textarea class="form-control" id="deliveryNotes" rows="2" maxlength="4000"></textarea></div>
+                    <div class="col-12 d-flex justify-content-end"><button class="btn btn-primary" type="submit" id="deliveryCreateButton"><i class="fas fa-save me-1"></i> Crear borrador</button></div>
+                </form>
+            </div>
+        </div>
+        <div class="card mt-3">
+            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2"><span><i class="fas fa-folder-open me-2"></i>Expedientes registrados</span><div class="d-flex gap-2"><select id="deliveryStatusFilter" class="form-select form-select-sm" aria-label="Filtrar por estado" style="max-width:190px"><option value="">Todos los estados</option><option value="draft">Borrador</option><option value="pending_payment">Pendiente de pago</option><option value="paid">Pagado</option><option value="under_review">En revisión</option><option value="approved">Aprobado</option><option value="delivered">Entregado</option><option value="cancelled">Cancelado</option></select><button class="btn btn-sm btn-outline-secondary" type="button" onclick="loadCodeDeliveryCases()"><i class="fas fa-rotate"></i> Actualizar</button></div></div>
+            <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Expediente</th><th>Comprador</th><th>Modalidad</th><th>Importe</th><th>Estado</th><th>Creado</th><th>Acciones</th></tr></thead><tbody id="deliveryCasesBody"><tr><td colspan="7" class="text-center text-muted py-4">Abre esta sección para cargar los expedientes.</td></tr></tbody></table></div>
+            <div id="deliveryEventsPanel" class="card-body border-top" style="display:none;"></div>
+        </div>
+        <div class="card mt-3"><div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-3"><div><strong>Estado del módulo</strong><div class="text-muted small">La gestión de expedientes está activa. La verificación de pagos, aprobación contractual y exportación segura se implementarán como fases separadas.</div></div><button class="btn btn-outline-secondary" type="button" disabled title="El exportador permanece bloqueado hasta completar sus controles"><i class="fas fa-lock me-1"></i> Generar paquete — bloqueado</button></div></div>
     </div>
 
     <!-- DATOS DE PAGO (PREMIUM) -->
@@ -2430,6 +2452,8 @@ function estadoBadgeTienda(t) {
     return '<span class="badge-activa"><i class="fas fa-check"></i> Activa</span>';
 }
 
+document.getElementById('codeDeliveryCreateForm')?.addEventListener('submit', createCodeDeliveryCase);
+document.getElementById('deliveryStatusFilter')?.addEventListener('change', loadCodeDeliveryCases);
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const password = document.getElementById('passInput').value;
@@ -3347,6 +3371,104 @@ async function loadSentinela() {
     }
 }
 
+
+const DELIVERY_STATUS_LABELS = {
+    draft: 'Borrador', pending_payment: 'Pendiente de pago', paid: 'Pagado',
+    under_review: 'En revisión', approved: 'Aprobado', delivered: 'Entregado', cancelled: 'Cancelado'
+};
+const DELIVERY_MODE_LABELS = {
+    hosted_service: 'Servicio alojado', independent_code: 'Código independiente',
+    code_installation: 'Código + instalación', code_maintenance: 'Código + mantenimiento',
+    code_installation_maintenance: 'Código + instalación y mantenimiento'
+};
+
+async function loadCodeDeliveryCases() {
+    const body = document.getElementById('deliveryCasesBody');
+    if (!body) return;
+    body.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Cargando expedientes…</td></tr>';
+    try {
+        const status = document.getElementById('deliveryStatusFilter')?.value || '';
+        const query = status ? `?status=${encodeURIComponent(status)}` : '';
+        const response = await api(`/api/admin/entregas${query}`);
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudieron cargar los expedientes.');
+        const cases = Array.isArray(result.expedientes) ? result.expedientes : [];
+        if (!cases.length) {
+            body.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No hay expedientes para este filtro.</td></tr>';
+            return;
+        }
+        body.innerHTML = cases.map(item => {
+            const date = item.created_at ? new Date(item.created_at).toLocaleString() : '—';
+            const amount = `${Number(item.amount || 0).toFixed(2)} ${escapeHtml(item.currency || 'USD')}`;
+            const action = item.status === 'draft'
+                ? `<button class="btn btn-sm btn-outline-primary" type="button" onclick="submitCodeDeliveryCase(${jsArg(item.id)})">Enviar a pago</button>`
+                : '';
+            return `<tr><td><strong>${escapeHtml(item.case_number)}</strong><div class="small text-muted">${escapeHtml(item.id)}</div></td><td>${escapeHtml(item.buyer_name)}<div class="small text-muted">${escapeHtml(item.buyer_email || '')}</div></td><td>${escapeHtml(DELIVERY_MODE_LABELS[item.commercial_mode] || item.commercial_mode)}</td><td>${amount}</td><td><span class="badge bg-secondary">${escapeHtml(DELIVERY_STATUS_LABELS[item.status] || item.status)}</span><div class="small text-muted">Pago: ${escapeHtml(item.payment_state)}</div></td><td>${escapeHtml(date)}</td><td><div class="d-flex gap-1 flex-wrap">${action}<button class="btn btn-sm btn-outline-secondary" type="button" onclick="loadCodeDeliveryEvents(${jsArg(item.id)}, ${jsArg(item.case_number)})">Historial</button></div></td></tr>`;
+        }).join('');
+    } catch (error) {
+        body.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${escapeHtml(error.message || 'Error al cargar expedientes.')}</td></tr>`;
+    }
+}
+
+async function createCodeDeliveryCase(event) {
+    event.preventDefault();
+    const button = document.getElementById('deliveryCreateButton');
+    button.disabled = true;
+    const payload = {
+        buyer_name: document.getElementById('deliveryBuyerName').value,
+        buyer_email: document.getElementById('deliveryBuyerEmail').value,
+        buyer_type: document.getElementById('deliveryBuyerType').value,
+        store_id: document.getElementById('deliveryStoreId').value,
+        buyer_phone: document.getElementById('deliveryBuyerPhone').value,
+        commercial_mode: document.getElementById('deliveryMode').value,
+        amount: document.getElementById('deliveryAmount').value,
+        currency: document.getElementById('deliveryCurrency').value,
+        internal_notes: document.getElementById('deliveryNotes').value
+    };
+    try {
+        const response = await api('/api/admin/entregas', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo crear el expediente.');
+        document.getElementById('codeDeliveryCreateForm').reset();
+        showToast(result.audit_warning ? `Expediente ${result.expediente.case_number} creado, pero el historial requiere revisión.` : `Expediente ${result.expediente.case_number} creado como borrador.`, result.audit_warning ? 'error' : 'success');
+        await loadCodeDeliveryCases();
+    } catch (error) {
+        showToast(error.message || 'No se pudo crear el expediente.', 'error');
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function submitCodeDeliveryCase(id) {
+    if (!confirm('¿Enviar este expediente a estado pendiente de pago?')) return;
+    try {
+        const response = await api(`/api/admin/entregas/${encodeURIComponent(id)}/submit`, { method: 'POST' });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo actualizar el expediente.');
+        showToast(result.audit_warning ? 'Estado actualizado, pero el historial requiere revisión.' : 'Expediente enviado a pendiente de pago.', result.audit_warning ? 'error' : 'success');
+        await loadCodeDeliveryCases();
+    } catch (error) {
+        showToast(error.message || 'No se pudo actualizar el expediente.', 'error');
+    }
+}
+
+async function loadCodeDeliveryEvents(id, caseNumber) {
+    const panel = document.getElementById('deliveryEventsPanel');
+    panel.style.display = 'block';
+    panel.innerHTML = '<div class="text-muted">Cargando historial…</div>';
+    try {
+        const response = await api(`/api/admin/entregas/${encodeURIComponent(id)}/events`);
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo cargar el historial.');
+        const events = Array.isArray(result.eventos) ? result.eventos : [];
+        panel.innerHTML = `<div class="d-flex justify-content-between align-items-center mb-2"><strong>Historial · ${escapeHtml(caseNumber)}</strong><button class="btn btn-sm btn-outline-secondary" type="button" onclick="document.getElementById('deliveryEventsPanel').style.display='none'">Cerrar</button></div>${events.length ? `<ul class="mb-0">${events.map(item => `<li class="mb-2"><strong>${escapeHtml(item.event_type)}</strong> · ${escapeHtml(item.created_at ? new Date(item.created_at).toLocaleString() : '')}<div class="small text-muted">${escapeHtml(item.previous_status || '—')} → ${escapeHtml(item.new_status || '—')}</div></li>`).join('')}</ul>` : '<div class="text-muted">Sin eventos registrados.</div>'}`;
+    } catch (error) {
+        panel.innerHTML = `<div class="text-danger">${escapeHtml(error.message || 'No se pudo cargar el historial.')}</div>`;
+    }
+}
+
 function showSection(section) {
     document.body.classList.toggle('centinela-active', section === 'sentinela');
     if (section !== 'sentinela') toggleSentinelMenu(false);
@@ -3386,6 +3508,7 @@ function showSection(section) {
     if (section === 'configpagos') loadConfigPagos();
     if (section === 'contacto') loadPlatformContact();
     if (section === 'portada') loadHomepageConfig();
+    if (section === 'entregas') loadCodeDeliveryCases();
     if (window.sentinelaRefreshTimer) {
         clearInterval(window.sentinelaRefreshTimer);
         window.sentinelaRefreshTimer = null;

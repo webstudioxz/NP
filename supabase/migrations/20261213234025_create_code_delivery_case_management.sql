@@ -105,7 +105,3 @@ create index if not exists code_delivery_cases_company_idx
   on public.code_delivery_cases (company_id) where company_id is not null;
 create index if not exists code_delivery_cases_branch_idx
   on public.code_delivery_cases (branch_id) where branch_id is not null;
-create index if not exists code_delivery_cases_company_idx
-  on public.code_delivery_cases (company_id) where company_id is not null;
-create index if not exists code_delivery_cases_branch_idx
-  on public.code_delivery_cases (branch_id) where branch_id is not null;

@@ -635,4 +635,185 @@ router.post('/solicitudes/:id/aprobar', async (req, res) => {
     }
 });
 
+
+// ============ ENTREGAS DE CÓDIGO: EXPEDIENTES COMERCIALES ============
+// Estas rutas están protegidas por requireAuth en el montaje global /api/admin.
+const CODE_DELIVERY_FIELDS = [
+    'id', 'case_number', 'store_id', 'company_id', 'branch_id', 'buyer_type',
+    'buyer_name', 'buyer_legal_name', 'buyer_email', 'buyer_phone', 'buyer_country_code',
+    'commercial_mode', 'status', 'payment_state', 'amount', 'currency', 'payment_method',
+    'payment_reference', 'paid_at', 'payment_verified_at', 'license_type', 'rights_scope',
+    'contract_version', 'contract_accepted_at', 'installation_included', 'installation_status',
+    'maintenance_included', 'maintenance_status', 'package_version', 'package_sha256',
+    'delivered_at', 'delivered_to', 'created_at', 'updated_at'
+].join(',');
+
+const CODE_DELIVERY_MODES = new Set([
+    'hosted_service', 'independent_code', 'code_installation',
+    'code_maintenance', 'code_installation_maintenance'
+]);
+const CODE_DELIVERY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function cleanDeliveryText(value, maxLength = 180) {
+    if (typeof value !== 'string') return null;
+    const normalized = value.trim();
+    return normalized ? normalized.slice(0, maxLength) : null;
+}
+
+async function addCodeDeliveryEvent({ caseId, eventType, previousStatus = null, newStatus = null, details = {} }) {
+    const { error } = await supabase.from('code_delivery_case_events').insert({
+        case_id: caseId,
+        event_type: eventType,
+        previous_status: previousStatus,
+        new_status: newStatus,
+        details,
+        actor_role: 'superadmin',
+        actor_identifier: 'central_admin'
+    });
+    if (error) throw error;
+}
+
+router.get('/entregas', async (req, res) => {
+    const status = cleanDeliveryText(req.query.status, 30);
+    const limit = Math.min(200, Math.max(1, Number.parseInt(req.query.limit, 10) || 100));
+    if (status && !['draft', 'pending_payment', 'paid', 'under_review', 'approved', 'delivered', 'cancelled'].includes(status)) {
+        return res.status(400).json({ success: false, error: 'Estado de expediente inválido.' });
+    }
+    try {
+        let query = supabase.from('code_delivery_cases').select(CODE_DELIVERY_FIELDS)
+            .order('created_at', { ascending: false }).limit(limit);
+        if (status) query = query.eq('status', status);
+        const { data, error } = await query;
+        if (error) throw error;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, expedientes: data || [] });
+    } catch (error) {
+        console.error('[admin:entregas] Error consultando expedientes:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, expedientes: [], error: 'No se pudieron cargar los expedientes.' });
+    }
+});
+
+router.post('/entregas', async (req, res) => {
+    const body = req.body || {};
+    const buyerName = cleanDeliveryText(body.buyer_name, 180);
+    const buyerEmail = cleanDeliveryText(body.buyer_email, 254)?.toLowerCase() || null;
+    const buyerPhone = cleanDeliveryText(body.buyer_phone, 40);
+    const storeId = cleanDeliveryText(body.store_id, 80);
+    const commercialMode = cleanDeliveryText(body.commercial_mode, 40);
+    const buyerType = cleanDeliveryText(body.buyer_type, 20) || 'individual';
+    const currency = (cleanDeliveryText(body.currency, 3) || 'USD').toUpperCase();
+    const amount = body.amount === undefined || body.amount === '' ? 0 : Number(body.amount);
+    const rightsScope = body.rights_scope && typeof body.rights_scope === 'object' && !Array.isArray(body.rights_scope) ? body.rights_scope : {};
+
+    if (!buyerName || buyerName.length < 2 || !CODE_DELIVERY_MODES.has(commercialMode) ||
+        !['individual', 'business', 'reseller'].includes(buyerType) ||
+        !Number.isFinite(amount) || amount < 0 || amount > 999999999999.99 ||
+        !/^[A-Z]{3}$/.test(currency) ||
+        (buyerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) ||
+        (storeId && !/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) ||
+        Buffer.byteLength(JSON.stringify(rightsScope), 'utf8') > 10000) {
+        return res.status(400).json({ success: false, error: 'Revisa el comprador, modalidad, tienda e importe del expediente.' });
+    }
+
+    try {
+        let store = null;
+        if (storeId) {
+            const { data, error } = await supabase.from('stores')
+                .select('id,nombre,company_id,branch_id,plan,activa,estado_pago')
+                .eq('id', storeId).maybeSingle();
+            if (error) throw error;
+            if (!data) return res.status(404).json({ success: false, error: 'La tienda seleccionada no existe.' });
+            store = data;
+        }
+
+        const installationIncluded = ['code_installation', 'code_installation_maintenance'].includes(commercialMode);
+        const maintenanceIncluded = ['code_maintenance', 'code_installation_maintenance'].includes(commercialMode);
+        const record = {
+            store_id: store?.id || null,
+            company_id: store?.company_id || null,
+            branch_id: store?.branch_id || null,
+            buyer_type: buyerType,
+            buyer_name: buyerName,
+            buyer_legal_name: cleanDeliveryText(body.buyer_legal_name, 180),
+            buyer_email: buyerEmail,
+            buyer_phone: buyerPhone,
+            buyer_country_code: cleanDeliveryText(body.buyer_country_code, 2)?.toUpperCase() || null,
+            commercial_mode: commercialMode,
+            status: 'draft',
+            payment_state: 'unpaid',
+            amount: Number(amount.toFixed(2)),
+            currency,
+            license_type: ['non_exclusive', 'exclusive', 'assignment'].includes(body.license_type) ? body.license_type : 'not_selected',
+            rights_scope: rightsScope,
+            installation_included: installationIncluded,
+            installation_status: installationIncluded ? 'pending' : 'not_included',
+            maintenance_included: maintenanceIncluded,
+            maintenance_status: maintenanceIncluded ? 'pending' : 'not_included',
+            store_snapshot: store ? { id: store.id, nombre: store.nombre, plan: store.plan, activa: store.activa, estado_pago: store.estado_pago } : {},
+            internal_notes: cleanDeliveryText(body.internal_notes, 4000),
+            created_by: 'superadmin',
+            updated_by: 'superadmin'
+        };
+        const { data: created, error } = await supabase.from('code_delivery_cases')
+            .insert(record).select(CODE_DELIVERY_FIELDS).single();
+        if (error) throw error;
+        let auditWarning = false;
+        try {
+            await addCodeDeliveryEvent({
+                caseId: created.id, eventType: 'case_created', newStatus: 'draft',
+                details: { commercial_mode: commercialMode, payment_state: 'unpaid', amount: record.amount, currency }
+            });
+        } catch (eventError) {
+            auditWarning = true;
+            console.error('[admin:entregas] Borrador creado sin evento de auditoría:', eventError.code || 'AUDIT_EVENT_FAILED');
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(201).json({ success: true, audit_warning: auditWarning, expediente: created });
+    } catch (error) {
+        console.error('[admin:entregas] Error creando expediente:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo crear el expediente.' });
+    }
+});
+
+router.post('/entregas/:id/submit', async (req, res) => {
+    const id = req.params.id;
+    if (!CODE_DELIVERY_UUID.test(id)) return res.status(400).json({ success: false, error: 'Identificador de expediente inválido.' });
+    try {
+        const { data: updated, error } = await supabase.from('code_delivery_cases')
+            .update({ status: 'pending_payment', updated_by: 'superadmin', updated_at: new Date().toISOString() })
+            .eq('id', id).eq('status', 'draft')
+            .select(CODE_DELIVERY_FIELDS).maybeSingle();
+        if (error) throw error;
+        if (!updated) return res.status(409).json({ success: false, error: 'El expediente ya no está en borrador o fue procesado.' });
+        let auditWarning = false;
+        try {
+            await addCodeDeliveryEvent({ caseId: id, eventType: 'payment_requested', previousStatus: 'draft', newStatus: 'pending_payment' });
+        } catch (eventError) {
+            auditWarning = true;
+            console.error('[admin:entregas] Estado actualizado sin evento de auditoría:', eventError.code || 'AUDIT_EVENT_FAILED');
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, audit_warning: auditWarning, expediente: updated });
+    } catch (error) {
+        console.error('[admin:entregas] Error enviando expediente a pago:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo actualizar el expediente.' });
+    }
+});
+
+router.get('/entregas/:id/events', async (req, res) => {
+    const id = req.params.id;
+    if (!CODE_DELIVERY_UUID.test(id)) return res.status(400).json({ success: false, error: 'Identificador de expediente inválido.' });
+    try {
+        const { data, error } = await supabase.from('code_delivery_case_events')
+            .select('id,event_type,previous_status,new_status,details,actor_role,created_at')
+            .eq('case_id', id).order('created_at', { ascending: false }).limit(100);
+        if (error) throw error;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, eventos: data || [] });
+    } catch (error) {
+        console.error('[admin:entregas] Error consultando auditoría:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, eventos: [], error: 'No se pudo cargar el historial del expediente.' });
+    }
+});
+
 export default router;
