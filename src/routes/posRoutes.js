@@ -3,6 +3,7 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual, scrypt
 import { promisify } from 'node:util';
 import { supabase } from '../config/supabase.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
+import { requireAuth } from '../middlewares/auth.js';
 
 const router = express.Router();
 const scrypt = promisify(scryptCallback);
@@ -49,16 +50,26 @@ function validStoreId(value) {
     return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
 }
 
-async function getOwnedSalesStore(userId, storeId) {
+async function getOwnedSalesStore(req, storeId) {
     if (!validStoreId(storeId)) return null;
-    const { data, error } = await supabase.from('stores')
+    const isCentralAdmin = req.admin?.role === 'superadmin' || req.isCentralAdmin === true;
+    if (!isCentralAdmin && !req.user?.id) return null;
+    let query = supabase.from('stores')
         .select('id,nombre,owner_id,tipo,configuracion')
-        .eq('id', storeId)
-        .eq('owner_id', userId)
-        .maybeSingle();
+        .eq('id', storeId);
+    if (!isCentralAdmin) query = query.eq('owner_id', req.user.id);
+    const { data, error } = await query.maybeSingle();
     if (error) throw error;
     if (!data || (data.configuracion?.tipo || data.tipo) === 'reserva') return null;
     return data;
+}
+
+function requirePosManagementAuth(req, res, next) {
+    const authorization = String(req.headers.authorization || '');
+    if (/^Bearer\s+[^\s]{1,8192}$/i.test(authorization)) {
+        return requireSupabaseAuth(req, res, next);
+    }
+    return requireAuth(req, res, next);
 }
 
 function requireSameOrigin(req, res, next) {
@@ -140,21 +151,21 @@ async function verifyPassword(password, encoded) {
 }
 
 // Owner management: activation codes, devices and cashier accounts.
-router.post('/activation-codes', requireSupabaseAuth, requireSameOrigin, async (req, res) => {
+router.post('/activation-codes', requirePosManagementAuth, requireSameOrigin, async (req, res) => {
     try {
-        const store = await getOwnedSalesStore(req.user.id, req.body?.storeId);
+        const store = await getOwnedSalesStore(req, req.body?.storeId);
         if (!store) return res.status(404).json({ success: false, error: 'Tienda de ventas no encontrada.' });
         const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         const code = Array.from({ length: 8 }, () => alphabet[randomInt(0, alphabet.length)]).join('');
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
         const { data, error } = await supabase.from('pos_activation_codes').insert({
             store_id: store.id,
-            owner_user_id: req.user.id,
+            owner_user_id: store.owner_id,
             code_hash: sha256(code),
             expires_at: expiresAt
         }).select('id,expires_at').single();
         if (error) throw error;
-        await writeAudit({ store_id: store.id, actor_owner_id: req.user.id, event_type: 'activation_code_created', details: { activation_id: data.id, expires_at: data.expires_at } });
+        await writeAudit({ store_id: store.id, actor_owner_id: req.user?.id || null, event_type: 'activation_code_created', details: { activation_id: data.id, expires_at: data.expires_at, actor_role: req.admin?.role || (req.isCentralAdmin ? 'superadmin' : 'owner') } });
         return res.status(201).json({ success: true, code, expiresAt: data.expires_at, expiresInSeconds: 600 });
     } catch (error) {
         console.error('[POS] No se pudo generar código:', error?.code || 'POS_CODE_CREATE_FAILED');
@@ -162,9 +173,9 @@ router.post('/activation-codes', requireSupabaseAuth, requireSameOrigin, async (
     }
 });
 
-router.get('/devices', requireSupabaseAuth, async (req, res) => {
+router.get('/devices', requirePosManagementAuth, async (req, res) => {
     try {
-        const store = await getOwnedSalesStore(req.user.id, req.query.storeId);
+        const store = await getOwnedSalesStore(req, req.query.storeId);
         if (!store) return res.status(404).json({ success: false, error: 'Tienda de ventas no encontrada.' });
         const { data, error } = await supabase.from('pos_devices')
             .select('id,device_name,status,activated_at,last_seen_at,revoked_at')
@@ -177,19 +188,19 @@ router.get('/devices', requireSupabaseAuth, async (req, res) => {
     }
 });
 
-router.delete('/devices/:deviceId', requireSupabaseAuth, requireSameOrigin, async (req, res) => {
+router.delete('/devices/:deviceId', requirePosManagementAuth, requireSameOrigin, async (req, res) => {
     try {
-        const store = await getOwnedSalesStore(req.user.id, req.body?.storeId);
+        const store = await getOwnedSalesStore(req, req.body?.storeId);
         if (!store || !/^[0-9a-f-]{36}$/i.test(req.params.deviceId)) return res.status(404).json({ success: false, error: 'Dispositivo no encontrado.' });
         const now = new Date().toISOString();
-        const { data, error } = await supabase.from('pos_devices').update({ status: 'revoked', revoked_at: now, revoked_by: req.user.id, updated_at: now })
+        const { data, error } = await supabase.from('pos_devices').update({ status: 'revoked', revoked_at: now, revoked_by: req.user?.id || null, updated_at: now })
             .eq('id', req.params.deviceId).eq('store_id', store.id).eq('status', 'active').select('id').maybeSingle();
         if (error) throw error;
         if (!data) return res.status(404).json({ success: false, error: 'El dispositivo no existe o ya estaba revocado.' });
         const { error: sessionsError } = await supabase.from('pos_sessions').update({ revoked_at: now })
             .eq('device_id', data.id).eq('store_id', store.id).is('revoked_at', null);
         if (sessionsError) throw sessionsError;
-        await writeAudit({ store_id: store.id, device_id: data.id, actor_owner_id: req.user.id, event_type: 'device_revoked', details: {} });
+        await writeAudit({ store_id: store.id, device_id: data.id, actor_owner_id: req.user?.id || null, event_type: 'device_revoked', details: { actor_role: req.admin?.role || (req.isCentralAdmin ? 'superadmin' : 'owner') } });
         return res.json({ success: true });
     } catch (error) {
         console.error('[POS] No se pudo revocar dispositivo:', error?.code || 'POS_DEVICE_REVOKE_FAILED');
@@ -197,9 +208,9 @@ router.delete('/devices/:deviceId', requireSupabaseAuth, requireSameOrigin, asyn
     }
 });
 
-router.get('/workers', requireSupabaseAuth, async (req, res) => {
+router.get('/workers', requirePosManagementAuth, async (req, res) => {
     try {
-        const store = await getOwnedSalesStore(req.user.id, req.query.storeId);
+        const store = await getOwnedSalesStore(req, req.query.storeId);
         if (!store) return res.status(404).json({ success: false, error: 'Tienda de ventas no encontrada.' });
         const { data, error } = await supabase.from('pos_workers')
             .select('id,username,display_name,role,status,deleted_at,created_at,last_login_at')
@@ -242,9 +253,9 @@ router.post('/workers', requireSameOrigin, async (req, res) => {
     }
 });
 
-router.patch('/workers/:workerId', requireSupabaseAuth, requireSameOrigin, async (req, res) => {
+router.patch('/workers/:workerId', requirePosManagementAuth, requireSameOrigin, async (req, res) => {
     try {
-        const store = await getOwnedSalesStore(req.user.id, req.body?.storeId);
+        const store = await getOwnedSalesStore(req, req.body?.storeId);
         if (!store || !/^[0-9a-f-]{36}$/i.test(req.params.workerId)) return res.status(404).json({ success: false, error: 'Trabajador no encontrado.' });
         const updates = {};
         if (req.body?.status === 'active' || req.body?.status === 'suspended') updates.status = req.body.status;
@@ -264,7 +275,7 @@ router.patch('/workers/:workerId', requireSupabaseAuth, requireSameOrigin, async
                 .eq('worker_id', data.id).eq('store_id', store.id).is('revoked_at', null);
             if (sessionError) throw sessionError;
         }
-        await writeAudit({ store_id: store.id, worker_id: data.id, actor_owner_id: req.user.id, event_type: updates.status === 'suspended' ? 'worker_suspended' : updates.password_hash ? 'worker_password_reset' : updates.role ? 'worker_role_changed' : 'worker_updated', details: {} });
+        await writeAudit({ store_id: store.id, worker_id: data.id, actor_owner_id: req.user?.id || null, event_type: updates.status === 'suspended' ? 'worker_suspended' : updates.password_hash ? 'worker_password_reset' : updates.role ? 'worker_role_changed' : 'worker_updated', details: { actor_role: req.admin?.role || (req.isCentralAdmin ? 'superadmin' : 'owner') } });
         return res.json({ success: true, worker: data });
     } catch (error) {
         console.error('[POS] No se pudo actualizar trabajador:', error?.code || 'POS_WORKER_UPDATE_FAILED');
@@ -273,9 +284,9 @@ router.patch('/workers/:workerId', requireSupabaseAuth, requireSameOrigin, async
 });
 
 
-router.delete('/workers/:workerId', requireSupabaseAuth, requireSameOrigin, async (req, res) => {
+router.delete('/workers/:workerId', requirePosManagementAuth, requireSameOrigin, async (req, res) => {
     try {
-        const store = await getOwnedSalesStore(req.user.id, req.body?.storeId);
+        const store = await getOwnedSalesStore(req, req.body?.storeId);
         if (!store || !/^[0-9a-f-]{36}$/i.test(req.params.workerId)) return res.status(404).json({ success: false, error: 'Trabajador no encontrado.' });
         const now = new Date().toISOString();
         const { data, error } = await supabase.from('pos_workers').update({ status: 'suspended', deleted_at: now, updated_at: now })
@@ -286,7 +297,7 @@ router.delete('/workers/:workerId', requireSupabaseAuth, requireSameOrigin, asyn
         const { error: sessionError } = await supabase.from('pos_sessions').update({ revoked_at: now })
             .eq('worker_id', data.id).eq('store_id', store.id).is('revoked_at', null);
         if (sessionError) throw sessionError;
-        await writeAudit({ store_id: store.id, worker_id: data.id, actor_owner_id: req.user.id, event_type: 'worker_deleted', details: {} });
+        await writeAudit({ store_id: store.id, worker_id: data.id, actor_owner_id: req.user?.id || null, event_type: 'worker_deleted', details: { actor_role: req.admin?.role || (req.isCentralAdmin ? 'superadmin' : 'owner') } });
         return res.json({ success: true });
     } catch (error) {
         console.error('[POS] No se pudo eliminar trabajador:', error?.code || 'POS_WORKER_DELETE_FAILED');
