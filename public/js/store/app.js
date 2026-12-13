@@ -1349,14 +1349,13 @@ window.StoreApp = {
             if (ht) ht.innerText = this.storeInfo.nombre || 'Tienda-fg';
             if (hd) hd.innerText = this.storeInfo.descripcion || 'Descubre productos seleccionados para ti.';
             document.body.classList.toggle('store-optica-rodny', esOpticaRodny);
+            const hero = document.querySelector('.hero');
+            const eyebrow = hero?.querySelector('.hero-eyebrow');
+            if (eyebrow) eyebrow.innerHTML = '<i class="fas fa-sparkles" aria-hidden="true"></i> ' + StoreUtils.escapeHtml(this.storeInfo.nombre || 'Tienda');
             if (esOpticaRodny) {
-                const hero = document.querySelector('.hero');
-                const eyebrow = hero?.querySelector('.hero-eyebrow');
-                const heading = hero?.querySelector('h1');
                 const action = hero?.querySelector('.btn-hero');
                 const categoryHeading = document.getElementById('featuredCategoriesTitle');
                 const productsHeading = document.getElementById('categoryTitle');
-                if (eyebrow) eyebrow.innerHTML = '<i class="fas fa-sparkles" aria-hidden="true"></i> ' + StoreUtils.escapeHtml(this.storeInfo.nombre || 'Tienda');
                 if (action) action.innerHTML = '<i class="fas fa-shopping-cart" aria-hidden="true"></i> Comprar ahora <i class="fas fa-arrow-right" aria-hidden="true"></i>';
                 if (categoryHeading) categoryHeading.textContent = 'Categorías destacadas';
                 if (productsHeading) productsHeading.textContent = 'Nuestros Productos';
