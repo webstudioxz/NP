@@ -769,6 +769,8 @@ app.use(async (req, res, next) => {
     const publicPurchase = req.method === 'POST' && pathname === '/api/pagos/generar';
     // Telemetría anónima estrictamente limitada: evento y sesión validados en el router.
     const publicSentinelaTelemetry = req.method === 'POST' && pathname === '/api/sentinela/event';
+    // Consultas públicas al asistente institucional: respuesta determinista, limitada y sin datos de tiendas.
+    const publicPlatformAssistant = req.method === 'POST' && pathname === '/api/platform-assistant';
     // Chat público: solo crear sesión y enviar mensajes. El router valida origen,
     // token HttpOnly, plan Premium, tienda, agente, tamaño y cuota de mensajes.
     const publicAgentConversation = req.method === 'POST' &&
@@ -782,7 +784,7 @@ app.use(async (req, res, next) => {
     const createStore = req.method === 'POST' && pathname === '/api/crear-tienda-cliente';
     const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
 
-    if (publicPurchase || publicSentinelaTelemetry || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || pushOperations || createStore || adminOperation) return next();
+    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || pushOperations || createStore || adminOperation) return next();
 
     const ip = getClientIp(req);
     await logSecurityEvent({
