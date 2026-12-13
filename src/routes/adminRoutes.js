@@ -9,6 +9,7 @@ import { createProduct, updateProduct, deleteProduct, getProducts } from '../con
 import { getOrders, searchOrder, updateOrderStatus, deleteOrder, deleteAllOrders } from '../controllers/orderController.js';
 import { createStore, updateStore, deleteStore, getStoresInfo, getStoreById } from '../controllers/storeController.js';
 import { supabase } from '../config/supabase.js';
+import { uploadDataImage, deleteFromSupabase } from '../utils/upload.js';
 import { calculateSubscriptionExpiry, PERMANENT_EXPIRY } from '../utils/subscription.js';
 import { isIP } from 'node:net';
 import {
@@ -138,6 +139,90 @@ function admitProductImageUpload(req, res, next) {
     res.once('close', release);
     return next();
 }
+
+
+const HOMEPAGE_FIELDS = 'id,eyebrow,hero_title,hero_description,hero_image_url,featured_store_ids,updated_at';
+
+router.get('/homepage', async (_req, res) => {
+    try {
+        const [{ data: homepage, error: homepageError }, { data: stores, error: storesError }] = await Promise.all([
+            supabase.from('platform_homepage').select(HOMEPAGE_FIELDS).eq('id', 1).maybeSingle(),
+            supabase.from('stores').select('id,nombre,activa,pausada,fecha_vencimiento,configuracion').order('nombre')
+        ]);
+        if (homepageError) throw homepageError;
+        if (storesError) throw storesError;
+        const eligibleStores = (stores || []).filter(store =>
+            store.activa === true && store.pausada !== true && !isExpiredSubscription(store.fecha_vencimiento)
+        ).map(store => ({
+            id: store.id,
+            nombre: store.nombre,
+            tipo: store.configuracion?.tipo === 'reserva' ? 'Reservas' : 'Ventas'
+        }));
+        return res.json({ success: true, homepage: homepage || null, eligibleStores });
+    } catch (error) {
+        console.error('[admin:homepage] No se pudo cargar:', error?.code || 'HOMEPAGE_READ_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo cargar la configuración de la portada.' });
+    }
+});
+
+router.put('/homepage', async (req, res) => {
+    let newImageUrl = null;
+    try {
+        const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+        const eyebrow = String(body.eyebrow || '').trim();
+        const heroTitle = String(body.heroTitle || '').trim();
+        const heroDescription = String(body.heroDescription || '').trim();
+        const ids = Array.isArray(body.featuredStoreIds) ? body.featuredStoreIds : [];
+        if (eyebrow.length > 100 || !heroTitle || heroTitle.length > 180 ||
+            !heroDescription || heroDescription.length > 500) {
+            return res.status(400).json({ success: false, error: 'Revisa los textos de la portada. Hay campos vacíos o demasiado largos.' });
+        }
+        if (ids.length !== 3 || new Set(ids).size !== 3 ||
+            ids.some(id => typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(id))) {
+            return res.status(400).json({ success: false, error: 'Debes seleccionar exactamente tres tiendas distintas.' });
+        }
+        const { data: selectedStores, error: storesError } = await supabase.from('stores')
+            .select('id,activa,pausada,fecha_vencimiento').in('id', ids);
+        if (storesError) throw storesError;
+        const eligibleIds = new Set((selectedStores || []).filter(store =>
+            store.activa === true && store.pausada !== true && !isExpiredSubscription(store.fecha_vencimiento)
+        ).map(store => store.id));
+        if (eligibleIds.size !== 3 || ids.some(id => !eligibleIds.has(id))) {
+            return res.status(409).json({ success: false, error: 'Una o más tiendas seleccionadas ya no están activas. Actualiza la lista.' });
+        }
+
+        const { data: current, error: currentError } = await supabase.from('platform_homepage')
+            .select('hero_image_url').eq('id', 1).maybeSingle();
+        if (currentError) throw currentError;
+        let imageUrl = current?.hero_image_url || null;
+        if (body.heroImageDataUrl) {
+            if (typeof body.heroImageDataUrl !== 'string' || body.heroImageDataUrl.length > 7 * 1024 * 1024) {
+                return res.status(413).json({ success: false, error: 'La imagen supera el tamaño permitido.' });
+            }
+            newImageUrl = await uploadDataImage(body.heroImageDataUrl);
+            if (!newImageUrl) return res.status(400).json({ success: false, error: 'La imagen no es válida o no pudo subirse.' });
+            imageUrl = newImageUrl;
+        } else if (body.removeHeroImage === true) {
+            imageUrl = null;
+        }
+
+        const { error: writeError } = await supabase.from('platform_homepage').upsert({
+            id: 1, eyebrow, hero_title: heroTitle, hero_description: heroDescription,
+            hero_image_url: imageUrl, featured_store_ids: ids, updated_at: new Date().toISOString()
+        });
+        if (writeError) throw writeError;
+        if (current?.hero_image_url && current.hero_image_url !== imageUrl) {
+            await deleteFromSupabase(current.hero_image_url);
+        }
+        return res.json({ success: true, homepage: {
+            eyebrow, heroTitle, heroDescription, heroImageUrl: imageUrl, featuredStoreIds: ids
+        }});
+    } catch (error) {
+        if (newImageUrl) await deleteFromSupabase(newImageUrl);
+        console.error('[admin:homepage] No se pudo guardar:', error?.code || 'HOMEPAGE_WRITE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo guardar la portada. Inténtalo nuevamente.' });
+    }
+});
 
 // ============ AUTENTICACIÓN ============
 router.post('/login', login);
