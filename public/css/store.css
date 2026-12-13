@@ -60,12 +60,12 @@ main,#main-content{width:100%;max-width:none;margin:0 auto!important;padding:0 0
 .producto-card::before{content:none}.producto-card:hover{transform:translateY(-3px)!important;border-color:#B9CBE5!important;box-shadow:0 13px 28px rgba(10,34,70,.12)!important}
 .card-img-wrapper{position:relative;width:100%;aspect-ratio:4/3;display:block;overflow:hidden;padding:0!important;background:#F4F4F1!important;cursor:pointer}
 .card-img-wrapper>img{display:block;width:100%;height:100%;object-fit:cover!important;object-position:center;padding:0!important;margin:0!important;filter:none;transition:transform .25s ease}.producto-card:hover .card-img-wrapper>img{transform:scale(1.025);filter:none}
-.availability-badge{position:absolute;top:11px;left:11px;z-index:5;padding:5px 10px;border:0;border-radius:var(--radius-pill);background:#20B879;color:#fff;font-size:.62rem;font-weight:850;letter-spacing:0;text-transform:none;box-shadow:none}.badge-available{background:#20B879;color:#fff}.badge-soldout{background:#FCE8E8;color:#A52C37}.badge-offer{background:#0C4C9A;color:#fff}
+.availability-badge{position:absolute;top:10px;left:10px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid rgba(255,255,255,.72);border-radius:8px;background:linear-gradient(135deg,#167B59,#0D6045);color:#fff;font-size:.66rem;font-weight:850;letter-spacing:.015em;text-transform:none;box-shadow:0 4px 14px rgba(5,35,25,.2);backdrop-filter:blur(8px)}.badge-available{background:linear-gradient(135deg,#167B59,#0D6045);color:#fff}.badge-soldout{background:linear-gradient(135deg,#8D3440,#67212D);color:#fff}.badge-offer{background:linear-gradient(135deg,#0C4C9A,#082B60);color:#fff}
 .card-wishlist{position:absolute;top:9px;right:9px;z-index:5;width:33px;height:33px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#71809A;font-size:.9rem;backdrop-filter:blur(8px);transition:background .2s ease,color .2s ease,transform .2s ease}
 .card-wishlist.active,.card-wishlist:hover{border-color:#0B3470;background:#0B3470!important;color:#fff!important;transform:scale(1.04)}
 .card-body{display:flex;flex:1;flex-direction:column;gap:7px;min-width:0;padding:9px!important;background:#fff}
 .card-category{display:none}.card-title-row{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0}.card-title{overflow:hidden;min-width:0;margin:0;color:#071B3A!important;font-family:var(--font-display)!important;font-size:.8rem!important;font-weight:800!important;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
-.card-rating{display:flex;flex:0 0 auto;align-items:center;gap:3px;margin:0;color:#243A5C;font-size:.62rem}.card-rating .stars{color:#B99A57!important;letter-spacing:0}
+.card-rating{display:flex;flex:0 0 auto;align-items:center;gap:4px;margin:0;color:#243A5C;font-size:.72rem}.card-rating .stars{color:#B38A35!important;font-size:.88rem!important;letter-spacing:1px;line-height:1}.rating-value{font-size:.68rem;font-weight:750}
 .price-box{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;margin:0}.old-price{color:#69748A;font-size:.72rem;text-decoration:line-through}.new-price{color:#071B3A;font-family:var(--font-display);font-size:1.12rem;font-weight:900;letter-spacing:-.025em}
 .card-footer{display:flex;align-items:center;justify-content:space-between;gap:7px;width:100%;margin-top:auto;padding-top:8px;border-top:0}
 .btn-add{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-height:29px;padding:6px 9px;border:1px solid #082B60;border-radius:var(--radius-pill);background:#082B60;color:#fff;font-size:.72rem;font-weight:850;white-space:nowrap;transition:background .2s ease,border-color .2s ease,transform .2s ease}
@@ -212,9 +212,9 @@ main,#main-content{width:100%;max-width:none;margin:0 auto!important;padding:0 0
 .editorial-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .editorial-section-heading h2{margin:0;color:#0C2D48;font-size:.9rem;font-weight:850;letter-spacing:-.015em}
 .editorial-section-heading>span{display:inline-flex;align-items:center;gap:6px;color:#8A713B;font-size:.68rem;font-weight:650;white-space:nowrap}.editorial-section-heading>span i{font-size:.78rem}
-.editorial-lookbook-track{display:grid;grid-auto-columns:minmax(210px,1fr);grid-auto-flow:column;gap:12px;overflow-x:auto;overflow-y:hidden;padding:0 0 8px;scroll-snap-type:x mandatory;scroll-snap-stop:always;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}
+.editorial-lookbook-tools{display:flex;align-items:center;gap:7px}.lookbook-arrow{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #D7C08E;border-radius:50%;background:#fff;color:#0C2D48;font-size:.72rem;box-shadow:0 3px 10px rgba(12,45,72,.08)}.lookbook-arrow:active{transform:scale(.94)}.editorial-lookbook-track{display:grid;grid-auto-columns:minmax(280px,34%);grid-auto-flow:column;gap:14px;overflow-x:auto;overflow-y:hidden;padding:0 2px 12px;scroll-snap-type:x mandatory;scroll-snap-stop:always;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#C4A96C transparent;cursor:grab}.editorial-lookbook-track:active{cursor:grabbing}
 .editorial-lookbook-track::-webkit-scrollbar{display:none}
-.editorial-lookbook-card{position:relative;min-width:0;height:250px;overflow:hidden;padding:0;border:1px solid #DCEBF7;border-radius:15px;background:#0C2D48;text-align:left;scroll-snap-align:start;box-shadow:0 5px 16px rgba(12,45,72,.1)}
+.editorial-lookbook-card{position:relative;min-width:0;height:300px;overflow:hidden;padding:0;border:1px solid #DCEBF7;border-radius:15px;background:#0C2D48;text-align:left;scroll-snap-align:start;box-shadow:0 5px 16px rgba(12,45,72,.1)}
 .editorial-lookbook-card>img{width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
 .editorial-lookbook-card:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent,rgba(7,29,46,.88))}
 .editorial-lookbook-card:hover>img{transform:scale(1.035)}
@@ -255,12 +255,12 @@ main,#main-content{width:100%;max-width:none;margin:0 auto!important;padding:0 0
  .style-finder-copy h2{font-size:.78rem}.style-finder-copy p{font-size:.68rem;margin-bottom:9px}.style-finder-copy button{padding:8px 10px;font-size:.66rem}
  .style-finder-icons{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.style-finder-icons span{width:40px;height:36px;font-size:.95rem;border-radius:9px}
  .editorial-lookbook{margin-top:24px!important}.editorial-section-heading h2{font-size:.77rem}.editorial-section-heading>span{font-size:.6rem}
- .editorial-lookbook-track{grid-auto-columns:minmax(0,82%);gap:10px}.editorial-lookbook-card{height:250px}
+ .editorial-lookbook-tools>span{font-size:.59rem}.lookbook-arrow{width:30px;height:30px}.editorial-lookbook-track{grid-auto-columns:minmax(0,92%);gap:12px;padding-bottom:14px}.editorial-lookbook-card{height:285px}
  .exclusive-capsule{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px;margin-top:18px!important;padding:9px;border-radius:13px;background:linear-gradient(105deg,#D8B76D 0 29%,#0C2D48 29% 100%)}
  .exclusive-capsule-media{height:158px}.exclusive-capsule-copy{gap:5px;padding:3px}.exclusive-capsule-copy>span{font-size:.52rem}.exclusive-capsule-copy h2{font-size:.95rem}.exclusive-capsule-copy p{font-size:.63rem}.exclusive-capsule-copy strong{font-size:.78rem}.exclusive-capsule-copy button{padding:7px 9px;font-size:.61rem}
  .editorial-campaign{margin-top:22px!important}.editorial-campaign-banner{min-height:142px;padding:14px}.editorial-campaign-copy{max-width:76%}.editorial-campaign-copy h2{font-size:1rem}.editorial-campaign-copy p{font-size:.66rem}.editorial-campaign-next{padding:7px 9px;font-size:.61rem}
 }
-@media(max-width:380px){.style-finder{grid-template-columns:minmax(0,1fr) 94px}.style-finder-icons span{width:35px;height:33px}.editorial-lookbook-track{grid-auto-columns:minmax(0,82%)}.exclusive-capsule-media{height:145px}}
+@media(max-width:380px){.style-finder{grid-template-columns:minmax(0,1fr) 94px}.style-finder-icons span{width:35px;height:33px}.editorial-lookbook-track{grid-auto-columns:minmax(0,92%)}.editorial-lookbook-card{height:265px}.exclusive-capsule-media{height:145px}}
 
 /* ==================================================   EXPERIENCIA DE RESERVAS — tema exclusivo de tiendas tipo reserva
    Se activa únicamente cuando configuracion.tipo === "reserva".
@@ -685,7 +685,18 @@ body.store-sales-template.store-theme-black #main-content,
 body.store-sales-template.store-theme-ivory .site-footer,
 body.store-sales-template.store-theme-white .site-footer,
 body.store-sales-template.store-theme-black .site-footer {
-    background: var(--sales-page-bg);
+    background: var(--sales-page-bg) !important;
+    color: var(--sales-text);
+}
+body.store-sales-template.store-theme-ivory .style-finder,
+body.store-sales-template.store-theme-white .style-finder,
+body.store-sales-template.store-theme-black .style-finder,
+body.store-sales-template.store-theme-ivory .editorial-lookbook,
+body.store-sales-template.store-theme-white .editorial-lookbook,
+body.store-sales-template.store-theme-black .editorial-lookbook,
+body.store-sales-template.store-theme-ivory .exclusive-capsule,
+body.store-sales-template.store-theme-white .exclusive-capsule,
+body.store-sales-template.store-theme-black .exclusive-capsule {
     color: var(--sales-text);
 }
 body.store-sales-template.store-theme-ivory .producto-card,
@@ -718,3 +729,10 @@ body.store-sales-template.store-theme-black .producto-card {
 body.store-sales-template.store-theme-black .card-img-wrapper {
     background: #24292E !important;
 }
+body.store-sales-template.store-theme-black .card-rating,
+body.store-sales-template.store-theme-black .rating-value { color: #E7EAF0 !important; }
+body.store-sales-template.store-theme-black .editorial-lookbook { color: #F3F4F6; }
+body.store-sales-template.store-theme-black .lookbook-arrow { background: #24292E; border-color: #8A744A; color: #F3F4F6; }
+body.store-sales-template.store-theme-black .editorial-section-heading h2 { color: #F3F4F6; }
+body.store-sales-template.store-theme-white .editorial-lookbook,
+body.store-sales-template.store-theme-ivory .editorial-lookbook { background: transparent; }

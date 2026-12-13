@@ -148,11 +148,36 @@ window.StoreUI = {
             const name = StoreUtils.escapeHtml(product.nombre || 'Producto destacado');
             const price = this.formatPrice(Number(product.precio || 0) * (1 - Number(product.descuento || 0) / 100));
             const id = StoreUtils.escapeHtml(product.id);
+            const available = product.disponible === true || product.disponible === 'true';
             return '<button class="editorial-lookbook-card" type="button" data-product-id="' + id + '" onclick="StoreApp.openProductModal(this.dataset.productId)" aria-label="Ver ' + name + '">' +
                 '<img src="' + image + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async">' +
-                '<span class="editorial-lookbook-badge">' + (index === 0 ? 'Selección destacada' : 'Tendencia') + '</span>' +
+                '<span class="editorial-lookbook-badge">' + (available ? (index === 0 ? 'Selección destacada' : 'Tendencia') : 'Agotado') + '</span>' +
                 '<span class="editorial-lookbook-copy"><strong>' + name + '</strong><small>' + StoreUtils.escapeHtml(product.categoria || 'Colección') + '</small><b>' + price + '</b></span></button>';
         }).join('');
+        this.initEditorialLookbook(track);
+    },
+
+    initEditorialLookbook(track) {
+        if (track._lookbookTimer) window.clearInterval(track._lookbookTimer);
+        const section = track.closest('.editorial-lookbook');
+        if (!section || track.children.length < 2) return;
+        const move = direction => {
+            const card = track.querySelector('.editorial-lookbook-card');
+            const step = card ? card.getBoundingClientRect().width + 14 : track.clientWidth * .85;
+            const max = track.scrollWidth - track.clientWidth;
+            if (direction > 0 && track.scrollLeft >= max - 8) track.scrollTo({left: 0, behavior: 'smooth'});
+            else if (direction < 0 && track.scrollLeft <= 8) track.scrollTo({left: max, behavior: 'smooth'});
+            else track.scrollBy({left: step * direction, behavior: 'smooth'});
+        };
+        section.querySelectorAll('[data-lookbook-direction]').forEach(button => {
+            button.onclick = () => move(button.dataset.lookbookDirection === 'next' ? 1 : -1);
+        });
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (!reducedMotion) {
+            track._lookbookTimer = window.setInterval(() => {
+                if (!section.matches(':hover') && !track.contains(document.activeElement)) move(1);
+            }, 4200);
+        }
     },
 
     renderExclusiveCapsule(products) {
@@ -434,6 +459,7 @@ window.StoreUI = {
         return `
             <article class="producto-card" tabindex="0" aria-label="Ver detalles del producto" aria-haspopup="dialog" onclick="if (!event.target.closest('button, a, input, select, textarea')) StoreApp.openProductModal(${productId})" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); StoreApp.openProductModal(${productId}); }">
                 <div class="card-img-wrapper">
+                    <span class="availability-badge ${available ? 'badge-available' : 'badge-soldout'}">${available ? '<i class="fas fa-check-circle"></i> Disponible' : '<i class="fas fa-circle-xmark"></i> Agotado'}</span>
                     <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop';this.alt='Imagen no disponible'">
                     <button class="card-wishlist ${this.readLikes()[productId] ? 'active' : ''}" aria-label="Guardar en favoritos" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${productId})"><i class="fas fa-heart"></i></button>
                 </div>
@@ -441,7 +467,7 @@ window.StoreUI = {
                     <div class="card-title-row">
                         <h3 class="card-title">${safeName}</h3>
                         <div class="card-rating" aria-label="Valoración ${avg} de 5">
-                            <span class="stars">★</span><span>${avg}</span>
+                            <span class="stars" aria-hidden="true">${'★'.repeat(Math.max(0, Math.min(5, Math.round(Number(avg)))))}${'☆'.repeat(5 - Math.max(0, Math.min(5, Math.round(Number(avg)))))}</span><span class="rating-value">${avg}</span>
                         </div>
                     </div>
                     <div class="price-box">
