@@ -119,6 +119,18 @@
         .modal-header .modal-title, .modal-header h5 { color:#172b4d; font-weight:800; letter-spacing:-.02em; }
         .modal-body { background:#fff; }
         .modal-footer { background:#f8fafd; border-top:1px solid #edf1f7; }
+        .owner-upgrade-dialog { width:min(460px,calc(100% - 28px)); max-height:min(90vh,720px); overflow:auto; padding:0; border:1px solid #e3eaf4; border-radius:20px; color:#20334f; box-shadow:0 24px 70px rgba(15,35,65,.24); }
+        .owner-upgrade-dialog::backdrop { background:rgba(15,23,42,.52); backdrop-filter:blur(3px); }
+        .owner-upgrade-form { padding:25px; }
+        .owner-upgrade-heading { display:flex; align-items:center; gap:13px; margin-bottom:24px; }
+        .owner-upgrade-icon { display:grid; place-items:center; flex:0 0 46px; width:46px; height:46px; border-radius:14px; color:#245bd6; background:#edf4ff; font-size:1.1rem; }
+        .owner-upgrade-eyebrow { display:block; color:#74839a; font-size:.62rem; font-weight:800; letter-spacing:.12em; margin-bottom:4px; }
+        .owner-upgrade-heading h3 { margin:0; color:#172b4d; font:800 1.12rem var(--font-display); }
+        .owner-upgrade-form > label { display:block; margin:0 0 7px; color:#34445d; font-size:.8rem; font-weight:700; }
+        .owner-upgrade-form > label span { color:#8491a4; font-weight:500; }
+        .owner-upgrade-form > select, .owner-upgrade-form > input { width:100%; margin-bottom:17px; }
+        .owner-upgrade-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:9px; padding-top:5px; }
+        @media(max-width:480px) { .owner-upgrade-form { padding:20px 17px; } .owner-upgrade-actions { flex-direction:column-reverse; } .owner-upgrade-actions .btn { width:100%; } }
         .form-label { color:#34445d; font-weight:700; }
         .form-control, .form-select {
             min-height:43px; border:1px solid #dce4ef; border-radius:10px; color:#24344d;
@@ -2682,25 +2694,25 @@
         ];
         const dialog = document.createElement('dialog');
         dialog.setAttribute('aria-labelledby', 'upgradePlanTitle');
-        dialog.style.cssText = 'border:0;border-radius:16px;padding:24px;width:min(440px,calc(100% - 28px));box-shadow:0 20px 60px rgba(0,0,0,.25);';
+        dialog.className = 'owner-upgrade-dialog';
         dialog.innerHTML = `
-            <form id="upgradePlanForm">
-                <h3 id="upgradePlanTitle" style="font-size:1.2rem;font-weight:700;margin:0 0 18px;">Solicitar cambio de plan</h3>
-                <label for="upgradePlanChoice" style="display:block;font-weight:600;margin-bottom:6px;">Plan</label>
-                <select id="upgradePlanChoice" class="form-select" required style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:14px;">
+            <form id="upgradePlanForm" class="owner-upgrade-form">
+                <div class="owner-upgrade-heading"><span class="owner-upgrade-icon"><i class="fas fa-crown" aria-hidden="true"></i></span><div><span class="owner-upgrade-eyebrow">CUENTA Y SUSCRIPCIÓN</span><h3 id="upgradePlanTitle">Solicitar cambio de plan</h3></div></div>
+                <label for="upgradePlanChoice">Plan</label>
+                <select id="upgradePlanChoice" class="form-select" required>
                     ${planes.map(plan => `<option value="${plan.id}">${plan.nombre}</option>`).join('')}
                 </select>
-                <label for="upgradeDurationChoice" style="display:block;font-weight:600;margin-bottom:6px;">Duración</label>
-                <select id="upgradeDurationChoice" class="form-select" required style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:14px;">
+                <label for="upgradeDurationChoice">Duración</label>
+                <select id="upgradeDurationChoice" class="form-select" required>
                     <option value="1">1 mes</option>
                     <option value="3">3 meses</option>
                     <option value="6">6 meses</option>
                     <option value="12">1 año (12 meses)</option>
                     <option value="0">Permanente</option>
                 </select>
-                <label for="upgradePaymentCode" style="display:block;font-weight:600;margin-bottom:6px;">Código de pago (opcional)</label>
-                <input id="upgradePaymentCode" maxlength="100" class="form-control" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:20px;" placeholder="Código o referencia">
-                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <label for="upgradePaymentCode">Código de pago <span>(opcional)</span></label>
+                <input id="upgradePaymentCode" maxlength="100" class="form-control" placeholder="Código o referencia">
+                <div class="owner-upgrade-actions">
                     <button id="cancelUpgradePlan" type="button" class="btn btn-light">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Enviar solicitud</button>
                 </div>
