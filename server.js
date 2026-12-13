@@ -827,7 +827,8 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use(express.static(PUBLIC_PATH));
+// Desactivar el index automático para que la ruta raíz decida entre portada institucional y tienda.
+app.use(express.static(PUBLIC_PATH, { index: false }));
 
 function sendHtml(res, filename) {
     const posiblesRutas = [path.join(PUBLIC_PATH, filename), path.join(PROJECT_ROOT, 'public', filename), path.join(process.cwd(), 'public', filename)];
