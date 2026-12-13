@@ -13,7 +13,7 @@ import { getAdminSession, getAdminSessionToken } from '../middlewares/auth.js';
 
 import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
-import { generateCatalogReply, generateReservationReply } from '../services/agentConversationEngine.js';
+import { generateCatalogReply, generateReservationReply, generatePlatformReply } from '../services/agentConversationEngine.js';
 
 async function getAgentAccessibleStore(req, storeId, columns = 'id') {
     let query = supabase.from('stores').select(columns).eq('id', storeId);
@@ -22,6 +22,33 @@ async function getAgentAccessibleStore(req, storeId, columns = 'id') {
 }
 
 const router = express.Router();
+
+const platformAssistantAttempts = new Map();
+function limitPlatformAssistant(req, res, next) {
+    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 128);
+    const now = Date.now();
+    let attempt = platformAssistantAttempts.get(ip);
+    if (!attempt || attempt.resetAt <= now) {
+        if (platformAssistantAttempts.size >= 10000) {
+            for (const [key, value] of platformAssistantAttempts) {
+                if (value.resetAt <= now) platformAssistantAttempts.delete(key);
+            }
+        }
+        if (platformAssistantAttempts.size >= 10000) {
+            res.setHeader('Retry-After', '60');
+            return res.status(429).json({ success: false, error: 'Asistente temporalmente ocupado. Intenta más tarde.' });
+        }
+        attempt = { count: 0, resetAt: now + 60_000 };
+    }
+    if (attempt.count >= 20) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
+        return res.status(429).json({ success: false, error: 'Has enviado demasiadas preguntas. Espera un minuto.' });
+    }
+    attempt.count += 1;
+    platformAssistantAttempts.set(ip, attempt);
+    return next();
+}
+
 
 const productRatingAttempts = new Map();
 const PRODUCT_RATING_WINDOW_MS = 60 * 60 * 1000;
@@ -84,6 +111,25 @@ router.get('/platform-info', async (req, res) => {
         return res.json(result);
     } catch (error) {
         return res.status(500).json({ error: 'No se pudo cargar la información de contacto' });
+    }
+});
+
+
+router.post('/platform-assistant', limitPlatformAssistant, async (req, res) => {
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    if (!message || message.length > 500) {
+        return res.status(400).json({ success: false, error: 'Escribe una pregunta de hasta 500 caracteres.' });
+    }
+    if (!isSameOriginAgentRequest(req)) {
+        return res.status(403).json({ success: false, error: 'Origen no permitido.' });
+    }
+    try {
+        const reply = generatePlatformReply(message);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, agent: 'Centinela', mode: 'platform_rules_v1', reply });
+    } catch (error) {
+        console.error('[PlatformAssistant] No se pudo responder:', error?.code || 'PLATFORM_ASSISTANT_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo procesar la consulta. Inténtalo nuevamente.' });
     }
 });
 
