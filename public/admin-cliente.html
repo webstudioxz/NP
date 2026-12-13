@@ -163,13 +163,177 @@
         .agent-chat-compose input { min-width:0; }
         .agent-chat-compose button { flex:0 0 46px; }
         @media(max-width:576px) { .agent-chat-messages { height:260px; } .agent-chat-panel { padding:11px; } }
+        /* Pedidos y reservas: listado y herramientas */
+        .management-danger-action { min-height:44px; white-space:nowrap; }
+        .management-list-panel { background:#fff; border:1px solid #e7edf5; border-radius:18px; box-shadow:0 6px 22px rgba(20,48,85,.045); overflow:hidden; }
+        .management-list-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:17px 21px; border-bottom:1px solid #edf1f6; }
+        .management-search-wrap { position:relative; flex:1; max-width:520px; }
+        .management-search-wrap > i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#91a0b5; pointer-events:none; }
+        .management-search-wrap .form-control { min-height:43px; padding-left:40px; border:1px solid #e4eaf2; background:#f9fbfd; }
+        .management-record-list { padding:18px; }
+        .management-record-list:empty { display:none; }
+        .management-empty-list { padding:38px 18px; text-align:center; color:#718096; }
+        .management-empty-list i { display:block; color:#9bb5df; font-size:1.8rem; margin-bottom:11px; }
+        .management-empty-list strong { display:block; color:#263b5b; margin-bottom:5px; }
+        .management-empty-list p { margin:0; font-size:.82rem; }
+        .management-record-list .order-card, .management-record-list .reserva-card { margin-bottom:14px; border:1px solid #e8edf4; border-left:4px solid var(--primary); border-radius:14px; box-shadow:0 3px 12px rgba(20,48,85,.045); }
+        .management-record-list .order-card:last-child, .management-record-list .reserva-card:last-child { margin-bottom:0; }
+        .management-record-list .reserva-card { border-left-color:var(--warning); }
+        .management-record-list .reserva-card.confirmado { border-left-color:var(--success); }
+        .management-record-list .order-card > .d-flex:first-child, .management-record-list .reserva-card .d-flex:first-child { gap:12px; }
+        .management-record-list .order-card .bg-light { background:#f7f9fc !important; border:1px solid #edf1f6; }
+        .management-record-list .order-card .border-top, .management-record-list .reserva-card .border-top { border-color:#edf1f6 !important; }
+        @media (max-width:700px) {
+            .management-list-toolbar { align-items:stretch; flex-direction:column; padding:15px; }
+            .management-search-wrap { max-width:none; width:100%; }
+            .management-record-list { padding:12px; }
+            .management-danger-action { width:100%; }
+            .management-record-list .order-card, .management-record-list .reserva-card { padding:14px; }
+        }
+
+        /* Gestión de catálogo: productos y servicios */
+        .management-view { max-width: 1440px; margin: 0 auto; }
+        .management-page-header { align-items: flex-end; margin-bottom: 25px; }
+        .management-heading { min-width: 0; }
+        .management-eyebrow { display:block; color:#64748b; font-size:.68rem; font-weight:800; letter-spacing:.12em; margin-bottom:7px; }
+        .management-heading h1 { margin-bottom:7px; }
+        .management-heading p { color:#718096; margin:0; max-width:620px; font-size:.86rem; }
+        .management-primary-action { min-height:44px; white-space:nowrap; }
+        .management-table-panel { background:#fff; border:1px solid #e7edf5; border-radius:18px; box-shadow:0 6px 22px rgba(20,48,85,.045); overflow:hidden; }
+        .management-table-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:21px 23px; border-bottom:1px solid #edf1f6; }
+        .management-table-heading h2 { color:#172b4d; font:800 1rem var(--font-display); margin:0 0 4px; }
+        .management-table-heading p { color:#8793a5; font-size:.76rem; margin:0; }
+        .management-record-count { flex-shrink:0; padding:6px 11px; border-radius:999px; background:#eef4ff; color:#245bd6; font-size:.72rem; font-weight:800; }
+        .management-table-scroll { width:100%; }
+        .management-data-table { min-width:760px; }
+        .management-data-table thead th { padding:14px 16px; background:#f7f9fc; border-bottom:1px solid #e8edf4; }
+        .management-data-table tbody td { padding:14px 16px; }
+        .management-data-table tbody tr:last-child td { border-bottom:0; }
+        .management-table-footnote { display:flex; align-items:center; gap:8px; padding:13px 22px; border-top:1px solid #edf1f6; color:#8290a3; font-size:.72rem; }
+        .management-table-footnote i { color:#5684d8; }
+        .management-empty-state { padding:34px 18px !important; color:#718096 !important; text-align:center; }
+        .management-empty-state i { display:block; color:#9bb5df; font-size:1.65rem; margin-bottom:10px; }
+        @media (max-width:700px) {
+            .management-page-header { align-items:stretch; gap:16px; }
+            .management-primary-action { width:100%; justify-content:center; }
+            .management-table-heading { padding:17px 15px; }
+            .management-table-footnote { padding:12px 15px; align-items:flex-start; }
+            .management-data-table { min-width:720px; }
+        }
+
+        /* Panel propietario: navegación por panel desplegable y dashboard */
+        .sidebar {
+            transform: translateX(-105%);
+            width: min(var(--sidebar-width), 88vw);
+            box-shadow: 18px 0 48px rgba(15,23,42,.22);
+        }
+        .sidebar.active { transform: translateX(0); }
+        .sidebar-section-label {
+            color: #64748b;
+            font-size: .65rem;
+            font-weight: 800;
+            letter-spacing: .11em;
+            padding: 16px 12px 7px;
+        }
+        .sidebar-overlay { display: block; visibility: hidden; pointer-events: none; }
+        .sidebar-overlay.active { visibility: visible; pointer-events: auto; }
+        .mobile-menu-btn {
+            display: flex;
+            position: fixed;
+            top: 18px;
+            left: 18px;
+            width: 46px;
+            height: 46px;
+            padding: 0;
+            z-index: 1050;
+        }
+        .main-content { margin-left: 0; padding: 82px 34px 36px; }
+        .dashboard-header { align-items: center; }
+        .dashboard-eyebrow {
+            display: block;
+            color: #64748b;
+            font-size: .68rem;
+            font-weight: 800;
+            letter-spacing: .12em;
+            margin-bottom: 7px;
+        }
+        .dashboard-header h1 { margin-bottom: 5px; }
+        .dashboard-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin: 22px 0;
+        }
+        .dashboard-stat-card, .dashboard-panel {
+            min-width: 0;
+            background: #fff;
+            border: 1px solid #e8eef6;
+            border-radius: 18px;
+            box-shadow: 0 5px 18px rgba(20,48,85,.045);
+        }
+        .dashboard-stat-card { padding: 20px; }
+        .dashboard-stat-icon {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #eaf2ff;
+            color: #245bd6;
+            font-size: 1rem;
+            margin-bottom: 16px;
+        }
+        .dashboard-stat-label { color: #64748b; font-size: .78rem; font-weight: 700; }
+        .dashboard-stat-value { color: #172b4d; font: 800 1.8rem/1.25 var(--font-display); margin: 5px 0; overflow-wrap: anywhere; }
+        .dashboard-plan-value { font-size: 1.2rem; }
+        .dashboard-stat-note { color: #94a3b8; font-size: .72rem; line-height: 1.4; }
+        .dashboard-lower-grid { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(260px,1fr); gap: 18px; }
+        .dashboard-panel { padding: 22px; }
+        .dashboard-panel-heading h2 { color: #172b4d; font: 800 1.05rem var(--font-display); margin: 0 0 16px; }
+        .dashboard-quick-actions { display: grid; gap: 9px; }
+        .dashboard-action {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #e8eef6;
+            border-radius: 12px;
+            background: #fff;
+            color: #33445f;
+            text-align: left;
+            font: 700 .83rem var(--font-body);
+            transition: background .18s ease, border-color .18s ease;
+        }
+        .dashboard-action:hover { background: #f5f8ff; border-color: #cbdaf7; }
+        .dashboard-action > i:first-child { color: #245bd6; width: 20px; text-align: center; }
+        .dashboard-action > i:last-child { margin-left: auto; color: #94a3b8; font-size: .72rem; }
+        .dashboard-business-status { display: flex; align-items: center; gap: 9px; color: #33445f; font-weight: 700; margin: 6px 0 12px; }
+        .dashboard-status-dot { width: 9px; height: 9px; background: #10b981; border-radius: 50%; box-shadow: 0 0 0 4px #d1fae5; }
+        @media (max-width: 900px) {
+            .dashboard-stat-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .dashboard-lower-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 575px) {
+            .main-content { padding: 78px 13px 26px; }
+            .dashboard-stat-grid { gap: 10px; margin: 16px 0; }
+            .dashboard-stat-card { padding: 14px; }
+            .dashboard-stat-icon { width: 36px; height: 36px; margin-bottom: 12px; }
+            .dashboard-stat-value { font-size: 1.45rem; }
+            .dashboard-stat-note { font-size: .67rem; }
+            .dashboard-panel { padding: 16px; }
+            .dashboard-header .btn { align-self: stretch; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .sidebar, .sidebar-overlay, .dashboard-action { transition: none !important; }
+        }
     </style>
 </head>
 <body>
 
 <div id="loader"><div class="spinner"></div><p class="mt-3 text-muted">Verificando acceso...</p></div>
-<button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fas fa-bars"></i></button>
-<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><i class="fas fa-bars"></i></button>
+<div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
 
 <div class="sidebar" id="sidebar">
     <a href="#" class="sidebar-brand">
@@ -181,7 +345,12 @@
         <div class="nombre" id="nombreTiendaSidebar">Cargando...</div>
         <div id="estadoTiendaSidebar"></div>
     </div>
-    <button class="nav-item active" data-section="products" onclick="showSection('products', this)">
+    <div class="sidebar-section-label">GENERAL</div>
+    <button class="nav-item active" id="navInicio" data-section="dashboard" onclick="showSection('dashboard', this)">
+        <i class="fas fa-chart-pie"></i> Inicio
+    </button>
+    <div class="sidebar-section-label" id="navGroupManagement">GESTIÓN DEL NEGOCIO</div>
+    <button class="nav-item" id="navProductos" data-section="products" onclick="showSection('products', this)">
         <i class="fas fa-box" id="navIconProductos"></i> <span id="navTextProductos">Productos</span>
     </button>
     <button class="nav-item" id="navPedidos" data-section="orders" onclick="showSection('orders', this)">
@@ -190,6 +359,7 @@
     <button class="nav-item" id="navReservas" data-section="reservas" onclick="showSection('reservas', this)" style="display:none;">
         <i class="fas fa-calendar-check"></i> Reservas
     </button>
+    <div class="sidebar-section-label">CUENTA Y PREFERENCIAS</div>
     <button class="nav-item" data-section="settings" onclick="showSection('settings', this)">
         <i class="fas fa-cog"></i> Configuración
     </button>
@@ -212,54 +382,124 @@
     <div id="ownerSubscriptionNotice" class="alert mt-3 mb-3 small" role="status" aria-live="polite" style="display:none;"></div>
     <div id="bannerAdminPaused" style="display:none;"></div>
 
-    <div id="view-products">
-        <div class="page-header">
-            <div><h1><i class="fas fa-box"></i> <span id="titleProductos">Mis Productos</span></h1></div>
-            <button class="btn btn-primary" onclick="abrirModalProducto()">
+    <div id="view-dashboard">
+        <div class="page-header dashboard-header">
+            <div>
+                <span class="dashboard-eyebrow">RESUMEN DEL NEGOCIO</span>
+                <h1><i class="fas fa-chart-pie"></i> Inicio</h1>
+                <p id="dashboardWelcome" class="text-muted mb-0">Consulta la actividad de tu negocio.</p>
+            </div>
+            <a id="dashboardOpenStore" href="#" class="btn btn-outline-primary"><i class="fas fa-external-link-alt me-1"></i> Ver mi negocio</a>
+        </div>
+        <div class="dashboard-stat-grid">
+            <article class="dashboard-stat-card">
+                <div class="dashboard-stat-icon"><i id="dashboardPrimaryIcon" class="fas fa-box"></i></div>
+                <div class="dashboard-stat-label" id="dashboardPrimaryLabel">Productos</div>
+                <div class="dashboard-stat-value" id="dashboardPrimaryValue">—</div>
+                <div class="dashboard-stat-note" id="dashboardPrimaryNote">Registros disponibles</div>
+            </article>
+            <article class="dashboard-stat-card">
+                <div class="dashboard-stat-icon"><i id="dashboardActivityIcon" class="fas fa-shopping-bag"></i></div>
+                <div class="dashboard-stat-label" id="dashboardActivityLabel">Pedidos</div>
+                <div class="dashboard-stat-value" id="dashboardActivityValue">—</div>
+                <div class="dashboard-stat-note" id="dashboardActivityNote">Actividad registrada</div>
+            </article>
+            <article class="dashboard-stat-card">
+                <div class="dashboard-stat-icon"><i class="fas fa-users"></i></div>
+                <div class="dashboard-stat-label">Clientes registrados</div>
+                <div class="dashboard-stat-value" id="dashboardClientsValue">—</div>
+                <div class="dashboard-stat-note">Clientes únicos identificados</div>
+            </article>
+            <article class="dashboard-stat-card">
+                <div class="dashboard-stat-icon"><i class="fas fa-crown"></i></div>
+                <div class="dashboard-stat-label">Plan actual</div>
+                <div class="dashboard-stat-value dashboard-plan-value" id="dashboardPlanValue">—</div>
+                <div class="dashboard-stat-note" id="dashboardPlanNote">Estado de tu suscripción</div>
+            </article>
+        </div>
+        <div class="dashboard-lower-grid">
+            <section class="dashboard-panel">
+                <div class="dashboard-panel-heading"><div><span class="dashboard-eyebrow">ACCESO DIRECTO</span><h2>Gestión rápida</h2></div></div>
+                <div class="dashboard-quick-actions" id="dashboardQuickActions"></div>
+            </section>
+            <section class="dashboard-panel dashboard-business-panel">
+                <div class="dashboard-panel-heading"><div><span class="dashboard-eyebrow">TU NEGOCIO</span><h2 id="dashboardBusinessName">Mi negocio</h2></div></div>
+                <div class="dashboard-business-status"><span class="dashboard-status-dot"></span><span id="dashboardBusinessStatus">Consultando estado</span></div>
+                <p class="text-muted mb-0" id="dashboardBusinessDescription">Administra tu negocio desde un solo lugar.</p>
+            </section>
+        </div>
+    </div>
+
+    <div id="view-products" class="management-view">
+        <div class="page-header management-page-header">
+            <div class="management-heading">
+                <span class="management-eyebrow" id="productsEyebrow">CATÁLOGO COMERCIAL</span>
+                <h1><i class="fas fa-box" id="productsHeadingIcon"></i> <span id="titleProductos">Mis Productos</span></h1>
+                <p id="productsDescription">Organiza, actualiza y controla los artículos que aparecen en tu tienda.</p>
+            </div>
+            <button class="btn btn-primary management-primary-action" type="button" onclick="abrirModalProducto()">
                 <i class="fas fa-plus me-1"></i> <span id="btnNuevoProducto">Nuevo Producto</span>
             </button>
         </div>
-        <div class="card p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
+        <section class="management-table-panel" aria-labelledby="productsTableTitle">
+            <div class="management-table-heading">
+                <div>
+                    <h2 id="productsTableTitle">Catálogo</h2>
+                    <p id="productsTableDescription">Registros disponibles en tu negocio</p>
+                </div>
+                <span class="management-record-count" id="productsRecordsCount" aria-live="polite">0 registros</span>
+            </div>
+            <div class="table-responsive management-table-scroll">
+                <table class="table table-hover mb-0 management-data-table">
                     <thead>
-                        <tr><th>Img</th><th>Nombre</th><th>Precio</th><th>Categoría</th><th>Contacto</th><th>Stock</th><th style="text-align:right;">Acciones</th></tr>
+                        <tr><th>Imagen</th><th>Nombre</th><th>Precio</th><th>Categoría</th><th>Contacto</th><th>Stock</th><th class="text-end">Acciones</th></tr>
                     </thead>
                     <tbody id="productsList"></tbody>
                 </table>
             </div>
-        </div>
+            <div class="management-table-footnote"><i class="fas fa-info-circle" aria-hidden="true"></i> Los cambios que guardes aquí se reflejan en tu negocio público.</div>
+        </section>
     </div>
 
-    <div id="view-orders" style="display:none;">
-        <div class="page-header">
-            <div><h1><i class="fas fa-shopping-cart"></i> Pedidos Recibidos</h1></div>
-            <button class="btn btn-danger" onclick="eliminarTodosLosPedidos()"><i class="fas fa-trash-alt me-1"></i> Borrar Todos</button>
-        </div>
-        <div class="card mb-4">
-            <div class="card-body py-3">
-                <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                    <input type="text" id="searchOrderCode" class="form-control border-start-0" placeholder="Buscar por código..." oninput="filtrarPedidos()">
-                </div>
+    <div id="view-orders" class="management-view" style="display:none;">
+        <div class="page-header management-page-header">
+            <div class="management-heading">
+                <span class="management-eyebrow">GESTIÓN COMERCIAL</span>
+                <h1><i class="fas fa-shopping-cart"></i> Pedidos recibidos</h1>
+                <p>Consulta las compras de tus clientes y gestiona su atención.</p>
             </div>
+            <button class="btn btn-outline-danger management-danger-action" type="button" onclick="eliminarTodosLosPedidos()"><i class="fas fa-trash-alt me-1"></i> Borrar todos</button>
         </div>
-        <div id="ordersList"></div>
+        <section class="management-list-panel" aria-label="Listado de pedidos">
+            <div class="management-list-toolbar">
+                <div class="management-search-wrap">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="searchOrderCode" class="form-control" placeholder="Buscar por código o número de pedido..." aria-label="Buscar pedidos" oninput="filtrarPedidos()">
+                </div>
+                <span class="management-record-count" id="ordersRecordsCount" aria-live="polite">0 pedidos</span>
+            </div>
+            <div id="ordersList" class="management-record-list" aria-live="polite"></div>
+        </section>
     </div>
 
-    <div id="view-reservas" style="display:none;">
-        <div class="page-header">
-            <div><h1><i class="fas fa-calendar-check"></i> Reservas de Servicios</h1></div>
-        </div>
-        <div class="card mb-4">
-            <div class="card-body py-3">
-                <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                    <input type="text" id="searchReserva" class="form-control border-start-0" placeholder="Buscar por cliente, fecha o servicio..." oninput="filtrarReservas()">
-                </div>
+    <div id="view-reservas" class="management-view" style="display:none;">
+        <div class="page-header management-page-header">
+            <div class="management-heading">
+                <span class="management-eyebrow">AGENDA DEL NEGOCIO</span>
+                <h1><i class="fas fa-calendar-check"></i> Reservas de servicios</h1>
+                <p>Revisa las solicitudes, consulta los datos del cliente y confirma las citas.</p>
             </div>
         </div>
-        <div id="reservasList"></div>
+        <section class="management-list-panel" aria-label="Listado de reservas">
+            <div class="management-list-toolbar">
+                <div class="management-search-wrap">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="searchReserva" class="form-control" placeholder="Buscar por cliente, fecha o servicio..." aria-label="Buscar reservas" oninput="filtrarReservas()">
+                </div>
+                <span class="management-record-count" id="reservasRecordsCount" aria-live="polite">0 reservas</span>
+            </div>
+            <div id="reservasList" class="management-record-list" aria-live="polite"></div>
+        </section>
     </div>
 
     <div id="view-security" style="display:none;">
@@ -759,10 +999,35 @@
     const overlay = document.getElementById('sidebarOverlay');
     const mobileBtn = document.getElementById('mobileMenuBtn');
 
-    function abrirMenu() { sidebar.classList.add('active'); overlay.classList.add('active'); document.body.style.overflow = 'hidden'; }
-    function cerrarMenu() { sidebar.classList.remove('active'); overlay.classList.remove('active'); document.body.style.overflow = ''; }
-    mobileBtn.addEventListener('click', () => { if (sidebar.classList.contains('active')) cerrarMenu(); else abrirMenu(); });
+    function abrirMenu() {
+        sidebar.classList.add('active');
+        overlay.classList.add('active');
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        mobileBtn.setAttribute('aria-expanded', 'true');
+        mobileBtn.setAttribute('aria-label', 'Cerrar menú');
+        mobileBtn.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+    }
+    function cerrarMenu() {
+        sidebar.classList.remove('active');
+        overlay.classList.remove('active');
+        overlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        mobileBtn.setAttribute('aria-expanded', 'false');
+        mobileBtn.setAttribute('aria-label', 'Abrir menú');
+        mobileBtn.innerHTML = '<i class="fas fa-bars" aria-hidden="true"></i>';
+    }
+    mobileBtn.addEventListener('click', () => {
+        if (sidebar.classList.contains('active')) cerrarMenu();
+        else abrirMenu();
+    });
     overlay.addEventListener('click', cerrarMenu);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') cerrarMenu();
+    });
+    window.addEventListener('resize', () => {
+        if (window.innerWidth < 992 && sidebar.classList.contains('active')) cerrarMenu();
+    });
 
     function normalizePhone(phone) {
         let n = String(phone || '').replace(/\D/g, '');
@@ -995,7 +1260,18 @@
                 if (notifHelp) notifHelp.innerHTML = '<strong>Admin:</strong> la reserva llega al panel para que puedas confirmarla.<br><strong>WhatsApp:</strong> notificación de la nueva reserva por WhatsApp.<br><strong>Ambos:</strong> panel + WhatsApp.';
                 document.getElementById('navIconProductos').className = 'fas fa-concierge-bell';
                 document.getElementById('navTextProductos').innerText = 'Servicios';
+                document.getElementById('navGroupManagement').innerText = 'GESTIÓN DE RESERVAS';
+                document.getElementById('dashboardPrimaryIcon').className = 'fas fa-concierge-bell';
+                document.getElementById('dashboardPrimaryLabel').innerText = 'Servicios publicados';
+                document.getElementById('dashboardActivityIcon').className = 'fas fa-calendar-check';
+                document.getElementById('dashboardActivityLabel').innerText = 'Reservas recibidas';
+                document.getElementById('dashboardActivityNote').innerText = 'Reservas pendientes de atención';
                 document.getElementById('titleProductos').innerText = 'Mis Servicios';
+                document.getElementById('productsEyebrow').innerText = 'GESTIÓN DE SERVICIOS';
+                document.getElementById('productsDescription').innerText = 'Administra los servicios que ofreces y que tus clientes pueden reservar.';
+                document.getElementById('productsTableTitle').innerText = 'Servicios publicados';
+                document.getElementById('productsTableDescription').innerText = 'Servicios disponibles para tus clientes';
+                document.getElementById('productsHeadingIcon').className = 'fas fa-concierge-bell';
                 document.getElementById('btnNuevoProducto').innerText = 'Nuevo Servicio';
                 document.getElementById('modalProductoTitleText').innerText = 'Nuevo Servicio';
                 document.getElementById('cardGestorVenta').style.display = 'none';
@@ -1007,6 +1283,18 @@
                 document.getElementById('groupRequiereCarnet').style.display = 'none';
                 cargarHorario();
             } else {
+                document.getElementById('navReservas').style.display = 'none';
+                document.getElementById('navPedidos').style.display = 'flex';
+                document.getElementById('productsEyebrow').innerText = 'CATÁLOGO COMERCIAL';
+                document.getElementById('productsDescription').innerText = 'Organiza, actualiza y controla los artículos que aparecen en tu tienda.';
+                document.getElementById('productsTableTitle').innerText = 'Catálogo de productos';
+                document.getElementById('productsTableDescription').innerText = 'Productos disponibles en tu tienda';
+                document.getElementById('productsHeadingIcon').className = 'fas fa-box';
+                document.getElementById('dashboardPrimaryIcon').className = 'fas fa-box';
+                document.getElementById('dashboardPrimaryLabel').innerText = 'Productos publicados';
+                document.getElementById('dashboardActivityIcon').className = 'fas fa-shopping-bag';
+                document.getElementById('dashboardActivityLabel').innerText = 'Pedidos recibidos';
+                document.getElementById('dashboardActivityNote').innerText = 'Pedidos pendientes de atención';
                 if (paymentOptionsSettings) paymentOptionsSettings.style.display = '';
                 if (paymentCardTitle) paymentCardTitle.textContent = 'Tasas y Pagos';
                 if (notifHelp) notifHelp.innerHTML = 'El pedido siempre queda guardado en el panel.<br><strong>Panel:</strong> el dueño recibe un aviso push.<br><strong>WhatsApp:</strong> se abre un enlace en el teléfono del cliente y el cliente debe pulsar Enviar. No es automático.';
@@ -1038,6 +1326,41 @@
             document.getElementById('loader').style.display = 'none';
             document.getElementById('app').style.display = 'block';
             await cargarProductos();
+            document.getElementById('dashboardBusinessName').textContent = myStore.nombre || 'Mi negocio';
+            document.getElementById('dashboardWelcome').textContent = isReservaStore
+                ? 'Controla tus servicios, disponibilidad y reservas desde aquí.'
+                : 'Consulta tus productos, pedidos y actividad comercial desde aquí.';
+            document.getElementById('dashboardOpenStore').href = document.getElementById('btnVerTienda').href;
+            document.getElementById('dashboardPlanValue').textContent = (myStore.plan || 'Prueba').toUpperCase();
+            document.getElementById('dashboardPlanNote').textContent = formatOwnerSubscriptionExpiry(myStore.fecha_vencimiento);
+            const businessStatus = document.getElementById('dashboardBusinessStatus');
+            const businessStatusDot = document.querySelector('.dashboard-status-dot');
+            const isBusinessActive = myStore.activa === true && !myStore.pausada;
+            businessStatus.textContent = isBusinessActive ? 'Negocio publicado y activo' : (myStore.pausada ? 'Negocio pausado' : 'Pendiente de activación');
+            businessStatusDot.style.background = isBusinessActive ? '#10b981' : (myStore.pausada ? '#ef4444' : '#f59e0b');
+            businessStatusDot.style.boxShadow = isBusinessActive ? '0 0 0 4px #d1fae5' : (myStore.pausada ? '0 0 0 4px #fee2e2' : '0 0 0 4px #fef3c7');
+            const quickActions = isReservaStore
+                ? [
+                    { section: 'products', icon: 'fa-concierge-bell', label: 'Gestionar servicios' },
+                    { section: 'reservas', icon: 'fa-calendar-check', label: 'Ver reservas' },
+                    { section: 'settings', icon: 'fa-sliders-h', label: 'Configurar negocio' }
+                ]
+                : [
+                    { section: 'products', icon: 'fa-box', label: 'Gestionar productos' },
+                    { section: 'orders', icon: 'fa-shopping-bag', label: 'Revisar pedidos' },
+                    { section: 'settings', icon: 'fa-sliders-h', label: 'Configurar tienda' }
+                ];
+            const quickActionsContainer = document.getElementById('dashboardQuickActions');
+            quickActionsContainer.innerHTML = quickActions.map(action =>
+                `<button type="button" class="dashboard-action" data-dashboard-section="${action.section}"><i class="fas ${action.icon}"></i><span>${action.label}</span><i class="fas fa-chevron-right"></i></button>`
+            ).join('');
+            quickActionsContainer.querySelectorAll('[data-dashboard-section]').forEach(action => {
+                action.addEventListener('click', () => {
+                    const section = action.dataset.dashboardSection;
+                    showSection(section, document.querySelector(`.nav-item[data-section="${section}"]`));
+                });
+            });
+            showSection('dashboard', document.getElementById('navInicio'));
             if (window.storeApprovalTimer) clearInterval(window.storeApprovalTimer);
             window.storeApprovalTimer = setInterval(sincronizarEstadoAprobacion, 15000);
             document.addEventListener('visibilitychange', () => {
@@ -1620,18 +1943,72 @@
         }
     }
 
+    async function cargarDashboard() {
+        const primaryValue = document.getElementById('dashboardPrimaryValue');
+        const activityValue = document.getElementById('dashboardActivityValue');
+        const clientsValue = document.getElementById('dashboardClientsValue');
+        if (!primaryValue || !activityValue || !clientsValue || !myStore) return;
+
+        primaryValue.textContent = String(Array.isArray(myProducts) ? myProducts.length : 0);
+        const endpoint = isReservaStore
+            ? `/api/reservas?tienda=${encodeURIComponent(myStore.id)}`
+            : `/api/mis-pedidos?tienda=${encodeURIComponent(myStore.id)}`;
+        try {
+            const response = await ownerApiFetch(endpoint, { cache: 'no-store' });
+            if (!response.ok) throw new Error('No se pudo consultar la actividad');
+            const records = await response.json();
+            if (!Array.isArray(records)) throw new Error('Respuesta no válida');
+            if (isReservaStore) reservasGlobales = records;
+            else pedidosGlobales = records;
+
+            const pending = records.filter(record => {
+                const status = String(record.estado || 'pendiente').toLowerCase();
+                return isReservaStore
+                    ? !['confirmado', 'cancelado', 'completado'].includes(status)
+                    : ['pendiente', 'nuevo', 'por_confirmar'].includes(status);
+            }).length;
+            activityValue.textContent = String(records.length);
+            document.getElementById('dashboardActivityNote').textContent = `${pending} pendiente${pending === 1 ? '' : 's'} de atención`;
+
+            const uniqueClients = new Set(records.map(record =>
+                String(record.cliente_telefono || record.telefono || record.cliente_nombre || record.nombre || '').trim().toLowerCase()
+            ).filter(Boolean));
+            clientsValue.textContent = String(uniqueClients.size);
+        } catch (error) {
+            activityValue.textContent = '—';
+            clientsValue.textContent = '—';
+            document.getElementById('dashboardActivityNote').textContent = 'Actividad no disponible en este momento';
+            console.warn('[Panel propietario] No se pudieron cargar las métricas:', error);
+        }
+    }
+
     function showSection(section, btn) {
-        document.getElementById('view-products').style.display = section === 'products' ? 'block' : 'none';
-        document.getElementById('view-orders').style.display = section === 'orders' ? 'block' : 'none';
-        document.getElementById('view-reservas').style.display = section === 'reservas' ? 'block' : 'none';
-        document.getElementById('view-settings').style.display = section === 'settings' ? 'block' : 'none';
-        document.getElementById('view-security').style.display = section === 'security' ? 'block' : 'none';
-        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        const allowedSections = isReservaStore
+            ? ['dashboard', 'products', 'reservas', 'settings', 'security']
+            : ['dashboard', 'products', 'orders', 'settings', 'security'];
+        if (!allowedSections.includes(section)) return;
+
+        const views = {
+            dashboard: 'view-dashboard',
+            products: 'view-products',
+            orders: 'view-orders',
+            reservas: 'view-reservas',
+            settings: 'view-settings',
+            security: 'view-security'
+        };
+        Object.entries(views).forEach(([key, id]) => {
+            const view = document.getElementById(id);
+            if (view) view.style.display = key === section ? 'block' : 'none';
+        });
+        document.querySelectorAll('.sidebar .nav-item[data-section]').forEach(item => {
+            item.classList.toggle('active', item.dataset.section === section);
+        });
         if (btn) btn.classList.add('active');
         if (section === 'orders') cargarPedidos();
         if (section === 'reservas') cargarReservas();
         if (section === 'security') cargarSesiones();
-        if (window.innerWidth < 992) cerrarMenu();
+        if (section === 'dashboard') cargarDashboard();
+        cerrarMenu();
     }
 
     async function cargarSesiones() {
@@ -1700,7 +2077,16 @@
         const res = await ownerApiFetch(`/api/mis-productos?tienda=${encodeURIComponent(myStore.id)}`);
         myProducts = await res.json();
         const tbody = document.getElementById('productsList');
-        if (!myProducts.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No hay registros.</td></tr>'; return; }
+        const recordsCount = document.getElementById('productsRecordsCount');
+        if (recordsCount) recordsCount.textContent = `${myProducts.length} ${myProducts.length === 1 ? 'registro' : 'registros'}`;
+        if (!myProducts.length) {
+            const emptyTitle = isReservaStore ? 'Todavía no tienes servicios' : 'Todavía no tienes productos';
+            const emptyDescription = isReservaStore
+                ? 'Crea tu primer servicio para que los clientes puedan solicitar una reserva.'
+                : 'Añade tu primer producto para comenzar a mostrar tu catálogo.';
+            tbody.innerHTML = `<tr><td colspan="7" class="management-empty-state"><i class="fas ${isReservaStore ? 'fa-concierge-bell' : 'fa-box-open'}" aria-hidden="true"></i><strong class="d-block mb-1">${emptyTitle}</strong><span>${emptyDescription}</span></td></tr>`;
+            return;
+        }
         tbody.innerHTML = myProducts.map(p => {
             const image = escapeHtml(safeImageUrl(p.imagen));
             const name = escapeHtml(p.nombre || 'Producto');
@@ -1918,12 +2304,18 @@
             const s = (r.producto?.nombre || '').toLowerCase();
             return n.includes(q) || f.includes(q) || s.includes(q);
         });
+        const count = document.getElementById('reservasRecordsCount');
+        if (count) count.textContent = `${filtradas.length} de ${reservasGlobales.length} ${reservasGlobales.length === 1 ? 'reserva' : 'reservas'}`;
         renderizarReservas(filtradas);
     }
 
     function renderizarReservas(reservas) {
         const c = document.getElementById('reservasList');
-        if (!reservas.length) { c.innerHTML = '<div class="alert alert-info text-center py-4">No hay reservas.</div>'; return; }
+        if (!reservas.length) {
+            const hayFiltro = Boolean(document.getElementById('searchReserva')?.value.trim());
+            c.innerHTML = `<div class="management-empty-list"><i class="fas fa-calendar-xmark" aria-hidden="true"></i><strong>${hayFiltro ? 'No hay coincidencias' : 'Todavía no hay reservas'}</strong><p>${hayFiltro ? 'Prueba con otro nombre, fecha o servicio.' : 'Cuando un cliente solicite una cita, aparecerá aquí.'}</p></div>`;
+            return;
+        }
         c.innerHTML = reservas.map(r => {
             const prod = r.producto || {};
             const img = escapeHtml(safeImageUrl(prod.imagen || (Array.isArray(prod.imagenes_servicio) && prod.imagenes_servicio[0])));
@@ -1995,15 +2387,21 @@
         const q = (document.getElementById('searchOrderCode')?.value || '').toLowerCase().trim();
         const f = pedidosGlobales.filter(o => {
             const c = (o.codigo_cliente || '').toLowerCase();
-            const i = o.id.toString();
+            const i = String(o.id ?? '');
             return c.includes(q) || i.includes(q);
         });
+        const count = document.getElementById('ordersRecordsCount');
+        if (count) count.textContent = `${f.length} de ${pedidosGlobales.length} ${pedidosGlobales.length === 1 ? 'pedido' : 'pedidos'}`;
         renderizarPedidos(f);
     }
 
     function renderizarPedidos(orders) {
         const c = document.getElementById('ordersList');
-        if (!orders.length) { c.innerHTML = '<div class="alert alert-info text-center py-4">No se encontraron.</div>'; return; }
+        if (!orders.length) {
+            const hayFiltro = Boolean(document.getElementById('searchOrderCode')?.value.trim());
+            c.innerHTML = `<div class="management-empty-list"><i class="fas fa-${hayFiltro ? 'magnifying-glass' : 'receipt'}" aria-hidden="true"></i><strong>${hayFiltro ? 'No hay pedidos coincidentes' : 'Todavía no hay pedidos'}</strong><p>${hayFiltro ? 'Comprueba el código o el número e inténtalo de nuevo.' : 'Cuando recibas una compra, podrás gestionarla desde aquí.'}</p></div>`;
+            return;
+        }
         c.innerHTML = orders.map(o => {
             const bc = o.estado === 'pendiente' ? 'warning' : (o.estado === 'entregado' ? 'success' : 'primary');
             const id = Number.isSafeInteger(Number(o.id)) ? Number(o.id) : 0;
