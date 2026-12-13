@@ -327,6 +327,45 @@
         @media (prefers-reduced-motion: reduce) {
             .sidebar, .sidebar-overlay, .dashboard-action { transition: none !important; }
         }
+
+        /* Navegación interna: vuelve sin recargar la página ni reiniciar formularios. */
+        .panel-navigation-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:42px; margin:0 0 18px; }
+        .panel-back-btn { display:inline-flex; align-items:center; background:#fff; border-color:#dbe5f2; color:#24476f; box-shadow:0 2px 8px rgba(24,55,92,.05); }
+        .panel-back-btn:hover { background:#eef5ff; border-color:#b9ccef; color:#164da8; }
+        .panel-back-btn[hidden] { display:none !important; }
+        .panel-navigation-context { margin-left:auto; color:#8492a6; font-size:.76rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+
+        /* Configuración modular: conserva IDs, formularios y eventos existentes. */
+        #view-settings.settings-layout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:18px; }
+        #view-settings > .page-header { grid-column:1 / -1; margin:0 0 2px; }
+        #view-settings > .card { min-width:0; height:100%; margin:0; border:1px solid #e8eef6; box-shadow:0 5px 18px rgba(28,55,90,.045); }
+        #view-settings > #settingsPlanCard,
+        #view-settings > #cardStoreAgent,
+        #view-settings > #cardStoreBranding,
+        #view-settings > #settingsPaymentsCard,
+        #view-settings > #settingsDangerCard { grid-column:1 / -1; }
+        #view-settings > #cardStoreAppearance,
+        #view-settings > #cardHorario,
+        #view-settings > #cardGestorVenta { grid-column:span 1; }
+        #view-settings .card-header { min-height:58px; padding:16px 20px; color:#203b5e; background:linear-gradient(180deg,#fff,#fbfdff); }
+        #view-settings .card-header > i { color:var(--primary); margin-right:8px; }
+        #view-settings .card-body { padding:20px; }
+        #view-settings .form-control, #view-settings .form-select { min-height:43px; }
+        #view-settings .btn { min-height:40px; }
+        #view-settings .danger-card { border-color:#fecaca !important; }
+        #view-security > .card { border:1px solid #e8eef6; box-shadow:0 5px 18px rgba(28,55,90,.045); }
+        @media (max-width:760px) {
+            .panel-navigation-bar { margin-bottom:14px; }
+            #view-settings.settings-layout { grid-template-columns:minmax(0,1fr); gap:14px; }
+            #view-settings > .page-header,
+            #view-settings > .card,
+            #view-settings > #cardStoreAppearance,
+            #view-settings > #cardHorario,
+            #view-settings > #cardGestorVenta { grid-column:1; }
+            #view-settings .card-header { padding:15px 16px; }
+            #view-settings .card-body { padding:16px; }
+        }
+        @media (prefers-reduced-motion:reduce) { .panel-back-btn { transition:none !important; } }
     </style>
 </head>
 <body>
@@ -379,6 +418,12 @@
 
 <div class="main-content" id="app" style="display:none;">
 
+    <div class="panel-navigation-bar">
+        <button id="panelBackBtn" class="btn btn-outline-primary panel-back-btn" type="button" onclick="volverSeccion()" hidden aria-label="Volver a la sección anterior del panel">
+            <i class="fas fa-arrow-left me-2" aria-hidden="true"></i> Volver
+        </button>
+        <span id="panelNavigationContext" class="panel-navigation-context">Panel de gestión</span>
+    </div>
     <div id="ownerSubscriptionNotice" class="alert mt-3 mb-3 small" role="status" aria-live="polite" style="display:none;"></div>
     <div id="bannerAdminPaused" style="display:none;"></div>
 
@@ -523,11 +568,11 @@
         </div>
     </div>
 
-    <div id="view-settings" style="display:none;">
+    <div id="view-settings" class="settings-layout" style="display:none;">
         <div class="page-header"><h1><i class="fas fa-cog"></i> Configuración</h1></div>
 
-        <div class="card">
-            <div class="card-header"><i class="fas fa-info-circle"></i> Información de la Tienda</div>
+        <div class="card" id="settingsPlanCard">
+            <div class="card-header"><i class="fas fa-info-circle"></i> Información del negocio y plan</div>
             <div class="card-body">
                 <div class="info-row"><span class="label">Plan actual</span><span class="value"><span class="badge-plan" id="badgePlan">-</span></span></div>
                 <div class="info-row"><span class="label">Estado</span><span class="value" id="badgeEstado">-</span></div>
@@ -542,7 +587,7 @@
         </div>
 
         <!-- 🚨 Notificaciones (SIN multi-contacto) -->
-        <div class="card">
+        <div class="card" id="settingsNotificationsCard">
             <div class="card-header"><i class="fas fa-bell"></i> Notificaciones</div>
             <div class="card-body">
                 <div class="row g-3">
@@ -633,8 +678,8 @@
             </div>
         </div>
 
-        <div class="card">
-            <div class="card-header"><i class="fas fa-link"></i> Enlaces</div>
+        <div class="card" id="settingsLinksCard">
+            <div class="card-header"><i class="fas fa-link"></i> Enlaces del negocio</div>
             <div class="card-body">
                 <div class="mb-3">
                     <label class="form-label">🌐 URL Pública</label>
@@ -741,7 +786,7 @@
             </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="settingsPaymentsCard">
             <div class="card-header"><i class="fas fa-coins"></i> <span id="paymentCardTitle">Tasas y Pagos</span></div>
             <div class="card-body">
                 <div class="row g-3">
@@ -785,7 +830,7 @@
             </div>
         </div>
 
-        <div class="card danger-card">
+        <div class="card danger-card" id="settingsDangerCard">
             <div class="card-header"><i class="fas fa-exclamation-triangle"></i> Zona de Peligro</div>
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -991,6 +1036,15 @@
     let pedidosGlobales = [];
     let reservasGlobales = [];
     let isReservaStore = false;
+    const panelNavigationHistory = ['dashboard'];
+    const panelSectionLabels = {
+        dashboard: 'Inicio',
+        products: 'Productos / Servicios',
+        orders: 'Pedidos',
+        reservas: 'Reservas',
+        settings: 'Configuración',
+        security: 'Seguridad y dispositivos'
+    };
 
     window.AdminApp = window.AdminApp || { tiendaActual: null, tiendasDisponibles: [] };
     window.AdminUI = window.AdminUI || { showToast: function(msg) { alert(msg); } };
@@ -1982,7 +2036,21 @@
         }
     }
 
-    function showSection(section, btn) {
+    function actualizarNavegacionPanel(section) {
+        const backButton = document.getElementById('panelBackBtn');
+        const context = document.getElementById('panelNavigationContext');
+        if (backButton) backButton.hidden = panelNavigationHistory.length <= 1;
+        if (context) context.textContent = panelSectionLabels[section] || 'Panel de gestión';
+    }
+
+    function volverSeccion() {
+        if (panelNavigationHistory.length <= 1) return;
+        panelNavigationHistory.pop();
+        const previousSection = panelNavigationHistory[panelNavigationHistory.length - 1];
+        showSection(previousSection, document.querySelector('.sidebar .nav-item[data-section="' + previousSection + '"]'), true);
+    }
+
+    function showSection(section, btn, fromHistory = false) {
         const allowedSections = isReservaStore
             ? ['dashboard', 'products', 'reservas', 'settings', 'security']
             : ['dashboard', 'products', 'orders', 'settings', 'security'];
@@ -1996,14 +2064,25 @@
             settings: 'view-settings',
             security: 'view-security'
         };
+        const currentSection = Object.entries(views).find(([, id]) => {
+            const view = document.getElementById(id);
+            return view && view.style.display !== 'none';
+        })?.[0] || 'dashboard';
+
+        if (!fromHistory && currentSection !== section) {
+            panelNavigationHistory.push(section);
+            if (panelNavigationHistory.length > 30) panelNavigationHistory.shift();
+        }
+
         Object.entries(views).forEach(([key, id]) => {
             const view = document.getElementById(id);
-            if (view) view.style.display = key === section ? 'block' : 'none';
+            if (view) view.style.display = key === section ? (key === 'settings' ? 'grid' : 'block') : 'none';
         });
         document.querySelectorAll('.sidebar .nav-item[data-section]').forEach(item => {
             item.classList.toggle('active', item.dataset.section === section);
         });
         if (btn) btn.classList.add('active');
+        actualizarNavegacionPanel(section);
         if (section === 'orders') cargarPedidos();
         if (section === 'reservas') cargarReservas();
         if (section === 'security') cargarSesiones();
