@@ -1208,6 +1208,7 @@
     <div class="sidebar-section-label">Configuración de plataforma</div>
     <button class="nav-item" data-section="configpagos" onclick="showSection('configpagos')"><span class="icon"><i class="fas fa-credit-card"></i></span> Datos de pago</button>
     <button class="nav-item" data-section="contacto" onclick="showSection('contacto')"><span class="icon"><i class="fas fa-address-card"></i></span> Contacto de plataforma</button>
+    <button class="nav-item" data-section="portada" onclick="showSection('portada')"><span class="icon"><i class="fas fa-panorama"></i></span> Portada oficial</button>
 
     <div class="sidebar-divider"></div>
     <button class="nav-item" id="notifBtn" onclick="AdminNotifications.toggle()" style="color:#F4C46A;"><span class="icon"><i class="fas fa-bell-slash"></i></span> Notificaciones</button>
@@ -1531,6 +1532,28 @@
                 <div class="col-md-6"><label class="form-label" for="platformPortfolio">Portafolio</label><input id="platformPortfolio" type="url" class="form-control" maxlength="2048" placeholder="https://..."></div>
             </div>
             <div class="d-flex justify-content-end gap-2 mt-4"><button class="btn btn-outline-secondary" type="button" onclick="loadPlatformContact()"><i class="fas fa-rotate"></i> Recargar</button><button class="btn btn-primary" type="button" onclick="savePlatformContact()"><i class="fas fa-save"></i> Guardar información</button></div>
+        </div></div>
+    </div>
+
+
+    <!-- CONFIGURACIÓN DE LA PORTADA INSTITUCIONAL -->
+    <div id="view-portada" style="display:none;">
+        <div class="view-header">
+            <div><h1><i class="fas fa-panorama"></i> Portada oficial</h1><div class="subtitle">Edita la información pública de la URL principal y selecciona las tres tiendas destacadas.</div></div>
+        </div>
+        <div class="card"><div class="card-body">
+            <div class="alert alert-info border-0" style="background:var(--primary-light);color:var(--primary-dark);border-radius:12px;">Estos cambios afectan únicamente a la portada institucional. No modifican el diseño ni la configuración interna de las tiendas.</div>
+            <div class="row g-3">
+                <div class="col-12"><label class="form-label" for="homepageEyebrow">Texto superior</label><input id="homepageEyebrow" class="form-control" maxlength="100" value="PLATAFORMA COMERCIAL TIENDA NP"></div>
+                <div class="col-12"><label class="form-label" for="homepageTitle">Título principal</label><input id="homepageTitle" class="form-control" maxlength="180"></div>
+                <div class="col-12"><label class="form-label" for="homepageDescription">Descripción</label><textarea id="homepageDescription" class="form-control" rows="3" maxlength="500"></textarea></div>
+                <div class="col-12"><label class="form-label" for="homepageImageFile">Imagen principal</label><input id="homepageImageFile" type="file" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif"><small class="text-muted">JPG, PNG, WebP o GIF. Máximo 5 MB. La imagen se valida y almacena en Supabase.</small><div class="mt-3 d-flex align-items-center gap-3 flex-wrap"><img id="homepageImagePreview" alt="Vista previa de portada" style="display:none;max-width:260px;max-height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--border-soft);"><button type="button" class="btn btn-outline-danger btn-sm" onclick="removeHomepageImage()">Quitar imagen</button></div></div>
+                <div class="col-12"><h5 class="mt-2 mb-1">Tres tiendas destacadas</h5><p class="text-muted small mb-2">Solo se permiten tiendas activas, no pausadas y con suscripción vigente. La selección se muestra en la portada pública.</p></div>
+                <div class="col-md-4"><label class="form-label" for="homepageStore1">Tienda destacada 1</label><select id="homepageStore1" class="form-select"><option value="">Cargando tiendas…</option></select></div>
+                <div class="col-md-4"><label class="form-label" for="homepageStore2">Tienda destacada 2</label><select id="homepageStore2" class="form-select"><option value="">Cargando tiendas…</option></select></div>
+                <div class="col-md-4"><label class="form-label" for="homepageStore3">Tienda destacada 3</label><select id="homepageStore3" class="form-select"><option value="">Cargando tiendas…</option></select></div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-4"><button class="btn btn-outline-secondary" type="button" onclick="loadHomepageConfig()"><i class="fas fa-rotate"></i> Recargar</button><button class="btn btn-primary" type="button" id="saveHomepageButton" onclick="saveHomepageConfig()"><i class="fas fa-save"></i> Guardar portada</button></div>
         </div></div>
     </div>
 
@@ -3313,7 +3336,7 @@ function showSection(section) {
         dashboard:'Resumen ejecutivo',tiendas:'Gestión de tiendas',pedidos:'Pedidos globales',
         solicitudes:'Solicitudes',pagos:'Pagos pendientes',planes:'Planes y suscripciones',
         seguridad:'Seguridad',privacidad:'Privacidad',sentinela:'Sentinela · Observabilidad',
-        configpagos:'Datos de pago',contacto:'Contacto de plataforma'
+        configpagos:'Datos de pago',contacto:'Contacto de plataforma',portada:'Portada oficial'
     };
     const currentTitle = document.getElementById('centralCurrentSection');
     if (currentTitle) currentTitle.textContent = sectionNames[section] || 'Administración central';
@@ -3338,6 +3361,7 @@ function showSection(section) {
     if (section === 'seguridad') loadSeguridad();
     if (section === 'configpagos') loadConfigPagos();
     if (section === 'contacto') loadPlatformContact();
+    if (section === 'portada') loadHomepageConfig();
     if (window.sentinelaRefreshTimer) {
         clearInterval(window.sentinelaRefreshTimer);
         window.sentinelaRefreshTimer = null;
@@ -4539,6 +4563,103 @@ async function savePlatformContact() {
         showToast(error.message || 'No se pudo guardar la información', 'error');
     } finally {
         if (button) { button.disabled = false; button.innerHTML = original; }
+    }
+}
+
+
+let homepageImageDataUrl = null;
+let homepageRemoveImage = false;
+async function loadHomepageConfig() {
+    try {
+        const response = await api('/api/admin/homepage');
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo cargar la portada');
+        const homepage = data.homepage || {};
+        document.getElementById('homepageEyebrow').value = homepage.eyebrow || 'PLATAFORMA COMERCIAL TIENDA NP';
+        document.getElementById('homepageTitle').value = homepage.hero_title || 'Impulsa tu negocio con tu propia tienda online';
+        document.getElementById('homepageDescription').value = homepage.hero_description || 'La plataforma empresarial para crear tiendas de venta directa y sistemas de reserva profesional en minutos.';
+        homepageImageDataUrl = null;
+        homepageRemoveImage = false;
+        const preview = document.getElementById('homepageImagePreview');
+        if (homepage.hero_image_url) { preview.src = homepage.hero_image_url; preview.style.display = 'block'; }
+        else { preview.removeAttribute('src'); preview.style.display = 'none'; }
+        const selected = Array.isArray(homepage.featured_store_ids) ? homepage.featured_store_ids : [];
+        for (let index = 1; index <= 3; index++) {
+            const select = document.getElementById('homepageStore' + index);
+            select.innerHTML = '<option value="">Selecciona una tienda</option>' +
+                (data.eligibleStores || []).map(store => '<option value="' + escapeHtml(store.id) + '">' +
+                    escapeHtml(store.nombre) + ' · ' + escapeHtml(store.tipo) + '</option>').join('');
+            select.value = selected[index - 1] || '';
+        }
+        if ((data.eligibleStores || []).length < 3) {
+            showToast('Se necesitan al menos tres tiendas activas para completar la portada.', 'error');
+        }
+    } catch (error) {
+        showToast(error.message || 'No se pudo cargar la configuración de portada', 'error');
+    }
+}
+
+document.getElementById('homepageImageFile')?.addEventListener('change', event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        event.target.value = '';
+        showToast('Selecciona una imagen JPG, PNG, WebP o GIF de hasta 5 MB.', 'error');
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+        homepageImageDataUrl = typeof reader.result === 'string' ? reader.result : null;
+        homepageRemoveImage = false;
+        const preview = document.getElementById('homepageImagePreview');
+        if (homepageImageDataUrl) { preview.src = homepageImageDataUrl; preview.style.display = 'block'; }
+    };
+    reader.onerror = () => showToast('No se pudo leer la imagen seleccionada.', 'error');
+    reader.readAsDataURL(file);
+});
+
+function removeHomepageImage() {
+    homepageImageDataUrl = null;
+    homepageRemoveImage = true;
+    document.getElementById('homepageImageFile').value = '';
+    const preview = document.getElementById('homepageImagePreview');
+    preview.removeAttribute('src');
+    preview.style.display = 'none';
+}
+
+async function saveHomepageConfig() {
+    const featuredStoreIds = [1, 2, 3].map(index => document.getElementById('homepageStore' + index).value);
+    if (featuredStoreIds.some(value => !value) || new Set(featuredStoreIds).size !== 3) {
+        showToast('Selecciona tres tiendas distintas.', 'error');
+        return;
+    }
+    const payload = {
+        eyebrow: document.getElementById('homepageEyebrow').value.trim(),
+        heroTitle: document.getElementById('homepageTitle').value.trim(),
+        heroDescription: document.getElementById('homepageDescription').value.trim(),
+        featuredStoreIds,
+        ...(homepageImageDataUrl ? { heroImageDataUrl: homepageImageDataUrl } : {}),
+        ...(homepageRemoveImage ? { removeHeroImage: true } : {})
+    };
+    const button = document.getElementById('saveHomepageButton');
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando…';
+    try {
+        const response = await api('/api/admin/homepage', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo guardar la portada');
+        showToast('Portada institucional actualizada correctamente.');
+        await loadHomepageConfig();
+    } catch (error) {
+        showToast(error.message || 'No se pudo guardar la portada', 'error');
+    } finally {
+        button.disabled = false;
+        button.innerHTML = original;
     }
 }
 
