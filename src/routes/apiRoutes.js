@@ -115,6 +115,49 @@ router.get('/platform-info', async (req, res) => {
 });
 
 
+
+router.get('/platform-homepage', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    try {
+        const { data: homepage, error: homepageError } = await supabase.from('platform_homepage')
+            .select('eyebrow,hero_title,hero_description,hero_image_url,featured_store_ids')
+            .eq('id', 1).maybeSingle();
+        if (homepageError) throw homepageError;
+        const ids = Array.isArray(homepage?.featured_store_ids) ? homepage.featured_store_ids.slice(0, 3) : [];
+        let featuredStores = [];
+        if (ids.length) {
+            const { data: stores, error: storesError } = await supabase.from('stores')
+                .select('id,nombre,descripcion,icono,activa,pausada,fecha_vencimiento,configuracion')
+                .in('id', ids);
+            if (storesError) throw storesError;
+            const byId = new Map((stores || []).filter(store =>
+                store.activa === true && store.pausada !== true && !isExpiredSubscription(store.fecha_vencimiento)
+            ).map(store => [store.id, store]));
+            featuredStores = ids.map(id => byId.get(id)).filter(Boolean).map(store => ({
+                id: store.id,
+                name: String(store.nombre || 'Tienda').slice(0, 120),
+                description: String(store.descripcion || '').slice(0, 300),
+                icon: String(store.icono || '🛍️').slice(0, 12),
+                type: store.configuracion?.tipo === 'reserva' ? 'RESERVAS ONLINE' : 'E-COMMERCE & RETAIL',
+                url: '/tienda/' + encodeURIComponent(store.id)
+            }));
+        }
+        return res.json({
+            success: true,
+            homepage: homepage ? {
+                eyebrow: homepage.eyebrow,
+                heroTitle: homepage.hero_title,
+                heroDescription: homepage.hero_description,
+                heroImageUrl: homepage.hero_image_url
+            } : null,
+            featuredStores
+        });
+    } catch (error) {
+        console.error('[PlatformHomepage] No se pudo cargar:', error?.code || 'PLATFORM_HOMEPAGE_READ_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo cargar la portada institucional.' });
+    }
+});
+
 router.post('/platform-assistant', limitPlatformAssistant, async (req, res) => {
     const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
     if (!message || message.length > 500) {
