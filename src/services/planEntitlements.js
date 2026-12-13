@@ -22,14 +22,21 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     prueba: { id: 'prueba', precio: 0, requiere_pago: false, activo: true, features: { whatsapp_agent: false, pos: false } },
     basico: { id: 'basico', precio: 5, requiere_pago: true, activo: true, features: { whatsapp_agent: false, pos: false } },
     pro: { id: 'pro', precio: 10, requiere_pago: true, activo: true, features: { whatsapp_agent: false, pos: false } },
-    premium: { id: 'premium', precio: 20, requiere_pago: true, activo: true, features: { whatsapp_agent: true, pos: false } }
+    premium: { id: 'premium', precio: 20, requiere_pago: true, activo: true, features: { whatsapp_agent: true, pos: true } }
   };
   const plan = storedPlan || fallbackPlans[store.plan] || null;
   const expired = isExpiredSubscription(store.fecha_vencimiento);
   const active = store.activa === true && store.pausada !== true && store.estado_pago === 'activo' && !expired && plan?.activo === true;
   const paid = plan?.requiere_pago === true && Number(plan.precio) > 0;
   const configured = plan?.features && typeof plan.features === 'object' && !Array.isArray(plan.features) ? plan.features : {};
-  const features = Object.fromEntries(FEATURE_KEYS.map(key => [key, active && paid && configured[key] === true]));
+  const defaultFeatures = fallbackPlans[store.plan]?.features || {};
+  // Las claves ausentes heredan el valor predeterminado del plan; un false explícito del administrador se respeta.
+  const features = Object.fromEntries(FEATURE_KEYS.map(key => {
+    const enabled = Object.prototype.hasOwnProperty.call(configured, key)
+      ? configured[key] === true
+      : defaultFeatures[key] === true;
+    return [key, active && paid && enabled];
+  }));
   return { exists: true, active, paid, planId: plan?.id || store.plan || null, features };
 }
 

@@ -36,6 +36,18 @@ test('POS permanece bloqueado si el plan no incluye la función', async () => {
     assert.equal(result.features.pos, false);
 });
 
+test('Premium hereda POS habilitado cuando la configuración antigua no contiene la clave pos', async () => {
+    const legacyPlan = { ...premiumPlan, features: { whatsapp_agent: true } };
+    const result = await getStorePlanEntitlements(createSupabaseMock(activeStore, legacyPlan), 'demo-store');
+    assert.equal(result.features.pos, true);
+});
+
+test('un false explícito de Administración Central sigue deshabilitando POS', async () => {
+    const plan = { ...premiumPlan, features: { whatsapp_agent: true, pos: false } };
+    const result = await getStorePlanEntitlements(createSupabaseMock(activeStore, plan), 'demo-store');
+    assert.equal(result.features.pos, false);
+});
+
 test('POS permanece bloqueado si la suscripción no está activa', async () => {
     const store = { ...activeStore, estado_pago: 'pendiente' };
     const result = await getStorePlanEntitlements(createSupabaseMock(store, premiumPlan), 'demo-store');
