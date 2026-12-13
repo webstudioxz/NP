@@ -948,27 +948,71 @@ window.StoreApp = {
     addToCartFromModal(id) {
         if (this.isBookingMode || this.storeReadOnly) return;
         const qty = parseInt(document.getElementById('modalQty')?.innerText || 1);
-        this.addToCart(id, qty);
+        const sourceImage = document.querySelector('#modalBody .modal-product-image img');
+        this.addToCart(id, qty, sourceImage);
         this.closeProductModal();
     },
 
     addToCartFromCard(id, btn) {
         if (this.isBookingMode || this.storeReadOnly) return;
-        const card = btn.closest('.producto-card');
-        this.addToCart(id, 1);
+        const sourceImage = btn.closest('.producto-card')?.querySelector('.card-img-wrapper img');
+        this.addToCart(id, 1, sourceImage);
         const orig = btn.innerHTML;
         btn.innerHTML = '<i class="fas fa-check"></i><span>Añadido</span>';
         btn.style.background = 'var(--success)'; btn.style.color = 'white';
         setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; btn.style.color = ''; }, 1200);
     },
 
-    addToCart(id, qty) {
+    animateProductIntoCart(product, sourceImage) {
+        const cartButton = document.getElementById(window.matchMedia('(min-width:700px)').matches ? 'cartBtnDesktop' : 'cartBtn');
+        const target = cartButton?.querySelector('i');
+        if (!cartButton || !target || !sourceImage?.getBoundingClientRect || !product?.imagen || !window.Element.prototype.animate) return;
+        const from = sourceImage.getBoundingClientRect();
+        const to = target.getBoundingClientRect();
+        if (!from.width || !from.height || !to.width || !to.height) return;
+
+        const flyer = document.createElement('img');
+        flyer.className = 'cart-product-flight';
+        flyer.src = sourceImage.currentSrc || sourceImage.src;
+        flyer.alt = '';
+        flyer.setAttribute('aria-hidden', 'true');
+        Object.assign(flyer.style, {
+            position: 'fixed', left: `${from.left}px`, top: `${from.top}px`,
+            width: `${Math.min(from.width, 150)}px`, height: `${Math.min(from.height, 150)}px`,
+            objectFit: 'cover', borderRadius: '12px', zIndex: '10001', pointerEvents: 'none',
+            margin: '0', padding: '0', boxShadow: '0 12px 30px rgba(4,25,45,.28)',
+            transformOrigin: 'center center'
+        });
+        document.body.appendChild(flyer);
+        cartButton.classList.remove('cart-animating');
+        void cartButton.offsetWidth;
+        cartButton.classList.add('cart-animating');
+        const startX = from.left + from.width / 2;
+        const startY = from.top + from.height / 2;
+        const endX = to.left + to.width / 2;
+        const endY = to.top + to.height / 2;
+        const dx = endX - startX;
+        const dy = endY - startY;
+        const scale = Math.max(.12, Math.min(.24, 28 / Math.max(from.width, from.height)));
+        const animation = flyer.animate([
+            { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1, borderRadius: '12px' },
+            { transform: `translate(${dx * .42}px,${dy * .28 - 70}px) scale(.72) rotate(-9deg)`, opacity: 1, offset: .48 },
+            { transform: `translate(${dx}px,${dy}px) scale(${scale}) rotate(12deg)`, opacity: .15, borderRadius: '50%'}
+        ], { duration: 680, easing: 'cubic-bezier(.22,.75,.25,1)', fill: 'forwards' });
+        animation.finished.catch(() => {}).finally(() => flyer.remove());
+        window.setTimeout(() => cartButton.classList.remove('cart-animating'), 720);
+    },
+
+    addToCart(id, qty, sourceImage = null) {
         if (this.isBookingMode || this.storeReadOnly) return;
         const p = this.products.find(x => x.id == id);
         if (!p) return;
         const r = Cart.add(p, qty);
-        if (r.success) { StoreUI.updateCartUI(); StoreUI.showToast(`${StoreUtils.escapeHtml(p.nombre)} agregado`); }
-        else StoreUI.showToast(r.message, 'error');
+        if (r.success) {
+            StoreUI.updateCartUI();
+            this.animateProductIntoCart(p, sourceImage);
+            StoreUI.showToast(`${StoreUtils.escapeHtml(p.nombre)} agregado`);
+        } else StoreUI.showToast(r.message, 'error');
     },
 
     modifyCartQty(idx, delta) {

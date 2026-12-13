@@ -490,6 +490,16 @@ body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
 @media(max-width:699px){.profile-toggle-desktop{display:none!important}}
 
 
+/* Animación de producto hacia el bolso: el panel solo se abre al pulsar el icono. */
+.cart-animating{position:relative;isolation:isolate;animation:cart-bag-open .68s cubic-bezier(.22,.75,.25,1)}
+.cart-animating::after{content:"";position:absolute;inset:3px;border:2px solid rgba(56,189,248,.0);border-radius:inherit;animation:cart-bag-glow .68s ease-out;pointer-events:none}
+.cart-animating i{transform-origin:50% 20%;animation:cart-bag-mouth .68s cubic-bezier(.22,.75,.25,1)}
+.cart-product-flight{will-change:transform,opacity;backface-visibility:hidden}
+@keyframes cart-bag-open{0%,100%{transform:scale(1)}22%{transform:scale(1.14) translateY(-2px)}55%{transform:scale(.94)}75%{transform:scale(1.06)}}
+@keyframes cart-bag-mouth{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-16deg) scale(1.16)}58%{transform:rotate(8deg) scale(.96)}78%{transform:rotate(-4deg) scale(1.04)}}
+@keyframes cart-bag-glow{0%{border-color:rgba(56,189,248,0);transform:scale(.72);opacity:0}38%{border-color:rgba(56,189,248,.85);transform:scale(1.08);opacity:1}100%{border-color:rgba(56,189,248,0);transform:scale(1.28);opacity:0}}
+@media(prefers-reduced-motion:reduce){.cart-animating,.cart-animating::after,.cart-animating i{animation:none!important}.cart-product-flight{display:none!important}}
+
 /* Ajustes de modal, notificaciones y accesibilidad */
 .product-modal-content #modalBody .modal-product-image{background:#F5F6FB}
 .product-modal-content #modalBody .modal-product-image img{display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;padding:clamp(14px,3vw,36px)!important}
