@@ -56,7 +56,7 @@ main,#main-content{width:100%;max-width:none;margin:0 auto!important;padding:0 0
 .hero-benefits{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 32px);max-width:1480px;margin:0 auto 25px!important;padding:15px 22px;border:1px solid #E6EAF3;border-radius:15px;background:#fff;color:#0B2144;font-size:.78rem;font-weight:700;box-shadow:0 7px 20px rgba(8,31,63,.06)}
 .hero-benefits>span{display:flex;align-items:center;gap:12px;min-width:0;flex:1}.hero-benefits>span+span{border-left:1px solid #D7DFEC;padding-left:clamp(10px,2vw,24px)}.hero-benefits>span>i{flex:0 0 auto;color:#0B3470;font-size:1.55rem}.hero-benefits strong,.hero-benefits small{display:block}.hero-benefits strong{color:#0B2144;font-size:.78rem;font-weight:850}.hero-benefits small{margin-top:2px;color:#53647D;font-size:.7rem;font-weight:500}
 .featured-categories,#productosSection,.rodny-tech-section{width:calc(100% - 32px);max-width:1480px;margin-left:auto!important;margin-right:auto!important}
-body.store-optica-rodny #featuredCategories,body.store-optica-rodny .hero-eyebrow{display:none!important}
+body.store-optica-rodny #featuredCategories{display:none!important}
 #productosSection{padding-top:2px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px!important}
 .section-title{display:flex;align-items:center;gap:10px;margin:0;color:#071B3A!important;font-family:var(--font-display)!important;font-size:clamp(1.2rem,2.4vw,1.55rem)!important;font-weight:900!important;letter-spacing:-.04em}
 .section-icon{width:7px!important;height:25px!important;display:inline-flex;align-items:center;justify-content:center;border-radius:5px!important;background:#0C58A8!important;color:transparent!important}
