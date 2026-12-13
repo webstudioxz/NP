@@ -238,3 +238,39 @@ export async function generateCatalogReply({ supabase, storeId, agentName, messa
     content: product.nombre + ': ' + availability + '. ' + price + description
   };
 }
+
+
+// Atención institucional inicial de Tienda NP. Reutiliza el motor determinista
+// existente; no consulta catálogos de tiendas ni accede a datos de propietarios.
+export function generatePlatformReply(message) {
+  const text = normalizeText(message);
+  if (!text) return 'Escribe tu pregunta y te orientaré sobre Tienda NP.';
+  if (/\b(hola|buenos dias|buenas tardes|buenas noches|saludos|hey)\b/.test(text)) {
+    return 'Hola. Soy Centinela, el asistente de Tienda NP. Puedo orientarte sobre la plataforma, creación de tiendas, ventas online, reservas y funcionamiento general. ¿Qué necesitas saber?';
+  }
+  if (/\b(precio|precios|cuanto cuesta|planes|plan|tarifa|mensualidad|pago)\b/.test(text)) {
+    return 'Tienda NP ofrece planes comerciales para distintos tipos de negocio. El precio y las funciones disponibles se muestran en la sección de planes al iniciar el proceso de creación de una tienda. Si me dices qué tipo de negocio tienes, puedo orientarte sobre el modelo adecuado.';
+  }
+  if (/\b(reserva|reservas|cita|agenda|turno|consultorio|clinica)\b/.test(text)) {
+    return 'La plataforma permite crear espacios de reservas y citas, con agenda y gestión de turnos. Es una opción para clínicas, consultorios, especialistas y negocios que trabajan mediante citas.';
+  }
+  if (/\b(tienda|crear|negocio|registr|empezar|comenzar|abrir)\b/.test(text)) {
+    return 'Puedes iniciar la creación de tu negocio desde el botón «Crear Mi Tienda». El proceso te guía para elegir el modelo comercial y configurar tu espacio. La tienda tendrá su propia dirección y conservará su diseño y catálogo independientes.';
+  }
+  if (/\b(producto|catalogo|venta|vender|inventario|stock|envio|ecommerce|comercio)\b/.test(text)) {
+    return 'El modelo de ventas permite publicar un catálogo de productos, administrar disponibilidad y organizar la operación comercial de tu tienda. Cada negocio gestiona su propio contenido desde su panel.';
+  }
+  if (/\b(pago|pagos|pasarela|cobrar|cobro|seguro|seguridad)\b/.test(text)) {
+    return 'Tienda NP incorpora herramientas para organizar la gestión de pagos. Los métodos concretos disponibles dependen de la configuración comercial y del plan habilitado para cada negocio.';
+  }
+  if (/\b(whatsapp|mensaje|contacto|soporte|ayuda|telefono|correo)\b/.test(text)) {
+    return 'La plataforma contempla canales de contacto y soporte para los negocios. La integración de atención por WhatsApp se incorporará en una etapa posterior. Por ahora, puedes consultar la información de contacto publicada en esta página.';
+  }
+  if (/\b(optica|opticas|receta|lentes|clinica|especializada|b2b)\b/.test(text)) {
+    return 'Tienda NP contempla soluciones sectoriales para negocios especializados, incluidas ópticas y servicios profesionales. La disponibilidad de módulos específicos depende de la configuración y del plan contratado.';
+  }
+  if (/\b(dato|datos|privacidad|cliente|clientes|informacion|seguro|proteg)\b/.test(text)) {
+    return 'Cada tienda mantiene su información comercial separada. La plataforma aplica controles de acceso para que los propietarios administren únicamente los datos autorizados de sus negocios.';
+  }
+  return 'Puedo orientarte sobre creación de tiendas, ventas online, catálogos, reservas, soluciones para negocios y funcionamiento general de Tienda NP. No tengo todavía una respuesta verificada para esa consulta. ¿Puedes concretar qué aspecto de la plataforma quieres conocer?';
+}
