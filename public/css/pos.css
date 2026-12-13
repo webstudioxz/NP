@@ -2,3 +2,16 @@
 
 /* Acceso independiente del POS mediante identidad Google y autorización de tienda. */
 .pos-auth-gate{position:fixed;inset:0;z-index:200;background:linear-gradient(145deg,#eef3fa,#f8fbff 55%,#e8f0fb);display:grid;place-items:center;padding:22px}.pos-auth-gate[hidden]{display:none}.pos-auth-card{width:min(100%,430px);padding:38px 34px;background:#fff;border:1px solid #e1e9f3;border-radius:20px;box-shadow:0 22px 70px rgba(16,41,75,.13);text-align:center}.pos-auth-mark{width:58px;height:58px;margin:0 auto 20px;border-radius:17px;display:grid;place-items:center;background:#eaf2ff;color:#1769e8;font-size:23px}.pos-auth-eyebrow{font-size:9px;font-weight:800;letter-spacing:.16em;color:#3977c7}.pos-auth-card h1{font:800 22px Manrope,sans-serif;color:#172c4b;margin:10px 0}.pos-auth-card p{font-size:12px;line-height:1.65;color:#71829a;margin:0 auto 22px;max-width:330px}.pos-auth-card>small{display:block;min-height:32px;margin:13px 0;color:#78889d;font-size:10px;line-height:1.5}.pos-auth-card>a{display:inline-block;color:#527094;font-size:10px;font-weight:700;text-decoration:none;margin-top:8px}@media(max-width:480px){.pos-auth-card{padding:30px 22px;border-radius:17px}.pos-auth-card h1{font-size:20px}}
+
+.pos-access-form { display: grid; gap: 10px; margin-top: 22px; text-align: left; }
+.pos-access-form[hidden] { display: none !important; }
+.pos-access-form label { color: #c6d5e8; font-size: .82rem; font-weight: 700; }
+.pos-access-form input { width: 100%; min-height: 48px; border: 1px solid rgba(159,190,225,.28); border-radius: 12px; background: rgba(5,20,42,.72); color: #fff; padding: 0 14px; outline: none; }
+.pos-access-form input:focus { border-color: #55a9ef; box-shadow: 0 0 0 3px rgba(85,169,239,.14); }
+.pos-access-form button { min-height: 48px; margin-top: 8px; border: 0; border-radius: 12px; background: #1687df; color: #fff; font-weight: 800; cursor: pointer; }
+.pos-access-form button:disabled { opacity: .65; cursor: wait; }
+.pos-auth-card #posAuthStatus[data-state="error"] { color: #ffb6b6; }
+.pos-access-link { margin-top: 16px; border: 0; background: transparent; color: #8fc8ff; text-decoration: underline; cursor: pointer; }
+.pos-access-link[hidden] { display: none; }
+
+.pos-app[hidden], .pos-auth-gate[hidden] { display: none !important; }

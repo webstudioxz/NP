@@ -11,6 +11,7 @@ import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 
 import apiRoutes from './src/routes/apiRoutes.js';
+import posRoutes from './src/routes/posRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth, getAdminSession, getAdminSessionToken, isTrustedAdminOrigin } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
@@ -2770,6 +2771,7 @@ async function borrarTodoDeTienda(slug) {
 // Centinela registra ataques, bloqueos y abusos desde los controles del servidor.
 
 // ============ ROUTES & HTML ============
+app.use('/api/pos', posRoutes);
 app.use('/api', apiRoutes);
 app.use('/api/admin', adminRoutes);
 

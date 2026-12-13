@@ -27,6 +27,7 @@
       <div class="sidebar-bottom">
         <div class="connection-card"><span class="connection-indicator" id="connectionIndicator"></span><div><strong id="connectionLabel">Comprobando conexión</strong><small id="syncLabel">Catálogo en preparación</small></div></div>
         <div class="cashier-profile"><span class="avatar"><i class="fa-solid fa-user"></i></span><span><strong id="cashierName">Cajero</strong><small>Sesión de tienda</small></span></div>
+        <button class="back-owner" id="posLogoutButton" type="button"><i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión</button>
         <a class="back-owner" id="ownerPanelLink" href="#"><i class="fa-solid fa-arrow-left"></i> Volver al panel</a>
       </div>
     </aside>
@@ -89,10 +90,26 @@
       <span class="pos-auth-eyebrow">ACCESO SEGURO · TIENDA NP</span>
       <h1 id="posAuthTitle">Acceso al punto de venta</h1>
       <p>El acceso se realizará con un código de activación generado por el propietario de esta tienda. Después de autorizar este dispositivo, podrás entrar con la sesión segura del trabajador.</p>
-      <small id="posAuthStatus" role="status" aria-live="polite">La activación por código todavía no está habilitada. El POS seguirá bloqueado hasta completar la validación segura en el servidor.</small>
+      <p id="posAuthStatus" role="status" aria-live="polite">Comprueba el acceso seguro de esta tienda.</p>
+      <form id="posActivationForm" class="pos-access-form" hidden>
+        <label for="posActivationCodeInput">Código de activación</label>
+        <input id="posActivationCodeInput" name="code" type="text" inputmode="text" autocomplete="one-time-code" minlength="20" maxlength="20" pattern="[A-Fa-f0-9]{20}" placeholder="Código de 20 caracteres" required>
+        <label for="posDeviceNameInput">Nombre de este dispositivo</label>
+        <input id="posDeviceNameInput" name="deviceName" type="text" maxlength="120" autocomplete="off" placeholder="Ej.: Caja principal · Tablet">
+        <button type="submit">Autorizar dispositivo</button>
+      </form>
+      <form id="posWorkerLoginForm" class="pos-access-form" hidden>
+        <label for="posWorkerUsername">Usuario del trabajador</label>
+        <input id="posWorkerUsername" name="username" type="text" minlength="3" maxlength="40" autocomplete="username" required>
+        <label for="posWorkerPassword">Contraseña</label>
+        <input id="posWorkerPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+        <button type="submit">Entrar al POS</button>
+      </form>
+      <button type="button" id="posChangeDeviceButton" class="pos-access-link" hidden>Usar otro dispositivo / introducir otro código</button>
     </div>
   </section>
   <div class="sidebar-scrim" id="sidebarScrim"></div>
   <div class="toast-message" id="toastMessage" role="status" aria-live="polite"></div>
+  <script src="/js/pos/access.js?v=20261213-pos-access-1" defer></script>
 </body>
 </html>

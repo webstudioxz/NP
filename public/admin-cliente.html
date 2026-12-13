@@ -796,6 +796,32 @@
             </div>
         </div>
 
+        <div class="card mt-3" id="cardPOSAccess" style="display:none;">
+            <div class="card-header"><i class="fas fa-cash-register"></i> Acceso seguro al POS</div>
+            <div class="card-body">
+                <p class="small text-muted">Genera un código temporal para autorizar un dispositivo nuevo. El código se muestra una sola vez, vence en 10 minutos y solo puede utilizarse una vez.</p>
+                <button type="button" class="btn btn-primary" id="generatePOSCodeBtn" onclick="generarCodigoActivacionPOS()"><i class="fas fa-key me-1"></i> Generar código de activación</button>
+                <div id="posActivationCodeResult" class="alert alert-info mt-3 mb-0" style="display:none;">
+                    <div class="small fw-semibold mb-1">Código de un solo uso</div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap"><code id="posActivationCode" class="fs-5 user-select-all"></code><button type="button" class="btn btn-sm btn-outline-primary" onclick="copiarCodigoActivacionPOS()"><i class="fas fa-copy"></i> Copiar</button></div>
+                    <small id="posActivationExpiry" class="d-block mt-2"></small>
+                </div>
+                <hr>
+                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap"><strong>Dispositivos autorizados</strong><button type="button" class="btn btn-sm btn-outline-secondary" onclick="cargarDispositivosPOS()"><i class="fas fa-rotate"></i> Actualizar</button></div>
+                <div id="posDevicesList" class="small text-muted mt-2">Todavía no se han consultado dispositivos.</div>
+                <hr>
+                <strong>Trabajadores del POS</strong>
+                <form id="posWorkerCreateForm" class="row g-2 mt-1" onsubmit="crearTrabajadorPOS(event)">
+                    <div class="col-12 col-md-6"><label class="form-label small" for="posWorkerDisplayName">Nombre del trabajador</label><input id="posWorkerDisplayName" class="form-control" type="text" maxlength="120" required></div>
+                    <div class="col-12 col-md-6"><label class="form-label small" for="posWorkerUsernameInput">Usuario</label><input id="posWorkerUsernameInput" class="form-control" type="text" minlength="3" maxlength="40" pattern="[a-zA-Z0-9._-]{3,40}" autocomplete="off" required></div>
+                    <div class="col-12 col-md-6"><label class="form-label small" for="posWorkerPasswordInput">Contraseña inicial</label><input id="posWorkerPasswordInput" class="form-control" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><small class="text-muted">Mínimo 12 caracteres.</small></div>
+                    <div class="col-12 col-md-6"><label class="form-label small" for="posWorkerRoleInput">Permiso</label><select id="posWorkerRoleInput" class="form-select"><option value="cashier">Cajero</option><option value="supervisor">Supervisor</option></select></div>
+                    <div class="col-12"><button id="posWorkerCreateButton" class="btn btn-outline-primary" type="submit"><i class="fas fa-user-plus me-1"></i> Crear trabajador</button></div>
+                </form>
+                <div id="posWorkersList" class="small text-muted mt-3">Todavía no se han consultado trabajadores.</div>
+            </div>
+        </div>
+
         <div class="card" id="cardStoreBranding">
             <div class="card-header"><i class="fas fa-id-card"></i> Imagen e identidad de mi tienda</div>
             <div class="card-body">
@@ -1462,6 +1488,8 @@
             document.getElementById('miUrlAdmin').value = `${baseUrl}/admin-cliente?tienda=${myStore.id}`;
             document.getElementById('miUrlPos').value = `${baseUrl}/pos.html?tienda=${encodeURIComponent(myStore.id)}`;
             document.getElementById('miUrlPosGroup').style.display = myStore.configuracion?.tipo === 'reserva' ? 'none' : '';
+            document.getElementById('cardPOSAccess').style.display = myStore.configuracion?.tipo === 'reserva' ? 'none' : '';
+            if (myStore.configuracion?.tipo !== 'reserva') { void cargarDispositivosPOS(); void cargarTrabajadoresPOS(); }
             document.getElementById('badgePlan').innerText = (myStore.plan || 'prueba').toUpperCase();
             document.getElementById('maxProductos').innerText = `${myStore.max_productos || 10} productos`;
             document.getElementById('fechaVencimiento').innerText = formatOwnerSubscriptionExpiry(myStore.fecha_vencimiento);
@@ -2687,6 +2715,116 @@
         const n = normalizePhone(o.telefono);
         if (!n) return;
         window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    async function generarCodigoActivacionPOS() {
+        const button = document.getElementById('generatePOSCodeBtn');
+        const result = document.getElementById('posActivationCodeResult');
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Generando…';
+        result.style.display = 'none';
+        try {
+            const response = await ownerApiFetch('/api/pos/activation-codes', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storeId: myStore?.id })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo generar el código.');
+            document.getElementById('posActivationCode').textContent = data.code;
+            document.getElementById('posActivationExpiry').textContent = `Vence: ${new Date(data.expiresAt).toLocaleString()}. Entrégalo únicamente al trabajador que autorizará el dispositivo.`;
+            result.style.display = '';
+        } catch (error) {
+            alert(error.message || 'No se pudo generar el código.');
+        } finally {
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-key me-1"></i> Generar código de activación';
+        }
+    }
+
+    async function cargarTrabajadoresPOS() {
+        const container = document.getElementById('posWorkersList');
+        if (!container || !myStore?.id) return;
+        container.textContent = 'Consultando trabajadores…';
+        try {
+            const response = await ownerApiFetch(`/api/pos/workers?storeId=${encodeURIComponent(myStore.id)}`, { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron consultar trabajadores.');
+            if (!data.workers.length) { container.textContent = 'Todavía no hay trabajadores registrados.'; return; }
+            container.innerHTML = data.workers.map(worker => `<div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2 mb-2"><div><strong>${escapeHtml(worker.display_name)}</strong><div class="text-muted">${escapeHtml(worker.username)} · ${worker.role === 'supervisor' ? 'Supervisor' : 'Cajero'} · ${worker.status === 'active' ? 'Activo' : 'Suspendido'}</div></div><button type="button" class="btn btn-sm ${worker.status === 'active' ? 'btn-outline-danger' : 'btn-outline-success'}" onclick="cambiarEstadoTrabajadorPOS('${worker.id}','${worker.status === 'active' ? 'suspended' : 'active'}')">${worker.status === 'active' ? 'Suspender' : 'Reactivar'}</button></div>`).join('');
+        } catch (error) { container.textContent = error.message || 'No se pudieron consultar trabajadores.'; }
+    }
+
+    async function crearTrabajadorPOS(event) {
+        event.preventDefault();
+        const button = document.getElementById('posWorkerCreateButton');
+        button.disabled = true;
+        try {
+            const response = await ownerApiFetch('/api/pos/workers', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    storeId: myStore?.id,
+                    displayName: document.getElementById('posWorkerDisplayName').value.trim(),
+                    username: document.getElementById('posWorkerUsernameInput').value.trim().toLowerCase(),
+                    password: document.getElementById('posWorkerPasswordInput').value,
+                    role: document.getElementById('posWorkerRoleInput').value
+                })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo crear el trabajador.');
+            document.getElementById('posWorkerCreateForm').reset();
+            alert('Trabajador creado. Entrega sus credenciales de forma privada.');
+            await cargarTrabajadoresPOS();
+        } catch (error) { alert(error.message || 'No se pudo crear el trabajador.'); }
+        finally { button.disabled = false; }
+    }
+
+    async function cambiarEstadoTrabajadorPOS(workerId, nextStatus) {
+        const action = nextStatus === 'suspended' ? 'suspender' : 'reactivar';
+        if (!confirm(`¿Deseas ${action} este trabajador? ${nextStatus === 'suspended' ? 'Se cerrarán sus sesiones activas.' : ''}`)) return;
+        try {
+            const response = await ownerApiFetch(`/api/pos/workers/${encodeURIComponent(workerId)}`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storeId: myStore?.id, status: nextStatus })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo actualizar el trabajador.');
+            await cargarTrabajadoresPOS();
+        } catch (error) { alert(error.message || 'No se pudo actualizar el trabajador.'); }
+    }
+
+    async function copiarCodigoActivacionPOS() {
+        const code = document.getElementById('posActivationCode').textContent;
+        if (!code) return;
+        try { await navigator.clipboard.writeText(code); alert('Código copiado.'); }
+        catch (_) { alert('No se pudo copiar automáticamente. Selecciona el código y cópialo.'); }
+    }
+
+    async function cargarDispositivosPOS() {
+        const container = document.getElementById('posDevicesList');
+        if (!container || !myStore?.id) return;
+        container.textContent = 'Consultando dispositivos…';
+        try {
+            const response = await ownerApiFetch(`/api/pos/devices?storeId=${encodeURIComponent(myStore.id)}`, { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron consultar los dispositivos.');
+            if (!data.devices.length) { container.textContent = 'No hay dispositivos autorizados.'; return; }
+            container.innerHTML = data.devices.map(device => `<div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2 mb-2"><div><strong>${escapeHtml(device.device_name)}</strong><div class="text-muted">${device.status === 'active' ? 'Autorizado' : 'Revocado'} · ${new Date(device.activated_at).toLocaleString()}</div></div>${device.status === 'active' ? `<button type="button" class="btn btn-sm btn-outline-danger" onclick="revocarDispositivoPOS('${device.id}')">Revocar</button>` : '<span class="badge bg-secondary">Revocado</span>'}</div>`).join('');
+        } catch (error) {
+            container.textContent = error.message || 'No se pudieron consultar los dispositivos.';
+        }
+    }
+
+    async function revocarDispositivoPOS(deviceId) {
+        if (!confirm('¿Revocar este dispositivo? Se cerrarán sus sesiones activas y ya no podrá entrar al POS.')) return;
+        try {
+            const response = await ownerApiFetch(`/api/pos/devices/${encodeURIComponent(deviceId)}`, {
+                method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storeId: myStore?.id })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo revocar el dispositivo.');
+            await cargarDispositivosPOS();
+        } catch (error) { alert(error.message || 'No se pudo revocar el dispositivo.'); }
     }
 
     function copiarInput(id) {
