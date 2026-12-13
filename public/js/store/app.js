@@ -1330,6 +1330,12 @@ window.StoreApp = {
             this.storeConfig = tiendaResp.configuracion || await StoreAPI.getStoreConfig(this.currentStore) || {};
             this.isBookingMode = this.storeConfig?.tipo === 'reserva';
             StoreUI.isBookingMode = this.isBookingMode;
+            document.body.classList.toggle('store-sales-template', !this.isBookingMode);
+            const storeBackground = ['ivory', 'white', 'black'].includes(this.storeConfig?.appearance?.store_background)
+                ? this.storeConfig.appearance.store_background
+                : 'ivory';
+            document.body.classList.remove('store-theme-ivory', 'store-theme-white', 'store-theme-black');
+            if (!this.isBookingMode) document.body.classList.add('store-theme-' + storeBackground);
             // 🚨 FIX CRÍTICO: Usar toggle() en vez de add() para que el body class refleje
             // el estado ACTUAL. Antes solo se agregaba 'modo-reserva' y nunca se quitaba,
             // por lo que al cambiar de reserva → venta el index seguía en modo reserva.
