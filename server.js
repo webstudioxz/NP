@@ -2772,7 +2772,14 @@ app.use('/api/admin', adminRoutes);
 
 app.get('/admin-cliente', (req, res) => sendHtml(res, 'admin-cliente.html'));
 app.get('/admin', (req, res) => sendHtml(res, 'admin.html'));
-app.get('/', (req, res) => sendHtml(res, 'index.html'));
+app.get('/', (req, res) => {
+    // La URL raíz muestra la portada institucional; las tiendas conservan
+    // exactamente el escaparate existente mediante ?tienda=<slug>.
+    if (typeof req.query.tienda === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(req.query.tienda.trim())) {
+        return sendHtml(res, 'index.html');
+    }
+    return sendHtml(res, 'home.html');
+});
 app.get('/tienda/:tienda', (req, res) => {
     const tienda = typeof req.params.tienda === 'string' ? req.params.tienda.trim() : '';
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
