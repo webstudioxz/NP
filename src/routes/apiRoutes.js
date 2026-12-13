@@ -127,11 +127,11 @@ router.get('/platform-homepage', async (_req, res) => {
         let featuredStores = [];
         if (ids.length) {
             const { data: stores, error: storesError } = await supabase.from('stores')
-                .select('id,nombre,descripcion,icono,activa,pausada,fecha_vencimiento,configuracion')
+                .select('id,nombre,descripcion,icono,activa,pausada,estado_pago,fecha_vencimiento,configuracion')
                 .in('id', ids);
             if (storesError) throw storesError;
             const byId = new Map((stores || []).filter(store =>
-                store.activa === true && store.pausada !== true && !isExpiredSubscription(store.fecha_vencimiento)
+                store.activa === true && store.pausada !== true && store.estado_pago !== 'cancelado' && !isExpiredSubscription(store.fecha_vencimiento)
             ).map(store => [store.id, store]));
             featuredStores = ids.map(id => byId.get(id)).filter(Boolean).map(store => ({
                 id: store.id,

@@ -147,12 +147,12 @@ router.get('/homepage', async (_req, res) => {
     try {
         const [{ data: homepage, error: homepageError }, { data: stores, error: storesError }] = await Promise.all([
             supabase.from('platform_homepage').select(HOMEPAGE_FIELDS).eq('id', 1).maybeSingle(),
-            supabase.from('stores').select('id,nombre,activa,pausada,fecha_vencimiento,configuracion').order('nombre')
+            supabase.from('stores').select('id,nombre,activa,pausada,estado_pago,fecha_vencimiento,configuracion').order('nombre')
         ]);
         if (homepageError) throw homepageError;
         if (storesError) throw storesError;
         const eligibleStores = (stores || []).filter(store =>
-            store.activa === true && store.pausada !== true && !isExpiredSubscription(store.fecha_vencimiento)
+            store.activa === true && store.pausada !== true && store.estado_pago !== 'cancelado' && !isExpiredSubscription(store.fecha_vencimiento)
         ).map(store => ({
             id: store.id,
             nombre: store.nombre,
@@ -182,10 +182,10 @@ router.put('/homepage', async (req, res) => {
             return res.status(400).json({ success: false, error: 'Selecciona entre una y tres tiendas distintas.' });
         }
         const { data: selectedStores, error: storesError } = await supabase.from('stores')
-            .select('id,activa,pausada,fecha_vencimiento').in('id', ids);
+            .select('id,activa,pausada,estado_pago,fecha_vencimiento').in('id', ids);
         if (storesError) throw storesError;
         const eligibleIds = new Set((selectedStores || []).filter(store =>
-            store.activa === true && store.pausada !== true && !isExpiredSubscription(store.fecha_vencimiento)
+            store.activa === true && store.pausada !== true && store.estado_pago !== 'cancelado' && !isExpiredSubscription(store.fecha_vencimiento)
         ).map(store => store.id));
         if (eligibleIds.size !== ids.length || ids.some(id => !eligibleIds.has(id))) {
             return res.status(409).json({ success: false, error: 'Una o más tiendas seleccionadas ya no están activas. Actualiza la lista.' });
