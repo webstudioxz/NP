@@ -12,6 +12,10 @@ window.StoreApp = {
     // INIT
     // ============================================================
     async init() {
+        // Evita que un bloqueo de scroll residual de una capa anterior impida
+        // desplazarse al entrar; conserva el bloqueo si hay un modal intencionalmente abierto.
+        const activeBlockingLayer = document.querySelector('.fullscreen-overlay.active, .product-modal.active, #sideMenu.mostrar, #cartPanel.mostrar');
+        if (!activeBlockingLayer) document.body.style.removeProperty('overflow');
         this.currentStore = new URLSearchParams(window.location.search).get('tienda') || '';
         let lastStore = '';
         try {
