@@ -77,6 +77,7 @@
         if (cashier) cashier.textContent = worker;
         const ownerLink = document.getElementById('ownerPanelLink');
         if (ownerLink) ownerLink.href = `/admin-cliente?tienda=${encodeURIComponent(storeId)}`;
+        initializePosNavigation();
         setStatus('Sesión autorizada.');
     }
 
@@ -90,6 +91,84 @@
         const data = await response.json().catch(() => ({}));
         if (!response.ok || data.success === false) throw new Error(data.error || 'No se pudo completar la operación.');
         return data;
+    }
+
+    let posNavigationInitialized = false;
+
+    function initializePosNavigation() {
+        if (posNavigationInitialized) return;
+        posNavigationInitialized = true;
+
+        const sidebar = document.getElementById('posSidebar');
+        const menuButton = document.getElementById('mobileMenu');
+        const scrim = document.getElementById('sidebarScrim');
+        const navLinks = Array.from(document.querySelectorAll('.side-link[data-section]'));
+        const toast = document.getElementById('toastMessage');
+        let toastTimer = null;
+
+        const closeMenu = () => {
+            sidebar?.classList.remove('open');
+            scrim?.classList.remove('visible');
+            menuButton?.setAttribute('aria-expanded', 'false');
+            document.body.style.overflow = '';
+        };
+
+        const openMenu = () => {
+            sidebar?.classList.add('open');
+            scrim?.classList.add('visible');
+            menuButton?.setAttribute('aria-expanded', 'true');
+            if (window.matchMedia('(max-width: 980px)').matches) document.body.style.overflow = 'hidden';
+        };
+
+        const showToast = message => {
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add('visible');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('visible'), 2600);
+        };
+
+        menuButton?.addEventListener('click', () => {
+            if (sidebar?.classList.contains('open')) closeMenu();
+            else openMenu();
+        });
+        scrim?.addEventListener('click', closeMenu);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeMenu();
+            if (event.key === '/' && !event.ctrlKey && !event.metaKey &&
+                !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+                event.preventDefault();
+                document.getElementById('productSearch')?.focus();
+            }
+        });
+        window.addEventListener('resize', () => {
+            if (!window.matchMedia('(max-width: 980px)').matches) closeMenu();
+        }, { passive: true });
+
+        navLinks.forEach(link => link.addEventListener('click', event => {
+            const section = link.dataset.section;
+            const target = section ? document.getElementById(section) : null;
+            if (!target) {
+                event.preventDefault();
+                showToast('Este módulo se habilitará en la siguiente etapa del POS.');
+                closeMenu();
+                return;
+            }
+            event.preventDefault();
+            navLinks.forEach(item => item.classList.toggle('active', item === link));
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            closeMenu();
+        }));
+
+        const clock = document.getElementById('clock');
+        const dateLabel = document.getElementById('dateLabel');
+        const updateClock = () => {
+            const now = new Date();
+            if (clock) clock.textContent = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' }).format(now);
+            if (dateLabel) dateLabel.textContent = new Intl.DateTimeFormat('es', { day: '2-digit', month: 'short', year: 'numeric' }).format(now);
+        };
+        updateClock();
+        window.setInterval(updateClock, 30000);
     }
 
     async function initialize() {

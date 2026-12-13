@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="/css/pos.css?v=20261213-pos-secure-gate-3">
+  <link rel="stylesheet" href="/css/pos.css?v=20261214-pos-navigation-1">
 </head>
 <body>
   <div class="pos-app" hidden aria-hidden="true">
@@ -20,9 +20,9 @@
       <nav class="side-nav" aria-label="Navegación del POS">
         <a class="side-link active" href="#ventas" data-section="ventas"><i class="fa-solid fa-cash-register"></i><span>Ventas</span></a>
         <a class="side-link" href="#inventario" data-section="inventario"><i class="fa-solid fa-boxes-stacked"></i><span>Inventario</span><em>Próximamente</em></a>
-        <a class="side-link" href="#reportes" data-section="reportes"><i class="fa-solid fa-chart-column"></i><span>Reportes</span><em>Próximamente</em></a>
-        <a class="side-link" href="#ipv" data-section="ipv"><i class="fa-solid fa-clipboard-check"></i><span>IPV</span><em>Próximamente</em></a>
-        <a class="side-link" href="#configuracion" data-section="configuracion"><i class="fa-solid fa-sliders"></i><span>Configuración</span><em>Próximamente</em></a>
+        <a class="side-link" href="#reportes" data-section="reportes" aria-disabled="true"><i class="fa-solid fa-chart-column"></i><span>Reportes</span><em>Próximamente</em></a>
+        <a class="side-link" href="#ipv" data-section="ipv" aria-disabled="true"><i class="fa-solid fa-clipboard-check"></i><span>IPV</span><em>Próximamente</em></a>
+        <a class="side-link" href="#configuracion" data-section="configuracion" aria-disabled="true"><i class="fa-solid fa-sliders"></i><span>Configuración</span><em>Próximamente</em></a>
       </nav>
       <div class="sidebar-bottom">
         <div class="connection-card"><span class="connection-indicator" id="connectionIndicator"></span><div><strong id="connectionLabel">Comprobando conexión</strong><small id="syncLabel">Catálogo en preparación</small></div></div>
@@ -34,7 +34,7 @@
 
     <main class="pos-main">
       <header class="topbar">
-        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menú"><i class="fa-solid fa-bars"></i></button>
+        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menú" aria-controls="posSidebar" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
         <div class="store-heading"><span class="store-symbol"><i class="fa-solid fa-store"></i></span><div><strong id="topStoreName">Mi tienda</strong><small><span class="online-dot"></span> <span id="registerLabel">Caja 01 · Salón principal</span></small></div></div>
         <label class="global-search"><i class="fa-solid fa-magnifying-glass"></i><input id="productSearch" type="search" placeholder="Buscar producto, código o SKU…" autocomplete="off"><kbd>/</kbd></label>
         <button class="scan-button" id="scanFocus" type="button"><i class="fa-solid fa-barcode"></i><span>Escanear</span></button>
@@ -122,6 +122,6 @@
   </section>
   <div class="sidebar-scrim" id="sidebarScrim"></div>
   <div class="toast-message" id="toastMessage" role="status" aria-live="polite"></div>
-  <script src="/js/pos/access.js?v=20261213-pos-access-2" defer></script>
+  <script src="/js/pos/access.js?v=20261214-pos-navigation-1" defer></script>
 </body>
 </html>
