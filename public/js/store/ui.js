@@ -298,7 +298,7 @@ window.StoreUI = {
             }
             html += `<div class="grid-productos">`;
             prodsCat.forEach(p => {
-                html += this.renderProductCard(p);
+                html += this.renderProductCard(p, likes);
             });
             html += `</div></div>`;
         });
@@ -439,7 +439,7 @@ window.StoreUI = {
         }
         if (!state.paused && this.carouselIntervals[carouselId]) this.scheduleCategoryCarousel(carouselId);
     },
-    renderProductCard(p) {
+    renderProductCard(p, likes = null) {
         const d = Number(p.precio || 0) * (1 - (Number(p.descuento || 0) / 100));
         const available = p.disponible === true || p.disponible === 'true';
         const rawImg = Array.isArray(p.imagen) ? p.imagen[0] : p.imagen;
@@ -448,6 +448,7 @@ window.StoreUI = {
         const productId = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
 
         const ratings = StoreApp.productRatings && typeof StoreApp.productRatings === 'object' ? StoreApp.productRatings : {};
+        const favorites = likes && typeof likes === 'object' ? likes : this.readLikes();
         const pRating = ratings[productId] || { sum: 0, count: 0 };
         const avg = pRating.count > 0 ? (pRating.sum / pRating.count).toFixed(1) : '0.0';
 
@@ -467,7 +468,7 @@ window.StoreUI = {
                 <div class="card-img-wrapper">
                     <span class="availability-badge ${available ? 'badge-available' : 'badge-soldout'}">${available ? '<i class="fas fa-check-circle"></i> Disponible' : '<i class="fas fa-circle-xmark"></i> Agotado'}</span>
                     <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop';this.alt='Imagen no disponible'">
-                    <button class="card-wishlist ${this.readLikes()[productId] ? 'active' : ''}" aria-label="Guardar en favoritos" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${productId})"><i class="fas fa-heart"></i></button>
+                    <button class="card-wishlist ${favorites[productId] ? 'active' : ''}" aria-label="Guardar en favoritos" onclick="event.stopPropagation(); StoreUI.toggleWishlist(this, ${productId})"><i class="fas fa-heart"></i></button>
                 </div>
                 <div class="card-body">
                     <div class="card-title-row">
