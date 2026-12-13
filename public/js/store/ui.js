@@ -478,7 +478,7 @@ window.StoreUI = {
         } else if (this.isBookingMode) {
             footerHtml = `<button class="btn-add" onclick="StoreApp.openProductModal(${productId})" style="background:var(--brand);color:#fff;width:100%;justify-content:center;padding:10px;"><i class="fas fa-calendar-check"></i><span>Reservar</span></button>`;
         } else {
-            footerHtml = `<button class="btn-add" onclick="StoreApp.addToCartFromCard(${productId},this)" ${!available ? 'disabled' : ''}>
+            footerHtml = `<button type="button" class="btn-add" onclick="event.stopPropagation(); StoreApp.addToCartFromCard(${productId},this)" ${!available ? 'disabled' : ''}>
                             <i class="fas fa-plus"></i><span>Añadir</span>
                           </button>`;
         }
