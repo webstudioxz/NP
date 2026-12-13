@@ -69,35 +69,6 @@ window.StoreUI = {
         });
     },
 
-    renderFeaturedCategories(products, categorias, currentCategory) {
-        const section = document.getElementById('featuredCategories');
-        const grid = document.getElementById('featuredCategoriesGrid');
-        if (!section || !grid) return;
-
-        if (currentCategory !== 'todos' || !Array.isArray(products) || !products.length) {
-            section.hidden = true;
-            grid.innerHTML = '';
-            return;
-        }
-
-        const escapeAttr = value => String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const escapeText = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const cards = (categorias || []).slice(0, 4).map(cat => {
-            const product = products.find(p => (p.categoria || 'otros') === cat);
-            if (!product) return '';
-            const image = Array.isArray(product.imagen) ? product.imagen[0] : product.imagen;
-            const safeImage = escapeAttr(StoreUtils.safeImageUrl(image, 'https://images.unsplash.com/photo-1560393464-5c69a73c5770?q=80&w=500&auto=format&fit=crop'));
-            return '<button class="featured-category-card" type="button" data-category="' + escapeAttr(cat) + '" onclick="StoreApp.filterByCategory(this.dataset.category)" aria-label="Ver categoría ' + escapeAttr(cat) + '">' +
-                '<span class="featured-category-image"><img src="' + safeImage + '" alt="" loading="lazy" decoding="async"></span>' +
-                '<span class="featured-category-name">' + escapeText(cat.charAt(0).toUpperCase() + cat.slice(1)) + '</span>' +
-                '<span class="featured-category-arrow"><i class="fas fa-arrow-right"></i></span></button>';
-        }).filter(Boolean);
-
-        grid.innerHTML = cards.join('');
-        section.hidden = cards.length === 0;
-    },
-
-
     renderBookingStorefront(products, categorias, currentCategory = 'todos') {
         const old = document.getElementById('bookingStorefront');
         if (old) old.remove();
@@ -161,6 +132,55 @@ window.StoreUI = {
         if (!list.length) shell.querySelector('.booking-trends')?.setAttribute('hidden','');
     },
 
+    renderEditorialLookbook(products) {
+        const track = document.getElementById('storeLookbookTrack');
+        if (!track) return;
+        const items = (Array.isArray(products) ? products : []).filter(product => {
+            const image = Array.isArray(product.imagen) ? product.imagen[0] : product.imagen;
+            return image && !String(image).includes('placeholder');
+        }).slice(0, 6);
+        if (!items.length) {
+            track.innerHTML = '<p class="editorial-lookbook-empty">Próximamente encontrarás aquí nuestra selección destacada.</p>';
+            return;
+        }
+        track.innerHTML = items.map((product, index) => {
+            const image = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(Array.isArray(product.imagen) ? product.imagen[0] : product.imagen, ''));
+            const name = StoreUtils.escapeHtml(product.nombre || 'Producto destacado');
+            const price = this.formatPrice(Number(product.precio || 0) * (1 - Number(product.descuento || 0) / 100));
+            const id = StoreUtils.escapeHtml(product.id);
+            return '<button class="editorial-lookbook-card" type="button" data-product-id="' + id + '" onclick="StoreApp.openProductModal(this.dataset.productId)" aria-label="Ver ' + name + '">' +
+                '<img src="' + image + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async">' +
+                '<span class="editorial-lookbook-badge">' + (index === 0 ? 'Selección destacada' : 'Tendencia') + '</span>' +
+                '<span class="editorial-lookbook-copy"><strong>' + name + '</strong><small>' + StoreUtils.escapeHtml(product.categoria || 'Colección') + '</small><b>' + price + '</b></span></button>';
+        }).join('');
+    },
+
+    renderExclusiveCapsule(products) {
+        const section = document.getElementById('storeExclusiveSection');
+        const imageElement = document.getElementById('storeExclusiveImage');
+        const titleElement = document.getElementById('storeExclusiveTitle');
+        const descriptionElement = document.getElementById('storeExclusiveDescription');
+        const priceElement = document.getElementById('storeExclusivePrice');
+        const action = document.getElementById('storeExclusiveAction');
+        if (!section || !imageElement || !titleElement || !descriptionElement || !priceElement || !action) return;
+        const availableProducts = Array.isArray(products) ? products : [];
+        const product = availableProducts.find(item => /exclusiv|premium|destacad/i.test(String(item.categoria || ''))) || availableProducts.find(item => Array.isArray(item.imagen) ? item.imagen.length > 0 : Boolean(item.imagen));
+        if (!product) {
+            section.hidden = true;
+            action.onclick = null;
+            return;
+        }
+        const image = StoreUtils.safeImageUrl(Array.isArray(product.imagen) ? product.imagen[0] : product.imagen, '');
+        if (!image) { section.hidden = true; return; }
+        imageElement.src = image;
+        imageElement.alt = String(product.nombre || 'Producto exclusivo');
+        titleElement.textContent = String(product.nombre || 'Selección especial');
+        descriptionElement.textContent = String(product.descripcion || 'Una pieza seleccionada de nuestra colección.').slice(0, 130);
+        priceElement.textContent = this.formatPrice(Number(product.precio || 0) * (1 - Number(product.descuento || 0) / 100));
+        action.onclick = () => StoreApp.openProductModal(product.id);
+        section.hidden = false;
+    },
+
     renderContent(products, categorias, currentCategory) {
         // Cada modalidad renderiza una única experiencia. El escaparate de reservas
         // no debe heredar el catálogo, carruseles ni controles de compra.
@@ -169,7 +189,8 @@ window.StoreUI = {
             return;
         }
         document.getElementById('bookingStorefront')?.remove();
-        this.renderFeaturedCategories(products, categorias, currentCategory);
+        this.renderEditorialLookbook(currentCategory === 'todos' ? products : products.filter(product => (product.categoria || 'otros') === currentCategory));
+        this.renderExclusiveCapsule(products);
         this.destroyCategoryCarousels();
         const container = document.getElementById('dynamicContent');
         const skeleton = document.getElementById('skeletonLoader');

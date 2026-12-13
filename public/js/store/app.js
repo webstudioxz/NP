@@ -13,7 +13,6 @@ window.StoreApp = {
     // ============================================================
     async init() {
         this.currentStore = new URLSearchParams(window.location.search).get('tienda') || '';
-        document.body.classList.toggle('store-optica-rodny', this.currentStore === 'optica-rodny');
         let lastStore = '';
         try {
             lastStore = localStorage.getItem('tienda-fg_last_store') || '';
@@ -322,8 +321,6 @@ window.StoreApp = {
         if (this.tiendaPausada || this.motivoNoDisponible) return;
         this.currentCategory = cat;
         document.querySelectorAll('.cat-pill, .cat-link, .booking-chip').forEach(l => l.classList.toggle('active', l.dataset.cat === cat || l.dataset.category === cat));
-        const title = document.querySelector('#categoryTitle span');
-        if (title) title.textContent = cat === 'todos' ? 'Todos los Productos' : cat.charAt(0).toUpperCase() + cat.slice(1);
         this.renderContent();
         (this.isBookingMode ? document.getElementById('bookingServices') : document.getElementById('productosSection'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
@@ -1342,24 +1339,11 @@ window.StoreApp = {
             document.body.classList.toggle('modo-reserva', this.isBookingMode);
 
             const hn = document.getElementById('headerStoreName');
-            const ht = document.getElementById('heroTitle');
             const hd = document.getElementById('heroDescription');
             if (hn) hn.innerText = this.storeInfo.nombre || 'Tienda-fg';
-            const esOpticaRodny = this.currentStore === 'optica-rodny';
-            if (ht) ht.innerText = this.storeInfo.nombre || 'Tienda-fg';
             if (hd) hd.innerText = this.storeInfo.descripcion || 'Descubre productos seleccionados para ti.';
-            document.body.classList.toggle('store-optica-rodny', esOpticaRodny);
-            const hero = document.querySelector('.hero');
-            const eyebrow = hero?.querySelector('.hero-eyebrow');
-            if (eyebrow) eyebrow.innerHTML = '<i class="fas fa-sparkles" aria-hidden="true"></i> ' + StoreUtils.escapeHtml(this.storeInfo.nombre || 'Tienda');
-            if (esOpticaRodny) {
-                const action = hero?.querySelector('.btn-hero');
-                const categoryHeading = document.getElementById('featuredCategoriesTitle');
-                const productsHeading = document.getElementById('categoryTitle');
-                if (action) action.innerHTML = '<i class="fas fa-shopping-cart" aria-hidden="true"></i> Comprar ahora <i class="fas fa-arrow-right" aria-hidden="true"></i>';
-                if (categoryHeading) categoryHeading.textContent = 'Categorías destacadas';
-                if (productsHeading) productsHeading.textContent = 'Nuestros Productos';
-            }
+            const eyebrowText = document.getElementById('heroEyebrowText');
+            if (eyebrowText) eyebrowText.textContent = this.storeInfo.nombre || 'Tienda';
             const branding = this.storeConfig?.branding || {};
             const editorialSection = document.getElementById('storeEditorialSection');
             if (editorialSection) editorialSection.hidden = this.isBookingMode;

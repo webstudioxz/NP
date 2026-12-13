@@ -26,7 +26,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/store.css?v=20261211-owner-multi-store-1">
+    <link rel="stylesheet" href="/css/store.css?v=20261213-editorial-layout-1">
     <link rel="stylesheet" href="/css/agent-chat.css?v=20261210-storefront-agent-1">
     <script>if(new URLSearchParams(location.search).has('tienda'))document.documentElement.classList.add('store-loading');</script>
 
@@ -68,14 +68,6 @@
 </head>
 <body>
     <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-    <div class="utility-bar" aria-label="Ventajas de la tienda">
-        <span class="utility-promise"><i class="fas fa-sparkles" aria-hidden="true"></i> Calidad y estilo en cada mirada</span>
-        <div class="utility-links">
-            <span><i class="fas fa-truck" aria-hidden="true"></i> Envíos a todo el país</span>
-            <span><i class="fas fa-lock" aria-hidden="true"></i> Pagos seguros</span>
-            <span><i class="fas fa-headset" aria-hidden="true"></i> Soporte 24/7</span>
-        </div>
-    </div>
     <header class="site-header">
         <div class="header-inner">
             <a href="/" class="logo-container" aria-label="Tienda-fg, inicio">
@@ -104,71 +96,71 @@
     <nav class="sticky-nav" id="categoryNav" aria-label="Categorías"></nav>
 
     <main id="main-content">
-        <section class="hero" aria-label="Óptica Rodny">
+        <section class="hero" aria-label="Portada de la tienda">
             <div class="hero-content">
-                <span class="hero-eyebrow"><i class="fas fa-sparkles" aria-hidden="true"></i> Óptica Rodny</span>
-                <h1><span class="hero-highlight" id="heroTitle">Tienda</span></h1>
-                <h2 class="hero-subheading">Estilo, calidad y visión perfecta</h2>
-                <p id="heroDescription">Descubre nuestra colección de lentes y cuida tu mirada con lo mejor.</p>
+                <span class="hero-eyebrow"><i class="fas fa-sparkles" aria-hidden="true"></i> <span id="heroEyebrowText">Estilo y selección</span></span>
+                <h1><span class="hero-highlight" id="heroTitle">Estilo, calidad y confianza</span></h1>
+                <h2 class="hero-subheading" id="heroSubheading">Encuentra lo que mejor va contigo</h2>
+                <p id="heroDescription">Descubre nuestra colección y encuentra lo que mejor va contigo.</p>
                 <div class="hero-actions">
-                    <button class="btn-hero" onclick="document.getElementById('productosSection').scrollIntoView({behavior:'smooth'})"><i class="fas fa-shopping-cart" aria-hidden="true"></i> Comprar ahora <i class="fas fa-arrow-right"></i></button>
+                    <button class="btn-hero" type="button" onclick="document.getElementById('productosSection').scrollIntoView({behavior:'smooth'})">Ver colección <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                 </div>
             </div>
         </section>
 
-        <div class="hero-benefits" aria-label="Ventajas de la tienda">
-            <span><i class="fas fa-shield-halved" aria-hidden="true"></i><span><strong>Compra segura</strong><small>Tus datos protegidos</small></span></span>
-            <span><i class="fas fa-truck-fast" aria-hidden="true"></i><span><strong>Envíos rápidos</strong><small>A todo el país</small></span></span>
-            <span><i class="fas fa-headset" aria-hidden="true"></i><span><strong>Soporte profesional</strong><small>Siempre contigo</small></span></span>
-            <span><i class="fas fa-gem" aria-hidden="true"></i><span><strong>Calidad garantizada</strong><small>Tu satisfacción primero</small></span></span>
-        </div>
-
-        <section class="featured-categories" id="featuredCategories" aria-labelledby="featuredCategoriesTitle">
-            <div class="featured-categories-heading">
-                <h2 id="featuredCategoriesTitle"><i class="fas fa-star"></i> Categorías destacadas</h2>
-                <button type="button" class="featured-categories-all" onclick="document.getElementById('categoryNav')?.scrollIntoView({behavior:'smooth',block:'nearest'})">Ver categorías <i class="fas fa-arrow-right"></i></button>
+        <section class="style-finder" aria-labelledby="styleFinderTitle">
+            <div class="style-finder-copy">
+                <h2 id="styleFinderTitle">ENCUENTRA TU ESTILO IDEAL</h2>
+                <p>Explora nuestra selección y descubre piezas que combinan contigo.</p>
+                <button type="button" onclick="document.getElementById('productosSection').scrollIntoView({behavior:'smooth'});">Explorar colección <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
             </div>
-            <div class="featured-categories-grid" id="featuredCategoriesGrid"></div>
+            <div class="style-finder-icons" aria-hidden="true"><span><i class="fas fa-glasses"></i></span><span><i class="fas fa-eye"></i></span><span><i class="fas fa-circle-half-stroke"></i></span><span><i class="fas fa-face-smile"></i></span><span><i class="fas fa-user-astronaut"></i></span><span><i class="fas fa-star"></i></span></div>
         </section>
 
-        <section id="productosSection">
+        <section class="editorial-lookbook" aria-labelledby="lookbookTitle">
+            <div class="editorial-section-heading"><h2 id="lookbookTitle">LOOKBOOK EDITORIAL / TENDENCIAS</h2><span>Selección destacada</span></div>
+            <div class="editorial-lookbook-track" id="storeLookbookTrack" aria-live="polite"></div>
+        </section>
+
+        <section class="exclusive-capsule" id="storeExclusiveSection" aria-label="Cápsula exclusiva" hidden>
+            <div class="exclusive-capsule-media"><img id="storeExclusiveImage" src="" alt="" loading="lazy" decoding="async"></div>
+            <div class="exclusive-capsule-copy"><span>CÁPSULA EXCLUSIVA</span><h2 id="storeExclusiveTitle">Selección especial</h2><p id="storeExclusiveDescription">Piezas seleccionadas para ti.</p><strong id="storeExclusivePrice"></strong><button id="storeExclusiveAction" type="button">Explorar cápsula <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
+        </section>
+
+        <section id="productosSection" aria-labelledby="catalogTitle">
             <div class="section-head">
-                <h2 class="section-title">
-                    <span class="section-icon"><i class="fas fa-glasses"></i></span>
-                    <span id="categoryTitle">Nuestros Productos</span>
-                </h2>
-                <a class="products-view-all" href="#dynamicContent">Ver todos <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                <h2 class="section-title"><span id="catalogTitle">CATÁLOGO SELECCIONADO</span></h2>
+                <a class="products-view-all" href="#dynamicContent">Ver todo <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
             <div id="skeletonLoader" class="skeleton-grid"></div>
             <div id="dynamicContent"></div>
         </section>
 
-        <section class="rodny-tech-section" id="storeEditorialSection" aria-label="Contenido destacado de la tienda">
-            <div class="rodny-tech-banner" id="rodnyTechBanner">
-                <img id="rodnyTechImage" src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80" alt="Novedades y productos destacados" loading="lazy">
-                <div class="rodny-tech-shade"></div>
-                <div class="rodny-tech-copy">
-                    <span class="rodny-tech-kicker" id="rodnyTechKicker">DESTACADO · PARA TI</span>
-                    <h2 id="rodnyTechTitle">Novedades para descubrir</h2>
-                    <p id="rodnyTechSubtitle">Encuentra productos que acompañan tu día.</p>
-                    <div class="rodny-tech-dots" aria-label="Seleccionar contenido destacado">
-                        <button type="button" class="active" data-tech-index="0" aria-label="Contenido destacado 1"></button>
-                        <button type="button" data-tech-index="1" aria-label="Contenido destacado 2"></button>
-                        <button type="button" data-tech-index="2" aria-label="Contenido destacado 3"></button>
+        <section class="editorial-campaign" id="storeEditorialSection" aria-label="Más novedades de la tienda">
+            <div class="editorial-campaign-banner" id="editorialCampaignBanner">
+                <img id="editorialCampaignImage" src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80" alt="Novedades y productos destacados" loading="lazy">
+                <div class="editorial-campaign-shade"></div>
+                <div class="editorial-campaign-copy">
+                    <span id="editorialCampaignKicker">DESTACADO · PARA TI</span>
+                    <h2 id="editorialCampaignTitle">Novedades para descubrir</h2>
+                    <p id="editorialCampaignSubtitle">Encuentra productos que acompañan tu día.</p>
+                    <div class="editorial-campaign-dots" aria-label="Seleccionar contenido destacado">
+                        <button type="button" class="active" data-editorial-index="0" aria-label="Contenido destacado 1"></button>
+                        <button type="button" data-editorial-index="1" aria-label="Contenido destacado 2"></button>
+                        <button type="button" data-editorial-index="2" aria-label="Contenido destacado 3"></button>
                     </div>
                 </div>
-                <button class="rodny-tech-next" id="rodnyTechNext" type="button">Ver más <span aria-hidden="true">→</span></button>
+                <button class="editorial-campaign-next" id="editorialCampaignNext" type="button">Ver más <span aria-hidden="true">→</span></button>
             </div>
         </section>
     </main>
 
     <nav class="bottom-nav" aria-label="Navegación principal">
-        <button class="bottom-nav-item active" onclick="openOverlay('plans')"><i class="fas fa-home"></i><span>Inicio</span></button>
-        <button class="bottom-nav-item" onclick="openOverlay('about')"><i class="fas fa-compass"></i><span>Explorar</span></button>
-        <button class="bottom-nav-item" id="cartBtn"><i class="fas fa-shopping-bag"></i><span>Carrito</span><span class="cart-badge" id="cartCount">0</span></button>
-        <button class="bottom-nav-item" id="profileToggleBottom" aria-label="Mi perfil">
-            <i class="fas fa-user-circle"></i><span>Perfil</span>
-        </button>
+        <button class="bottom-nav-item active" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button>
+        <button class="bottom-nav-item" type="button" onclick="document.getElementById('productosSection')?.scrollIntoView({behavior:'smooth'})"><i class="fas fa-search"></i><span>Buscar</span></button>
+        <button class="bottom-nav-item" type="button" onclick="document.getElementById('productosSection')?.scrollIntoView({behavior:'smooth'})"><i class="fas fa-grip"></i><span>Catálogo</span></button>
+        <button class="bottom-nav-item" type="button" id="cartBtn"><i class="fas fa-bag-shopping"></i><span>Bolsa</span><span class="cart-badge" id="cartCount">0</span></button>
+        <button class="bottom-nav-item" type="button" id="profileToggleBottom" aria-label="Mi perfil"><i class="fas fa-user"></i><span>Perfil</span></button>
     </nav>
 
     <footer class="site-footer">
@@ -434,8 +426,8 @@
     <script defer src="/js/store/utils.js?v=20261205-1"></script>
     <script defer src="/js/store/api.js?v=20261210-catalog-fresh-1"></script>
     <script defer src="/js/store/cart.js?v=20261205-2"></script>
-    <script defer src="/js/store/ui.js?v=20261209-performance-accessibility-1"></script>
-    <script defer src="/js/store/app.js?v=20261212-auth-singleton-1"></script>
+    <script defer src="/js/store/ui.js?v=20261213-editorial-layout-1"></script>
+    <script defer src="/js/store/app.js?v=20261213-editorial-layout-1"></script>
     <script defer src="/js/store/agent-chat.js?v=20261210-storefront-agent-1"></script>
     <script defer src="/js/sentinela-client.js?v=20261211-request-trace-4"></script>
 
@@ -1576,7 +1568,7 @@
 
     <script>
       (function () {
-        const banner = document.getElementById('rodnyTechBanner');
+        const banner = document.getElementById('editorialCampaignBanner');
         if (!banner) return;
         const defaults = [
           { title: 'Novedades para descubrir', subtitle: 'Encuentra productos que acompañan tu día.', image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80' },
@@ -1587,24 +1579,24 @@
         const show = (index) => {
           active = (index + slides.length) % slides.length;
           const slide = slides[active];
-          const title = document.getElementById('rodnyTechTitle');
-          const subtitle = document.getElementById('rodnyTechSubtitle');
-          const image = document.getElementById('rodnyTechImage');
+          const title = document.getElementById('editorialCampaignTitle');
+          const subtitle = document.getElementById('editorialCampaignSubtitle');
+          const image = document.getElementById('editorialCampaignImage');
           if (title) title.textContent = slide.title;
           if (subtitle) subtitle.textContent = slide.subtitle;
           if (image) { image.src = slide.image; image.alt = slide.title; }
-          banner.querySelectorAll('[data-tech-index]').forEach((dot, i) => dot.classList.toggle('active', i === active));
+          banner.querySelectorAll('[data-editorial-index]').forEach((dot, i) => dot.classList.toggle('active', i === active));
         };
         window.setStoreEditorialSlides = (items) => {
           slides = Array.isArray(items) && items.length
             ? items.slice(0, 3).map(item => ({ title: String(item.title || '').trim(), subtitle: String(item.subtitle || '').trim(), image: String(item.image || '').trim() })).filter(item => item.title && item.subtitle && item.image)
             : defaults;
           if (!slides.length) slides = defaults;
-          banner.querySelectorAll('[data-tech-index]').forEach((dot, i) => { dot.hidden = i >= slides.length; });
+          banner.querySelectorAll('[data-editorial-index]').forEach((dot, i) => { dot.hidden = i >= slides.length; });
           show(0);
         };
-        banner.querySelectorAll('[data-tech-index]').forEach(dot => dot.addEventListener('click', () => show(Number(dot.dataset.techIndex))));
-        document.getElementById('rodnyTechNext')?.addEventListener('click', () => show(active + 1));
+        banner.querySelectorAll('[data-editorial-index]').forEach(dot => dot.addEventListener('click', () => show(Number(dot.dataset.editorialIndex))));
+        document.getElementById('editorialCampaignNext')?.addEventListener('click', () => show(active + 1));
         banner.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
         banner.addEventListener('touchend', e => {
           const delta = startX - e.changedTouches[0].clientX;
