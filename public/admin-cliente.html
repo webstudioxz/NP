@@ -1112,6 +1112,8 @@
     function cargarConfiguracionTienda() {
         const cfg = myStore.configuracion || {};
         const backgroundTheme = ['ivory', 'white', 'black'].includes(cfg.appearance?.store_background) ? cfg.appearance.store_background : 'ivory';
+        const appearanceCard = document.getElementById('cardStoreAppearance');
+        if (appearanceCard) appearanceCard.style.display = cfg.tipo === 'reserva' ? 'none' : '';
         const backgroundSelect = document.getElementById('storeBackgroundTheme');
         if (backgroundSelect) backgroundSelect.value = backgroundTheme;
         const tasas = cfg.tasas || { USD: 0.04, EUR: 0.037 };
