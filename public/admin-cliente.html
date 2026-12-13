@@ -233,19 +233,73 @@
             .management-data-table { min-width:720px; }
         }
 
-        /* Panel propietario: navegación por panel desplegable y dashboard */
+        /* Panel propietario: menú desplegable unificado para ventas y reservas. */
         .sidebar {
-            transform: translateX(-105%);
-            width: min(var(--sidebar-width), 88vw);
-            box-shadow: 18px 0 48px rgba(15,23,42,.22);
+            transform:translateX(-105%);
+            width:min(310px,88vw);
+            padding:22px 17px 18px;
+            background:linear-gradient(180deg,#102b49 0%,#0b2038 100%);
+            border-right:1px solid rgba(255,255,255,.08);
+            box-shadow:18px 0 48px rgba(15,23,42,.22);
+            scrollbar-width:thin;
+            scrollbar-color:rgba(184,205,232,.3) transparent;
         }
-        .sidebar.active { transform: translateX(0); }
+        .sidebar.active { transform:translateX(0); }
+        .sidebar-brand {
+            gap:13px; margin:0 0 19px; padding:7px 8px 17px;
+            border-bottom:1px solid rgba(226,238,255,.12); letter-spacing:-.025em;
+        }
+        .sidebar-brand .brand-icon {
+            width:44px; height:44px; border-radius:14px;
+            background:linear-gradient(145deg,#48a5f5,#2461c9);
+            box-shadow:0 7px 18px rgba(24,105,220,.28);
+        }
+        .sidebar-brand span { font-size:1.08rem; color:#f7fbff; }
+        .tienda-info-box {
+            padding:15px; margin:0 0 14px; border:1px solid rgba(193,216,244,.14);
+            border-radius:15px; background:linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,.035));
+        }
+        .tienda-info-box small { color:#a9c1dc; font-size:.62rem; letter-spacing:.12em; }
+        .tienda-info-box .nombre { color:#fff; font-size:.92rem; line-height:1.45; margin-bottom:7px; }
         .sidebar-section-label {
-            color: #64748b;
-            font-size: .65rem;
-            font-weight: 800;
-            letter-spacing: .11em;
-            padding: 16px 12px 7px;
+            display:flex; align-items:center; gap:9px;
+            color:#91abc8; font-size:.62rem; font-weight:800; letter-spacing:.13em;
+            padding:17px 10px 8px;
+        }
+        .sidebar-section-label::after { content:""; height:1px; flex:1; background:rgba(190,211,237,.13); }
+        .sidebar .nav-item {
+            position:relative; min-height:45px; gap:12px; margin:3px 0; padding:10px 12px;
+            border:1px solid transparent; border-radius:11px; color:#c0cede;
+            font-size:.83rem; font-weight:600; line-height:1.35;
+            transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+        }
+        .sidebar .nav-item i { width:21px; color:#91b5dc; font-size:.94rem; transition:color .18s ease; }
+        .sidebar .nav-item:hover { color:#fff; background:rgba(255,255,255,.075); border-color:rgba(205,225,249,.09); transform:translateX(2px); }
+        .sidebar .nav-item:hover i { color:#d7eaff; }
+        .sidebar .nav-item.active {
+            color:#fff; background:linear-gradient(100deg,rgba(48,126,224,.32),rgba(42,101,183,.15));
+            border-color:rgba(119,177,244,.28); box-shadow:inset 3px 0 #63adff,0 5px 15px rgba(0,0,0,.08);
+        }
+        .sidebar .nav-item.active i { color:#8bc5ff; }
+        .sidebar .nav-item.logout {
+            min-height:44px; margin-top:auto; padding-top:13px; border-top:1px solid rgba(220,234,251,.12);
+            border-radius:0 0 10px 10px; color:#ffaaaa;
+        }
+        .sidebar .nav-item.logout i { color:#ff9292; }
+        .sidebar .nav-item.logout:hover { background:rgba(239,68,68,.12); border-color:transparent; color:#ffd0d0; }
+        .sidebar .nav-item:focus-visible { outline:3px solid rgba(132,190,255,.55); outline-offset:2px; }
+        .mobile-menu-btn { left:16px; top:16px; width:47px; height:47px; border-radius:14px; background:#173d66; box-shadow:0 7px 20px rgba(15,42,74,.22); }
+        .mobile-menu-btn:hover { background:#24578c; }
+        .sidebar-overlay { background:rgba(8,23,42,.58); backdrop-filter:blur(5px); }
+        @media(max-width:575px) {
+            .sidebar { width:min(300px,88vw); padding:17px 14px 15px; }
+            .sidebar-brand { margin-bottom:14px; padding-bottom:14px; }
+            .sidebar-section-label { padding-top:14px; }
+            .sidebar .nav-item { min-height:44px; }
+            .mobile-menu-btn { top:13px; left:13px; width:44px; height:44px; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            .sidebar .nav-item,.sidebar .nav-item i,.mobile-menu-btn { transition:none !important; }
         }
         .sidebar-overlay { display: block; visibility: hidden; pointer-events: none; }
         .sidebar-overlay.active { visibility: visible; pointer-events: auto; }
@@ -2115,7 +2169,10 @@
             if (view) view.style.display = key === section ? (['settings', 'security'].includes(key) ? 'grid' : 'block') : 'none';
         });
         document.querySelectorAll('.sidebar .nav-item[data-section]').forEach(item => {
-            item.classList.toggle('active', item.dataset.section === section);
+            const isActive = item.dataset.section === section;
+            item.classList.toggle('active', isActive);
+            if (isActive) item.setAttribute('aria-current', 'page');
+            else item.removeAttribute('aria-current');
         });
         if (btn) btn.classList.add('active');
         actualizarNavegacionPanel(section);
