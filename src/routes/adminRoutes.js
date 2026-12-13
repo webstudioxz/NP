@@ -10,7 +10,7 @@ import { getOrders, searchOrder, updateOrderStatus, deleteOrder, deleteAllOrders
 import { createStore, updateStore, deleteStore, getStoresInfo, getStoreById } from '../controllers/storeController.js';
 import { supabase } from '../config/supabase.js';
 import { uploadDataImage, deleteFromSupabase } from '../utils/upload.js';
-import { calculateSubscriptionExpiry, PERMANENT_EXPIRY } from '../utils/subscription.js';
+import { calculateSubscriptionExpiry, PERMANENT_EXPIRY, isExpiredSubscription } from '../utils/subscription.js';
 import { isIP } from 'node:net';
 import {
     setSupabaseClient, getSecurityStats, banIp, unbanIp, isBanned
