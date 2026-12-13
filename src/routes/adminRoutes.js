@@ -177,9 +177,9 @@ router.put('/homepage', async (req, res) => {
             !heroDescription || heroDescription.length > 500) {
             return res.status(400).json({ success: false, error: 'Revisa los textos de la portada. Hay campos vacíos o demasiado largos.' });
         }
-        if (ids.length !== 3 || new Set(ids).size !== 3 ||
+        if (ids.length < 1 || ids.length > 3 || new Set(ids).size !== ids.length ||
             ids.some(id => typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(id))) {
-            return res.status(400).json({ success: false, error: 'Debes seleccionar exactamente tres tiendas distintas.' });
+            return res.status(400).json({ success: false, error: 'Selecciona entre una y tres tiendas distintas.' });
         }
         const { data: selectedStores, error: storesError } = await supabase.from('stores')
             .select('id,activa,pausada,fecha_vencimiento').in('id', ids);
@@ -187,7 +187,7 @@ router.put('/homepage', async (req, res) => {
         const eligibleIds = new Set((selectedStores || []).filter(store =>
             store.activa === true && store.pausada !== true && !isExpiredSubscription(store.fecha_vencimiento)
         ).map(store => store.id));
-        if (eligibleIds.size !== 3 || ids.some(id => !eligibleIds.has(id))) {
+        if (eligibleIds.size !== ids.length || ids.some(id => !eligibleIds.has(id))) {
             return res.status(409).json({ success: false, error: 'Una o más tiendas seleccionadas ya no están activas. Actualiza la lista.' });
         }
 
