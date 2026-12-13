@@ -799,10 +799,10 @@
         <div class="card mt-3" id="cardPOSAccess" style="display:none;">
             <div class="card-header"><i class="fas fa-cash-register"></i> Acceso seguro al POS</div>
             <div class="card-body">
-                <p class="small text-muted">Genera un código temporal para autorizar un dispositivo nuevo. El código se muestra una sola vez, vence en 10 minutos y solo puede utilizarse una vez.</p>
+                <p class="small text-muted">Genera un código de 8 caracteres para autorizar un dispositivo nuevo. Se muestra una sola vez, vence en 10 minutos y solo puede utilizarse una vez.</p>
                 <button type="button" class="btn btn-primary" id="generatePOSCodeBtn" onclick="generarCodigoActivacionPOS()"><i class="fas fa-key me-1"></i> Generar código de activación</button>
                 <div id="posActivationCodeResult" class="alert alert-info mt-3 mb-0" style="display:none;">
-                    <div class="small fw-semibold mb-1">Código de un solo uso</div>
+                    <div class="small fw-semibold mb-1">Código de 8 caracteres · un solo uso</div>
                     <div class="d-flex align-items-center gap-2 flex-wrap"><code id="posActivationCode" class="fs-5 user-select-all"></code><button type="button" class="btn btn-sm btn-outline-primary" onclick="copiarCodigoActivacionPOS()"><i class="fas fa-copy"></i> Copiar</button></div>
                     <small id="posActivationExpiry" class="d-block mt-2"></small>
                 </div>
@@ -811,13 +811,7 @@
                 <div id="posDevicesList" class="small text-muted mt-2">Todavía no se han consultado dispositivos.</div>
                 <hr>
                 <strong>Trabajadores del POS</strong>
-                <form id="posWorkerCreateForm" class="row g-2 mt-1" onsubmit="crearTrabajadorPOS(event)">
-                    <div class="col-12 col-md-6"><label class="form-label small" for="posWorkerDisplayName">Nombre del trabajador</label><input id="posWorkerDisplayName" class="form-control" type="text" maxlength="120" required></div>
-                    <div class="col-12 col-md-6"><label class="form-label small" for="posWorkerUsernameInput">Usuario</label><input id="posWorkerUsernameInput" class="form-control" type="text" minlength="3" maxlength="40" pattern="[a-zA-Z0-9._-]{3,40}" autocomplete="off" required></div>
-                    <div class="col-12 col-md-6"><label class="form-label small" for="posWorkerPasswordInput">Contraseña inicial</label><input id="posWorkerPasswordInput" class="form-control" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><small class="text-muted">Mínimo 12 caracteres.</small></div>
-                    <div class="col-12 col-md-6"><label class="form-label small" for="posWorkerRoleInput">Permiso</label><select id="posWorkerRoleInput" class="form-select"><option value="cashier">Cajero</option><option value="supervisor">Supervisor</option></select></div>
-                    <div class="col-12"><button id="posWorkerCreateButton" class="btn btn-outline-primary" type="submit"><i class="fas fa-user-plus me-1"></i> Crear trabajador</button></div>
-                </form>
+                <p class="small text-muted mt-1 mb-2">Cada trabajador crea su propia cuenta desde un dispositivo POS autorizado. Las cuentas nuevas comienzan como cajero. Desde aquí puedes promover a supervisor, suspender, reactivar o eliminar cuentas.</p>
                 <div id="posWorkersList" class="small text-muted mt-3">Todavía no se han consultado trabajadores.</div>
             </div>
         </div>
@@ -2750,32 +2744,40 @@
             const data = await response.json();
             if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron consultar trabajadores.');
             if (!data.workers.length) { container.textContent = 'Todavía no hay trabajadores registrados.'; return; }
-            container.innerHTML = data.workers.map(worker => `<div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2 mb-2"><div><strong>${escapeHtml(worker.display_name)}</strong><div class="text-muted">${escapeHtml(worker.username)} · ${worker.role === 'supervisor' ? 'Supervisor' : 'Cajero'} · ${worker.status === 'active' ? 'Activo' : 'Suspendido'}</div></div><button type="button" class="btn btn-sm ${worker.status === 'active' ? 'btn-outline-danger' : 'btn-outline-success'}" onclick="cambiarEstadoTrabajadorPOS('${worker.id}','${worker.status === 'active' ? 'suspended' : 'active'}')">${worker.status === 'active' ? 'Suspender' : 'Reactivar'}</button></div>`).join('');
+            container.innerHTML = data.workers.map(worker => {
+                const deleted = Boolean(worker.deleted_at);
+                const roleAction = worker.role === 'supervisor' ? 'cashier' : 'supervisor';
+                const roleLabel = worker.role === 'supervisor' ? 'Cambiar a cajero' : 'Promover a supervisor';
+                return `<div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2 mb-2 flex-wrap"><div><strong>${escapeHtml(worker.display_name)}</strong><div class="text-muted">${escapeHtml(worker.username)} · ${worker.role === 'supervisor' ? 'Supervisor' : 'Cajero'} · ${deleted ? 'Eliminado' : worker.status === 'active' ? 'Activo' : 'Suspendido'}</div></div><div class="d-flex gap-1 flex-wrap">${!deleted ? `<button type="button" class="btn btn-sm btn-outline-primary" onclick="cambiarRolTrabajadorPOS('${worker.id}','${roleAction}')">${roleLabel}</button><button type="button" class="btn btn-sm ${worker.status === 'active' ? 'btn-outline-warning' : 'btn-outline-success'}" onclick="cambiarEstadoTrabajadorPOS('${worker.id}','${worker.status === 'active' ? 'suspended' : 'active'}')">${worker.status === 'active' ? 'Suspender' : 'Reactivar'}</button><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarTrabajadorPOS('${worker.id}')">Eliminar</button>` : '<span class="badge bg-secondary">Cuenta eliminada</span>'}</div></div>`;
+            }).join('');
         } catch (error) { container.textContent = error.message || 'No se pudieron consultar trabajadores.'; }
     }
 
-    async function crearTrabajadorPOS(event) {
-        event.preventDefault();
-        const button = document.getElementById('posWorkerCreateButton');
-        button.disabled = true;
+    async function cambiarRolTrabajadorPOS(workerId, nextRole) {
+        const label = nextRole === 'supervisor' ? 'promover a supervisor' : 'cambiar a cajero';
+        if (!confirm(`¿Deseas ${label} a este trabajador?`)) return;
         try {
-            const response = await ownerApiFetch('/api/pos/workers', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    storeId: myStore?.id,
-                    displayName: document.getElementById('posWorkerDisplayName').value.trim(),
-                    username: document.getElementById('posWorkerUsernameInput').value.trim().toLowerCase(),
-                    password: document.getElementById('posWorkerPasswordInput').value,
-                    role: document.getElementById('posWorkerRoleInput').value
-                })
+            const response = await ownerApiFetch(`/api/pos/workers/${encodeURIComponent(workerId)}`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storeId: myStore?.id, role: nextRole })
             });
             const data = await response.json();
-            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo crear el trabajador.');
-            document.getElementById('posWorkerCreateForm').reset();
-            alert('Trabajador creado. Entrega sus credenciales de forma privada.');
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo cambiar el rol.');
             await cargarTrabajadoresPOS();
-        } catch (error) { alert(error.message || 'No se pudo crear el trabajador.'); }
-        finally { button.disabled = false; }
+        } catch (error) { alert(error.message || 'No se pudo cambiar el rol.'); }
+    }
+
+    async function eliminarTrabajadorPOS(workerId) {
+        if (!confirm('¿Eliminar esta cuenta? Se cerrarán sus sesiones y no podrá volver a entrar. El registro de auditoría se conservará.')) return;
+        try {
+            const response = await ownerApiFetch(`/api/pos/workers/${encodeURIComponent(workerId)}`, {
+                method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storeId: myStore?.id })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo eliminar la cuenta.');
+            await cargarTrabajadoresPOS();
+        } catch (error) { alert(error.message || 'No se pudo eliminar la cuenta.'); }
     }
 
     async function cambiarEstadoTrabajadorPOS(workerId, nextStatus) {

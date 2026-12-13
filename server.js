@@ -783,9 +783,17 @@ app.use(async (req, res, next) => {
     const pushOperations = (req.method === 'POST' && ['/api/push/subscribe', '/api/push/test'].includes(pathname)) ||
         (req.method === 'DELETE' && pathname === '/api/push/subscribe');
     const createStore = req.method === 'POST' && pathname === '/api/crear-tienda-cliente';
+    // POS: permitir solo las rutas declaradas; cada una valida su propia sesión,
+    // dispositivo autorizado, propiedad de tienda y permisos en posRoutes.
+    const posOperations = (
+        req.method === 'POST' && ['/api/pos/activate', '/api/pos/login', '/api/pos/logout', '/api/pos/workers', '/api/pos/activation-codes'].includes(pathname)
+    ) || (
+        ['PATCH', 'DELETE'].includes(req.method) &&
+        /^\/api\/pos\/(?:workers|devices)\/[0-9a-f-]{36}$/i.test(pathname)
+    );
     const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
 
-    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || pushOperations || createStore || adminOperation) return next();
+    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || pushOperations || createStore || posOperations || adminOperation) return next();
 
     const ip = getClientIp(req);
     await logSecurityEvent({

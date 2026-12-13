@@ -1,5 +1,5 @@
 import express from 'express';
-import { createHash, createHmac, randomBytes, timingSafeEqual, scrypt as scryptCallback } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
 import { supabase } from '../config/supabase.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
@@ -107,7 +107,7 @@ async function getActivePosSession(req, storeId = null) {
 
     const [deviceResult, workerResult, storeResult] = await Promise.all([
         supabase.from('pos_devices').select('id,device_name,status,device_token_hash').eq('id', session.device_id).eq('store_id', session.store_id).maybeSingle(),
-        supabase.from('pos_workers').select('id,store_id,username,display_name,role,status').eq('id', session.worker_id).eq('store_id', session.store_id).maybeSingle(),
+        supabase.from('pos_workers').select('id,store_id,username,display_name,role,status,deleted_at').eq('id', session.worker_id).eq('store_id', session.store_id).maybeSingle(),
         supabase.from('stores').select('id,nombre,configuracion,tipo').eq('id', session.store_id).maybeSingle()
     ]);
     if (deviceResult.error) throw deviceResult.error;
@@ -118,7 +118,7 @@ async function getActivePosSession(req, storeId = null) {
     const store = storeResult.data;
     const deviceToken = getCookie(req, DEVICE_COOKIE);
     if (!device || device.status !== 'active' || !deviceToken || device.device_token_hash !== sha256(deviceToken)) return null;
-    if (!worker || worker.status !== 'active' || worker.store_id !== session.store_id) return null;
+    if (!worker || worker.status !== 'active' || worker.deleted_at || worker.store_id !== session.store_id) return null;
     if (!store || (store.configuracion?.tipo || store.tipo) === 'reserva') return null;
     if (worker.store_id && session.store_id !== store.id) return null;
     return { session, device, worker, store };
@@ -144,7 +144,8 @@ router.post('/activation-codes', requireSupabaseAuth, requireSameOrigin, async (
     try {
         const store = await getOwnedSalesStore(req.user.id, req.body?.storeId);
         if (!store) return res.status(404).json({ success: false, error: 'Tienda de ventas no encontrada.' });
-        const code = randomBytes(10).toString('hex').toUpperCase();
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const code = Array.from({ length: 8 }, () => alphabet[randomInt(0, alphabet.length)]).join('');
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
         const { data, error } = await supabase.from('pos_activation_codes').insert({
             store_id: store.id,
@@ -201,7 +202,7 @@ router.get('/workers', requireSupabaseAuth, async (req, res) => {
         const store = await getOwnedSalesStore(req.user.id, req.query.storeId);
         if (!store) return res.status(404).json({ success: false, error: 'Tienda de ventas no encontrada.' });
         const { data, error } = await supabase.from('pos_workers')
-            .select('id,username,display_name,role,status,created_at,last_login_at')
+            .select('id,username,display_name,role,status,deleted_at,created_at,last_login_at')
             .eq('store_id', store.id).order('created_at', { ascending: false });
         if (error) throw error;
         return res.json({ success: true, workers: data || [] });
@@ -211,31 +212,33 @@ router.get('/workers', requireSupabaseAuth, async (req, res) => {
     }
 });
 
-router.post('/workers', requireSupabaseAuth, requireSameOrigin, async (req, res) => {
+// A worker creates their own account only after this device has been authorized by the owner.
+router.post('/workers', requireSameOrigin, async (req, res) => {
     try {
-        const store = await getOwnedSalesStore(req.user.id, req.body?.storeId);
+        const storeId = req.body?.storeId;
+        if (!validStoreId(storeId)) return res.status(400).json({ success: false, error: 'Tienda inválida.' });
+        const device = await getActiveDevice(req, storeId);
+        if (!device) return res.status(403).json({ success: false, error: 'Este dispositivo no está autorizado.' });
         const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
         const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim() : '';
         const password = typeof req.body?.password === 'string' ? req.body.password : '';
-        const role = req.body?.role === 'supervisor' ? 'supervisor' : 'cashier';
-        if (!store) return res.status(404).json({ success: false, error: 'Tienda de ventas no encontrada.' });
         if (!/^[a-z0-9._-]{3,40}$/.test(username) || displayName.length < 2 || displayName.length > 120 || password.length < 12 || password.length > 128) {
-            return res.status(400).json({ success: false, error: 'Usuario inválido. Usa una contraseña de 12 a 128 caracteres.' });
+            return res.status(400).json({ success: false, error: 'Completa el nombre, un usuario válido y una contraseña de 12 a 128 caracteres.' });
         }
         const passwordHash = await hashPassword(password);
         const { data, error } = await supabase.from('pos_workers').insert({
-            store_id: store.id, username, display_name: displayName, password_hash: passwordHash,
-            role, created_by: req.user.id
-        }).select('id,username,display_name,role,status,created_at').single();
+            store_id: storeId, username, display_name: displayName, password_hash: passwordHash,
+            role: 'cashier', status: 'active', created_by: null
+        }).select('id,username,display_name,role,status').single();
         if (error) {
             if (error.code === '23505') return res.status(409).json({ success: false, error: 'Ese nombre de usuario ya existe en esta tienda.' });
             throw error;
         }
-        await writeAudit({ store_id: store.id, worker_id: data.id, actor_owner_id: req.user.id, event_type: 'worker_created', details: { username, role } });
-        return res.status(201).json({ success: true, worker: data });
+        await writeAudit({ store_id: storeId, device_id: device.id, worker_id: data.id, event_type: 'worker_registered', details: { username, role: 'cashier' } });
+        return res.status(201).json({ success: true, worker: { id: data.id, username: data.username, displayName: data.display_name, role: data.role } });
     } catch (error) {
-        console.error('[POS] No se pudo crear trabajador:', error?.code || 'POS_WORKER_CREATE_FAILED');
-        return res.status(503).json({ success: false, error: 'No se pudo crear el trabajador.' });
+        console.error('[POS] No se pudo registrar trabajador:', error?.code || 'POS_WORKER_REGISTER_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo crear la cuenta. Intenta nuevamente.' });
     }
 });
 
@@ -245,6 +248,7 @@ router.patch('/workers/:workerId', requireSupabaseAuth, requireSameOrigin, async
         if (!store || !/^[0-9a-f-]{36}$/i.test(req.params.workerId)) return res.status(404).json({ success: false, error: 'Trabajador no encontrado.' });
         const updates = {};
         if (req.body?.status === 'active' || req.body?.status === 'suspended') updates.status = req.body.status;
+        if (req.body?.role === 'cashier' || req.body?.role === 'supervisor') updates.role = req.body.role;
         if (req.body?.password !== undefined) {
             if (typeof req.body.password !== 'string' || req.body.password.length < 12 || req.body.password.length > 128) return res.status(400).json({ success: false, error: 'La contraseña debe tener entre 12 y 128 caracteres.' });
             updates.password_hash = await hashPassword(req.body.password);
@@ -252,19 +256,41 @@ router.patch('/workers/:workerId', requireSupabaseAuth, requireSameOrigin, async
         }
         if (!Object.keys(updates).length) return res.status(400).json({ success: false, error: 'No hay cambios válidos.' });
         const { data, error } = await supabase.from('pos_workers').update(updates).eq('id', req.params.workerId).eq('store_id', store.id)
-            .select('id,username,display_name,role,status').maybeSingle();
+            .select('id,username,display_name,role,status,deleted_at').is('deleted_at', null).maybeSingle();
         if (error) throw error;
         if (!data) return res.status(404).json({ success: false, error: 'Trabajador no encontrado.' });
-        if (updates.status === 'suspended' || updates.password_hash) {
+        if (updates.status === 'suspended' || updates.password_hash || updates.role) {
             const { error: sessionError } = await supabase.from('pos_sessions').update({ revoked_at: new Date().toISOString() })
                 .eq('worker_id', data.id).eq('store_id', store.id).is('revoked_at', null);
             if (sessionError) throw sessionError;
         }
-        await writeAudit({ store_id: store.id, worker_id: data.id, actor_owner_id: req.user.id, event_type: updates.status === 'suspended' ? 'worker_suspended' : updates.password_hash ? 'worker_password_reset' : 'worker_updated', details: {} });
+        await writeAudit({ store_id: store.id, worker_id: data.id, actor_owner_id: req.user.id, event_type: updates.status === 'suspended' ? 'worker_suspended' : updates.password_hash ? 'worker_password_reset' : updates.role ? 'worker_role_changed' : 'worker_updated', details: {} });
         return res.json({ success: true, worker: data });
     } catch (error) {
         console.error('[POS] No se pudo actualizar trabajador:', error?.code || 'POS_WORKER_UPDATE_FAILED');
         return res.status(503).json({ success: false, error: 'No se pudo actualizar el trabajador.' });
+    }
+});
+
+
+router.delete('/workers/:workerId', requireSupabaseAuth, requireSameOrigin, async (req, res) => {
+    try {
+        const store = await getOwnedSalesStore(req.user.id, req.body?.storeId);
+        if (!store || !/^[0-9a-f-]{36}$/i.test(req.params.workerId)) return res.status(404).json({ success: false, error: 'Trabajador no encontrado.' });
+        const now = new Date().toISOString();
+        const { data, error } = await supabase.from('pos_workers').update({ status: 'suspended', deleted_at: now, updated_at: now })
+            .eq('id', req.params.workerId).eq('store_id', store.id).is('deleted_at', null)
+            .select('id').maybeSingle();
+        if (error) throw error;
+        if (!data) return res.status(404).json({ success: false, error: 'Trabajador no encontrado o ya eliminado.' });
+        const { error: sessionError } = await supabase.from('pos_sessions').update({ revoked_at: now })
+            .eq('worker_id', data.id).eq('store_id', store.id).is('revoked_at', null);
+        if (sessionError) throw sessionError;
+        await writeAudit({ store_id: store.id, worker_id: data.id, actor_owner_id: req.user.id, event_type: 'worker_deleted', details: {} });
+        return res.json({ success: true });
+    } catch (error) {
+        console.error('[POS] No se pudo eliminar trabajador:', error?.code || 'POS_WORKER_DELETE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo eliminar el trabajador.' });
     }
 });
 
@@ -273,7 +299,13 @@ router.get('/device', async (req, res) => {
         const storeId = typeof req.query.storeId === 'string' ? req.query.storeId : null;
         if (!validStoreId(storeId)) return res.status(400).json({ success: false, error: 'Tienda inválida.' });
         const device = await getActiveDevice(req, storeId);
-        return res.json({ success: true, authorized: Boolean(device), device: device ? { id: device.id, name: device.device_name } : null });
+        let hasWorkers = false;
+        if (device) {
+            const { count, error: countError } = await supabase.from('pos_workers').select('id', { count: 'exact', head: true }).eq('store_id', storeId).is('deleted_at', null);
+            if (countError) throw countError;
+            hasWorkers = (count || 0) > 0;
+        }
+        return res.json({ success: true, authorized: Boolean(device), hasWorkers, device: device ? { id: device.id, name: device.device_name } : null });
     } catch (error) {
         console.error('[POS] No se pudo validar dispositivo:', error?.code || 'POS_DEVICE_CHECK_FAILED');
         return res.status(503).json({ success: false, error: 'No se pudo validar el dispositivo.' });
@@ -286,7 +318,7 @@ router.post('/activate', requireSameOrigin, async (req, res) => {
         const storeId = req.body?.storeId;
         const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
         const deviceName = typeof req.body?.deviceName === 'string' ? req.body.deviceName.trim().slice(0, 120) : 'Dispositivo POS';
-        if (!validStoreId(storeId) || !/^[A-F0-9]{20}$/.test(code)) return res.status(400).json({ success: false, error: 'Código o tienda inválidos.' });
+        if (!validStoreId(storeId) || !/^[A-HJ-NP-Z2-9]{8}$/.test(code)) return res.status(400).json({ success: false, error: 'El código debe tener 8 caracteres alfanuméricos.' });
         const bucketHash = getIpBucket(req, `activation:${storeId}`);
         const { data: allowed, error: limitError } = await supabase.rpc('consume_pos_activation_attempt', { p_bucket_hash: bucketHash, p_now: new Date().toISOString() });
         if (limitError) throw limitError;
@@ -316,16 +348,18 @@ router.post('/login', requireSameOrigin, async (req, res) => {
         const device = await getActiveDevice(req, storeId);
         if (!device) return res.status(401).json({ success: false, error: 'Este dispositivo no está autorizado. Solicita un código al propietario.' });
         if (!validStoreId(storeId) || !/^[a-z0-9._-]{3,40}$/.test(username) || password.length > 128) return res.status(401).json({ success: false, error: 'Usuario o contraseña incorrectos.' });
-        const loginBucket = getIpBucket(req, `login:${storeId}`);
-        const { data: loginAllowed, error: loginLimitError } = await supabase.rpc('consume_pos_activation_attempt', { p_bucket_hash: loginBucket, p_now: new Date().toISOString() });
-        if (loginLimitError) throw loginLimitError;
-        if (loginAllowed !== true) return res.status(429).json({ success: false, error: 'Demasiados intentos de acceso. Espera 15 minutos.' });
         const { data: worker, error } = await supabase.from('pos_workers')
-            .select('id,username,display_name,password_hash,role,status')
+            .select('id,username,display_name,password_hash,role,status,deleted_at')
             .eq('store_id', storeId).eq('username', username).maybeSingle();
         if (error) throw error;
-        const valid = worker && worker.status === 'active' && await verifyPassword(password, worker.password_hash);
-        if (!valid) return res.status(401).json({ success: false, error: 'Usuario o contraseña incorrectos.' });
+        const valid = worker && worker.status === 'active' && !worker.deleted_at && await verifyPassword(password, worker.password_hash);
+        if (!valid) {
+            const loginBucket = getIpBucket(req, `login:${storeId}`);
+            const { data: loginAllowed, error: loginLimitError } = await supabase.rpc('consume_pos_activation_attempt', { p_bucket_hash: loginBucket, p_now: new Date().toISOString() });
+            if (loginLimitError) throw loginLimitError;
+            if (loginAllowed !== true) return res.status(429).json({ success: false, error: 'Demasiados intentos de acceso. Espera 15 minutos.' });
+            return res.status(401).json({ success: false, error: 'Usuario o contraseña incorrectos.' });
+        }
         const token = randomBytes(32).toString('base64url');
         const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
         const { error: sessionError } = await supabase.from('pos_sessions').insert({

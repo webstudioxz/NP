@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="/css/pos.css?v=20261213-pos-secure-gate-2">
+  <link rel="stylesheet" href="/css/pos.css?v=20261213-pos-secure-gate-3">
 </head>
 <body>
   <div class="pos-app" hidden aria-hidden="true">
@@ -93,10 +93,20 @@
       <p id="posAuthStatus" role="status" aria-live="polite">Comprueba el acceso seguro de esta tienda.</p>
       <form id="posActivationForm" class="pos-access-form" hidden>
         <label for="posActivationCodeInput">Código de activación</label>
-        <input id="posActivationCodeInput" name="code" type="text" inputmode="text" autocomplete="one-time-code" minlength="20" maxlength="20" pattern="[A-Fa-f0-9]{20}" placeholder="Código de 20 caracteres" required>
+        <input id="posActivationCodeInput" name="code" type="text" inputmode="text" autocomplete="one-time-code" minlength="8" maxlength="8" pattern="[A-HJ-NP-Z2-9]{8}" placeholder="Código de 8 caracteres" required>
         <label for="posDeviceNameInput">Nombre de este dispositivo</label>
         <input id="posDeviceNameInput" name="deviceName" type="text" maxlength="120" autocomplete="off" placeholder="Ej.: Caja principal · Tablet">
         <button type="submit">Autorizar dispositivo</button>
+      </form>
+      <form id="posWorkerRegisterForm" class="pos-access-form" hidden>
+        <label for="posWorkerDisplayNameInput">Nombre del trabajador</label>
+        <input id="posWorkerDisplayNameInput" name="displayName" type="text" minlength="2" maxlength="120" autocomplete="name" required>
+        <label for="posWorkerNewUsername">Crear usuario</label>
+        <input id="posWorkerNewUsername" name="username" type="text" minlength="3" maxlength="40" pattern="[a-zA-Z0-9._-]{3,40}" autocomplete="username" required>
+        <label for="posWorkerNewPassword">Crear contraseña</label>
+        <input id="posWorkerNewPassword" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+        <small>La cuenta nueva comienza con permisos de cajero. El propietario puede cambiar el rol.</small>
+        <button type="submit">Crear cuenta e ingresar</button>
       </form>
       <form id="posWorkerLoginForm" class="pos-access-form" hidden>
         <label for="posWorkerUsername">Usuario del trabajador</label>
@@ -105,11 +115,13 @@
         <input id="posWorkerPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required>
         <button type="submit">Entrar al POS</button>
       </form>
+      <button type="button" id="posShowRegisterButton" class="pos-access-link" hidden>Crear cuenta de trabajador</button>
+      <button type="button" id="posShowLoginButton" class="pos-access-link" hidden>Ya tengo una cuenta · Iniciar sesión</button>
       <button type="button" id="posChangeDeviceButton" class="pos-access-link" hidden>Usar otro dispositivo / introducir otro código</button>
     </div>
   </section>
   <div class="sidebar-scrim" id="sidebarScrim"></div>
   <div class="toast-message" id="toastMessage" role="status" aria-live="polite"></div>
-  <script src="/js/pos/access.js?v=20261213-pos-access-1" defer></script>
+  <script src="/js/pos/access.js?v=20261213-pos-access-2" defer></script>
 </body>
 </html>

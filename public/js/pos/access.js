@@ -7,6 +7,9 @@
     const status = document.getElementById('posAuthStatus');
     const activationForm = document.getElementById('posActivationForm');
     const loginForm = document.getElementById('posWorkerLoginForm');
+    const registerForm = document.getElementById('posWorkerRegisterForm');
+    const showRegisterButton = document.getElementById('posShowRegisterButton');
+    const showLoginButton = document.getElementById('posShowLoginButton');
     const changeDeviceButton = document.getElementById('posChangeDeviceButton');
     const app = document.querySelector('.pos-app');
     let busy = false;
@@ -26,6 +29,9 @@
         app.setAttribute('aria-hidden', 'true');
         activationForm.hidden = false;
         loginForm.hidden = true;
+        registerForm.hidden = true;
+        showRegisterButton.hidden = true;
+        showLoginButton.hidden = true;
         changeDeviceButton.hidden = true;
         setStatus('Este dispositivo todavía no está autorizado. Solicita un código temporal al propietario de la tienda.');
     }
@@ -36,8 +42,25 @@
         app.setAttribute('aria-hidden', 'true');
         activationForm.hidden = true;
         loginForm.hidden = false;
-        changeDeviceButton.hidden = false;
+        registerForm.hidden = true;
+        showRegisterButton.hidden = false;
+        showLoginButton.hidden = true;
+        changeDeviceButton.hidden = true;
         setStatus('Dispositivo autorizado. Inicia sesión con tu usuario y contraseña de trabajador.');
+    }
+
+
+    function showRegister() {
+        gate.hidden = false;
+        app.hidden = true;
+        app.setAttribute('aria-hidden', 'true');
+        activationForm.hidden = true;
+        loginForm.hidden = true;
+        registerForm.hidden = false;
+        showRegisterButton.hidden = true;
+        showLoginButton.hidden = false;
+        changeDeviceButton.hidden = true;
+        setStatus('Dispositivo autorizado. Crea tu cuenta personal; comenzarás con permisos de cajero.');
     }
 
     function enterPos(data) {
@@ -85,8 +108,10 @@
         }
         try {
             const device = await request(`/api/pos/device?storeId=${encodeURIComponent(storeId)}`);
-            if (device.authorized) showLogin();
-            else showActivation();
+            if (device.authorized) {
+                if (device.hasWorkers) showLogin();
+                else showRegister();
+            } else showActivation();
         } catch (error) {
             showActivation();
             setStatus(error.message || 'No se pudo comprobar el dispositivo.', true);
@@ -107,8 +132,8 @@
                 body: JSON.stringify({ storeId, code, deviceName })
             });
             activationForm.reset();
-            showLogin();
-            setStatus('Dispositivo autorizado correctamente. Ahora inicia sesión como trabajador.');
+            showRegister();
+            setStatus('Dispositivo autorizado. Ahora crea tu cuenta personal de trabajador.');
         } catch (error) {
             setStatus(error.message || 'No se pudo activar el dispositivo.', true);
         } finally {
@@ -116,6 +141,38 @@
             setBusy(activationForm, false);
         }
     });
+
+    registerForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy) return;
+        busy = true;
+        setBusy(registerForm, true);
+        setStatus('Creando tu cuenta de trabajador…');
+        try {
+            const displayName = document.getElementById('posWorkerDisplayNameInput').value.trim();
+            const username = document.getElementById('posWorkerNewUsername').value.trim().toLowerCase();
+            const password = document.getElementById('posWorkerNewPassword').value;
+            const created = await request('/api/pos/workers', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storeId, displayName, username, password })
+            });
+            await request('/api/pos/login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storeId, username, password })
+            });
+            document.getElementById('posWorkerNewPassword').value = '';
+            const session = await request(`/api/pos/session?storeId=${encodeURIComponent(storeId)}`);
+            enterPos(session.success ? session : { store: { name: storeId }, worker: created.worker });
+        } catch (error) {
+            setStatus(error.message || 'No se pudo crear la cuenta.', true);
+        } finally {
+            busy = false;
+            setBusy(registerForm, false);
+        }
+    });
+
+    showRegisterButton.addEventListener('click', showRegister);
+    showLoginButton.addEventListener('click', showLogin);
 
     loginForm.addEventListener('submit', async event => {
         event.preventDefault();
