@@ -426,6 +426,21 @@
             </div>
         </div>
 
+        <div class="card" id="cardStoreAppearance">
+            <div class="card-header"><i class="fas fa-palette"></i> Apariencia de mi tienda</div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">Selecciona el fondo de tu tienda. La estructura y las secciones del diseño comercial se mantienen iguales.</p>
+                <label class="form-label" for="storeBackgroundTheme">Color de fondo</label>
+                <select id="storeBackgroundTheme" class="form-select" aria-describedby="storeBackgroundHelp">
+                    <option value="ivory">Marfil · diseño de referencia</option>
+                    <option value="white">Blanco</option>
+                    <option value="black">Negro</option>
+                </select>
+                <small id="storeBackgroundHelp" class="form-text text-muted">El cambio se aplicará a la tienda pública y permanecerá guardado.</small>
+                <button class="btn btn-primary mt-3" type="button" onclick="guardarAparienciaTienda()"><i class="fas fa-save me-1"></i> Guardar apariencia</button>
+            </div>
+        </div>
+
         <div class="card" id="cardHorario" style="display:none;">
             <div class="card-header"><i class="fas fa-clock"></i> Horario Laboral</div>
             <div class="card-body">
@@ -1096,6 +1111,9 @@
 
     function cargarConfiguracionTienda() {
         const cfg = myStore.configuracion || {};
+        const backgroundTheme = ['ivory', 'white', 'black'].includes(cfg.appearance?.store_background) ? cfg.appearance.store_background : 'ivory';
+        const backgroundSelect = document.getElementById('storeBackgroundTheme');
+        if (backgroundSelect) backgroundSelect.value = backgroundTheme;
         const tasas = cfg.tasas || { USD: 0.04, EUR: 0.037 };
         const datos = cfg.datos_bancarios || {};
         document.getElementById('miRateUSD').value = tasas.USD ? (1 / tasas.USD).toFixed(2) : 25;
@@ -1426,6 +1444,33 @@
             const data = await res.json();
             if (data.success) { myStore.configuracion = data.configuracion; alert('✅ Guardado'); }
         } catch { alert('Error'); }
+    }
+
+    async function guardarAparienciaTienda() {
+        if (!currentUser || !myStore) return;
+        const selector = document.getElementById('storeBackgroundTheme');
+        const store_background = selector?.value;
+        if (!['ivory', 'white', 'black'].includes(store_background)) {
+            alert('Selecciona un color de fondo válido.');
+            return;
+        }
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/config', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    owner_id: currentUser?.id || null,
+                    slug: myStore.id,
+                    configuracion: { appearance: { store_background } }
+                })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo guardar la apariencia.');
+            myStore.configuracion = data.configuracion;
+            alert('Apariencia guardada. Recarga la tienda pública para ver el cambio.');
+        } catch (error) {
+            alert('Error guardando la apariencia: ' + error.message);
+        }
     }
 
     async function guardarGestorVenta() {
