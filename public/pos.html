@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="/css/pos.css?v=20261213-pos-secure-gate-1">
+  <link rel="stylesheet" href="/css/pos.css?v=20261213-pos-secure-gate-2">
 </head>
 <body>
-  <div class="pos-app">
+  <div class="pos-app" hidden aria-hidden="true">
     <aside class="pos-sidebar" id="posSidebar">
       <a class="brand" href="/" aria-label="Tienda NP"><span class="brand-mark"><i class="fa-solid fa-bag-shopping"></i></span><span><strong>TIENDA <b>NP</b></strong><small>Punto de venta</small></span></a>
       <div class="side-store"><span class="online-dot"></span><span id="sideStoreName">Cargando tienda…</span></div>
@@ -83,7 +83,7 @@
       <footer class="pos-footer"><span><i class="fa-solid fa-circle-check"></i> Interfaz POS inicial</span><span id="footerStore">Tienda sin seleccionar</span><span><i class="fa-solid fa-cloud-arrow-up"></i> Sincronización pendiente de implementar</span><span>TIENDA NP · POS</span></footer>
     </main>
   </div>
-  <section class="pos-auth-gate" id="posAuthGate" hidden aria-labelledby="posAuthTitle">
+  <section class="pos-auth-gate" id="posAuthGate" aria-labelledby="posAuthTitle">
     <div class="pos-auth-card">
       <span class="pos-auth-mark"><i class="fa-solid fa-cash-register"></i></span>
       <span class="pos-auth-eyebrow">ACCESO SEGURO · TIENDA NP</span>
@@ -95,6 +95,5 @@
   </section>
   <div class="sidebar-scrim" id="sidebarScrim"></div>
   <div class="toast-message" id="toastMessage" role="status" aria-live="polite"></div>
-  <script src="/js/pos/app.js?v=20261213-pos-secure-gate-1" defer></script>
 </body>
 </html>
