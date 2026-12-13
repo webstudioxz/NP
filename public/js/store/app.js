@@ -339,7 +339,7 @@ window.StoreApp = {
         menu.classList.toggle('mostrar', show);
         menu.setAttribute('aria-hidden', String(!show));
         document.querySelectorAll('[aria-controls="sideMenu"]').forEach(button => button.setAttribute('aria-expanded', String(show)));
-        const cartActive = document.getElementById('cartPanel')?.classList.contains('active');
+        const cartActive = document.getElementById('cartPanel')?.classList.contains('mostrar');
         overlay.classList.toggle('mostrar', show || cartActive);
         document.body.style.overflow = (show || cartActive) ? 'hidden' : '';
     },
@@ -349,7 +349,7 @@ window.StoreApp = {
         const cart = document.getElementById('cartPanel');
         const overlay = document.getElementById('overlay');
         if (!cart || !overlay) return;
-        const show = typeof force === 'boolean' ? force : !cart.classList.contains('active');
+        const show = typeof force === 'boolean' ? force : !cart.classList.contains('mostrar');
         cart.classList.toggle('mostrar', show);
         const menuActive = document.getElementById('sideMenu')?.classList.contains('mostrar');
         overlay.classList.toggle('mostrar', show || menuActive);
@@ -1010,6 +1010,7 @@ window.StoreApp = {
         const r = Cart.add(p, qty);
         if (r.success) {
             StoreUI.updateCartUI();
+            this.toggleCart(false);
             this.animateProductIntoCart(p, sourceImage);
             StoreUI.showToast(`${StoreUtils.escapeHtml(p.nombre)} agregado`);
         } else StoreUI.showToast(r.message, 'error');
