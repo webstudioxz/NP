@@ -143,18 +143,18 @@
             <div id="dynamicContent"></div>
         </section>
 
-        <section class="rodny-tech-section" aria-label="Tecnología óptica">
+        <section class="rodny-tech-section" id="storeEditorialSection" aria-label="Contenido destacado de la tienda">
             <div class="rodny-tech-banner" id="rodnyTechBanner">
-                <img id="rodnyTechImage" src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1200&q=80" alt="Tecnología óptica y lentes de contacto" loading="lazy">
+                <img id="rodnyTechImage" src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80" alt="Novedades y productos destacados" loading="lazy">
                 <div class="rodny-tech-shade"></div>
                 <div class="rodny-tech-copy">
-                    <span class="rodny-tech-kicker">ÓPTICA RODNY · INNOVACIÓN</span>
-                    <h2 id="rodnyTechTitle">Lentes de Alta<br>Tecnología</h2>
-                    <p id="rodnyTechSubtitle">Confort visual para cada momento.</p>
-                    <div class="rodny-tech-dots" aria-label="Seleccionar promoción">
-                        <button type="button" class="active" data-tech-index="0" aria-label="Promoción 1"></button>
-                        <button type="button" data-tech-index="1" aria-label="Promoción 2"></button>
-                        <button type="button" data-tech-index="2" aria-label="Promoción 3"></button>
+                    <span class="rodny-tech-kicker" id="rodnyTechKicker">DESTACADO · PARA TI</span>
+                    <h2 id="rodnyTechTitle">Novedades para descubrir</h2>
+                    <p id="rodnyTechSubtitle">Encuentra productos que acompañan tu día.</p>
+                    <div class="rodny-tech-dots" aria-label="Seleccionar contenido destacado">
+                        <button type="button" class="active" data-tech-index="0" aria-label="Contenido destacado 1"></button>
+                        <button type="button" data-tech-index="1" aria-label="Contenido destacado 2"></button>
+                        <button type="button" data-tech-index="2" aria-label="Contenido destacado 3"></button>
                     </div>
                 </div>
                 <button class="rodny-tech-next" id="rodnyTechNext" type="button">Ver más <span aria-hidden="true">→</span></button>
@@ -1578,19 +1578,30 @@
       (function () {
         const banner = document.getElementById('rodnyTechBanner');
         if (!banner) return;
-        const slides = [
-          { title: 'Lentes de Alta<br>Tecnología', subtitle: 'Confort visual para cada momento.', image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1200&q=80' },
-          { title: 'Descanso Visual<br>Inteligente', subtitle: 'Protección y claridad en tu rutina.', image: 'https://images.unsplash.com/photo-1585435557343-3b092031a831?auto=format&fit=crop&w=1200&q=80' },
-          { title: 'Diseño que<br>Define tu Estilo', subtitle: 'Detalles que hacen la diferencia.', image: 'https://images.unsplash.com/photo-1577803645773-f96470509666?auto=format&fit=crop&w=1200&q=80' }
+        const defaults = [
+          { title: 'Novedades para descubrir', subtitle: 'Encuentra productos que acompañan tu día.', image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80' },
+          { title: 'Calidad en cada detalle', subtitle: 'Conoce nuestra selección de productos.', image: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=80' },
+          { title: 'Encuentra lo que buscas', subtitle: 'Explora propuestas pensadas para ti.', image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80' }
         ];
-        let active = 0, startX = 0;
+        let slides = defaults, active = 0, startX = 0;
         const show = (index) => {
           active = (index + slides.length) % slides.length;
           const slide = slides[active];
-          document.getElementById('rodnyTechTitle').innerHTML = slide.title;
-          document.getElementById('rodnyTechSubtitle').textContent = slide.subtitle;
-          document.getElementById('rodnyTechImage').src = slide.image;
+          const title = document.getElementById('rodnyTechTitle');
+          const subtitle = document.getElementById('rodnyTechSubtitle');
+          const image = document.getElementById('rodnyTechImage');
+          if (title) title.textContent = slide.title;
+          if (subtitle) subtitle.textContent = slide.subtitle;
+          if (image) { image.src = slide.image; image.alt = slide.title; }
           banner.querySelectorAll('[data-tech-index]').forEach((dot, i) => dot.classList.toggle('active', i === active));
+        };
+        window.setStoreEditorialSlides = (items) => {
+          slides = Array.isArray(items) && items.length
+            ? items.slice(0, 3).map(item => ({ title: String(item.title || '').trim(), subtitle: String(item.subtitle || '').trim(), image: String(item.image || '').trim() })).filter(item => item.title && item.subtitle && item.image)
+            : defaults;
+          if (!slides.length) slides = defaults;
+          banner.querySelectorAll('[data-tech-index]').forEach((dot, i) => { dot.hidden = i >= slides.length; });
+          show(0);
         };
         banner.querySelectorAll('[data-tech-index]').forEach(dot => dot.addEventListener('click', () => show(Number(dot.dataset.techIndex))));
         document.getElementById('rodnyTechNext')?.addEventListener('click', () => show(active + 1));

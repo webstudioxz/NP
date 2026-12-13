@@ -422,6 +422,25 @@
                     <div class="col-12"><label class="form-label">Logo de la tienda (URL HTTPS)</label><input type="url" id="storeLogoUrl" class="form-control" placeholder="https://..."></div>
                     <div class="col-12"><label class="form-label">Frase o descripción corta</label><input type="text" id="storeTagline" class="form-control" maxlength="80" placeholder="Una frase que identifique tu negocio"></div>
                 </div>
+                <div id="storeEditorialEditor" class="mt-4">
+                    <hr>
+                    <h6 class="mb-1">Banner editorial de la tienda</h6>
+                    <p class="small text-muted">Configura hasta tres contenidos destacados. Usa imágenes públicas con URL HTTPS. Si dejas los tres espacios vacíos, se mostrarán los contenidos predeterminados.</p>
+                    <div class="row g-3">
+                        <div class="col-12"><strong>Contenido 1</strong></div>
+                        <div class="col-md-6"><label class="form-label" for="editorialTitle1">Título</label><input id="editorialTitle1" class="form-control" maxlength="70" placeholder="Novedades para descubrir"></div>
+                        <div class="col-md-6"><label class="form-label" for="editorialSubtitle1">Descripción</label><input id="editorialSubtitle1" class="form-control" maxlength="120" placeholder="Una frase breve"></div>
+                        <div class="col-12"><label class="form-label" for="editorialImage1">Imagen URL HTTPS</label><input id="editorialImage1" type="url" class="form-control" placeholder="https://..."></div>
+                        <div class="col-12"><strong>Contenido 2</strong></div>
+                        <div class="col-md-6"><label class="form-label" for="editorialTitle2">Título</label><input id="editorialTitle2" class="form-control" maxlength="70"></div>
+                        <div class="col-md-6"><label class="form-label" for="editorialSubtitle2">Descripción</label><input id="editorialSubtitle2" class="form-control" maxlength="120"></div>
+                        <div class="col-12"><label class="form-label" for="editorialImage2">Imagen URL HTTPS</label><input id="editorialImage2" type="url" class="form-control" placeholder="https://..."></div>
+                        <div class="col-12"><strong>Contenido 3</strong></div>
+                        <div class="col-md-6"><label class="form-label" for="editorialTitle3">Título</label><input id="editorialTitle3" class="form-control" maxlength="70"></div>
+                        <div class="col-md-6"><label class="form-label" for="editorialSubtitle3">Descripción</label><input id="editorialSubtitle3" class="form-control" maxlength="120"></div>
+                        <div class="col-12"><label class="form-label" for="editorialImage3">Imagen URL HTTPS</label><input id="editorialImage3" type="url" class="form-control" placeholder="https://..."></div>
+                    </div>
+                </div>
                 <button class="btn btn-primary mt-3" type="button" onclick="guardarIdentidadTienda()"><i class="fas fa-save me-1"></i> Guardar identidad</button>
             </div>
         </div>
@@ -951,6 +970,14 @@
             document.getElementById('removeOwnerPortrait').style.display = storeBranding.owner_image_url ? 'inline-block' : 'none';
             document.getElementById('storeLogoUrl').value = storeBranding.logo_url || '';
             document.getElementById('storeTagline').value = storeBranding.tagline || '';
+            const editorialSlides = Array.isArray(storeBranding.editorial_slides) ? storeBranding.editorial_slides : [];
+            for (let i = 0; i < 3; i++) {
+                const slide = editorialSlides[i] || {};
+                document.getElementById(`editorialTitle${i + 1}`).value = slide.title || '';
+                document.getElementById(`editorialSubtitle${i + 1}`).value = slide.subtitle || '';
+                document.getElementById(`editorialImage${i + 1}`).value = slide.image || '';
+            }
+            document.getElementById('storeEditorialEditor').style.display = isReservaStore ? 'none' : '';
             window.AdminApp.tiendaActual = myStore.id;
             window.AdminApp.tiendasDisponibles = [myStore];
 
@@ -1061,6 +1088,19 @@
         const file = document.getElementById('ownerPortraitFile').files?.[0];
         const logo = document.getElementById('storeLogoUrl').value.trim();
         const tagline = document.getElementById('storeTagline').value.trim();
+        const editorialSlides = [];
+        if (!isReservaStore) {
+            for (let i = 1; i <= 3; i++) {
+                const title = document.getElementById(`editorialTitle${i}`).value.trim();
+                const subtitle = document.getElementById(`editorialSubtitle${i}`).value.trim();
+                const image = document.getElementById(`editorialImage${i}`).value.trim();
+                if (!title && !subtitle && !image) continue;
+                if (!title || !subtitle || !image) { alert(`Completa título, descripción e imagen del contenido ${i}, o deja los tres campos vacíos.`); return; }
+                try { const url = new URL(image); if (url.protocol !== 'https:' || url.username || url.password) throw new Error(); }
+                catch (_) { alert(`La imagen del contenido ${i} debe tener una URL HTTPS pública válida.`); return; }
+                editorialSlides.push({ title: title.slice(0, 70), subtitle: subtitle.slice(0, 120), image: image.slice(0, 2048) });
+            }
+        }
         if (logo) { try { const url = new URL(logo); if (url.protocol !== 'https:' || url.username || url.password) throw new Error(); } catch (_) { alert('Logo: introduce una URL HTTPS pública válida.'); return; } }
         try {
             if (file) {
@@ -1079,7 +1119,10 @@
                 if (!removed.ok || !removedData.success) throw new Error(removedData.error || 'No se pudo eliminar la fotografía.');
                 myStore.configuracion = removedData.configuracion;
             }
-            const res = await ownerApiFetch('/api/mi-tienda/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, configuracion: { branding: { owner_image_url: ownerImage, logo_url: logo, tagline } } }) });
+            const currentBranding = myStore.configuracion?.branding || {};
+            const nextBranding = { ...currentBranding, owner_image_url: ownerImage, logo_url: logo, tagline };
+            if (!isReservaStore) nextBranding.editorial_slides = editorialSlides;
+            const res = await ownerApiFetch('/api/mi-tienda/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, configuracion: { branding: nextBranding } }) });
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.error || 'No se pudo guardar la identidad.');
             myStore.configuracion = data.configuracion;

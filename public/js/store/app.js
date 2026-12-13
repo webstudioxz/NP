@@ -1361,6 +1361,18 @@ window.StoreApp = {
                 if (productsHeading) productsHeading.textContent = 'Nuestros Productos';
             }
             const branding = this.storeConfig?.branding || {};
+            const editorialSection = document.getElementById('storeEditorialSection');
+            if (editorialSection) editorialSection.hidden = this.isBookingMode;
+            if (!this.isBookingMode && typeof window.setStoreEditorialSlides === 'function') {
+                const editorialSlides = Array.isArray(branding.editorial_slides)
+                    ? branding.editorial_slides.slice(0, 3).map(slide => ({
+                        title: String(slide?.title || '').trim().slice(0, 70),
+                        subtitle: String(slide?.subtitle || '').trim().slice(0, 120),
+                        image: StoreUtils.safeImageUrl(slide?.image, '')
+                    })).filter(slide => slide.title && slide.subtitle && slide.image)
+                    : [];
+                window.setStoreEditorialSlides(editorialSlides);
+            }
             const headerTagline = document.getElementById('headerStoreTagline');
             if (headerTagline) headerTagline.textContent = branding.tagline || 'Calidad y confianza';
             const headerLogo = document.getElementById('headerStoreLogo');
