@@ -1548,7 +1548,7 @@
                 <div class="col-12"><label class="form-label" for="homepageTitle">Título principal</label><input id="homepageTitle" class="form-control" maxlength="180"></div>
                 <div class="col-12"><label class="form-label" for="homepageDescription">Descripción</label><textarea id="homepageDescription" class="form-control" rows="3" maxlength="500"></textarea></div>
                 <div class="col-12"><label class="form-label" for="homepageImageFile">Imagen principal</label><input id="homepageImageFile" type="file" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif"><small class="text-muted">JPG, PNG, WebP o GIF. Máximo 5 MB. La imagen se valida y almacena en Supabase.</small><div class="mt-3 d-flex align-items-center gap-3 flex-wrap"><img id="homepageImagePreview" alt="Vista previa de portada" style="display:none;max-width:260px;max-height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--border-soft);"><button type="button" class="btn btn-outline-danger btn-sm" onclick="removeHomepageImage()">Quitar imagen</button></div></div>
-                <div class="col-12"><h5 class="mt-2 mb-1">Tres tiendas destacadas</h5><p class="text-muted small mb-2">Solo se permiten tiendas activas, no pausadas y con suscripción vigente. La selección se muestra en la portada pública.</p></div>
+                <div class="col-12"><h5 class="mt-2 mb-1">Tres tiendas destacadas</h5><p class="text-muted small mb-2">Selecciona hasta tres tiendas activas, no pausadas y con suscripción vigente. La portada podrá guardarse con las disponibles y completar la tercera cuando exista otro negocio activo.</p></div>
                 <div class="col-md-4"><label class="form-label" for="homepageStore1">Tienda destacada 1</label><select id="homepageStore1" class="form-select"><option value="">Cargando tiendas…</option></select></div>
                 <div class="col-md-4"><label class="form-label" for="homepageStore2">Tienda destacada 2</label><select id="homepageStore2" class="form-select"><option value="">Cargando tiendas…</option></select></div>
                 <div class="col-md-4"><label class="form-label" for="homepageStore3">Tienda destacada 3</label><select id="homepageStore3" class="form-select"><option value="">Cargando tiendas…</option></select></div>
@@ -4628,9 +4628,9 @@ function removeHomepageImage() {
 }
 
 async function saveHomepageConfig() {
-    const featuredStoreIds = [1, 2, 3].map(index => document.getElementById('homepageStore' + index).value);
-    if (featuredStoreIds.some(value => !value) || new Set(featuredStoreIds).size !== 3) {
-        showToast('Selecciona tres tiendas distintas.', 'error');
+    const featuredStoreIds = [1, 2, 3].map(index => document.getElementById('homepageStore' + index).value).filter(Boolean);
+    if (!featuredStoreIds.length || featuredStoreIds.length > 3 || new Set(featuredStoreIds).size !== featuredStoreIds.length) {
+        showToast('Selecciona al menos una tienda y no repitas ninguna.', 'error');
         return;
     }
     const payload = {
