@@ -1252,8 +1252,14 @@ window.StoreApp = {
                 const id = String(t.id || '');
                 const name = StoreUtils.escapeHtml(t.nombre || 'Tienda');
                 const description = StoreUtils.escapeHtml(t.descripcion || 'Bienvenido a ' + (t.nombre || 'Tienda'));
-                const reviewLabel = t.en_revision ? '<small style="display:block;color:#B45309;font-weight:700;">En revisión · Catálogo visible</small>' : '';
-                return `<a href="/?tienda=${encodeURIComponent(id)}" class="tienda-link ${id === this.currentStore ? 'active' : ''}"><i class="fas fa-store"></i><div><strong>${name}</strong><small>${description}</small>${reviewLabel}</div></a>`;
+                const icon = StoreUtils.escapeHtml(t.icono || '🛍️');
+                const isCurrent = id === this.currentStore;
+                const reviewLabel = t.en_revision ? '<span class="tienda-link-status review">En revisión</span>' : '<span class="tienda-link-status">Disponible</span>';
+                return `<a href="/?tienda=${encodeURIComponent(id)}" class="tienda-link ${isCurrent ? 'active' : ''}" ${isCurrent ? 'aria-current="page"' : ''}>
+                    <span class="tienda-link-icon" aria-hidden="true">${icon}</span>
+                    <span class="tienda-link-copy"><strong>${name}</strong><small>${description}</small><span class="tienda-link-meta">${reviewLabel}${isCurrent ? '<span class="tienda-link-current">Tienda actual</span>' : ''}</span></span>
+                    <span class="tienda-link-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+                </a>`;
             }).join('');
         } catch (e) {
             this.storeListLoadFailed = true;

@@ -63,6 +63,11 @@ export function sanitizePublicConfig(config = {}) {
     const safe = {};
     if (typeof config.tipo === 'string') safe.tipo = config.tipo;
     if (config.tipo_negocio === 'optica') safe.tipo_negocio = 'optica';
+    // El fondo es una preferencia pública de apariencia; publicar solo los tres valores permitidos.
+    const storeBackground = config.appearance?.store_background;
+    if (['ivory', 'white', 'black'].includes(storeBackground)) {
+        safe.appearance = { store_background: storeBackground };
+    }
     if (config.modulo_optica === true) safe.modulo_optica = true;
     if (typeof config.whatsapp_por_producto === 'boolean') safe.whatsapp_por_producto = config.whatsapp_por_producto;
     if (['admin', 'whatsapp', 'ambos'].includes(config.notificaciones_modo)) {
