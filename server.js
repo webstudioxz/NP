@@ -967,9 +967,12 @@ app.get('/manifest/:slug.webmanifest', async (req, res) => {
     try {
         const store = await getPublicShareStore(req.params.slug);
         if (!store) return res.status(404).json({ error: 'Tienda no disponible' });
-        const startUrl = new URL('/?tienda=' + encodeURIComponent(store.id), APP_URL).href;
-        const icon192 = new URL(`/store-app-icon/${encodeURIComponent(store.id)}-192.png`, APP_URL).href;
-        const icon512 = new URL(`/store-app-icon/${encodeURIComponent(store.id)}-512.png`, APP_URL).href;
+        // Mantener manifiesto, inicio e iconos en el mismo origen que la página
+        // que lo solicita. APP_URL puede apuntar a otro host en despliegues con
+        // dominios alternativos y Chrome rechaza instalaciones PWA cross-origin.
+        const startUrl = '/?tienda=' + encodeURIComponent(store.id);
+        const icon192 = `/store-app-icon/${encodeURIComponent(store.id)}-192.png`;
+        const icon512 = `/store-app-icon/${encodeURIComponent(store.id)}-512.png`;
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.setHeader('X-Content-Type-Options', 'nosniff');
         return res.type('application/manifest+json').json({
@@ -978,7 +981,7 @@ app.get('/manifest/:slug.webmanifest', async (req, res) => {
             short_name: store.name.slice(0, 24),
             description: store.description,
             start_url: startUrl,
-            scope: new URL('/', APP_URL).href,
+            scope: '/',
             display: 'standalone',
             display_override: ['standalone'],
             prefer_related_applications: false,
