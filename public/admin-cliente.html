@@ -830,6 +830,7 @@
                 <div class="row g-3">
                     <div class="col-12"><label class="form-label">Fotografía de portada</label><input type="file" id="ownerPortraitFile" class="form-control" accept="image/png,image/jpeg,image/webp" onchange="previsualizarFotoPropietario(this)"><small class="text-muted">JPG, PNG o WebP, máximo 2 MB. Puedes reemplazarla por otra fotografía o eliminarla.</small><div id="ownerPortraitPreview" class="mt-2"></div><input type="url" id="ownerPortraitUrl" class="form-control mt-2" placeholder="O pega una URL HTTPS pública"><button class="btn btn-outline-danger btn-sm mt-2" id="removeOwnerPortrait" type="button" onclick="eliminarFotoPropietario()" style="display:none"><i class="fas fa-trash-alt me-1"></i> Eliminar fotografía actual</button></div>
                     <div class="col-12"><label class="form-label">Logo de la tienda (URL HTTPS)</label><input type="url" id="storeLogoUrl" class="form-control" placeholder="https://..."></div>
+                    <div class="col-12"><label class="form-label">Nombre de la aplicación instalada</label><input type="text" id="storePwaName" class="form-control" maxlength="30" placeholder="Por defecto: nombre de la tienda"><small class="text-muted">Este nombre aparecerá debajo del icono y en la pantalla de inicio del teléfono. Si lo dejas vacío, se usará el nombre de tu tienda.</small></div>
                     <div class="col-12"><label class="form-label">Frase o descripción corta</label><input type="text" id="storeTagline" class="form-control" maxlength="80" placeholder="Una frase que identifique tu negocio"></div>
                 </div>
                 <div id="storeEditorialEditor" class="mt-4">
@@ -1456,6 +1457,7 @@
             document.getElementById('ownerPortraitPreview').innerHTML = storeBranding.owner_image_url ? '<img src="' + escapeHtml(storeBranding.owner_image_url) + '" alt="Foto de portada actual" style="width:100%;max-width:260px;height:130px;object-fit:cover;border-radius:14px;border:1px solid #e5eaf1;">' : '<small class="text-muted">No hay fotografía configurada.</small>';
             document.getElementById('removeOwnerPortrait').style.display = storeBranding.owner_image_url ? 'inline-block' : 'none';
             document.getElementById('storeLogoUrl').value = storeBranding.logo_url || '';
+            document.getElementById('storePwaName').value = storeBranding.pwa_name || '';
             document.getElementById('storeTagline').value = storeBranding.tagline || '';
             const editorialSlides = Array.isArray(storeBranding.editorial_slides) ? storeBranding.editorial_slides : [];
             for (let i = 0; i < 3; i++) {
@@ -1634,6 +1636,7 @@
         let ownerImage = document.getElementById('ownerPortraitUrl').value.trim();
         const file = document.getElementById('ownerPortraitFile').files?.[0];
         const logo = document.getElementById('storeLogoUrl').value.trim();
+        const pwaName = document.getElementById('storePwaName').value.trim().slice(0, 30);
         const tagline = document.getElementById('storeTagline').value.trim();
         const editorialSlides = [];
         if (!isReservaStore) {
@@ -1667,7 +1670,7 @@
                 myStore.configuracion = removedData.configuracion;
             }
             const currentBranding = myStore.configuracion?.branding || {};
-            const nextBranding = { ...currentBranding, owner_image_url: ownerImage, logo_url: logo, tagline };
+            const nextBranding = { ...currentBranding, owner_image_url: ownerImage, logo_url: logo, pwa_name: pwaName, tagline };
             if (!isReservaStore) nextBranding.editorial_slides = editorialSlides;
             const res = await ownerApiFetch('/api/mi-tienda/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, configuracion: { branding: nextBranding } }) });
             const data = await res.json();

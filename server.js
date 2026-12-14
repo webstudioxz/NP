@@ -8,6 +8,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
+import sharp from 'sharp';
 
 import apiRoutes from './src/routes/apiRoutes.js';
 import posRoutes from './src/routes/posRoutes.js';
@@ -854,16 +855,14 @@ async function getPublicShareStore(slug) {
         }
         return '';
     };
-    // La portada es la imagen principal de la app instalada; se entrega sin marco
-    // para que el sistema la adapte al formato del icono del dispositivo.
+    // La portada es la imagen principal; el endpoint PWA la ajusta completa
+    // a un lienzo cuadrado sin recortarla.
     const image = publicImage([branding.booking_hero_image, branding.booking_banner_image, branding.owner_image_url, branding.logo_url, data.icono]) || new URL('/icons/store-default.png', APP_URL).href;
-    const icon = image;
     return {
         id: data.id,
-        name: String(data.nombre || 'Negocio').trim().slice(0, 100),
+        name: (String(branding.pwa_name || '').trim() || String(data.nombre || 'Negocio').trim()).slice(0, 100),
         description: String(data.descripcion || branding.booking_description || 'Conoce nuestros productos y servicios.').trim().slice(0, 200),
-        image,
-        icon
+        image
     };
 }
 
@@ -886,12 +885,45 @@ app.get('/compartir/:slug', async (req, res) => {
     }
 });
 
+app.get('/store-app-icon/:file', async (req, res) => {
+    try {
+        const match = String(req.params.file || '').match(/^([a-zA-Z0-9_-]{1,80})-(180|192|512)\.png$/);
+        if (!match) return res.status(400).end();
+        const [, slug, sizeText] = match;
+        const size = Number(sizeText);
+        const store = await getPublicShareStore(slug);
+        if (!store) return res.status(404).end();
+        const imageUrl = new URL(store.image);
+        const supabaseHost = new URL(runtimeConfig.supabase.url).host;
+        const appHost = new URL(APP_URL).host;
+        let imageBuffer;
+        if (imageUrl.protocol === 'https:' && [supabaseHost, appHost].includes(imageUrl.host)) {
+            const response = await fetch(imageUrl, { redirect: 'error', signal: AbortSignal.timeout(8000) });
+            const contentType = response.headers.get('content-type') || '';
+            const contentLength = Number(response.headers.get('content-length') || 0);
+            if (!response.ok || !contentType.startsWith('image/') || contentLength > 5 * 1024 * 1024) throw new Error('STORE_ICON_SOURCE_INVALID');
+            const bytes = Buffer.from(await response.arrayBuffer());
+            if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error('STORE_ICON_SOURCE_INVALID');
+            imageBuffer = await sharp(bytes, { limitInputPixels: 20_000_000 }).rotate().resize(size, size, {
+                fit: 'cover', position: 'centre'
+            }).png().toBuffer();
+        } else {
+            imageBuffer = await sharp(path.join(PUBLIC_PATH, 'icons/store-default.png')).resize(size, size, { fit: 'cover', position: 'centre' }).png().toBuffer();
+        }
+        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+        res.type('image/png').send(imageBuffer);
+    } catch (error) {
+        console.error('[PWA] No se pudo generar el icono:', error?.code || 'STORE_ICON_ERROR');
+        res.status(404).end();
+    }
+});
+
 app.get('/manifest/:slug.webmanifest', async (req, res) => {
     try {
         const store = await getPublicShareStore(req.params.slug);
         if (!store) return res.status(404).json({ error: 'Tienda no disponible' });
         const startUrl = '/?tienda=' + encodeURIComponent(store.id);
-        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.type('application/manifest+json').json({
             id: startUrl,
             name: store.name,
@@ -903,7 +935,10 @@ app.get('/manifest/:slug.webmanifest', async (req, res) => {
             background_color: '#fbf5f1',
             theme_color: '#76213f',
             lang: 'es',
-            icons: [{ src: store.icon, sizes: 'any', purpose: 'any' }]
+            icons: [
+                { src: `/store-app-icon/${encodeURIComponent(store.id)}-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: `/store-app-icon/${encodeURIComponent(store.id)}-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
         });
     } catch (error) {
         console.error('[PWA] No se pudo generar el manifest:', error?.code || 'STORE_MANIFEST_ERROR');
@@ -2166,7 +2201,19 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         import('./src/utils/pushNotifications.js').then(m => { m.sendPushToAll({ title: '🏪 Nueva tienda pendiente de aprobación', body: `${nombre_negocio}`, url: `${APP_URL}/admin`, tienda: null }).catch(console.error); }).catch(console.error);
 
         res.json({ success: true, slug, store: data[0] });
-    } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+    } catch (error) {
+        // La restricción UNIQUE de stores.owner_id es la autoridad final ante
+        // solicitudes simultáneas; la comprobación previa solo mejora el mensaje.
+        if (error?.code === '23505' && /owner_id|idx_stores_owner_unique/i.test(error.message || '')) {
+            return res.status(409).json({
+                success: false,
+                error: 'Esta cuenta ya tiene una tienda vinculada. Recupera su administración desde el perfil.',
+                codigo: 'TIENDA_EXISTENTE'
+            });
+        }
+        console.error('[CrearTienda] No se pudo crear la tienda:', error?.code || 'STORE_CREATE_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudo crear la tienda. Intenta nuevamente.' });
+    }
 });
 
 // ============ SUPER-ADMIN ============
@@ -2917,11 +2964,25 @@ app.use('/api/admin', adminRoutes);
 
 app.get('/admin-cliente', (req, res) => sendHtml(res, 'admin-cliente.html'));
 app.get('/admin', (req, res) => sendHtml(res, 'admin.html'));
-app.get('/', (req, res) => {
-    // La URL raíz muestra la portada institucional; las tiendas conservan
-    // exactamente el escaparate existente mediante ?tienda=<slug>.
-    if (typeof req.query.tienda === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(req.query.tienda.trim())) {
-        return sendHtml(res, 'index.html');
+app.get('/', async (req, res) => {
+    // La tienda se identifica en el HTML inicial para que el navegador lea su
+    // manifiesto antes de evaluar JavaScript o mostrar la opción de instalar.
+    const slug = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
+    if (slug && /^[a-zA-Z0-9_-]{1,80}$/.test(slug)) {
+        try {
+            const store = await getPublicShareStore(slug);
+            if (!store) return res.status(404).send('Esta tienda no está disponible.');
+            const file = path.join(PUBLIC_PATH, 'index.html');
+            let html = fs.readFileSync(file, 'utf8');
+            html = html.replace('<link rel="manifest" href="/manifest.json">', `<link rel="manifest" href="/manifest/${encodeURIComponent(slug)}.webmanifest">`);
+            html = html.replace('<link rel="apple-touch-icon" href="/icons/store-default.png">', `<link rel="apple-touch-icon" href="/store-app-icon/${encodeURIComponent(slug)}-180.png">`);
+            html = html.replace('<title id="dynamicTitle">Tienda-fg - Calidad y Confianza</title>', `<title id="dynamicTitle">${escapeHtmlAttribute(store.name)}</title>`);
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+            return res.type('html').send(html);
+        } catch (error) {
+            console.error('[PWA] No se pudo preparar la tienda:', error?.code || 'STORE_HTML_ERROR');
+            return res.status(500).send('No se pudo abrir la tienda.');
+        }
     }
     return sendHtml(res, 'home.html');
 });

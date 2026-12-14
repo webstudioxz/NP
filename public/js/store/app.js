@@ -1404,8 +1404,6 @@ window.StoreApp = {
             } catch (e) { throw e; }
 
             this.storeInfo = tiendaResp;
-            const storeManifest = document.querySelector('link[rel="manifest"]');
-            if (storeManifest) storeManifest.href = `/manifest/${encodeURIComponent(this.currentStore)}.webmanifest`;
             document.querySelectorAll('[data-store-share], [data-store-install]').forEach(button => { button.hidden = false; });
             const brandingImages = tiendaResp.configuracion?.branding || {};
             const shareImage = brandingImages.booking_hero_image
@@ -1415,8 +1413,6 @@ window.StoreApp = {
                 || (typeof tiendaResp.icono === 'string' && /^https:\/\//i.test(tiendaResp.icono) ? tiendaResp.icono : '');
             if (shareImage) {
                 document.querySelector('meta[property="og:image"]')?.setAttribute('content', shareImage);
-                // Mantener el icono de iOS alineado con la portada usada por el manifest.
-                document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', shareImage);
             }
             const seoName = String(tiendaResp.nombre || 'Tienda-FG').trim();
             const seoDescription = String(tiendaResp.descripcion || `Descubre los productos y servicios de ${seoName}.`).trim().slice(0, 160);
