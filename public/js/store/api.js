@@ -21,6 +21,7 @@ window.StoreAPI = {
             }
             return await res.json();
         } catch (e) {
+            if (e instanceof TypeError) window.StoreOffline?.notifyNetworkFailure();
             console.error(`❌ API Error [${url}]:`, e.message);
             throw e;
         }
