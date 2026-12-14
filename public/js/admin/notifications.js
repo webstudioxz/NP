@@ -253,18 +253,38 @@ window.AdminNotifications = {
             this.updateButtonState(false);
             return;
         }
+
         const tiendaId = this.getTiendaId();
+
+        // El permiso y la suscripción del navegador sobreviven a los reinicios.
+        // Si el registro del servidor se perdió (por ejemplo, un endpoint caducado),
+        // volver a asociar la suscripción existente sin pedir permiso otra vez.
+        try {
+            const registration = await this.getRegistration();
+            const subscription = await registration?.pushManager.getSubscription();
+            if (Notification.permission === 'granted' && subscription?.endpoint) {
+                this.updateButtonState(true);
+                try {
+                    await this.registerAssociation(subscription, tiendaId);
+                } catch (error) {
+                    // No convertir un fallo temporal de red/autenticación en una
+                    // solicitud de activación: el navegador ya conserva el permiso.
+                    console.warn('[PUSH] La suscripción local sigue activa; se reintentará sincronizar:', error);
+                }
+                return;
+            }
+        } catch (error) {
+            console.warn('[PUSH] No se pudo leer la suscripción local:', error);
+        }
+
         const status = await this.getSubscriptionStatus(tiendaId);
         if (status.subscribed) {
             this.updateButtonState(true);
             return;
         }
         if (status.checkFailed) {
-            this.updateButtonState(false);
-            return;
-        }
-        if (status.known) {
-            this.updateButtonState(await this.syncSubscription(tiendaId));
+            // No solicitar una nueva activación por un fallo temporal de consulta.
+            this.updateButtonState(Notification.permission === 'granted');
             return;
         }
         this.updateButtonState(false);
