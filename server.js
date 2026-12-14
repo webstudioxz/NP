@@ -944,8 +944,22 @@ app.get('/store-app-icon/:file', async (req, res) => {
         res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
         res.type('image/png').send(imageBuffer);
     } catch (error) {
-        console.error('[PWA] No se pudo generar el icono:', error?.code || 'STORE_ICON_ERROR');
-        res.status(404).end();
+        // Un fallo de la imagen personalizada nunca debe dejar el manifiesto
+        // sin iconos válidos: usar el icono local como respaldo instalable.
+        console.warn('[PWA] Se usará el icono predeterminado:', error?.code || 'STORE_ICON_FALLBACK');
+        try {
+            const fallbackPath = path.join(PUBLIC_PATH, 'icons/store-default.png');
+            const fallbackBuffer = await sharp(fallbackPath)
+                .resize(size, size, { fit: 'contain', background: '#FFFFFF' })
+                .png()
+                .toBuffer();
+            res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            return res.type('png').send(fallbackBuffer);
+        } catch (fallbackError) {
+            console.error('[PWA] Falló también el icono predeterminado:', fallbackError?.code || 'STORE_ICON_FALLBACK_FAILED');
+            return res.status(500).end();
+        }
     }
 });
 
@@ -953,22 +967,28 @@ app.get('/manifest/:slug.webmanifest', async (req, res) => {
     try {
         const store = await getPublicShareStore(req.params.slug);
         if (!store) return res.status(404).json({ error: 'Tienda no disponible' });
-        const startUrl = '/?tienda=' + encodeURIComponent(store.id);
+        const startUrl = new URL('/?tienda=' + encodeURIComponent(store.id), APP_URL).href;
+        const icon192 = new URL(`/store-app-icon/${encodeURIComponent(store.id)}-192.png`, APP_URL).href;
+        const icon512 = new URL(`/store-app-icon/${encodeURIComponent(store.id)}-512.png`, APP_URL).href;
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-        res.type('application/manifest+json').json({
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        return res.type('application/manifest+json').json({
             id: startUrl,
             name: store.name,
             short_name: store.name.slice(0, 24),
             description: store.description,
             start_url: startUrl,
-            scope: '/',
+            scope: new URL('/', APP_URL).href,
             display: 'standalone',
+            display_override: ['standalone'],
+            prefer_related_applications: false,
             background_color: store.pageBackground,
             theme_color: store.themeColor,
             lang: 'es',
             icons: [
-                { src: `/store-app-icon/${encodeURIComponent(store.id)}-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
-                { src: `/store-app-icon/${encodeURIComponent(store.id)}-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+                { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
             ]
         });
     } catch (error) {
