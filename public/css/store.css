@@ -885,3 +885,189 @@ body.store-sales-template .footer-copy{margin:9px 0 0;color:#C5D9E6;font-size:.7
   .menu-panel-body .tienda-link{min-height:80px;padding:10px!important;gap:9px}
   .tienda-link-icon{width:42px;height:42px;flex-basis:42px;border-radius:13px}
 }
+
+/* Tienda NP · Planes: identidad clásica de lujo empresarial.
+   Alcance deliberadamente limitado al selector de planes. */
+#overlayPlans{
+  --plans-ink:#201f1b;
+  --plans-paper:#f5f2eb;
+  --plans-card:#fffefa;
+  --plans-muted:#77736b;
+  --plans-line:#ded8cc;
+  --plans-gold:#9a7950;
+  --plans-gold-light:#c5a77b;
+  background:var(--plans-paper)!important;
+  color:var(--plans-ink);
+}
+#overlayPlans .overlay-header{
+  min-height:76px;
+  padding:14px clamp(18px,5vw,64px);
+  background:rgba(255,254,250,.97);
+  border-bottom:1px solid var(--plans-line);
+  backdrop-filter:blur(14px);
+}
+#overlayPlans .overlay-back-btn{
+  width:40px;height:40px;
+  border:1px solid var(--plans-line);
+  border-radius:50%;
+  background:var(--plans-card);
+  color:var(--plans-ink);
+}
+#overlayPlans .overlay-title{
+  color:var(--plans-ink);
+  font-family:"Playfair Display",Georgia,serif;
+  font-size:1.35rem;
+  font-weight:500;
+  letter-spacing:-.02em;
+}
+#overlayPlans .overlay-body{
+  width:min(100%,1360px);
+  padding:clamp(30px,5vw,66px) clamp(16px,4vw,54px) 64px;
+}
+#overlayPlans .overlay-body>.text-center{
+  max-width:760px;
+  margin:0 auto 38px;
+}
+#overlayPlans .overlay-body>.text-center h2{
+  color:var(--plans-ink)!important;
+  font-family:"Playfair Display",Georgia,serif!important;
+  font-size:clamp(2rem,4vw,3.15rem)!important;
+  font-weight:500!important;
+  line-height:1.12;
+  letter-spacing:-.035em;
+}
+#overlayPlans .overlay-body>.text-center p{
+  max-width:560px!important;
+  margin:13px auto 0!important;
+  color:var(--plans-muted)!important;
+  font-size:.88rem;
+  line-height:1.8;
+}
+#overlayPlans .plans-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:stretch;
+  gap:16px;
+}
+#overlayPlans .plan-card{
+  position:relative;
+  min-width:0;
+  padding:27px 22px 22px;
+  border:1px solid var(--plans-line);
+  border-radius:3px;
+  background:var(--plans-card);
+  box-shadow:0 8px 24px rgba(35,30,22,.045);
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+#overlayPlans .plan-card:hover{
+  transform:translateY(-4px);
+  border-color:var(--plans-gold-light);
+  box-shadow:0 16px 34px rgba(35,30,22,.09);
+}
+#overlayPlans .plan-card.featured{
+  border:1px solid var(--plans-gold);
+  border-top:3px solid var(--plans-gold);
+  border-radius:3px;
+  background:linear-gradient(180deg,#f0e9dc 0,#fffefa 130px);
+  box-shadow:0 14px 34px rgba(76,57,31,.11);
+}
+#overlayPlans .plan-card h4{
+  color:var(--plans-ink)!important;
+  font-family:"DM Sans",Arial,sans-serif!important;
+  font-size:.76rem!important;
+  font-weight:700!important;
+  letter-spacing:.2em;
+}
+#overlayPlans .plan-price{
+  margin-top:15px!important;
+  color:var(--plans-ink)!important;
+  font-family:"Playfair Display",Georgia,serif!important;
+  font-size:clamp(1.65rem,2.3vw,2.2rem)!important;
+  font-weight:500!important;
+  line-height:1.1;
+  letter-spacing:-.035em;
+}
+#overlayPlans .plan-price small{
+  color:var(--plans-muted);
+  font-family:"DM Sans",Arial,sans-serif;
+  font-size:.68rem;
+  font-weight:500;
+  letter-spacing:.02em;
+}
+#overlayPlans .plan-card .text-muted{
+  color:var(--plans-muted)!important;
+  font-size:.68rem;
+  line-height:1.6;
+}
+#overlayPlans .plan-features{
+  margin:24px 0 27px;
+  padding-top:18px;
+  border-top:1px solid var(--plans-line);
+}
+#overlayPlans .plan-features li{
+  gap:9px;
+  margin-bottom:11px;
+  color:#625e55;
+  font-size:.72rem;
+  line-height:1.6;
+}
+#overlayPlans .plan-features li i{
+  flex:0 0 13px;
+  color:var(--plans-gold);
+  font-size:.65rem;
+}
+#overlayPlans .plan-features .feature-title{
+  margin:20px 0 12px;
+  color:var(--plans-ink);
+  font-size:.65rem;
+  font-weight:700;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+}
+#overlayPlans .btn-plan{
+  min-height:46px;
+  padding:12px 14px;
+  border:1px solid var(--plans-ink);
+  border-radius:0;
+  background:transparent;
+  color:var(--plans-ink);
+  font-family:"DM Sans",Arial,sans-serif;
+  font-size:.67rem;
+  font-weight:700;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  transition:background .2s ease,color .2s ease,border-color .2s ease;
+}
+#overlayPlans .btn-plan:hover{
+  border-color:var(--plans-gold);
+  background:var(--plans-gold);
+  color:#fff;
+}
+#overlayPlans .btn-plan-filled{
+  border-color:var(--plans-ink);
+  background:var(--plans-ink);
+  color:#fff;
+}
+#overlayPlans .btn-plan-filled:hover{
+  border-color:var(--plans-gold);
+  background:var(--plans-gold);
+}
+@media(max-width:1050px){
+  #overlayPlans .plans-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:600px){
+  #overlayPlans .overlay-header{min-height:66px;padding:11px 16px;}
+  #overlayPlans .overlay-body{padding:35px 16px calc(36px + env(safe-area-inset-bottom));}
+  #overlayPlans .overlay-body>.text-center{margin-bottom:25px;}
+  #overlayPlans .overlay-body>.text-center h2{font-size:2.05rem!important;}
+  #overlayPlans .overlay-body>.text-center p{font-size:.8rem;}
+  #overlayPlans .plans-grid{grid-template-columns:1fr;gap:13px;}
+  #overlayPlans .plan-card{padding:24px 20px 19px;}
+  #overlayPlans .plan-card.featured{order:-1;}
+  #overlayPlans .plan-price{font-size:1.9rem!important;}
+  #overlayPlans .plan-features{margin:18px 0 20px;}
+}
+@media(prefers-reduced-motion:reduce){
+  #overlayPlans .plan-card,#overlayPlans .btn-plan{transition:none;}
+}
+
