@@ -129,9 +129,6 @@ window.StoreUI = {
     installBookingStore() { return this.installStore(); },
 
     initBookingInstall() {
-        if (this._bookingInstallBound) return;
-        this._bookingInstallBound = true;
-
         const setInstallControlsVisible = visible => {
             document.querySelectorAll(
                 '[data-store-install], .booking-header-actions button[aria-label="Instalar tienda"]'
@@ -147,12 +144,15 @@ window.StoreUI = {
             return;
         }
 
-        // Solo mostrar el botón cuando Chrome/Edge haya ofrecido
-        // instalar esta PWA. No usar "Añadir a pantalla de inicio",
-        // porque eso puede crear un simple acceso directo.
+        // La invitación puede llegar antes o después de iniciar la tienda.
+        // Mantener el mismo estado para ventas y reservas, incluso si el
+        // encabezado de reservas se crea dinámicamente después del inicio.
         this.deferredInstallPrompt = window.__storeInstallPrompt || this.deferredInstallPrompt || null;
-        window.__storeInstallPrompt = null;
         setInstallControlsVisible(Boolean(this.deferredInstallPrompt));
+
+        if (this._storeInstallEventsBound) return;
+        this._storeInstallEventsBound = true;
+        window.__storeInstallPrompt = null;
 
         window.addEventListener('beforeinstallprompt', event => {
             event.preventDefault();
