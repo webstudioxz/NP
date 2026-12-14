@@ -13,9 +13,9 @@
     <meta property="og:description" content="Compra los mejores productos con calma y consciencia.">
     <meta property="og:url" content="__APP_URL__/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta property="og:image" content="https://i.ibb.co/LDG7Gf2d/fotor-ai-2025020222510.jpg">
+    <meta property="og:image" content="/icons/store-default.png">
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="https://i.ibb.co/LDG7Gf2d/fotor-ai-2025020222510.jpg">
+    <link rel="apple-touch-icon" href="/icons/store-default.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +26,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/store.css?v=20261214-booking-form-2">
+    <link rel="stylesheet" href="/css/store.css?v=20261214-share-pwa-2">
     <link rel="stylesheet" href="/css/agent-chat.css?v=20261210-storefront-agent-1">
     <script>if(new URLSearchParams(location.search).has('tienda'))document.documentElement.classList.add('store-loading');</script>
 
@@ -75,6 +75,8 @@
                 <span class="brand-copy"><span class="brand-name" id="headerStoreName">Tienda-fg</span><small id="headerStoreTagline">Ver bien, vivir mejor</small></span>
             </a>
             <div class="header-right">
+                <button class="icon-action storefront-action" type="button" data-store-share aria-label="Compartir tienda" title="Compartir tienda" aria-expanded="false" hidden onclick="StoreUI.shareStore(this)"><i class="fas fa-share-alt"></i></button>
+                <button class="icon-action storefront-action" type="button" data-store-install aria-label="Instalar tienda" title="Instalar tienda" hidden onclick="StoreUI.installStore()"><i class="fas fa-download"></i></button>
                 <div class="currency-dropdown" id="currencyDropdown">
                     <button class="currency-btn" id="currencyBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="currencyMenu">
                         <i class="fas fa-coins"></i><span id="selectedCurrencyText">CUP</span><i class="fas fa-chevron-down"></i>
@@ -424,8 +426,8 @@
     <script defer src="/js/store/utils.js?v=20261205-1"></script>
     <script defer src="/js/store/api.js?v=20261210-catalog-fresh-1"></script>
     <script defer src="/js/store/cart.js?v=20261205-2"></script>
-    <script defer src="/js/store/ui.js?v=20261214-booking-template-1"></script>
-    <script defer src="/js/store/app.js?v=20261214-booking-whatsapp-3"></script>
+    <script defer src="/js/store/ui.js?v=20261214-share-pwa-2"></script>
+    <script defer src="/js/store/app.js?v=20261214-share-pwa-2"></script>
     <script defer src="/js/store/agent-chat.js?v=20261210-storefront-agent-1"></script>
     <script defer src="/js/sentinela-client.js?v=20261211-request-trace-4"></script>
 

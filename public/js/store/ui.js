@@ -9,45 +9,66 @@ window.StoreUI = {
     storeReadOnly: false,
     deferredInstallPrompt: null,
 
-    async shareBookingStore() {
+    async shareStore(trigger = null) {
         const slug = StoreApp.currentStore;
         if (!slug) return this.showToast('No se pudo identificar esta tienda.', 'warning');
         const name = String(StoreApp.storeInfo?.nombre || 'Nuestro negocio');
         const url = new URL('/compartir/' + encodeURIComponent(slug), location.origin).href;
-        const actions = document.querySelector('.booking-header-actions');
-        if (!actions) return;
-        const existing = actions.querySelector('.booking-share-menu');
-        if (existing) { existing.remove(); return; }
+        const anchor = trigger || document.querySelector('.booking-header-actions [data-store-share], .header-right [data-store-share]');
+        if (!anchor) return;
+        const existing = document.querySelector('.store-share-menu');
+        if (existing) {
+            existing.remove();
+            anchor.setAttribute('aria-expanded', 'false');
+            return;
+        }
         const menu = document.createElement('div');
-        menu.className = 'booking-share-menu';
+        menu.className = 'store-share-menu';
         menu.setAttribute('role', 'group');
-        menu.setAttribute('aria-label', 'Opciones para compartir');
+        menu.setAttribute('aria-label', 'Opciones para compartir la tienda');
         const wa = 'https://wa.me/?text=' + encodeURIComponent(name + ': ' + url);
         const fb = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url);
         menu.innerHTML = '<a href="' + wa + '" target="_blank" rel="noopener noreferrer"><i class="fab fa-whatsapp"></i><span>WhatsApp</span></a>' +
             '<a href="' + fb + '" target="_blank" rel="noopener noreferrer"><i class="fab fa-facebook-f"></i><span>Facebook</span></a>' +
             '<button type="button" data-share-native><i class="fab fa-instagram"></i><span>Instagram y otras aplicaciones</span></button>' +
             '<button type="button" data-share-copy><i class="fas fa-link"></i><span>Copiar enlace</span></button>';
+        document.body.appendChild(menu);
+        const rect = anchor.getBoundingClientRect();
+        const margin = 12;
+        const width = Math.min(280, window.innerWidth - margin * 2);
+        menu.style.width = width + 'px';
+        menu.style.left = Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin)) + 'px';
+        const estimatedHeight = Math.min(menu.scrollHeight, Math.max(150, window.innerHeight - margin * 2));
+        const below = window.innerHeight - rect.bottom - margin;
+        const top = below >= Math.min(estimatedHeight, 220) ? rect.bottom + 8 : Math.max(margin, rect.top - estimatedHeight - 8);
+        menu.style.top = top + 'px';
+        menu.style.maxHeight = Math.max(120, window.innerHeight - top - margin) + 'px';
+        anchor.setAttribute('aria-expanded', 'true');
+        const close = () => {
+            menu.remove();
+            anchor.setAttribute('aria-expanded', 'false');
+            document.removeEventListener('pointerdown', outside);
+            document.removeEventListener('keydown', escape);
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+        };
+        const outside = event => { if (!menu.contains(event.target) && !anchor.contains(event.target)) close(); };
+        const escape = event => { if (event.key === 'Escape') { close(); anchor.focus(); } };
         menu.querySelector('[data-share-native]').addEventListener('click', async () => {
             if (navigator.share) {
                 try { await navigator.share({ title: name, text: 'Conoce nuestro negocio', url }); }
                 catch (error) { if (error?.name !== 'AbortError') this.showToast('No se pudo abrir el menú para compartir.', 'warning'); }
             } else { await this.copyBookingShareUrl(url); }
-            menu.remove();
+            close();
         });
-        menu.querySelector('[data-share-copy]').addEventListener('click', async () => {
-            await this.copyBookingShareUrl(url);
-            menu.remove();
-        });
-        actions.appendChild(menu);
-        const closeMenu = event => {
-            if (!menu.contains(event.target) && !actions.contains(event.target)) {
-                menu.remove();
-                document.removeEventListener('pointerdown', closeMenu);
-            }
-        };
-        setTimeout(() => document.addEventListener('pointerdown', closeMenu), 0);
+        menu.querySelector('[data-share-copy]').addEventListener('click', async () => { await this.copyBookingShareUrl(url); close(); });
+        document.addEventListener('pointerdown', outside);
+        document.addEventListener('keydown', escape);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
     },
+
+    shareBookingStore() { return this.shareStore(); },
 
     async copyBookingShareUrl(url) {
         try {
@@ -58,7 +79,7 @@ window.StoreUI = {
         }
     },
 
-    async installBookingStore() {
+    async installStore() {
         if (this.deferredInstallPrompt) {
             this.deferredInstallPrompt.prompt();
             await this.deferredInstallPrompt.userChoice;
@@ -72,6 +93,8 @@ window.StoreUI = {
             this.showToast('La instalación no está disponible todavía en este navegador. Usa el menú del navegador y selecciona “Instalar aplicación”.', 'warning');
         }
     },
+
+    installBookingStore() { return this.installStore(); },
 
     initBookingInstall() {
         if (this._bookingInstallBound) return;
@@ -247,8 +270,8 @@ window.StoreUI = {
             <div class="booking-header-actions">
               <button type="button" aria-label="Buscar diseños" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-search"></i></button>
               <button type="button" aria-label="Ver favoritos" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="far fa-heart"></i></button>
-              <button type="button" aria-label="Compartir tienda" title="Compartir tienda" onclick="StoreUI.shareBookingStore()"><i class="fas fa-share-alt"></i></button>
-              <button type="button" aria-label="Instalar tienda" title="Instalar tienda" onclick="StoreUI.installBookingStore()"><i class="fas fa-download"></i></button>
+              <button type="button" aria-label="Compartir tienda" title="Compartir tienda" data-store-share aria-expanded="false" onclick="StoreUI.shareStore(this)"><i class="fas fa-share-alt"></i></button>
+              <button type="button" aria-label="Instalar tienda" title="Instalar tienda" onclick="StoreUI.installStore()"><i class="fas fa-download"></i></button>
               <button type="button" aria-label="Abrir perfil" onclick="StoreApp.abrirMiPerfil()"><i class="fas fa-user"></i></button>
             </div>
           </header>

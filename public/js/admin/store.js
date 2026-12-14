@@ -34,7 +34,10 @@ window.AdminStores = {
                 const safeId = /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : '';
                 const safeAttrId = this.escapeHtml(safeId);
                 const name = this.escapeHtml(store.nombre || 'Tienda sin nombre');
-                const icon = this.escapeHtml(store.icono || '🛒');
+                const iconValue = String(/^https:\/\//i.test(String(store.configuracion?.branding?.logo_url || '')) ? store.configuracion.branding.logo_url : (/^https:\/\//i.test(String(store.icono || '')) ? store.icono : '')).trim();
+                const icon = /^https:\/\//i.test(iconValue)
+                    ? '<img style="display:block;width:100%;height:100%;object-fit:cover;border:0;padding:0;border-radius:inherit;" src="' + this.escapeHtml(iconValue) + '" alt="" loading="lazy">'
+                    : this.escapeHtml(store.icono || '🛒');
                 const description = this.escapeHtml(String(store.descripcion || '-').slice(0, 30));
                 const categories = this.escapeHtml((Array.isArray(store.categorias) ? store.categorias : []).slice(0, 2).join(', '));
                 const tipo = store.configuracion?.tipo === 'reserva'
@@ -61,7 +64,7 @@ window.AdminStores = {
                     : '<span class="text-muted small">ID inválido</span>';
 
                 return '<tr><td><code class="bg-light px-2 py-1 rounded">' + safeAttrId + '</code></td>' +
-                    '<td style="font-size:1.5rem;">' + icon + '</td><td><strong>' + name + '</strong>' +
+                    '<td><span style="display:inline-flex;width:42px;height:42px;overflow:hidden;align-items:center;justify-content:center;border-radius:10px;background:#eef4fb;font-size:1.4rem;">' + icon + '</span></td><td><strong>' + name + '</strong>' +
                     '<div style="margin-top:3px;">' + tipo + multi + notifBadge + pausadaBadge + '</div>' + pausada + '</td>' +
                     '<td>' + description + '...</td><td>' + categories + '...</td>' +
                     '<td style="text-align:right;white-space:nowrap;">' + actions + '</td></tr>';

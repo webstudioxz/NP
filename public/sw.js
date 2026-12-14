@@ -4,7 +4,7 @@
 // Nunca sirve HTML ni respuestas API desde caché.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v37';
+const CACHE_NAME = 'tienda-fg-v38';
 const SHELL_ASSETS = [
     '/manifest-admin.json',
     '/css/admin.css',
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
 
     // Datos dinámicos y documentos: siempre red, nunca caché.
     const acceptsHtml = request.headers.get('accept')?.includes('text/html');
-    if (url.pathname.startsWith('/api/') || acceptsHtml || url.pathname === '/sw.js') {
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/manifest') || acceptsHtml || url.pathname === '/sw.js') {
         event.respondWith(fetch(request, { cache: 'no-store' }));
         return;
     }

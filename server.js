@@ -844,23 +844,24 @@ async function getPublicShareStore(slug) {
     if (error || !data || data.activa === false || data.pausada === true || data.estado_pago === 'cancelado') return null;
     if (isExpiredSubscription(data.fecha_vencimiento, Date.now())) return null;
     const branding = data.configuracion?.branding || {};
-    const candidates = [branding.booking_hero_image, branding.booking_banner_image, branding.owner_image_url, branding.logo_url, data.icono];
-    let image = '';
-    for (const candidate of candidates) {
-        if (typeof candidate !== 'string' || candidate.length > 2048) continue;
-        try {
-            const parsed = new URL(candidate);
-            if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
-                image = parsed.href;
-                break;
-            }
-        } catch { /* Ignorar imagen no pública o inválida. */ }
-    }
+    const publicImage = candidates => {
+        for (const candidate of candidates) {
+            if (typeof candidate !== 'string' || candidate.length > 2048) continue;
+            try {
+                const parsed = new URL(candidate);
+                if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) return parsed.href;
+            } catch { /* Ignorar imagen no pública o inválida. */ }
+        }
+        return '';
+    };
+    const icon = publicImage([branding.logo_url, data.icono]) || new URL('/icons/store-default.png', APP_URL).href;
+    const image = publicImage([branding.booking_hero_image, branding.booking_banner_image, branding.owner_image_url, branding.logo_url, data.icono]) || icon;
     return {
         id: data.id,
         name: String(data.nombre || 'Negocio').trim().slice(0, 100),
-        description: String(data.descripcion || branding.booking_description || 'Conoce nuestros servicios y reserva tu cita.').trim().slice(0, 200),
-        image: image || new URL('/icons/pacho-optica.png', APP_URL).href
+        description: String(data.descripcion || branding.booking_description || 'Conoce nuestros productos y servicios.').trim().slice(0, 200),
+        image,
+        icon
     };
 }
 
@@ -900,7 +901,7 @@ app.get('/manifest/:slug.webmanifest', async (req, res) => {
             background_color: '#fbf5f1',
             theme_color: '#76213f',
             lang: 'es',
-            icons: [{ src: store.image, sizes: 'any', purpose: 'any' }]
+            icons: [{ src: store.icon, sizes: 'any', purpose: 'any' }]
         });
     } catch (error) {
         console.error('[PWA] No se pudo generar el manifest:', error?.code || 'STORE_MANIFEST_ERROR');

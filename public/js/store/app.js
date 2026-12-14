@@ -1406,12 +1406,17 @@ window.StoreApp = {
             this.storeInfo = tiendaResp;
             const storeManifest = document.querySelector('link[rel="manifest"]');
             if (storeManifest) storeManifest.href = `/manifest/${encodeURIComponent(this.currentStore)}.webmanifest`;
-            const shareImage = tiendaResp.configuracion?.branding?.booking_hero_image
-                || tiendaResp.configuracion?.branding?.booking_banner_image
-                || tiendaResp.configuracion?.branding?.owner_image_url
-                || tiendaResp.configuracion?.branding?.logo_url
+            document.querySelectorAll('[data-store-share], [data-store-install]').forEach(button => { button.hidden = false; });
+            const brandingImages = tiendaResp.configuracion?.branding || {};
+            const shareImage = brandingImages.booking_hero_image
+                || brandingImages.booking_banner_image
+                || brandingImages.owner_image_url
+                || brandingImages.logo_url
+                || (typeof tiendaResp.icono === 'string' && /^https:\/\//i.test(tiendaResp.icono) ? tiendaResp.icono : '');
+            const appIcon = brandingImages.logo_url
                 || (typeof tiendaResp.icono === 'string' && /^https:\/\//i.test(tiendaResp.icono) ? tiendaResp.icono : '');
             if (shareImage) document.querySelector('meta[property="og:image"]')?.setAttribute('content', shareImage);
+            if (appIcon) document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', appIcon);
             const seoName = String(tiendaResp.nombre || 'Tienda-FG').trim();
             const seoDescription = String(tiendaResp.descripcion || `Descubre los productos y servicios de ${seoName}.`).trim().slice(0, 160);
             document.title = `${seoName} | Tienda-FG`;

@@ -22,7 +22,9 @@
         
         .sidebar { width: var(--sidebar-width); background: var(--bg-sidebar); height: 100vh; position: fixed; left: 0; top: 0; padding: 24px 16px; display: flex; flex-direction: column; transition: transform 0.3s ease; z-index: 1040; overflow-y: auto; border-right: 1px solid rgba(255,255,255,0.05); }
         .sidebar-brand { display: flex; align-items: center; gap: 12px; color: white; text-decoration: none; margin-bottom: 24px; padding: 8px 12px; }
-        .sidebar-brand .brand-icon { width: 42px; height: 42px; background: var(--primary-gradient); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: white; flex-shrink: 0; box-shadow: 0 4px 12px rgba(30,100,255,0.4); }
+        .sidebar-brand .brand-icon { width: 42px; height: 42px; overflow:hidden; background: var(--primary-gradient); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: white; flex-shrink: 0; box-shadow: 0 4px 12px rgba(30,100,255,0.4); }
+        .sidebar-brand .brand-icon img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;padding:0;margin:0;border:0;border-radius:inherit;}
+        .sidebar-brand .brand-icon img[hidden]{display:none!important;}
         .sidebar-brand span { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; }
         .tienda-info-box { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 14px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.06); }
         .tienda-info-box small { color: #64748b; font-weight: 600; text-transform: uppercase; font-size: 0.65rem; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
@@ -466,7 +468,7 @@
 
 <div class="sidebar" id="sidebar">
     <a href="#" class="sidebar-brand">
-        <div class="brand-icon"><i class="fas fa-store"></i></div>
+        <div class="brand-icon"><i class="fas fa-store" id="storeSidebarDefaultIcon"></i><img id="storeSidebarIcon" alt="Icono de la tienda" hidden></div>
         <span>Mi Tienda</span>
     </a>
     <div class="tienda-info-box">
@@ -1443,6 +1445,13 @@
             myStore = storeData;
             isReservaStore = myStore.configuracion?.tipo === 'reserva';
             const storeBranding = myStore.configuracion?.branding || {};
+            const sidebarIcon = document.getElementById('storeSidebarIcon');
+            const sidebarDefaultIcon = document.getElementById('storeSidebarDefaultIcon');
+            const iconCandidate = String(storeBranding.logo_url || (/^https:\/\//i.test(String(myStore.icono || '')) ? myStore.icono : '')).trim();
+            let sidebarIconUrl = '';
+            try { const parsedIcon = new URL(iconCandidate); if (parsedIcon.protocol === 'https:' && !parsedIcon.username && !parsedIcon.password) sidebarIconUrl = parsedIcon.href; } catch (_) {}
+            if (sidebarIcon && sidebarIconUrl) { sidebarIcon.onerror = () => { sidebarIcon.hidden = true; if (sidebarDefaultIcon) sidebarDefaultIcon.hidden = false; }; sidebarIcon.src = sidebarIconUrl; sidebarIcon.hidden = false; if (sidebarDefaultIcon) sidebarDefaultIcon.hidden = true; }
+            else if (sidebarIcon) { sidebarIcon.hidden = true; if (sidebarDefaultIcon) sidebarDefaultIcon.hidden = false; }
             document.getElementById('ownerPortraitUrl').value = storeBranding.owner_image_url || '';
             document.getElementById('ownerPortraitPreview').innerHTML = storeBranding.owner_image_url ? '<img src="' + escapeHtml(storeBranding.owner_image_url) + '" alt="Foto de portada actual" style="width:100%;max-width:260px;height:130px;object-fit:cover;border-radius:14px;border:1px solid #e5eaf1;">' : '<small class="text-muted">No hay fotografía configurada.</small>';
             document.getElementById('removeOwnerPortrait').style.display = storeBranding.owner_image_url ? 'inline-block' : 'none';
