@@ -1596,7 +1596,8 @@
             console.warn('[App Update] No se pudo comprobar la actualización:', error);
         }
     };
-    window.addEventListener('load', checkForUpdate, { once: true });
+    // Registrar el SW público de la tienda inmediatamente; no depende de visitar ni instalar Admin.
+    void checkForUpdate();
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
     });
