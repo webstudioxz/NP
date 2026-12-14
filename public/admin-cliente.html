@@ -2406,9 +2406,9 @@
         const target = document.getElementById(postimagesTargetField);
         if (!target) { alert('No se encontró el campo de destino.'); return; }
         if (postimagesTargetField === 'prodImagenesServicio') {
-            const current = target.value.split('\\n').map(line => line.trim()).filter(Boolean);
+            const current = target.value.split('\n').map(line => line.trim()).filter(Boolean);
             if (!current.includes(value)) current.push(value);
-            target.value = current.join('\\n');
+            target.value = current.join('\n');
         } else {
             target.value = value;
         }
