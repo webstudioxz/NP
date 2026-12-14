@@ -274,7 +274,7 @@ window.AdminNotifications = {
 
         const tiendaId = this.getTiendaId();
         const disabledKey = this.getDisabledKey(tiendaId);
-        if (localStorage.getItem(disabledKey) === '1') {
+        if (localStorage.getItem(disabledKey) === '1' || Notification.permission !== 'granted') {
             this.updateButtonState(false);
             return;
         }
