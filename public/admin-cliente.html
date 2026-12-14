@@ -1687,7 +1687,7 @@
         const modo = document.getElementById('notifModo')?.value || 'admin';
         const phoneInput = document.getElementById('whatsappBusinessNumber');
         const whatsapp = String(phoneInput?.value || '').trim();
-        const digits = whatsapp.replace(/\\D/g, '');
+        const digits = whatsapp.replace(/\D/g, '');
         if (whatsapp && (digits.length < 7 || digits.length > 15)) {
             alert('Introduce un WhatsApp válido con prefijo internacional, entre 7 y 15 dígitos.');
             phoneInput?.focus();
