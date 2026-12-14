@@ -122,7 +122,11 @@ window.AdminNotifications = {
                 return;
             }
 
-            let registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+            const isOwnerPanel = location.pathname === '/admin-cliente' || location.pathname.startsWith('/admin-cliente/');
+            let registration = await navigator.serviceWorker.register(
+                isOwnerPanel ? '/sw-admin.js' : '/sw.js',
+                isOwnerPanel ? { scope: '/admin-cliente', updateViaCache: 'none' } : { updateViaCache: 'none' }
+            );
             await registration.update();
             registration = await navigator.serviceWorker.ready;
             const tiendaId = this.getTiendaId();
