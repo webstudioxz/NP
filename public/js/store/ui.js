@@ -69,67 +69,135 @@ window.StoreUI = {
         });
     },
 
+    toggleBookingFavorite(button, productId) {
+        const likes = this.readLikes();
+        const key = String(productId);
+        likes[key] = !likes[key];
+        try {
+            localStorage.setItem('tienda-fg_likes', JSON.stringify(likes));
+        } catch (error) {
+            console.warn('[StoreUI] No se pudo guardar el favorito.', error);
+            this.showToast('No se pudo guardar el favorito en este dispositivo.', 'warning');
+            return;
+        }
+        button.classList.toggle('active', Boolean(likes[key]));
+        button.setAttribute('aria-pressed', String(Boolean(likes[key])));
+        button.innerHTML = '<i class="' + (likes[key] ? 'fas' : 'far') + ' fa-heart"></i>';
+    },
+
     renderBookingStorefront(products, categorias, currentCategory = 'todos') {
-        const old = document.getElementById('bookingStorefront');
-        if (old) old.remove();
+        document.getElementById('bookingStorefront')?.remove();
+
         const allProducts = Array.isArray(products)
             ? products.filter(product => product.disponible === true || product.disponible === 'true')
             : [];
-        const list = currentCategory === 'todos' ? allProducts : allProducts.filter(p => (p.categoria || 'otros') === currentCategory);
+        const list = currentCategory === 'todos'
+            ? allProducts
+            : allProducts.filter(product => (product.categoria || 'otros') === currentCategory);
         const escape = value => StoreUtils.escapeHtml(String(value ?? ''));
-        const imageOf = p => StoreUtils.escapeHtml(StoreUtils.safeImageUrl(Array.isArray(p.imagen) ? p.imagen[0] : p.imagen, ''));
-        const priceOf = p => this.formatPrice(Number(p.precio || 0));
-        const heroProduct = list[0];
-        const configuredHero = StoreApp.storeConfig?.branding?.booking_hero_image;
-        const ownerImageRaw = StoreApp.storeConfig?.branding?.owner_image_url;
-        const heroImage = ownerImageRaw
-            ? escape(StoreUtils.safeImageUrl(ownerImageRaw, ''))
-            : (configuredHero ? escape(StoreUtils.safeImageUrl(configuredHero, '')) : (heroProduct ? imageOf(heroProduct) : ''));
-        const ownerImagePositionX = Math.min(140, Math.max(100, Number(StoreApp.storeConfig?.branding?.owner_image_position_x ?? 100) || 100));
-        const trends = list.filter(p => imageOf(p)).slice(0, 6);
-        const featured = list;
-        const storeName = escape(StoreApp.storeInfo?.nombre || 'Mi negocio');
-        const storeMark = escape((StoreApp.storeInfo?.nombre || 'Mi negocio').trim().charAt(0).toUpperCase() || 'M');
+        const imageOf = product => StoreUtils.escapeHtml(StoreUtils.safeImageUrl(
+            Array.isArray(product.imagen) ? product.imagen[0] : product.imagen, ''
+        ));
+        const priceOf = product => this.formatPrice(Number(product.precio || 0));
+        const likes = this.readLikes();
+        const storeName = escape(StoreApp.storeInfo?.nombre || 'Atelier');
+        const storeMark = escape((StoreApp.storeInfo?.nombre || 'Atelier').trim().charAt(0).toUpperCase() || 'A');
         const logoUrl = StoreApp.storeConfig?.branding?.logo_url
             ? escape(StoreUtils.safeImageUrl(StoreApp.storeConfig.branding.logo_url, ''))
             : '';
         const brandMarkHtml = logoUrl
             ? '<img class="booking-brand-logo" src="' + logoUrl + '" alt="' + storeName + '" loading="eager">'
             : '<span class="booking-brand-mark">' + storeMark + '</span>';
-        const tagline = escape(StoreApp.storeConfig?.branding?.tagline || 'Servicios y Reservas');
-        const heroTitle = escape(StoreApp.storeConfig?.branding?.booking_title || 'Reserva el servicio que necesitas');
-        const description = escape(StoreApp.storeConfig?.branding?.booking_description || StoreApp.storeInfo?.descripcion || 'Consulta los servicios disponibles y agenda tu próxima cita.');
-        const categoryIcons = ['fa-star','fa-circle-check','fa-calendar-check','fa-handshake','fa-sparkles','fa-heart'];
-        const categories = (categorias || []).slice(0, 8);
-        const categoryHTML = '<button class="booking-chip '+(currentCategory === 'todos' ? 'active' : '')+'" type="button" data-category="todos" onclick="StoreApp.filterByCategory(\'todos\',this)">Ver todo</button>' +
-            categories.map((cat,i)=>'<button class="booking-chip '+(currentCategory === cat ? 'active' : '')+'" type="button" data-category="'+escape(cat)+'" onclick="StoreApp.filterByCategory(this.dataset.category)"><i class="fas '+categoryIcons[i%categoryIcons.length]+'"></i>'+escape(cat.charAt(0).toUpperCase()+cat.slice(1))+'</button>').join('');
-        const trendHTML = trends.map((p,i)=>'<button class="booking-trend-card" type="button" onclick="StoreApp.openProductModal('+Number(p.id)+')"><img src="'+imageOf(p)+'" alt="'+escape(p.nombre)+'" loading="'+(i<2?'eager':'lazy')+'" decoding="async"><span class="booking-trend-copy"><strong>'+escape(p.nombre)+'</strong><small>'+(i===2?'Explorar':'Ver más')+'</small></span></button>').join('');
-        const serviceHTML = featured.map((p,i)=>'<article class="booking-service-card"><img src="'+imageOf(p)+'" alt="'+escape(p.nombre)+'" loading="'+(i<2?'eager':'lazy')+'" decoding="async"><div class="booking-service-info"><span class="booking-service-tag">'+(i===0?'RECOMENDADO':'TENDENCIA')+'</span><h3>'+escape(p.nombre)+'</h3><div class="booking-service-bottom"><strong>'+priceOf(p)+'</strong><button type="button" onclick="StoreApp.openProductModal('+Number(p.id)+')"><i class="fas fa-calendar-check"></i> Reservar cita</button></div></div></article>').join('');
-        const configuredBanner = StoreApp.storeConfig?.branding?.booking_banner_image;
-        const bannerImage = configuredBanner
-            ? escape(StoreUtils.safeImageUrl(configuredBanner, ''))
-            : (list[1] ? imageOf(list[1]) : heroImage);
+        const tagline = escape(StoreApp.storeConfig?.branding?.tagline || 'NAILS & BEAUTY');
+        const heroTitle = escape(StoreApp.storeConfig?.branding?.booking_title || 'Arte y Color en tus Manos');
+        const description = escape(StoreApp.storeConfig?.branding?.booking_description || 'Explora diseños exclusivos, elige tu tono favorito y reserva tu cita.');
+        const configuredHero = StoreApp.storeConfig?.branding?.booking_hero_image;
+        const ownerImage = StoreApp.storeConfig?.branding?.owner_image_url;
+        const heroProduct = allProducts.find(product => imageOf(product));
+        const heroImage = ownerImage
+            ? escape(StoreUtils.safeImageUrl(ownerImage, ''))
+            : (configuredHero
+                ? escape(StoreUtils.safeImageUrl(configuredHero, ''))
+                : (heroProduct ? imageOf(heroProduct) : ''));
+        const ownerImagePositionX = Math.min(140, Math.max(0, Number(StoreApp.storeConfig?.branding?.owner_image_position_x ?? 100) || 100));
+        const categoryNames = Array.isArray(categorias) ? categorias.filter(Boolean).slice(0, 10) : [];
+        const categoryImage = category => {
+            const product = allProducts.find(item => (item.categoria || 'otros') === category && imageOf(item));
+            return product ? imageOf(product) : (heroProduct ? imageOf(heroProduct) : '');
+        };
+        const categoryButtons = categoryNames.map(category => {
+            const image = categoryImage(category);
+            const active = currentCategory === category;
+            return '<button class="booking-tone-option" type="button" data-category="' + escape(category) + '" aria-pressed="' + String(active) + '">' +
+                (image ? '<img src="' + image + '" alt="" loading="lazy" decoding="async">' : '<span class="booking-tone-fallback"><i class="fas fa-sparkles"></i></span>') +
+                '<span>' + escape(category.charAt(0).toUpperCase() + category.slice(1)) + '</span></button>';
+        }).join('');
+        const allImage = heroProduct ? imageOf(heroProduct) : '';
+        const allButton = '<button class="booking-tone-option ' + (currentCategory === 'todos' ? 'active' : '') + '" type="button" data-category="todos" aria-pressed="' + String(currentCategory === 'todos') + '">' +
+            (allImage ? '<img src="' + allImage + '" alt="" loading="lazy" decoding="async">' : '<span class="booking-tone-fallback"><i class="fas fa-th-large"></i></span>') +
+            '<span>Todos</span></button>';
+
+        const serviceHTML = list.map((product, index) => {
+            const id = Number(product.id);
+            const name = escape(product.nombre || 'Diseño de uñas');
+            const image = imageOf(product);
+            const duration = escape(product.duracion || product.duration || '60 min');
+            const category = escape(product.categoria || 'Diseño');
+            const favorite = Boolean(likes[String(product.id)]);
+            const tag = index === 0 ? 'TENDENCIA' : (index === 1 ? 'MINIMAL' : 'DESTACADO');
+            return '<article class="booking-service-card">' +
+                '<div class="booking-service-media">' +
+                    '<img src="' + image + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async">' +
+                    '<span class="booking-service-tag">' + tag + '</span>' +
+                    '<button class="booking-favorite ' + (favorite ? 'active' : '') + '" type="button" aria-label="Añadir ' + name + ' a favoritos" aria-pressed="' + String(favorite) + '" onclick="StoreUI.toggleBookingFavorite(this,' + id + ')"><i class="' + (favorite ? 'fas' : 'far') + ' fa-heart"></i></button>' +
+                '</div>' +
+                '<div class="booking-service-info"><h3>' + name + '</h3>' +
+                    '<p>' + duration + ' · ' + category + '</p>' +
+                    '<div class="booking-service-bottom"><strong>' + priceOf(product) + '</strong>' +
+                    '<button type="button" onclick="StoreApp.openProductModal(' + id + ')"><i class="far fa-calendar"></i> Reservar</button></div>' +
+                '</div></article>';
+        }).join('');
+
         const shell = document.createElement('div');
         shell.id = 'bookingStorefront';
         shell.innerHTML = `
           <header class="booking-header">
-            <a class="booking-brand" href="#bookingHome">${brandMarkHtml}<span><strong>${storeName}</strong><small>${tagline}</small></span></a>
-            <div class="booking-header-actions"><button type="button" aria-label="Buscar" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-search"></i></button><button type="button" aria-label="Notificaciones" onclick="StoreApp.updateNotificationBadge()"><i class="far fa-bell"></i><b></b></button><button type="button" aria-label="Abrir menú" aria-controls="sideMenu" onclick="StoreApp.toggleMenu(true)"><i class="fas fa-bars"></i></button></div>
+            <a class="booking-brand" href="#bookingHome" aria-label="${storeName}, inicio">
+              ${brandMarkHtml}<span><strong>${storeName}</strong><small>${tagline}</small></span>
+            </a>
+            <div class="booking-header-actions">
+              <button type="button" aria-label="Buscar diseños" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-search"></i></button>
+              <button type="button" aria-label="Ver favoritos" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="far fa-heart"></i></button>
+              <button type="button" aria-label="Abrir perfil" onclick="StoreApp.abrirMiPerfil()"><i class="fas fa-user"></i></button>
+            </div>
           </header>
-          <nav class="booking-categories" aria-label="Especialidades">${categoryHTML}</nav>
           <main id="bookingHome" class="booking-main">
-            <section class="booking-hero" style="${heroImage?'--booking-hero-image:url(\''+heroImage+'\');':''}--booking-owner-image-position:${ownerImagePositionX}%">
-              <div class="booking-hero-copy"><h1>${heroTitle}</h1><p>${description}</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Explorar Especialidades <i class="fas fa-arrow-right"></i></button></div>
+            <section class="booking-hero" style="${heroImage ? '--booking-hero-image:url(\\'' + heroImage + '\\');' : ''}--booking-owner-image-position:${ownerImagePositionX}%">
+              <div class="booking-hero-copy"><h1>${heroTitle}</h1><p>${description}</p>
+                <button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Explorar Colección <i class="fas fa-arrow-right"></i></button>
+              </div>
             </section>
-            <div class="booking-trust"><span><i class="far fa-calendar-check"></i> Agenda organizada</span><span><i class="fas fa-shield-alt"></i> Atención personalizada</span><span><i class="far fa-clock"></i> Horarios disponibles</span></div>
-            <section class="booking-section booking-trends"><h2>Inspiración & Tendencias</h2><div class="booking-trend-track">${trendHTML}</div></section>
-            <section id="bookingServices" class="booking-section booking-services"><h2><i class="far fa-calendar-check"></i> Servicios disponibles</h2><h3>Especialidades Destacadas</h3><div class="booking-service-grid">${serviceHTML || '<p class="booking-empty">No hay servicios disponibles en este momento.</p>'}</div></section>
-            <section class="booking-cta" style="${bannerImage?'--booking-cta-image:url(\''+bannerImage+'\')':''}"><div><small>${tagline}</small><h2>Reserva tu cita</h2><p>Selecciona el servicio y el horario que mejor se adapte a ti.</p><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Reservar Consulta o Servicio</button></div></section>
+            <section class="booking-section booking-tones" aria-labelledby="bookingTonesTitle">
+              <h2 id="bookingTonesTitle"><span aria-hidden="true">💅</span> Elige tu Estilo de Uñas</h2>
+              <div class="booking-tone-track">${allButton}${categoryButtons || '<p class="booking-empty">Próximamente habrá más estilos.</p>'}</div>
+            </section>
+            <section id="bookingServices" class="booking-section booking-services">
+              <div class="booking-section-heading"><h2>Diseños de Uñas Destacados</h2><span>Ver colección <i class="fas fa-arrow-right"></i></span></div>
+              <div class="booking-service-grid">${serviceHTML || '<p class="booking-empty">No hay diseños disponibles en este momento.</p>'}</div>
+            </section>
+            <section class="booking-cta"><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Continuar con tu Reserva <i class="fas fa-arrow-right"></i></button></section>
           </main>
-          <nav class="booking-bottom-nav" aria-label="Navegación principal"><button class="active" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button><button type="button" onclick="document.querySelector('.booking-trends')?.scrollIntoView({behavior:'smooth'})"><i class="fas fa-heart"></i><span>Servicios</span></button><button type="button" onclick="document.getElementById('bookingServices')?.scrollIntoView({behavior:'smooth'})"><i class="fas fa-calendar-days"></i><span>Reservas</span></button><button type="button" onclick="StoreApp.abrirMiPerfil()"><i class="fas fa-user-circle"></i><span>Perfil</span></button><button type="button" onclick="openOverlay('plans')"><i class="fas fa-crown"></i><span>Precios</span></button><button type="button" onclick="openOverlay('platform')"><i class="fas fa-circle-info"></i><span>Tienda-fg</span></button></nav>`;
+          <nav class="booking-bottom-nav" aria-label="Navegación principal">
+            <button class="active" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button>
+            <button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-swatchbook"></i><span>Catálogo</span></button>
+            <button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="far fa-calendar"></i><span>Reservas</span></button>
+            <button type="button" onclick="StoreApp.abrirMiPerfil()"><i class="far fa-user"></i><span>Perfil</span></button>
+          </nav>`;
         document.body.appendChild(shell);
-        shell.querySelectorAll('.booking-chip[data-category]').forEach(chip=>{ if(chip.dataset.category==='todos') return; });
-        if (!list.length) shell.querySelector('.booking-trends')?.setAttribute('hidden','');
+        shell.querySelectorAll('.booking-tone-option[data-category]').forEach(button => {
+            button.addEventListener('click', () => StoreApp.filterByCategory(button.dataset.category));
+        });
+        if (!list.length) shell.querySelector('.booking-services')?.classList.add('is-empty');
     },
 
     renderEditorialLookbook(products) {
