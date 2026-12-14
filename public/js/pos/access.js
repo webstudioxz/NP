@@ -91,6 +91,7 @@
         const ownerLink = document.getElementById('ownerPanelLink');
         if (ownerLink) ownerLink.href = `/admin-cliente?tienda=${encodeURIComponent(storeId)}`;
         initializePosNavigation();
+        window.POSApp?.loadCatalog(storeId);
         setStatus('Sesión autorizada.');
     }
 
