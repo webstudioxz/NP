@@ -991,14 +991,15 @@ app.get('/manifest-admin-cliente/:slug.webmanifest', async (req, res) => {
         const store = await getOwnerPanelPwaStore(req.params.slug);
         if (!store) return res.status(404).json({ error: 'Tienda no disponible' });
         const panelUrl = `/admin-cliente?tienda=${encodeURIComponent(store.id)}`;
+        const appStartUrl = `${panelUrl}&app=admin`;
         const appName = `${store.storeTitle} Admin`.slice(0, 100);
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         return res.type('application/manifest+json').json({
-            id: `${panelUrl}&app=admin`,
+            id: appStartUrl,
             name: appName,
             short_name: `${store.storeTitle.slice(0, 16)} Admin`.slice(0, 24),
             description: `Panel de administración de ${store.storeTitle}`,
-            start_url: panelUrl,
+            start_url: appStartUrl,
             scope: '/admin-cliente',
             display: 'standalone',
             orientation: 'portrait',
