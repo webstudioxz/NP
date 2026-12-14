@@ -462,7 +462,10 @@ router.get('/catalog', async (req, res) => {
             description: product.descripcion || '',
             price: Number(product.precio),
             discount: Number(product.descuento || 0),
-            image: product.imagen || (Array.isArray(product.images) ? product.images[0] : null),
+            image: [
+                ...(Array.isArray(product.imagen) ? product.imagen : [product.imagen]),
+                ...(Array.isArray(product.images) ? product.images : [product.images])
+            ].find(value => typeof value === 'string' && value.trim()) || null,
             category: product.categoria || 'otros',
             available: product.disponible === true,
             hasVariants: product.has_variants === true,
