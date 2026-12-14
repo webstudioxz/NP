@@ -416,6 +416,13 @@
         .panel-back-btn:hover { background:#eef5ff; border-color:#b9ccef; color:#164da8; }
         .panel-back-btn[hidden] { display:none !important; }
         .panel-navigation-context { margin-left:auto; color:#8492a6; font-size:.76rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+        .admin-install-action { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+        .admin-install-action[hidden] { display:none !important; }
+        @media (max-width:560px) {
+            .panel-navigation-bar { flex-wrap:wrap; }
+            .panel-navigation-context { display:none; }
+            .admin-install-action { margin-left:auto; }
+        }
 
         /* Configuración modular: conserva IDs, formularios y eventos existentes. */
         #view-settings.settings-layout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:18px; }
@@ -532,6 +539,9 @@
             <i class="fas fa-arrow-left me-2" aria-hidden="true"></i> Volver
         </button>
         <span id="panelNavigationContext" class="panel-navigation-context">Panel de gestión</span>
+        <button class="btn btn-primary admin-install-action" id="installAdminPanelBtn" type="button" onclick="AdminPanelPWA.install()" aria-label="Instalar aplicación Admin" hidden>
+            <i class="fas fa-download me-1" aria-hidden="true"></i> Instalar Admin
+        </button>
     </div>
     <div id="ownerSubscriptionNotice" class="alert mt-3 mb-3 small" role="status" aria-live="polite" style="display:none;"></div>
     <div id="bannerAdminPaused" style="display:none;"></div>
@@ -544,9 +554,6 @@
                 <p id="dashboardWelcome" class="text-muted mb-0">Consulta la actividad de tu negocio.</p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <button class="btn btn-primary" id="installAdminPanelBtn" type="button" onclick="AdminPanelPWA.install()" aria-label="Instalar aplicación Admin">
-                    <i class="fas fa-download me-1"></i> Instalar Admin
-                </button>
                 <a id="dashboardOpenStore" href="#" class="btn btn-outline-primary"><i class="fas fa-external-link-alt me-1"></i> Ver mi negocio</a>
             </div>
         </div>
@@ -1570,6 +1577,7 @@
             if (window.AdminNotifications) AdminNotifications.init().catch(console.error);
             document.getElementById('loader').style.display = 'none';
             document.getElementById('app').style.display = 'block';
+            window.AdminPanelPWA?.init();
             await cargarProductos();
             document.getElementById('dashboardBusinessName').textContent = myStore.nombre || 'Mi negocio';
             document.getElementById('dashboardWelcome').textContent = isReservaStore
@@ -3240,14 +3248,14 @@
 // Instalación independiente del panel del propietario: nombre e icono propios por tienda.
 window.AdminPanelPWA = {
     deferredPrompt: null,
+    initialized: false,
     init() {
         const button = document.getElementById('installAdminPanelBtn');
         if (!button) return;
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        if (isStandalone) { button.hidden = true; return; }
-        // El acceso de instalación permanece visible aunque Chrome no haya
-        // emitido beforeinstallprompt; el botón ofrece instrucciones manuales.
-        button.hidden = false;
+        button.hidden = isStandalone;
+        if (isStandalone || this.initialized) return;
+        this.initialized = true;
         this.deferredPrompt = window.__adminInstallPrompt || null;
         window.addEventListener('beforeinstallprompt', event => {
             event.preventDefault();
