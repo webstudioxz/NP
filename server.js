@@ -999,7 +999,7 @@ app.get('/manifest-admin-cliente/:slug.webmanifest', async (req, res) => {
             short_name: `${store.storeTitle.slice(0, 16)} Admin`.slice(0, 24),
             description: `Panel de administración de ${store.storeTitle}`,
             start_url: panelUrl,
-            scope: '/',
+            scope: '/admin-cliente',
             display: 'standalone',
             orientation: 'portrait',
             background_color: '#F4F7FE',
