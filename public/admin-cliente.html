@@ -1,6 +1,19 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <script>
+        // Capturar antes de que el navegador emita beforeinstallprompt.
+        // El HTML del panel carga scripts al final; esperar a DOMContentLoaded
+        // puede perder el único evento de instalación de Chrome.
+        window.__adminInstallPrompt = window.__adminInstallPrompt || null;
+        window.addEventListener('beforeinstallprompt', event => {
+            event.preventDefault();
+            window.__adminInstallPrompt = event;
+        });
+        window.addEventListener('appinstalled', () => {
+            window.__adminInstallPrompt = null;
+        });
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Panel - Tienda-fg</title>
@@ -3230,13 +3243,17 @@ window.AdminPanelPWA = {
         if (!button) return;
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         if (isStandalone) { button.hidden = true; return; }
+        this.deferredPrompt = window.__adminInstallPrompt || null;
+        if (this.deferredPrompt) button.hidden = false;
         window.addEventListener('beforeinstallprompt', event => {
             event.preventDefault();
             this.deferredPrompt = event;
+            window.__adminInstallPrompt = event;
             button.hidden = false;
         });
         window.addEventListener('appinstalled', () => {
             this.deferredPrompt = null;
+            window.__adminInstallPrompt = null;
             button.hidden = true;
             if (window.AdminNotifications?.notify) window.AdminNotifications.notify('Aplicación Admin instalada correctamente.', 'success');
         });
