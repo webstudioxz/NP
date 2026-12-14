@@ -287,7 +287,7 @@ window.StoreUI = {
             </section>
             <section id="bookingServices" class="booking-section booking-services">
               <div class="booking-section-heading"><h2>Diseños de Uñas Destacados</h2><span>Ver colección <i class="fas fa-arrow-right"></i></span></div>
-              <div class="booking-service-grid">${serviceHTML || '<p class="booking-empty">No hay diseños disponibles en este momento.</p>'}</div>
+              <div class="booking-service-grid">${serviceHTML || (StoreApp.serverOnline ? '<p class="booking-empty">No hay diseños disponibles en este momento.</p>' : '<div class="booking-loading-card" aria-hidden="true"></div><div class="booking-loading-card" aria-hidden="true"></div>')}</div>
             </section>
             <section class="booking-cta"><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Continuar con tu Reserva <i class="fas fa-arrow-right"></i></button></section>
           </main>

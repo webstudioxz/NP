@@ -13,6 +13,9 @@
     <meta property="og:description" content="Compra los mejores productos con calma y consciencia.">
     <meta property="og:url" content="__APP_URL__/">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Tienda-fg - Calidad y Confianza">
+    <meta name="twitter:description" content="Compra los mejores productos con calma y consciencia.">
+    <meta name="twitter:image" content="/icons/store-default.png">
     <meta property="og:image" content="/icons/store-default.png">
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/icons/store-default.png">
@@ -26,7 +29,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/store.css?v=20261214-share-pwa-2">
+    <link rel="stylesheet" href="/css/store.css?v=20261214-store-mode-flash-1">
     <link rel="stylesheet" href="/css/agent-chat.css?v=20261210-storefront-agent-1">
     <script>if(new URLSearchParams(location.search).has('tienda'))document.documentElement.classList.add('store-loading');</script>
 
@@ -67,6 +70,11 @@
 
 </head>
 <body>
+    <div id="bookingInitialShell" class="booking-initial-shell" role="status" aria-live="polite" aria-label="Cargando tienda de reservas">
+        <div class="booking-initial-header"><span class="booking-initial-mark" aria-hidden="true">✦</span><span class="booking-initial-brand">Preparando tu espacio</span></div>
+        <div class="booking-initial-hero"><span></span><span></span><i></i></div>
+        <div class="booking-initial-content"><span></span><span></span><div><i></i><i></i><i></i></div></div>
+    </div>
     <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
     <header class="site-header">
         <div class="header-inner">
@@ -135,7 +143,7 @@
                 <a class="products-view-all" href="#dynamicContent">Ver todo <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
             <div id="skeletonLoader" class="skeleton-grid"></div>
-            <div id="dynamicContent"></div>
+            <div id="dynamicContent" aria-live="polite" aria-busy="true"></div>
         </section>
 
         <section class="editorial-campaign" id="storeEditorialSection" aria-label="Más novedades de la tienda">
@@ -426,8 +434,8 @@
     <script defer src="/js/store/utils.js?v=20261205-1"></script>
     <script defer src="/js/store/api.js?v=20261210-catalog-fresh-1"></script>
     <script defer src="/js/store/cart.js?v=20261205-2"></script>
-    <script defer src="/js/store/ui.js?v=20261214-share-pwa-2"></script>
-    <script defer src="/js/store/app.js?v=20261214-share-pwa-2"></script>
+    <script defer src="/js/store/ui.js?v=20261214-store-mode-flash-1"></script>
+    <script defer src="/js/store/app.js?v=20261214-store-mode-flash-1"></script>
     <script defer src="/js/store/agent-chat.js?v=20261210-storefront-agent-1"></script>
     <script defer src="/js/sentinela-client.js?v=20261211-request-trace-4"></script>
 

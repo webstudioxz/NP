@@ -861,8 +861,13 @@ async function getPublicShareStore(slug) {
     return {
         id: data.id,
         name: (String(branding.pwa_name || '').trim() || String(data.nombre || 'Negocio').trim()).slice(0, 100),
+        storeTitle: String(data.nombre || 'Negocio').trim().slice(0, 100),
         description: String(data.descripcion || branding.booking_description || 'Conoce nuestros productos y servicios.').trim().slice(0, 200),
-        image
+        image,
+        storeType: data.configuracion?.tipo === 'reserva' ? 'reserva' : 'venta',
+        storeBackground: ['ivory', 'white', 'black'].includes(data.configuracion?.appearance?.store_background)
+            ? data.configuracion.appearance.store_background
+            : 'ivory'
     };
 }
 
@@ -2976,7 +2981,22 @@ app.get('/', async (req, res) => {
             let html = fs.readFileSync(file, 'utf8');
             html = html.replace('<link rel="manifest" href="/manifest.json">', `<link rel="manifest" href="/manifest/${encodeURIComponent(slug)}.webmanifest">`);
             html = html.replace('<link rel="apple-touch-icon" href="/icons/store-default.png">', `<link rel="apple-touch-icon" href="/store-app-icon/${encodeURIComponent(slug)}-180.png">`);
-            html = html.replace('<title id="dynamicTitle">Tienda-fg - Calidad y Confianza</title>', `<title id="dynamicTitle">${escapeHtmlAttribute(store.name)}</title>`);
+            html = html.replace('<title id="dynamicTitle">Tienda-fg - Calidad y Confianza</title>', `<title id="dynamicTitle">${escapeHtmlAttribute(store.storeTitle)}</title>`);
+            const initialBodyClasses = store.storeType === 'reserva'
+                ? 'modo-reserva'
+                : `store-sales-template store-theme-${store.storeBackground}`;
+            html = html.replace('<body>', `<body class="${initialBodyClasses}" data-store-type="${store.storeType}">`);
+            html = html.replace('content="Compra los mejores productos con calma y consciencia."', `content="${escapeHtmlAttribute(store.description)}"`);
+            html = html.replace('<meta name="theme-color" content="#0C2D48">', `<meta name="theme-color" content="${store.storeType === 'reserva' ? '#76213f' : '#0C2D48'}">`);
+            html = html.replace('<meta property="og:title" content="Tienda-fg - Calidad y Confianza">', `<meta property="og:title" content="${escapeHtmlAttribute(store.storeTitle)}">`);
+            html = html.replace('<meta property="og:description" content="Compra los mejores productos con calma y consciencia.">', `<meta property="og:description" content="${escapeHtmlAttribute(store.description)}">`);
+            html = html.replace('<meta property="og:image" content="/icons/store-default.png">', `<meta property="og:image" content="${escapeHtmlAttribute(store.image)}">`);
+            html = html.replace('<meta name="twitter:title" content="Tienda-fg - Calidad y Confianza">', `<meta name="twitter:title" content="${escapeHtmlAttribute(store.storeTitle)}">`);
+            html = html.replace('<meta name="twitter:description" content="Compra los mejores productos con calma y consciencia.">', `<meta name="twitter:description" content="${escapeHtmlAttribute(store.description)}">`);
+            html = html.replace('<meta name="twitter:image" content="/icons/store-default.png">', `<meta name="twitter:image" content="${escapeHtmlAttribute(store.image)}">`);
+            html = html.replace('<meta property="og:url" content="__APP_URL__/">', `<meta property="og:url" content="${escapeHtmlAttribute(`${APP_URL}/?tienda=${encodeURIComponent(slug)}`)}">`);
+            html = html.replace('<meta name="twitter:card" content="summary_large_image">', '<meta name="twitter:card" content="summary_large_image">');
+            html = html.replace('</head>', `<link rel="canonical" href="${escapeHtmlAttribute(`${APP_URL}/?tienda=${encodeURIComponent(slug)}`)}"></head>`);
             res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
             return res.type('html').send(html);
         } catch (error) {

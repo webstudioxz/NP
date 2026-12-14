@@ -56,6 +56,7 @@ window.StoreApp = {
         await this.cargarDatosIniciales(initialProductsTask);
         try { StoreUI.updateCartUI(); }
         catch (error) { console.error('[StoreApp] El carrito no pudo actualizarse; se mantiene visible el catálogo.', error); }
+        document.getElementById('dynamicContent')?.setAttribute('aria-busy', 'false');
         document.documentElement.classList.remove('store-loading');
     },
 
@@ -127,8 +128,8 @@ window.StoreApp = {
                 : this.products;
             this.categorias = [...new Set(productosVisibles.map(p => p.categoria || 'otros'))];
             StoreUI.renderCategorias(this.categorias);
-            this.renderContent();
             this.serverOnline = true;
+            this.renderContent();
         } catch (error) {
             this.serverOnline = false;
             console.error('[StoreApp] Falló la carga remota del catálogo:', error);
@@ -1442,6 +1443,12 @@ window.StoreApp = {
             this.isBookingMode = this.storeConfig?.tipo === 'reserva';
             StoreUI.isBookingMode = this.isBookingMode;
             document.body.classList.toggle('store-sales-template', !this.isBookingMode);
+            document.getElementById('bookingInitialShell')?.remove();
+            if (this.isBookingMode) {
+                StoreUI.renderBookingStorefront([], [], 'todos');
+            } else {
+                document.getElementById('bookingStorefront')?.remove();
+            }
             const storeBackground = ['ivory', 'white', 'black'].includes(this.storeConfig?.appearance?.store_background)
                 ? this.storeConfig.appearance.store_background
                 : 'ivory';
