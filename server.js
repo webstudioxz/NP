@@ -917,11 +917,11 @@ app.get('/compartir/:slug', (req, res) => {
 });
 
 app.get('/store-app-icon/:file', async (req, res) => {
+    const match = String(req.params.file || '').match(/^(admin-)?([a-zA-Z0-9_-]{1,80})-(180|192|512)\.png$/);
+    if (!match) return res.status(400).end();
+    const [, isAdminIcon, slug, sizeText] = match;
+    const size = Number(sizeText);
     try {
-        const match = String(req.params.file || '').match(/^(admin-)?([a-zA-Z0-9_-]{1,80})-(180|192|512)\.png$/);
-        if (!match) return res.status(400).end();
-        const [, isAdminIcon, slug, sizeText] = match;
-        const size = Number(sizeText);
         const store = isAdminIcon ? await getOwnerPanelPwaStore(slug) : await getPublicShareStore(slug);
         if (!store) return res.status(404).end();
         const imageUrl = new URL(isAdminIcon ? store.adminIcon : store.image);
