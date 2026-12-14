@@ -1076,3 +1076,73 @@ body.store-sales-template .footer-copy{margin:9px 0 0;color:#C5D9E6;font-size:.7
   #overlayPlans .plan-card,#overlayPlans .btn-plan{transition:none;}
 }
 
+
+/* Formulario de reservas: lenguaje visual Atelier, crema, borgoña y dorado. */
+body.modo-reserva .product-modal{background:rgba(36,23,28,.58);backdrop-filter:blur(9px)}
+body.modo-reserva .product-modal-content{border:1px solid #e4d5ca!important;border-radius:24px!important;background:#fbf6f1!important;box-shadow:0 26px 80px rgba(44,24,30,.24)!important}
+body.modo-reserva .product-modal-content #modalBody{background:#fbf6f1!important;color:#302327!important}
+body.modo-reserva .booking-modal-service{margin:0 24px!important;padding:20px 0 17px!important;border-bottom:1px solid #e8dcd4!important}
+body.modo-reserva .booking-modal-service img{border:1px solid #e0d1c5!important;border-radius:16px!important;background:#f0e5df}
+body.modo-reserva .booking-modal-service span{color:#9b7b42!important;letter-spacing:.12em}
+body.modo-reserva .booking-modal-service h2{color:#35262b!important;font-family:Georgia,"Times New Roman",serif!important;font-size:1.35rem!important;font-weight:600!important}
+body.modo-reserva .booking-modal-service strong{color:#70213d!important;font-size:1.25rem!important}
+body.modo-reserva .booking-modal-content{padding:0 24px 24px!important;color:#302327!important}
+body.modo-reserva .booking-modal-title{padding:18px 0 17px!important}
+body.modo-reserva .booking-modal-title strong{color:#70213d!important;font-family:Georgia,"Times New Roman",serif!important;font-size:clamp(1.35rem,4vw,1.8rem)!important;font-weight:650!important;letter-spacing:0!important}
+body.modo-reserva .booking-modal-title button{border:1px solid #d9c8bd!important;background:#fff!important;color:#6c4b53!important}
+body.modo-reserva .booking-modal-grip{background:#c5a65f!important}
+body.modo-reserva .booking-service-gallery{display:flex;gap:9px;overflow-x:auto;padding:2px 0 13px;scrollbar-width:thin}
+body.modo-reserva .booking-gallery-thumb{width:62px;height:62px;flex:0 0 62px;overflow:hidden;padding:0;border:2px solid transparent;border-radius:12px;background:#fff}
+body.modo-reserva .booking-gallery-thumb.active{border-color:#b99a55}
+body.modo-reserva .booking-gallery-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+body.modo-reserva .booking-form-shell{padding:4px 0 0}
+body.modo-reserva .booking-form-intro{padding:0 0 18px}
+body.modo-reserva .booking-form-eyebrow{color:#a1864e;font-size:.67rem;font-weight:800;letter-spacing:.16em}
+body.modo-reserva .booking-form-intro h3{margin:5px 0 4px;color:#3a292e;font-family:Georgia,"Times New Roman",serif;font-size:1.45rem;font-weight:650}
+body.modo-reserva .booking-form-intro p{margin:0;color:#807276;font-size:.86rem;line-height:1.5}
+body.modo-reserva .booking-form-section{padding:17px 0;border-top:1px solid #eadfd8}
+body.modo-reserva .booking-form-label{display:flex;align-items:center;gap:12px;margin:0 0 13px}
+body.modo-reserva .booking-form-step{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border:1px solid #d9c7a0;border-radius:50%;background:#fffaf0;color:#9a783f;font-size:.7rem;font-weight:850}
+body.modo-reserva .booking-form-label strong{display:block;color:#45343a;font-size:.91rem;font-weight:800}
+body.modo-reserva .booking-form-label small{display:block;margin-top:2px;color:#8d8082;font-size:.73rem}
+body.modo-reserva .booking-date-track{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin;scroll-snap-type:x proximity}
+body.modo-reserva .cal-day{min-width:68px!important;min-height:88px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:9px 7px!important;border:1px solid #e5d8d0!important;border-radius:15px!important;background:#fff!important;box-shadow:0 2px 6px rgba(67,42,46,.045)!important;scroll-snap-align:start}
+body.modo-reserva .cal-day span{color:#8e7e80!important;font-size:.67rem!important;font-weight:750!important;text-transform:uppercase}
+body.modo-reserva .cal-day strong{color:#392a30!important;font-size:1.25rem!important;font-weight:850!important}
+body.modo-reserva .cal-day small{color:#9b8b8d!important;font-size:.67rem!important;font-weight:650!important}
+body.modo-reserva .cal-day.is-today{border-color:#d5c28f!important;background:#fffaf0!important}
+body.modo-reserva .cal-day.is-selected{border-color:#76213f!important;background:#76213f!important;box-shadow:0 5px 14px rgba(118,33,63,.18)!important}
+body.modo-reserva .cal-day.is-selected span,body.modo-reserva .cal-day.is-selected strong,body.modo-reserva .cal-day.is-selected small{color:#fff!important}
+body.modo-reserva .cal-day.is-disabled{opacity:.38!important}
+body.modo-reserva .booking-slots-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;min-height:52px}
+body.modo-reserva .booking-selection-hint{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;padding:13px;border:1px dashed #ddcec6;border-radius:13px;background:#fff;color:#887a7d;font-size:.8rem;text-align:center}
+body.modo-reserva .booking-selection-hint.is-error{border-color:#e9b9b7;color:#a33e3b}
+body.modo-reserva .slot-btn{min-height:47px;padding:9px 7px!important;border:1px solid #e1d4ce!important;border-radius:12px!important;background:#fff!important;color:#5e4850!important;font-size:.82rem!important;font-weight:750!important;box-shadow:0 2px 5px rgba(67,42,46,.035)!important}
+body.modo-reserva .slot-btn.active{border-color:#76213f!important;background:#76213f!important;color:#fff!important;box-shadow:0 5px 13px rgba(118,33,63,.2)!important}
+body.modo-reserva .slot-btn.is-occupied,body.modo-reserva .slot-btn.is-past{border-color:#e9e1dd!important;background:#f1ece9!important;color:#b5a9a7!important;text-decoration:line-through}
+body.modo-reserva .booking-customer-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+body.modo-reserva .booking-field{display:block;min-width:0;color:#57464b;font-size:.76rem;font-weight:750}
+body.modo-reserva .booking-field span{display:block;margin:0 0 7px}
+body.modo-reserva .booking-field input{width:100%;min-width:0;min-height:48px!important;margin:0!important;padding:11px 13px!important;border:1px solid #e1d4ce!important;border-radius:12px!important;background:#fff!important;color:#302327!important;font-size:.88rem!important;box-shadow:inset 0 1px 2px rgba(48,35,39,.025)!important}
+body.modo-reserva .booking-field input:focus{outline:0;border-color:#b99a55!important;box-shadow:0 0 0 3px rgba(185,154,85,.15)!important}
+body.modo-reserva .booking-field input::placeholder{color:#b0a3a2!important}
+body.modo-reserva .booking-form-summary{display:grid;grid-template-columns:1fr auto;gap:7px 12px;margin:3px 0 16px;padding:14px 15px;border:1px solid #e7dcd4;border-radius:14px;background:#fff}
+body.modo-reserva .booking-form-summary span{color:#8a7c7e;font-size:.75rem}
+body.modo-reserva .booking-form-summary strong{color:#4c353d;font-size:.82rem;text-align:right}
+body.modo-reserva .booking-submit-btn{width:100%;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 18px;border:0;border-radius:30px;background:linear-gradient(115deg,#76213f,#54142d);color:#fff;font-size:.94rem;font-weight:800;box-shadow:0 8px 18px rgba(84,20,45,.2)}
+body.modo-reserva .booking-submit-btn:disabled{opacity:.65;cursor:wait}
+body.modo-reserva .booking-form-note{display:flex;align-items:flex-start;justify-content:center;gap:7px;margin:12px 4px 0;color:#8c8081;font-size:.69rem;line-height:1.5;text-align:center}
+body.modo-reserva .booking-form-note i{margin-top:2px;color:#a58b53}
+@media(max-width:650px){
+ body.modo-reserva .booking-modal-service{margin:0 16px!important;padding:15px 0 12px!important}
+ body.modo-reserva .booking-modal-service img{height:86px!important;flex-basis:34%!important;width:34%!important}
+ body.modo-reserva .booking-modal-content{padding:0 16px calc(18px + env(safe-area-inset-bottom))!important}
+ body.modo-reserva .booking-modal-title{padding:15px 0!important}
+ body.modo-reserva .booking-form-intro h3{font-size:1.3rem}
+ body.modo-reserva .booking-customer-fields{grid-template-columns:1fr}
+ body.modo-reserva .booking-slots-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.modo-reserva .cal-day{min-width:64px!important;min-height:82px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.modo-reserva .booking-submit-btn,body.modo-reserva .booking-gallery-thumb{transition:none!important}
+}
