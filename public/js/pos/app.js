@@ -23,9 +23,7 @@
 
     function money(value) {
         const amount = Number(value);
-        return Number.isFinite(amount)
-            ? new Intl.NumberFormat('es', { style: 'currency', currency: 'USD' }).format(amount)
-            : '—';
+        return Number.isFinite(amount) ? `${amount.toFixed(2)}` : '—';
     }
 
     function setConnection(connected, message) {
