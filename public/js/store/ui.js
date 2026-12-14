@@ -99,13 +99,16 @@ window.StoreUI = {
     initBookingInstall() {
         if (this._bookingInstallBound) return;
         this._bookingInstallBound = true;
+        this.deferredInstallPrompt = window.__storeInstallPrompt || this.deferredInstallPrompt || null;
+        window.__storeInstallPrompt = null;
         window.addEventListener('beforeinstallprompt', event => {
             event.preventDefault();
             this.deferredInstallPrompt = event;
         });
         window.addEventListener('appinstalled', () => {
             this.deferredInstallPrompt = null;
-            this.showToast('Tienda instalada correctamente.');
+            window.__storeInstallPrompt = null;
+            this.showToast('Aplicación de la tienda instalada correctamente.');
         });
     },
 
