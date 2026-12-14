@@ -3274,17 +3274,46 @@ window.AdminPanelPWA = {
     },
     async install() {
         const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
-        if (this.deferredPrompt) {
-            this.deferredPrompt.prompt();
-            await this.deferredPrompt.userChoice;
-            this.deferredPrompt = null;
+        const promptEvent = this.deferredPrompt;
+        if (!promptEvent) {
+            alert(isIOS
+                ? 'Para instalar Admin en iPhone: abre esta página en Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.'
+                : 'Chrome todavía no ha ofrecido la instalación de Admin. No se ha creado ningún acceso directo. Comprueba que estás en Chrome y vuelve a intentarlo.');
             return;
         }
-        if (isIOS) {
-            alert('Para instalar Admin en iPhone: abre esta página en Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.');
-            return;
+
+        this.deferredPrompt = null;
+        let installed = false;
+        const onInstalled = () => { installed = true; };
+        window.addEventListener('appinstalled', onInstalled, { once: true });
+        try {
+            // Mantener prompt() dentro del gesto directo del botón.
+            await promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
+            if (choice?.outcome !== 'accepted') {
+                alert('La instalación de Admin fue cancelada en el navegador.');
+                return;
+            }
+            await new Promise(resolve => {
+                if (installed) return resolve();
+                const timer = window.setTimeout(resolve, 10000);
+                window.addEventListener('appinstalled', () => {
+                    window.clearTimeout(timer);
+                    installed = true;
+                    resolve();
+                }, { once: true });
+            });
+            if (installed) {
+                alert('Admin se instaló correctamente.');
+            } else {
+                alert('Chrome aceptó la solicitud, pero no confirmó la instalación de Admin. Revisa el menú de Chrome antes de volver a intentarlo.');
+            }
+        } catch (error) {
+            console.error('[Admin PWA] Error durante la instalación:', error);
+            alert('Chrome no pudo completar la instalación de Admin. Inténtalo nuevamente.');
+        } finally {
+            window.removeEventListener('appinstalled', onInstalled);
         }
-        alert('Para instalar Admin, abre el menú del navegador y selecciona “Instalar aplicación” o “Añadir a pantalla de inicio”.');
     }
 };
 window.addEventListener('DOMContentLoaded', () => window.AdminPanelPWA.init(), { once: true });
