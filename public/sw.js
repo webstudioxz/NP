@@ -1,18 +1,28 @@
 // ============================================================
 // Service Worker Tienda-FG
-// Actualización inmediata y caché solo como respaldo offline.
-// Nunca sirve HTML ni respuestas API desde caché.
+// Navegación y consultas públicas con respaldo offline de solo lectura.
+// Nunca almacena operaciones POST/PUT/PATCH/DELETE ni datos privados.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v38';
+const CACHE_NAME = 'tienda-fg-v39';
+const IMAGE_CACHE_NAME = 'tienda-fg-images-v1';
 const SHELL_ASSETS = [
+    '/css/store.css?v=20261214-store-mode-flash-1',
+    '/css/agent-chat.css?v=20261210-storefront-agent-1',
+    '/js/store/utils.js?v=20261205-1',
+    '/js/store/api.js?v=20261210-catalog-fresh-1',
+    '/js/store/cart.js?v=20261205-2',
+    '/js/store/ui.js?v=20261214-store-pwa-capture-2',
+    '/js/store/app.js?v=20261214-store-mode-flash-1',
+    '/js/store/offline-mode.js?v=20261214-offline-1',
+    '/js/store/agent-chat.js?v=20261210-storefront-agent-1',
+    '/js/sentinela-client.js?v=20261211-request-trace-4',
     '/manifest-admin.json',
     '/css/admin.css',
     '/js/admin/api.js',
     '/js/admin/ui.js',
     '/js/admin/notifications.js',
-    '/js/sentinela-3d.js?v=20261212-brain-scale-10',
-    '/js/sentinela-client.js?v=20261211-request-trace-4'
+    '/js/sentinela-3d.js?v=20261212-brain-scale-10'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +43,7 @@ self.addEventListener('activate', (event) => {
         const keys = await caches.keys();
         // Solo administrar cachés que pertenecen a Tienda FG. No borrar cachés
         // de otras aplicaciones alojadas bajo el mismo origen.
-        await Promise.all(keys.filter((key) => key.startsWith('tienda-fg-') && key !== CACHE_NAME).map((key) => caches.delete(key)));
+        await Promise.all(keys.filter((key) => key.startsWith('tienda-fg-') && ![CACHE_NAME, IMAGE_CACHE_NAME].includes(key)).map((key) => caches.delete(key)));
         await self.clients.claim();
     })());
 });
@@ -42,22 +52,103 @@ self.addEventListener('message', (event) => {
     if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
+function isPublicStoreApi(url) {
+    if (/^\/api\/tiendas\/[a-zA-Z0-9_-]{1,80}(?:\/config)?$/.test(url.pathname)) return true;
+    if (['/api/productos', '/api/categorias', '/api/product-ratings'].includes(url.pathname)) {
+        return /^[a-zA-Z0-9_-]{1,80}$/.test(url.searchParams.get('tienda') || '');
+    }
+    return false;
+}
+
+function publicApiCacheKey(url) {
+    const keyUrl = new URL(url.origin + url.pathname);
+    if (url.searchParams.has('tienda')) keyUrl.searchParams.set('tienda', url.searchParams.get('tienda'));
+    return new Request(keyUrl.href, { method: 'GET', headers: { Accept: 'application/json' } });
+}
+
+async function networkFirstPublicApi(request, url) {
+    const cache = await caches.open(CACHE_NAME);
+    const key = publicApiCacheKey(url);
+    try {
+        const response = await fetch(request, { cache: 'no-store' });
+        if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+            await cache.put(key, response.clone());
+        }
+        return response;
+    } catch (error) {
+        const saved = await cache.match(key);
+        if (saved) return saved;
+        throw error;
+    }
+}
+
+async function networkFirstStorePage(request) {
+    try {
+        const response = await fetch(request, { cache: 'no-store' });
+        if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+        }
+        return response;
+    } catch (error) {
+        const saved = await caches.match(request);
+        if (saved) return saved;
+        return new Response(
+            '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión</title><body style="font:16px system-ui;padding:32px;color:#0c2d48"><h1>Sin conexión</h1><p>Conecta el teléfono a Internet y abre la tienda al menos una vez para guardar su contenido y poder consultarlo sin conexión.</p></body></html>',
+            { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        );
+    }
+}
+
+async function cacheExternalStoreImage(request, clientId) {
+    const client = clientId ? await self.clients.get(clientId) : null;
+    if (!client) return fetch(request);
+    const pageUrl = new URL(client.url);
+    if (pageUrl.origin !== self.location.origin || pageUrl.pathname !== '/' ||
+        !/^[a-zA-Z0-9_-]{1,80}$/.test(pageUrl.searchParams.get('tienda') || '')) return fetch(request);
+    const cache = await caches.open(IMAGE_CACHE_NAME);
+    try {
+        const response = await fetch(request);
+        if (response.ok || response.type === 'opaque') await cache.put(request, response.clone());
+        return response;
+    } catch (error) {
+        const saved = await cache.match(request);
+        if (saved) return saved;
+        throw error;
+    }
+}
+
 self.addEventListener('fetch', (event) => {
     const request = event.request;
     if (request.method !== 'GET') return;
 
     const url = new URL(request.url);
-    if (url.origin !== self.location.origin) return;
+    if (url.origin !== self.location.origin) {
+        if (request.destination === 'image') event.respondWith(cacheExternalStoreImage(request, event.clientId));
+        return;
+    }
 
-    // Datos dinámicos y documentos: siempre red, nunca caché.
-    const acceptsHtml = request.headers.get('accept')?.includes('text/html');
-    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/manifest') || acceptsHtml || url.pathname === '/sw.js') {
+    // Solo se guarda el HTML de la tienda pública ya visitada, por URL de tienda.
+    if (request.mode === 'navigate' && url.pathname === '/' &&
+        /^[a-zA-Z0-9_-]{1,80}$/.test(url.searchParams.get('tienda') || '')) {
+        event.respondWith(networkFirstStorePage(request));
+        return;
+    }
+
+    // Respaldo de lectura exclusivamente para datos públicos del escaparate.
+    // Disponibilidad, reservas, pedidos, sesiones y rutas privadas nunca se cachean.
+    if (url.pathname.startsWith('/api/')) {
+        if (isPublicStoreApi(url)) event.respondWith(networkFirstPublicApi(request, url));
+        else event.respondWith(fetch(request, { cache: 'no-store' }));
+        return;
+    }
+
+    if (url.pathname.startsWith('/manifest') || url.pathname === '/sw.js' || url.pathname === '/sw-admin.js') {
         event.respondWith(fetch(request, { cache: 'no-store' }));
         return;
     }
 
-    // JavaScript y CSS de la aplicación: red primero para no mostrar diseños
-    // antiguos después de un despliegue. La caché solo es respaldo sin conexión.
+    // JavaScript y CSS: red primero; caché como respaldo sin conexión.
     const isAppAsset = /\.(?:js|css)$/i.test(url.pathname);
     if (isAppAsset) {
         event.respondWith((async () => {
@@ -77,7 +168,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Otros recursos estáticos: caché inmediata con actualización en segundo plano.
+    // Otros recursos estáticos del mismo origen: caché inmediata con actualización.
     const refresh = fetch(request, { cache: 'no-cache' }).then(async response => {
         if (response.ok && response.type === 'basic') {
             const cache = await caches.open(CACHE_NAME);
