@@ -423,6 +423,7 @@ window.StoreApp = {
             actionHTML = '<div style="padding:16px;border:1px solid #FDE68A;background:#FFFBEB;border-radius:12px;color:#92400E;font-weight:700;text-align:center;">Catálogo visible. Pedidos y reservas estarán disponibles cuando el administrador apruebe la tienda.</div>';
         } else if (this.isBookingMode) {
             // ===================== RESERVA =====================
+            this.currentBookingPrice = finalPrice;
             const imagenesServicio = Array.isArray(p.imagenes_servicio) && p.imagenes_servicio.length > 0 ? p.imagenes_servicio : [img];
             const galeriaHtml = imagenesServicio.length > 1 ? `
                 <div class="booking-service-gallery" aria-label="Fotografías del servicio">
@@ -667,7 +668,7 @@ window.StoreApp = {
                     `Hola, quiero solicitar una cita en *${storeName}*.`,
                     '',
                     `*Servicio:* ${serviceName}`,
-                    `*Precio:* ${StoreUI.formatPrice(Number(service.precio || 0))}`,
+                    `*Precio:* ${StoreUI.formatPrice(Number(this.currentBookingPrice ?? service.precio ?? 0))}`,
                     `*Cliente:* ${nombre}`,
                     `*WhatsApp del cliente:* ${telefono}`,
                     `*Fecha:* ${dateLabel}`,
