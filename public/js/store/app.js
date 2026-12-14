@@ -655,28 +655,46 @@ window.StoreApp = {
             this.selectedTime = null;
             this.selectedFecha = '';
             const service = this.products.find(item => String(item.id) === String(productoId)) || {};
-            const serviceImage = StoreUtils.safeImageUrl(Array.isArray(service.imagen) ? service.imagen[0] : service.imagen, '');
+            const serviceImageCandidates = [
+                ...(Array.isArray(service.imagenes_servicio) ? service.imagenes_servicio : []),
+                ...(Array.isArray(service.imagen) ? service.imagen : [service.imagen])
+            ];
+            const serviceImage = serviceImageCandidates
+                .map(value => typeof value === 'string' ? value.trim() : '')
+                .find(value => {
+                    try { const url = new URL(value); return url.protocol === 'https:' && !/^(data:|blob:)/i.test(value); }
+                    catch (_) { return false; }
+                }) || '';
             let whatsappOpened = false;
             if (data.whatsapp_destino) {
-                const digits = String(data.whatsapp_destino).replace(/\D/g, '');
+                const digits = String(data.whatsapp_destino).replace(/\\D/g, '');
                 const storeName = String(this.storeInfo?.nombre || this.currentStore || 'Negocio');
                 const serviceName = String(service.nombre || this.currentProductName || 'Servicio');
                 const dateLabel = new Date(fecha + 'T12:00:00').toLocaleDateString('es-ES', {
                     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
                 });
                 const message = [
-                    `Hola, quiero solicitar una cita en *${storeName}*.`,
+                    `🌸✨ *Nueva solicitud de cita · ${storeName}*`,
                     '',
-                    `*Servicio:* ${serviceName}`,
-                    `*Precio:* ${StoreUI.formatPrice(Number(this.currentBookingPrice ?? service.precio ?? 0))}`,
-                    `*Cliente:* ${nombre}`,
-                    `*WhatsApp del cliente:* ${telefono}`,
-                    `*Fecha:* ${dateLabel}`,
-                    `*Hora:* ${hora}`,
-                    `*Solicitud:* #${data.bookingId || 'pendiente'}`,
-                    serviceImage ? `*Imagen del servicio:* ${serviceImage}` : '',
-                    `*Tienda:* ${window.location.href.split('#')[0]}`
-                ].filter(Boolean).join('\n');
+                    `💅 *Servicio:* ${serviceName}`,
+                    `💰 *Precio:* ${StoreUI.formatPrice(Number(this.currentBookingPrice ?? service.precio ?? 0))}`,
+                    '',
+                    '👤 *Datos de la clienta*',
+                    `• *Nombre:* ${nombre}`,
+                    `• *WhatsApp:* ${telefono}`,
+                    '',
+                    '🗓️ *Detalles de la cita*',
+                    `• *Fecha:* ${dateLabel}`,
+                    `• *Hora:* ${hora}`,
+                    `• *Solicitud:* #${data.bookingId || 'pendiente'}`,
+                    '',
+                    serviceImage ? `🖼️ *Fotografía del servicio:* ${serviceImage}` : '🖼️ *Fotografía:* No se ha añadido una URL pública.',
+                    '',
+                    '💌 *Mensaje:* Por favor, confirma la disponibilidad de esta cita.',
+                    `🔗 *Tienda:* ${window.location.href.split('#')[0]}`,
+                    '',
+                    '🌷 _Gracias por confiar en nuestro trabajo._'
+                ].join('\\n');
                 const whatsappUrl = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
                 if (whatsappWindow && !whatsappWindow.closed) {
                     whatsappWindow.location.href = whatsappUrl;
