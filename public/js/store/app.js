@@ -1422,7 +1422,8 @@ window.StoreApp = {
             } catch (e) { throw e; }
 
             this.storeInfo = tiendaResp;
-            document.querySelectorAll('[data-store-share], [data-store-install]').forEach(button => { button.hidden = false; });
+            // Compartir está disponible siempre; instalar solo se habilita cuando el navegador emite beforeinstallprompt.
+            document.querySelectorAll('[data-store-share]').forEach(button => { button.hidden = false; });
             const brandingImages = tiendaResp.configuracion?.branding || {};
             const shareImage = brandingImages.booking_hero_image
                 || brandingImages.booking_banner_image
