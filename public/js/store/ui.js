@@ -99,15 +99,40 @@ window.StoreUI = {
     initBookingInstall() {
         if (this._bookingInstallBound) return;
         this._bookingInstallBound = true;
+
+        const setInstallControlsVisible = visible => {
+            document.querySelectorAll(
+                '[data-store-install], .booking-header-actions button[aria-label="Instalar tienda"]'
+            ).forEach(button => {
+                button.hidden = !visible;
+            });
+        };
+
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true;
+        if (isStandalone) {
+            setInstallControlsVisible(false);
+            return;
+        }
+
+        // La instalación de la tienda es independiente de Admin.
+        // El botón queda disponible incluso si el navegador no emite
+        // beforeinstallprompt; en ese caso installStore muestra las instrucciones manuales.
+        setInstallControlsVisible(true);
         this.deferredInstallPrompt = window.__storeInstallPrompt || this.deferredInstallPrompt || null;
         window.__storeInstallPrompt = null;
+
         window.addEventListener('beforeinstallprompt', event => {
             event.preventDefault();
             this.deferredInstallPrompt = event;
+            window.__storeInstallPrompt = event;
+            setInstallControlsVisible(true);
         });
+
         window.addEventListener('appinstalled', () => {
             this.deferredInstallPrompt = null;
             window.__storeInstallPrompt = null;
+            setInstallControlsVisible(false);
             this.showToast('Aplicación de la tienda instalada correctamente.');
         });
     },
