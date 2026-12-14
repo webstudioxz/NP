@@ -425,84 +425,61 @@ window.StoreApp = {
             // ===================== RESERVA =====================
             const imagenesServicio = Array.isArray(p.imagenes_servicio) && p.imagenes_servicio.length > 0 ? p.imagenes_servicio : [img];
             const galeriaHtml = imagenesServicio.length > 1 ? `
-                <div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:20px;padding:4px 0;">
+                <div class="booking-service-gallery" aria-label="Fotografías del servicio">
                     ${imagenesServicio.map((im, i) => {
                         const safeImage = StoreUtils.escapeHtml(StoreUtils.safeImageUrl(im, img));
-                        return `<img src="${safeImage}" data-image="${safeImage}" style="width:70px;height:70px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid ${i === 0 ? '#1E64FF' : 'transparent'};flex-shrink:0;" onclick="document.querySelector('.booking-modal-service img, .modal-product-image img').src=this.dataset.image; this.parentElement.querySelectorAll('img').forEach(x=>x.style.border='2px solid transparent'); this.style.border='2px solid #1E64FF';">`;
+                        return `<button type="button" class="booking-gallery-thumb ${i === 0 ? 'active' : ''}" data-image="${safeImage}" aria-label="Ver fotografía ${i + 1}" onclick="const target=document.querySelector('.booking-modal-service img');if(target)target.src=this.dataset.image;this.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('active'));this.classList.add('active');"><img src="${safeImage}" alt="" loading="lazy"></button>`;
                     }).join('')}
                 </div>` : '';
 
             const hoy = new Date();
-            const diasCfg = cfg.horario?.dias || [1,2,3,4,5,6];
+            const diasCfg = Array.isArray(cfg.horario?.dias) ? cfg.horario.dias.map(Number) : [1,2,3,4,5,6];
             const mesesCortos = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
             const diasSemana = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
             let diasCalHtml = '';
             for (let i = 0; i < 14; i++) {
-                const d = new Date(hoy); d.setDate(hoy.getDate() + i);
+                const d = new Date(hoy);
+                d.setDate(hoy.getDate() + i);
                 const dow = d.getDay();
                 const activo = diasCfg.includes(dow);
                 const fechaStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-                const isToday = i === 0;
-                const borderColor = isToday ? 'transparent' : (activo ? '#E2E8F0' : '#F1F5F9');
-                const bg = isToday ? 'linear-gradient(135deg,#1E64FF,#1248C7)' : (activo ? '#fff' : '#F8FAFC');
-                const colorDow = isToday ? 'rgba(255,255,255,0.9)' : (activo ? '#94A3B8' : '#CBD5E1');
-                const colorNum = isToday ? '#fff' : (activo ? '#1A2B4C' : '#CBD5E1');
-                const colorMes = isToday ? 'rgba(255,255,255,0.7)' : (activo ? '#94A3B8' : '#CBD5E1');
+                const classes = ['cal-day', i === 0 ? 'is-today' : '', !activo ? 'is-disabled' : ''].filter(Boolean).join(' ');
                 diasCalHtml += `
-                    <button type="button" class="cal-day" data-fecha="${fechaStr}" ${!activo ? 'disabled' : ''} onclick="StoreApp.seleccionarFecha('${fechaStr}', this)" style="
-                        min-width:66px;padding:12px 8px;border-radius:14px;border:1.5px solid ${borderColor};
-                        background:${bg};display:flex;flex-direction:column;align-items:center;gap:2px;
-                        cursor:${activo?'pointer':'not-allowed'};flex-shrink:0;transition:all 0.2s;
-                        ${isToday ? 'box-shadow:0 6px 16px rgba(30,100,255,0.35);' : ''}
-                        ${activo && !isToday ? 'box-shadow:0 1px 3px rgba(15,23,42,0.04);' : ''}
-                        opacity:${activo?1:0.6};
-                    ">
-                        <span style="font-size:0.65rem;font-weight:800;color:${colorDow};text-transform:uppercase;letter-spacing:0.05em;">${diasSemana[dow]}</span>
-                        <span style="font-size:1.15rem;font-weight:800;color:${colorNum};">${d.getDate()}</span>
-                        <span style="font-size:0.65rem;font-weight:600;color:${colorMes};">${mesesCortos[d.getMonth()]}</span>
-                    </button>
-                `;
+                    <button type="button" class="${classes}" data-fecha="${fechaStr}" ${!activo ? 'disabled' : ''} aria-label="${diasSemana[dow]} ${d.getDate()} de ${mesesCortos[d.getMonth()]}" onclick="StoreApp.seleccionarFecha('${fechaStr}', this)">
+                        <span>${diasSemana[dow]}</span>
+                        <strong>${d.getDate()}</strong>
+                        <small>${mesesCortos[d.getMonth()]}</small>
+                    </button>`;
             }
-
-            const reservaWhatsApp = [`Hola, quiero reservar *${p.nombre}*.`, `Precio: ${StoreUI.formatPrice(finalPrice)}`, imageMessageLine, `Tienda: ${window.location.href.split('#')[0]}`].filter(Boolean).join('\n');
-            const waLink = mostrarWhatsAppDirecto && telefono ? `https://wa.me/${String(telefono).replace(/\D/g,'')}?text=${encodeURIComponent(reservaWhatsApp)}` : null;
 
             actionHTML = `
                 ${galeriaHtml}
-                <div style="background:#F8FAFC;padding:20px;border-radius:16px;border:1.5px solid #E2E8F0;">
-                    <div style="margin-bottom:16px;">
-                        <div style="font-size:0.8rem;font-weight:700;color:var(--ink);margin-bottom:10px;">
-                            <i class="fas fa-calendar-day" style="color:var(--brand);margin-right:4px;"></i> Selecciona el día
-                        </div>
-                        <div id="calendarioDias" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;">
-                            ${diasCalHtml}
-                        </div>
+                <div class="booking-form-shell">
+                    <div class="booking-form-intro">
+                        <span class="booking-form-eyebrow">RESERVA PERSONALIZADA</span>
+                        <h3>Agenda tu cita</h3>
+                        <p>Selecciona el día y la hora que mejor se adapten a ti.</p>
                     </div>
-                    <div style="margin-bottom:16px;">
-                        <div style="font-size:0.8rem;font-weight:700;color:var(--ink);margin-bottom:10px;">
-                            <i class="fas fa-clock" style="color:var(--brand);margin-right:4px;"></i> Horarios disponibles
+                    <section class="booking-form-section" aria-labelledby="bookingDateLabel">
+                        <div class="booking-form-label" id="bookingDateLabel"><span class="booking-form-step">01</span><span><strong>Elige una fecha</strong><small>Selecciona uno de los días disponibles</small></span></div>
+                        <div id="calendarioDias" class="booking-date-track">${diasCalHtml}</div>
+                    </section>
+                    <section class="booking-form-section" aria-labelledby="bookingTimeLabel">
+                        <div class="booking-form-label" id="bookingTimeLabel"><span class="booking-form-step">02</span><span><strong>Selecciona un horario</strong><small>Solo se muestran turnos disponibles</small></span></div>
+                        <div id="slotsReserva" class="booking-slots-grid" aria-live="polite">
+                            <div class="booking-selection-hint"><i class="far fa-calendar"></i> Selecciona primero una fecha.</div>
                         </div>
-                        <div id="slotsReserva" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;background:#fff;padding:12px;border-radius:12px;border:1.5px solid #E2E8F0;min-height:70px;">
-                            <div style="grid-column:1/-1;text-align:center;padding:16px;color:#94A3B8;font-size:0.85rem;">
-                                <i class="fas fa-hand-pointer"></i> Selecciona un día primero
-                            </div>
+                    </section>
+                    <section class="booking-form-section" aria-labelledby="bookingCustomerLabel">
+                        <div class="booking-form-label" id="bookingCustomerLabel"><span class="booking-form-step">03</span><span><strong>Tus datos</strong><small>Los utilizaremos para gestionar tu cita</small></span></div>
+                        <div class="booking-customer-fields">
+                            <label class="booking-field"><span>Nombre completo</span><input type="text" id="resNombre" maxlength="60" autocomplete="name" placeholder="Escribe tu nombre" required></label>
+                            <label class="booking-field"><span>Tu WhatsApp</span><input type="tel" id="resTelefono" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="+ código de país y número" required></label>
                         </div>
-                    </div>
-                    <div style="margin-bottom:14px;">
-                        <div style="font-size:0.8rem;font-weight:700;color:var(--ink);margin-bottom:8px;">
-                            <i class="fas fa-user" style="color:var(--brand);margin-right:4px;"></i> Tus datos
-                        </div>
-                        <input type="text" id="resNombre" placeholder="Tu nombre completo" style="width:100%;padding:11px 14px;border:1.5px solid #E2E8F0;border-radius:10px;font-size:0.9rem;margin-bottom:8px;background:#fff;">
-                        <input type="tel" id="resTelefono" placeholder="Tu WhatsApp" style="width:100%;padding:11px 14px;border:1.5px solid #E2E8F0;border-radius:10px;font-size:0.9rem;background:#fff;">
-                    </div>
-                    <button class="modal-btn-add" onclick="StoreApp.enviarReserva(${productId})" style="width:100%;height:50px;background:linear-gradient(135deg,#1E64FF,#1248C7);font-size:0.95rem;border-radius:12px;">
-                        <i class="fas fa-check-circle"></i> Confirmar Reserva
-                    </button>
-                    ${contactoNombreHtml ? `<div class="modal-features-list" style="margin-top:14px;">${contactoNombreHtml}</div>` : ''}
-                    ${mostrarWhatsAppDirecto && waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:10px;border-radius:10px;background:#25D366;color:#fff;font-weight:700;font-size:0.85rem;text-decoration:none;"><i class="fab fa-whatsapp"></i> Preguntar por WhatsApp</a>` : ''}
-                    <p style="text-align:center;margin-top:10px;font-size:0.75rem;color:#94A3B8;">
-                        <i class="fas fa-info-circle"></i> El proveedor recibirá tu reserva en su panel.
-                    </p>
+                    </section>
+                    <div class="booking-form-summary"><span>Servicio seleccionado</span><strong>${safeName}</strong><span>Precio</span><strong>${StoreUI.formatPrice(finalPrice)}</strong></div>
+                    <button id="bookingSubmitBtn" class="booking-submit-btn" type="button" onclick="StoreApp.enviarReserva(${productId})"><i class="far fa-calendar-check"></i> Solicitar mi cita</button>
+                    <p class="booking-form-note"><i class="fas fa-lock"></i> Tus datos se utilizan únicamente para gestionar esta reserva. Si corresponde, se abrirá WhatsApp con la solicitud preparada.</p>
                 </div>
             `;
         } else {
@@ -584,33 +561,9 @@ window.StoreApp = {
     // RESERVA
     // ============================================================
     seleccionarFecha(fechaStr, btn) {
-        document.querySelectorAll('.cal-day').forEach(b => {
-            const hoy = new Date();
-            const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
-            const esHoy = b.dataset.fecha === hoyStr;
-            const activo = !b.disabled;
-            if (esHoy) {
-                b.style.background = 'linear-gradient(135deg,#1E64FF,#1248C7)';
-                b.style.boxShadow = '0 6px 16px rgba(30,100,255,0.35)';
-                const sp = b.querySelectorAll('span');
-                if (sp[0]) sp[0].style.color = 'rgba(255,255,255,0.9)';
-                if (sp[1]) sp[1].style.color = '#fff';
-                if (sp[2]) sp[2].style.color = 'rgba(255,255,255,0.7)';
-            } else if (activo) {
-                b.style.background = '#fff';
-                b.style.boxShadow = '0 1px 3px rgba(15,23,42,0.04)';
-                const sp = b.querySelectorAll('span');
-                if (sp[0]) sp[0].style.color = '#94A3B8';
-                if (sp[1]) sp[1].style.color = '#1A2B4C';
-                if (sp[2]) sp[2].style.color = '#94A3B8';
-            }
-        });
-        btn.style.background = 'linear-gradient(135deg,#1E64FF,#1248C7)';
-        btn.style.boxShadow = '0 6px 16px rgba(30,100,255,0.35)';
-        const sp = btn.querySelectorAll('span');
-        if (sp[0]) sp[0].style.color = 'rgba(255,255,255,0.9)';
-        if (sp[1]) sp[1].style.color = '#fff';
-        if (sp[2]) sp[2].style.color = 'rgba(255,255,255,0.7)';
+        if (!btn || btn.disabled) return;
+        document.querySelectorAll('.cal-day').forEach(day => day.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
         this.selectedFecha = fechaStr;
         this.selectedTime = null;
         this.cargarSlotsReserva(fechaStr);
@@ -619,49 +572,63 @@ window.StoreApp = {
     async cargarSlotsReserva(fecha) {
         const cont = document.getElementById('slotsReserva');
         if (!cont) return;
-        cont.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:16px;color:#94A3B8;font-size:0.85rem;"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>';
+        cont.innerHTML = '<div class="booking-selection-hint"><i class="fas fa-circle-notch fa-spin"></i> Consultando disponibilidad…</div>';
         try {
-            const res = await fetch(`/api/reservas/disponibles?tienda=${this.currentStore}&fecha=${fecha}`);
+            const params = new URLSearchParams({ tienda: this.currentStore, fecha });
+            const res = await fetch(`/api/reservas/disponibles?${params.toString()}`, { cache: 'no-store' });
             const data = await res.json();
-            if (!data.success || !data.slots || data.slots.length === 0) {
-                cont.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:16px;color:#94A3B8;font-size:0.85rem;"><i class="fas fa-info-circle"></i> Sin turnos este día.</div>';
+            if (!res.ok || !data.success) throw new Error(data.error || 'No se pudo consultar la disponibilidad.');
+            if (!Array.isArray(data.slots) || data.slots.length === 0) {
+                cont.innerHTML = '<div class="booking-selection-hint"><i class="far fa-calendar-times"></i> No hay turnos disponibles para este día.</div>';
                 return;
             }
             cont.innerHTML = data.slots.map(slot => {
                 const disabled = slot.ocupado || slot.pasado;
-                let bg = '#E8F0FE', color = '#1E64FF', border = '1.5px solid #C7DBFF', label = slot.hora, cursor = 'pointer';
-                if (slot.ocupado) { bg = '#FEE2E2'; color = '#B91C1C'; border = '1.5px solid #FECACA'; label = 'No disp.'; cursor = 'not-allowed'; }
-                else if (slot.pasado) { bg = '#F1F5F9'; color = '#94A3B8'; border = '1.5px solid #E2E8F0'; cursor = 'not-allowed'; }
-                return `<button type="button" ${disabled ? 'disabled' : ''} class="slot-btn" data-hora="${slot.hora}" onclick="StoreApp.seleccionarSlot(this,'${slot.hora}')" style="padding:10px 6px;border-radius:10px;background:${bg};color:${color};border:${border};font-weight:700;font-size:0.82rem;cursor:${cursor};transition:all 0.15s;">${label}</button>`;
+                const stateClass = slot.ocupado ? 'is-occupied' : slot.pasado ? 'is-past' : '';
+                const label = slot.ocupado ? 'Ocupado' : slot.pasado ? slot.hora : slot.hora;
+                return `<button type="button" class="slot-btn ${stateClass}" data-hora="${StoreUtils.escapeHtml(slot.hora)}" ${disabled ? 'disabled' : ''} aria-pressed="false" onclick="StoreApp.seleccionarSlot(this,'${slot.hora}')">${label}</button>`;
             }).join('');
-        } catch (e) {
-            cont.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:16px;color:#B91C1C;font-size:0.85rem;"><i class="fas fa-exclamation-triangle"></i> Error</div>';
+        } catch (error) {
+            cont.innerHTML = '<div class="booking-selection-hint is-error"><i class="fas fa-exclamation-circle"></i> No se pudo cargar la disponibilidad. Inténtalo nuevamente.</div>';
+            console.error('[Reservas] Error consultando horarios:', error);
         }
     },
 
     seleccionarSlot(btn, hora) {
-        document.querySelectorAll('.slot-btn').forEach(b => {
-            if (b.disabled) return;
-            b.style.background = '#E8F0FE'; b.style.color = '#1E64FF'; b.style.border = '1.5px solid #C7DBFF';
+        if (!btn || btn.disabled) return;
+        document.querySelectorAll('.slot-btn:not([disabled])').forEach(slot => {
+            slot.classList.remove('active');
+            slot.setAttribute('aria-pressed', 'false');
         });
-        btn.style.background = '#1E64FF'; btn.style.color = '#FFFFFF'; btn.style.border = '1.5px solid #1248C7';
-        btn.style.boxShadow = '0 4px 10px rgba(30,100,255,0.3)';
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
         this.selectedTime = hora;
     },
 
     async enviarReserva(productoId) {
         const fecha = this.selectedFecha;
         const hora = this.selectedTime;
-        const nombre = document.getElementById('resNombre')?.value?.trim();
-        const telefono = document.getElementById('resTelefono')?.value?.trim();
-        if (!fecha) return StoreUI.showToast('Selecciona una fecha', 'error');
-        if (!hora) return StoreUI.showToast('Selecciona un horario', 'error');
-        if (!nombre) return StoreUI.showToast('Ingresa tu nombre', 'error');
-        if (!telefono) return StoreUI.showToast('Ingresa tu WhatsApp', 'error');
+        const nombre = document.getElementById('resNombre')?.value?.trim() || '';
+        const telefono = document.getElementById('resTelefono')?.value?.trim() || '';
+        if (!fecha) return StoreUI.showToast('Selecciona una fecha.', 'error');
+        if (!hora) return StoreUI.showToast('Selecciona un horario disponible.', 'error');
+        if (nombre.length < 2) return StoreUI.showToast('Escribe tu nombre completo.', 'error');
+        if (!telefono || !/^[+0-9().\\s-]{7,20}$/.test(telefono) || telefono.replace(/\\D/g, '').length < 7 || telefono.replace(/\\D/g, '').length > 15) {
+            return StoreUI.showToast('Introduce un número de WhatsApp válido.', 'error');
+        }
 
-        const btn = document.querySelector('.modal-btn-add');
-        const orig = btn.innerHTML;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+        const mode = ['admin', 'whatsapp', 'ambos'].includes(this.storeConfig?.notificaciones_modo)
+            ? this.storeConfig.notificaciones_modo : 'admin';
+        const wantsWhatsApp = mode === 'whatsapp' || mode === 'ambos';
+        const btn = document.getElementById('bookingSubmitBtn');
+        if (!btn || btn.disabled) return;
+        const original = btn.innerHTML;
+        let whatsappWindow = null;
+        if (wantsWhatsApp) {
+            // Se abre dentro del gesto del usuario para evitar que el navegador bloquee la pestaña.
+            whatsappWindow = window.open('about:blank', '_blank');
+        }
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Guardando tu solicitud…';
         btn.disabled = true;
 
         try {
@@ -669,21 +636,72 @@ window.StoreApp = {
             const res = await fetch('/api/reservas', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', ...authHeaders },
-                body: JSON.stringify({ tienda: this.currentStore, producto_id: productoId, cliente_nombre: nombre, cliente_telefono: telefono, fecha, hora })
+                body: JSON.stringify({
+                    tienda: this.currentStore,
+                    producto_id: productoId,
+                    cliente_nombre: nombre,
+                    cliente_telefono: telefono,
+                    fecha,
+                    hora
+                })
             });
             const data = await res.json();
-            if (data.success) {
-                StoreUI.showToast('✅ Reserva guardada. El proveedor te confirmará pronto.');
-                this.selectedTime = null;
-                this.selectedFecha = '';
-                setTimeout(() => this.closeProductModal(), 1200);
-            } else {
-                StoreUI.showToast(data.error || 'Error al reservar', 'error');
-                btn.innerHTML = orig; btn.disabled = false;
+            if (!res.ok || !data.success) {
+                if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+                throw new Error(data.error || 'No se pudo registrar la reserva.');
             }
-        } catch (e) {
-            StoreUI.showToast('Error de conexión', 'error');
-            btn.innerHTML = orig; btn.disabled = false;
+
+            this.selectedTime = null;
+            this.selectedFecha = '';
+            const service = this.products.find(item => String(item.id) === String(productoId)) || {};
+            const serviceImage = StoreUtils.safeImageUrl(Array.isArray(service.imagen) ? service.imagen[0] : service.imagen, '');
+            let whatsappOpened = false;
+            if (data.whatsapp_destino) {
+                const digits = String(data.whatsapp_destino).replace(/\\D/g, '');
+                const storeName = String(this.storeInfo?.nombre || this.currentStore || 'Negocio');
+                const serviceName = String(service.nombre || this.currentProductName || 'Servicio');
+                const dateLabel = new Date(fecha + 'T12:00:00').toLocaleDateString('es-ES', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                });
+                const message = [
+                    `Hola, quiero solicitar una cita en *${storeName}*.`,
+                    '',
+                    `*Servicio:* ${serviceName}`,
+                    `*Precio:* ${StoreUI.formatPrice(Number(service.precio || 0))}`,
+                    `*Cliente:* ${nombre}`,
+                    `*WhatsApp del cliente:* ${telefono}`,
+                    `*Fecha:* ${dateLabel}`,
+                    `*Hora:* ${hora}`,
+                    `*Solicitud:* #${data.bookingId || 'pendiente'}`,
+                    serviceImage ? `*Imagen del servicio:* ${serviceImage}` : '',
+                    `*Tienda:* ${window.location.href.split('#')[0]}`
+                ].filter(Boolean).join('\\n');
+                const whatsappUrl = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+                if (whatsappWindow && !whatsappWindow.closed) {
+                    whatsappWindow.location.href = whatsappUrl;
+                    whatsappOpened = true;
+                } else {
+                    window.location.assign(whatsappUrl);
+                    whatsappOpened = true;
+                }
+            } else if (whatsappWindow && !whatsappWindow.closed) {
+                whatsappWindow.close();
+            }
+
+            const pushStatus = data.pushDelivery?.status;
+            if ((mode === 'admin' || mode === 'ambos') && pushStatus !== 'sent' && pushStatus !== 'partial') {
+                StoreUI.showToast('Reserva guardada. El aviso push no pudo entregarse; el negocio puede consultar la cita en su panel.', 'warning');
+            } else if (whatsappOpened) {
+                StoreUI.showToast('Solicitud guardada. WhatsApp se abrió con el mensaje preparado; pulsa Enviar para completarlo.', 'success');
+            } else {
+                StoreUI.showToast('Reserva guardada. El negocio podrá revisarla y confirmarla desde su panel.', 'success');
+            }
+            setTimeout(() => this.closeProductModal(), 900);
+        } catch (error) {
+            if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+            StoreUI.showToast(error.message || 'No se pudo completar la reserva.', 'error');
+            btn.innerHTML = original;
+            btn.disabled = false;
         }
     },
 
