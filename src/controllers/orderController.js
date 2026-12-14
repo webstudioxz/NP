@@ -181,6 +181,14 @@ export const createOrder = async (req, res) => {
 
         await recordSentinelaStage({ stage: 'order_totals_calculated', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true });
         const contacto = await resolverContacto(tienda, items);
+        const notificationMode = ['admin', 'whatsapp', 'ambos'].includes(store.configuracion?.notificaciones_modo)
+            ? store.configuracion.notificaciones_modo : 'admin';
+        const opticalWhatsAppRequired = store.configuracion?.tipo_negocio === 'optica' && store.configuracion?.modulo_optica === true;
+        const whatsappRequired = notificationMode === 'whatsapp' || notificationMode === 'ambos' || opticalWhatsAppRequired;
+        const whatsappDigits = String(contacto.whatsapp || '').replace(/\\D/g, '');
+        if (whatsappRequired && (whatsappDigits.length < 7 || whatsappDigits.length > 15)) {
+            return rejectOrder(409, 'La tienda debe configurar un número de WhatsApp válido en su panel antes de recibir pedidos por este canal.', 'order_whatsapp_not_configured');
+        }
         const codigoCliente = (codigoSolicitado || generarCodigoUnico()).toUpperCase();
         const orderDataToInsert = {
             codigo_cliente: codigoCliente,
@@ -256,7 +264,7 @@ export const createOrder = async (req, res) => {
                 total: Number(orderData.total),
                 totalDisplay: Number(orderData.total_display ?? orderData.total),
                 moneda: orderData.moneda || moneda,
-                whatsapp_destino: contacto.whatsapp || null,
+                whatsapp_destino: whatsappDigits || null,
                 contacto_nombre: contacto.contacto_nombre || orderData.contacto_nombre || null,
                 items: orderData.items || [],
                 replayed: true
@@ -274,7 +282,7 @@ export const createOrder = async (req, res) => {
             total,
             totalDisplay,
             moneda,
-            whatsapp_destino: contacto.whatsapp || null,
+            whatsapp_destino: whatsappDigits || null,
             contacto_nombre: contacto.contacto_nombre || null,
             items: orderData.items || []
         });
