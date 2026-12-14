@@ -17,6 +17,14 @@
     <meta name="twitter:description" content="Compra los mejores productos con calma y consciencia.">
     <meta name="twitter:image" content="/icons/store-default.png">
     <meta property="og:image" content="/icons/store-default.png">
+    <script>
+      // Capturar la invitación PWA antes de cargar los módulos diferidos de la tienda.
+      window.__storeInstallPrompt = window.__storeInstallPrompt || null;
+      window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        window.__storeInstallPrompt = event;
+      });
+    </script>
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/icons/store-default.png">
 
@@ -434,7 +442,7 @@
     <script defer src="/js/store/utils.js?v=20261205-1"></script>
     <script defer src="/js/store/api.js?v=20261210-catalog-fresh-1"></script>
     <script defer src="/js/store/cart.js?v=20261205-2"></script>
-    <script defer src="/js/store/ui.js?v=20261214-store-mode-flash-1"></script>
+    <script defer src="/js/store/ui.js?v=20261214-store-pwa-capture-2"></script>
     <script defer src="/js/store/app.js?v=20261214-store-mode-flash-1"></script>
     <script defer src="/js/store/agent-chat.js?v=20261210-storefront-agent-1"></script>
     <script defer src="/js/sentinela-client.js?v=20261211-request-trace-4"></script>
