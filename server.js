@@ -854,8 +854,10 @@ async function getPublicShareStore(slug) {
         }
         return '';
     };
-    const icon = publicImage([branding.logo_url, data.icono]) || new URL('/icons/store-default.png', APP_URL).href;
-    const image = publicImage([branding.booking_hero_image, branding.booking_banner_image, branding.owner_image_url, branding.logo_url, data.icono]) || icon;
+    // La portada es la imagen principal de la app instalada; se entrega sin marco
+    // para que el sistema la adapte al formato del icono del dispositivo.
+    const image = publicImage([branding.booking_hero_image, branding.booking_banner_image, branding.owner_image_url, branding.logo_url, data.icono]) || new URL('/icons/store-default.png', APP_URL).href;
+    const icon = image;
     return {
         id: data.id,
         name: String(data.nombre || 'Negocio').trim().slice(0, 100),

@@ -1413,10 +1413,11 @@ window.StoreApp = {
                 || brandingImages.owner_image_url
                 || brandingImages.logo_url
                 || (typeof tiendaResp.icono === 'string' && /^https:\/\//i.test(tiendaResp.icono) ? tiendaResp.icono : '');
-            const appIcon = brandingImages.logo_url
-                || (typeof tiendaResp.icono === 'string' && /^https:\/\//i.test(tiendaResp.icono) ? tiendaResp.icono : '');
-            if (shareImage) document.querySelector('meta[property="og:image"]')?.setAttribute('content', shareImage);
-            if (appIcon) document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', appIcon);
+            if (shareImage) {
+                document.querySelector('meta[property="og:image"]')?.setAttribute('content', shareImage);
+                // Mantener el icono de iOS alineado con la portada usada por el manifest.
+                document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', shareImage);
+            }
             const seoName = String(tiendaResp.nombre || 'Tienda-FG').trim();
             const seoDescription = String(tiendaResp.descripcion || `Descubre los productos y servicios de ${seoName}.`).trim().slice(0, 160);
             document.title = `${seoName} | Tienda-FG`;
