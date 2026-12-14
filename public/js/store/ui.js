@@ -13,7 +13,7 @@ window.StoreUI = {
         const slug = StoreApp.currentStore;
         if (!slug) return this.showToast('No se pudo identificar esta tienda.', 'warning');
         const name = String(StoreApp.storeInfo?.nombre || 'Nuestro negocio');
-        const url = new URL('/compartir/' + encodeURIComponent(slug), location.origin).href;
+        const url = new URL('/?tienda=' + encodeURIComponent(slug), location.origin).href;
         const anchor = trigger || document.querySelector('.booking-header-actions [data-store-share], .header-right [data-store-share]');
         if (!anchor) return;
         const existing = document.querySelector('.store-share-menu');
