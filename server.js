@@ -534,7 +534,7 @@ app.use(async (req, res, next) => {
             serializedInput.includes('/etc/passwd') ||
             serializedInput.includes('/etc/shadow') ||
             serializedInput.includes('/proc/self/environ') ||
-            serializedInput.includes('\\\\windows\\\\system32');
+            serializedInput.includes('\\\\windows\\system32');
         const lowerSerializedInput = serializedInput.toLowerCase();
         const hasScriptExecution = lowerSerializedInput.includes('<script') ||
             lowerSerializedInput.includes('javascript:') ||
