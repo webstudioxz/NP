@@ -17,6 +17,7 @@ window.StoreApp = {
         const activeBlockingLayer = document.querySelector('.fullscreen-overlay.active, .product-modal.active, #sideMenu.mostrar, #cartPanel.mostrar');
         if (!activeBlockingLayer) document.body.style.removeProperty('overflow');
         this.currentStore = new URLSearchParams(window.location.search).get('tienda') || '';
+        if (this.currentStore) StoreUI.initBookingInstall();
         let lastStore = '';
         try {
             lastStore = localStorage.getItem('tienda-fg_last_store') || '';
