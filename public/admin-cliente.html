@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Panel - Tienda-fg</title>
+    <meta name="theme-color" content="#1E64FF">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -502,6 +503,9 @@
     </button>
     <button class="nav-item" id="notifTestBtn" onclick="AdminNotifications.test()" style="color:#64748b;">
         <i class="fas fa-vial"></i> Probar notificaciones
+    </button>
+    <button class="nav-item" id="installAdminPanelBtn" type="button" onclick="AdminPanelPWA.install()" aria-label="Instalar aplicación Admin">
+        <i class="fas fa-download"></i> Instalar Admin
     </button>
     <a href="#" id="btnVerTienda" class="nav-item" style="color: #10B981; margin-top: 15px;">
         <i class="fas fa-external-link-alt"></i> Ver mi Tienda
@@ -3215,6 +3219,44 @@
     }
 
     window.addEventListener('load', checkAuth);
+</script>
+
+<script>
+// Instalación independiente del panel del propietario: nombre e icono propios por tienda.
+window.AdminPanelPWA = {
+    deferredPrompt: null,
+    init() {
+        const button = document.getElementById('installAdminPanelBtn');
+        if (!button) return;
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone) { button.hidden = true; return; }
+        window.addEventListener('beforeinstallprompt', event => {
+            event.preventDefault();
+            this.deferredPrompt = event;
+            button.hidden = false;
+        });
+        window.addEventListener('appinstalled', () => {
+            this.deferredPrompt = null;
+            button.hidden = true;
+            if (window.AdminNotifications?.notify) window.AdminNotifications.notify('Aplicación Admin instalada correctamente.', 'success');
+        });
+    },
+    async install() {
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+        if (this.deferredPrompt) {
+            this.deferredPrompt.prompt();
+            await this.deferredPrompt.userChoice;
+            this.deferredPrompt = null;
+            return;
+        }
+        if (isIOS) {
+            alert('Para instalar Admin en iPhone: abre esta página en Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.');
+            return;
+        }
+        alert('Para instalar Admin, abre el menú del navegador y selecciona “Instalar aplicación” o “Añadir a pantalla de inicio”.');
+    }
+};
+window.addEventListener('DOMContentLoaded', () => window.AdminPanelPWA.init(), { once: true });
 </script>
 
 <script>

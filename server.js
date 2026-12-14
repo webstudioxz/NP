@@ -858,12 +858,14 @@ async function getPublicShareStore(slug) {
     // La portada es la imagen principal; el endpoint PWA la ajusta completa
     // a un lienzo cuadrado sin recortarla.
     const image = publicImage([branding.booking_hero_image, branding.booking_banner_image, branding.owner_image_url, branding.logo_url, data.icono]) || new URL('/icons/store-default.png', APP_URL).href;
+    const adminIcon = publicImage([branding.logo_url, data.icono, branding.owner_image_url]) || new URL('/icons/store-default.png', APP_URL).href;
     return {
         id: data.id,
         name: (String(branding.pwa_name || '').trim() || String(data.nombre || 'Negocio').trim()).slice(0, 100),
         storeTitle: String(data.nombre || 'Negocio').trim().slice(0, 100),
         description: String(data.descripcion || branding.booking_description || 'Conoce nuestros productos y servicios.').trim().slice(0, 200),
         image,
+        adminIcon,
         storeType: data.configuracion?.tipo === 'reserva' ? 'reserva' : 'venta',
         storeBackground: ['ivory', 'white', 'black'].includes(data.configuracion?.appearance?.store_background)
             ? data.configuracion.appearance.store_background
@@ -892,13 +894,13 @@ app.get('/compartir/:slug', async (req, res) => {
 
 app.get('/store-app-icon/:file', async (req, res) => {
     try {
-        const match = String(req.params.file || '').match(/^([a-zA-Z0-9_-]{1,80})-(180|192|512)\.png$/);
+        const match = String(req.params.file || '').match(/^(admin-)?([a-zA-Z0-9_-]{1,80})-(180|192|512)\.png$/);
         if (!match) return res.status(400).end();
-        const [, slug, sizeText] = match;
+        const [, isAdminIcon, slug, sizeText] = match;
         const size = Number(sizeText);
         const store = await getPublicShareStore(slug);
         if (!store) return res.status(404).end();
-        const imageUrl = new URL(store.image);
+        const imageUrl = new URL(isAdminIcon ? store.adminIcon : store.image);
         const supabaseHost = new URL(runtimeConfig.supabase.url).host;
         const appHost = new URL(APP_URL).host;
         let imageBuffer;
@@ -948,6 +950,38 @@ app.get('/manifest/:slug.webmanifest', async (req, res) => {
     } catch (error) {
         console.error('[PWA] No se pudo generar el manifest:', error?.code || 'STORE_MANIFEST_ERROR');
         res.status(500).json({ error: 'No se pudo generar la instalación' });
+    }
+});
+
+app.get('/manifest-admin-cliente/:slug.webmanifest', async (req, res) => {
+    try {
+        const store = await getPublicShareStore(req.params.slug);
+        if (!store) return res.status(404).json({ error: 'Tienda no disponible' });
+        const panelUrl = `/admin-cliente?tienda=${encodeURIComponent(store.id)}`;
+        const appName = `${store.storeTitle} Admin`.slice(0, 100);
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        return res.type('application/manifest+json').json({
+            id: `${panelUrl}&app=admin`,
+            name: appName,
+            short_name: `${store.storeTitle.slice(0, 16)} Admin`.slice(0, 24),
+            description: `Panel de administración de ${store.storeTitle}`,
+            start_url: panelUrl,
+            scope: '/',
+            display: 'standalone',
+            orientation: 'portrait',
+            background_color: '#F4F7FE',
+            theme_color: '#1E64FF',
+            lang: 'es',
+            categories: ['business', 'productivity'],
+            icons: [
+                { src: `/store-app-icon/admin-${encodeURIComponent(store.id)}-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: `/store-app-icon/admin-${encodeURIComponent(store.id)}-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ],
+            shortcuts: [{ name: 'Abrir panel Admin', url: panelUrl, description: `Administrar ${store.storeTitle}` }]
+        });
+    } catch (error) {
+        console.error('[PWA] No se pudo generar el manifest del panel:', error?.code || 'OWNER_MANIFEST_ERROR');
+        return res.status(500).json({ error: 'No se pudo preparar la instalación del panel' });
     }
 });
 
@@ -2967,7 +3001,22 @@ app.use('/api/pos', posRoutes);
 app.use('/api', apiRoutes);
 app.use('/api/admin', adminRoutes);
 
-app.get('/admin-cliente', (req, res) => sendHtml(res, 'admin-cliente.html'));
+app.get('/admin-cliente', async (req, res) => {
+    const slug = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
+    if (!slug || !/^[a-zA-Z0-9_-]{1,80}$/.test(slug)) return sendHtml(res, 'admin-cliente.html');
+    try {
+        const store = await getPublicShareStore(slug);
+        if (!store) return res.status(404).send('Esta tienda no está disponible.');
+        let html = fs.readFileSync(path.join(PUBLIC_PATH, 'admin-cliente.html'), 'utf8');
+        html = html.replace('</head>', `<link rel="manifest" href="/manifest-admin-cliente/${encodeURIComponent(slug)}.webmanifest"><link rel="apple-touch-icon" href="/store-app-icon/admin-${encodeURIComponent(slug)}-180.png"><meta name="theme-color" content="#1E64FF"></head>`);
+        html = html.replace('<title>Mi Panel - Tienda-fg</title>', `<title>${escapeHtmlAttribute(store.storeTitle)} Admin</title>`);
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        return res.type('html').send(html);
+    } catch (error) {
+        console.error('[PWA] No se pudo preparar el panel del propietario:', error?.code || 'OWNER_PANEL_HTML_ERROR');
+        return res.status(500).send('No se pudo abrir el panel.');
+    }
+});
 app.get('/admin', (req, res) => sendHtml(res, 'admin.html'));
 app.get('/', async (req, res) => {
     // La tienda se identifica en el HTML inicial para que el navegador lea su
