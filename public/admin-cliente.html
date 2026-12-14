@@ -2581,21 +2581,45 @@
     }
 
     async function confirmarReserva(id) {
-        if (!confirm('¿Confirmar y notificar al cliente?')) return;
+        if (!confirm('¿Confirmar esta cita y preparar el mensaje para el cliente por WhatsApp?')) return;
+        const reserva = reservasGlobales.find(item => String(item.id) === String(id));
+        if (!reserva) { alert('No se encontró la reserva seleccionada.'); return; }
+        const tel = normalizePhone(reserva.cliente_telefono);
+        const whatsappWindow = tel ? window.open('about:blank', '_blank') : null;
         try {
             const res = await ownerApiFetch(`/api/reservas/${id}/confirmar`, { method: 'PUT' });
-            if (!res.ok) throw new Error();
-            const r = reservasGlobales.find(x => x.id == id);
-            if (r) {
-                const prod = r.producto || {};
-                const tienda = myStore.nombre || myStore.id;
-                const tel = normalizePhone(r.cliente_telefono);
-                const f = r.fecha ? new Date(r.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : r.fecha;
-                const msg = `✅ *Reserva Confirmada* — ${tienda}\n\n¡Hola ${r.cliente_nombre}! Su reserva ha sido CONFIRMADA:\n\n*📋 Servicio:* ${prod.nombre || 'Servicio'}\n*📅 Fecha:* ${f}\n*🕐 Hora:* ${r.hora}\n\n¡Le esperamos! 🙏`;
-                if (tel) window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
+            const result = await res.json().catch(() => ({}));
+            if (!res.ok || !result.success) throw new Error(result.error || 'No se pudo confirmar la reserva.');
+            const prod = reserva.producto || {};
+            const tienda = myStore.nombre || myStore.id;
+            const fecha = reserva.fecha
+                ? new Date(reserva.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+                : reserva.fecha;
+            const msg = [
+                `✅ *Reserva confirmada — ${tienda}*`,
+                '',
+                `Hola ${reserva.cliente_nombre || ''}, tu cita ha sido confirmada.`,
+                '',
+                `*Servicio:* ${prod.nombre || 'Servicio'}`,
+                `*Fecha:* ${fecha || '—'}`,
+                `*Hora:* ${reserva.hora || '—'}`,
+                `*Reserva:* #${reserva.id}`,
+                `*Contacto del negocio:* ${myStore.configuracion?.datos_bancarios?.whatsapp_confirmacion || myStore.configuracion?.contacto?.telefono || '—'}`
+            ].join('\\n');
+            const whatsappUrl = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(msg)}` : '';
+            if (whatsappUrl && whatsappWindow && !whatsappWindow.closed) {
+                whatsappWindow.location.href = whatsappUrl;
+            } else if (whatsappUrl) {
+                window.location.assign(whatsappUrl);
+            } else if (whatsappWindow && !whatsappWindow.closed) {
+                whatsappWindow.close();
             }
             await cargarReservas();
-        } catch { alert('Error'); }
+            if (!tel) alert('La cita quedó confirmada, pero el cliente no tiene un número válido para WhatsApp.');
+        } catch (error) {
+            if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+            alert(error.message || 'No se pudo confirmar la reserva.');
+        }
     }
 
     async function eliminarReserva(id) {
