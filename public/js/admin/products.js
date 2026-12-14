@@ -302,9 +302,18 @@ window.AdminProducts = {
         formData.append('requiere_carnet', requiereCarnet ? 'true' : 'false');
 
         // imagenes_servicio: una por línea → array
-        const imagenesServicio = imagenesServicioRaw.split('\n').map(s => s.trim()).filter(Boolean);
-        if (imagenesServicio.length) {
-            formData.append('imagenes_servicio', JSON.stringify(imagenesServicio));
+        const imagenesServicio = imagenesServicioRaw.split('\n').map(s => s.trim()).find(Boolean) || '';
+        if (imagenesServicio) {
+            let imagenServicioUrl;
+            try { imagenServicioUrl = new URL(imagenesServicio); } catch (_) {
+                alert('La imagen del servicio debe ser una URL válida.');
+                return;
+            }
+            if (imagenServicioUrl.protocol !== 'https:' || !imagenServicioUrl.hostname) {
+                alert('La imagen del servicio debe tener una URL HTTPS pública.');
+                return;
+            }
+            formData.append('imagenes_servicio', JSON.stringify([imagenesServicio]));
         }
 
         // Archivo de imagen (si lo hay)

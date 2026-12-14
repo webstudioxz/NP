@@ -1023,10 +1023,10 @@
                     </div>
 
                     <div class="col-12" id="divImagenesServicio" style="display:none;">
-                        <label class="form-label">🖼️ Imágenes del Servicio (3-6 URLs)</label>
-                        <textarea id="prodImagenesServicio" class="form-control" rows="4" placeholder="Una URL pública por línea"></textarea>
-                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="abrirPostimages('prodImagenesServicio')"><i class="fas fa-images me-1"></i> Subir imagen del servicio</button>
-                        <small class="text-muted d-block mt-1">Pega las URL directas de las fotografías públicas. Se utilizarán en la ficha del servicio y en el mensaje de WhatsApp.</small>
+                        <label class="form-label">🖼️ Imagen principal del servicio (1 URL)</label>
+                        <input type="url" id="prodImagenesServicio" class="form-control" placeholder="https://...">
+                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="abrirPostimages('prodImagenesServicio')"><i class="fas fa-images me-1"></i> Obtener URL de imagen</button>
+                        <small class="text-muted d-block mt-1">Añade una URL HTTPS pública. Se mostrará en la ficha del servicio y se incluirá en el mensaje de WhatsApp.</small>
                     </div>
 
                     <div class="col-12">
@@ -2382,7 +2382,11 @@
         const target = document.getElementById(targetField);
         input.value = '';
         document.getElementById('postimagesPreview').style.display = 'none';
-        if (targetField === 'prodImage' && target?.value) input.value = target.value;
+        if (target?.value) {
+            input.value = targetField === 'prodImagenesServicio'
+                ? target.value.split('\n').map(url => url.trim()).find(Boolean) || ''
+                : target.value.trim();
+        }
         bootstrap.Modal.getOrCreateInstance(document.getElementById('postimagesModal')).show();
     }
     document.addEventListener('input', event => {
@@ -2405,15 +2409,70 @@
         if (parsed.protocol !== 'https:' || !parsed.hostname) { alert('La imagen debe tener una URL HTTPS pública.'); return; }
         const target = document.getElementById(postimagesTargetField);
         if (!target) { alert('No se encontró el campo de destino.'); return; }
-        if (postimagesTargetField === 'prodImagenesServicio') {
-            const current = target.value.split('\n').map(line => line.trim()).filter(Boolean);
-            if (!current.includes(value)) current.push(value);
-            target.value = current.join('\n');
-        } else {
-            target.value = value;
-        }
+        target.value = value;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
         bootstrap.Modal.getOrCreateInstance(document.getElementById('postimagesModal')).hide();
     }
+
+    // Conserva el formulario si el navegador recarga la página al volver de Postimages.
+    const PRODUCT_MODAL_DRAFT_KEY = 'np_producto_modal_draft_v1';
+    const PRODUCT_MODAL_FIELDS = [
+        'prodId', 'prodName', 'prodDesc', 'prodPrice', 'prodDiscount', 'prodCategory',
+        'prodImage', 'prodImagenesServicio', 'prodContactoNombre',
+        'prodWhatsAppProveedor', 'prodImageProveedor', 'prodRequiereCarnet'
+    ];
+    function guardarBorradorProducto() {
+        const modal = document.getElementById('productoModal');
+        if (!modal?.classList.contains('show')) return;
+        const values = {};
+        PRODUCT_MODAL_FIELDS.forEach(id => {
+            const field = document.getElementById(id);
+            if (!field) return;
+            values[id] = field.type === 'checkbox' ? field.checked : field.value;
+        });
+        try {
+            sessionStorage.setItem(PRODUCT_MODAL_DRAFT_KEY, JSON.stringify({ values, abierto: true }));
+        } catch (error) {
+            console.warn('No se pudo conservar el borrador del producto:', error);
+        }
+    }
+    function restaurarBorradorProducto() {
+        let draft;
+        try {
+            draft = JSON.parse(sessionStorage.getItem(PRODUCT_MODAL_DRAFT_KEY) || 'null');
+            if (!draft?.abierto || !draft.values) return;
+            PRODUCT_MODAL_FIELDS.forEach(id => {
+                const field = document.getElementById(id);
+                if (!field || !(id in draft.values)) return;
+                if (field.type === 'checkbox') field.checked = Boolean(draft.values[id]);
+                else field.value = draft.values[id] ?? '';
+            });
+            if (typeof setImageMode === 'function') setImageMode('url');
+            const title = document.getElementById('modalProductoTitleText');
+            if (title) title.innerText = draft.values.prodId
+                ? (isReservaStore ? 'Editar Servicio' : 'Editar Producto')
+                : (isReservaStore ? 'Nuevo Servicio' : 'Nuevo Producto');
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('productoModal')).show();
+        } catch (error) {
+            console.warn('No se pudo restaurar el borrador del producto:', error);
+        } finally {
+            try { sessionStorage.removeItem(PRODUCT_MODAL_DRAFT_KEY); } catch (_) {}
+        }
+    }
+    document.addEventListener('input', event => {
+        if (event.target?.closest?.('#productoModal')) guardarBorradorProducto();
+    });
+    document.addEventListener('change', event => {
+        if (event.target?.closest?.('#productoModal')) guardarBorradorProducto();
+    });
+    document.getElementById('productoModal')?.addEventListener('hidden.bs.modal', () => {
+        try { sessionStorage.removeItem(PRODUCT_MODAL_DRAFT_KEY); } catch (_) {}
+    });
+    window.addEventListener('pagehide', guardarBorradorProducto);
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) return;
+        restaurarBorradorProducto();
+    });
 
     async function abrirModalProducto(id = null) {
         const modal = new bootstrap.Modal(document.getElementById('productoModal'));
@@ -2469,7 +2528,7 @@
                 setImageMode('url');
             }
             if (isReservaStore && Array.isArray(p.imagenes_servicio) && p.imagenes_servicio.length > 0) {
-                document.getElementById('prodImagenesServicio').value = p.imagenes_servicio.join('\n');
+                document.getElementById('prodImagenesServicio').value = p.imagenes_servicio.find(url => typeof url === 'string' && url.trim()) || '';
             }
         } else {
             const lim = myStore.max_productos || 10;
@@ -2499,11 +2558,18 @@
 
         let imagenesServicio = [];
         if (isReservaStore) {
-            const lineas = document.getElementById('prodImagenesServicio').value.split('\n');
-            imagenesServicio = lineas.map(u => u.trim()).filter(u => u.length > 5);
-            if (imagenesServicio.length > 0 && (imagenesServicio.length < 3 || imagenesServicio.length > 6)) {
-                alert('Ingresa entre 3 y 6 imágenes');
-                return;
+            const urlServicio = document.getElementById('prodImagenesServicio').value.trim();
+            if (urlServicio) {
+                let parsedServicio;
+                try { parsedServicio = new URL(urlServicio); } catch (_) {
+                    alert('La imagen del servicio debe ser una URL válida.');
+                    return;
+                }
+                if (parsedServicio.protocol !== 'https:' || !parsedServicio.hostname) {
+                    alert('La imagen del servicio debe tener una URL HTTPS pública.');
+                    return;
+                }
+                imagenesServicio = [urlServicio];
             }
         }
 
