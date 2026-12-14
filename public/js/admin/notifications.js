@@ -43,6 +43,10 @@ window.AdminNotifications = {
         return params.get('tienda') || window.AdminApp?.tiendaActual || null;
     },
 
+    getDisabledKey(tiendaId = this.getTiendaId()) {
+        return `tienda-fg_push_disabled:${tiendaId || 'central'}`;
+    },
+
     async getRegistration() {
         if (!this.isSupported()) return null;
         return await navigator.serviceWorker.getRegistration();
@@ -136,6 +140,7 @@ window.AdminNotifications = {
             }
 
             await this.registerAssociation(subscription, tiendaId);
+            localStorage.removeItem(this.getDisabledKey(tiendaId));
             this.updateButtonState(true);
 
             let test;
@@ -210,6 +215,9 @@ window.AdminNotifications = {
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo desactivar esta suscripción.');
             }
+            // No eliminar la suscripción global del navegador: puede servir a
+            // otras tiendas del mismo origen. Se desactiva solo para esta tienda.
+            localStorage.setItem(this.getDisabledKey(tiendaId), '1');
             this.updateButtonState(false);
             this.notify('Notificaciones desactivadas para este panel.', 'warning');
         } catch (error) {
@@ -223,6 +231,16 @@ window.AdminNotifications = {
             return;
         }
         const tiendaId = this.getTiendaId();
+        if (localStorage.getItem(this.getDisabledKey(tiendaId)) === '1') {
+            await this.subscribe();
+            return;
+        }
+        const registration = await this.getRegistration();
+        const localSubscription = await registration?.pushManager.getSubscription();
+        if (Notification.permission === 'granted' && localSubscription?.endpoint) {
+            await this.unsubscribe();
+            return;
+        }
         const status = await this.getSubscriptionStatus(tiendaId);
         if (status.checkFailed) {
             this.notify('No se pudo comprobar el registro de notificaciones. Inténtalo de nuevo.', 'error');
@@ -255,10 +273,15 @@ window.AdminNotifications = {
         }
 
         const tiendaId = this.getTiendaId();
+        const disabledKey = this.getDisabledKey(tiendaId);
+        if (localStorage.getItem(disabledKey) === '1') {
+            this.updateButtonState(false);
+            return;
+        }
 
-        // El permiso y la suscripción del navegador sobreviven a los reinicios.
-        // Si el registro del servidor se perdió (por ejemplo, un endpoint caducado),
-        // volver a asociar la suscripción existente sin pedir permiso otra vez.
+        // El permiso y la suscripción local se conservan entre visitas.
+        // La desactivación manual se guarda por tienda para no reactivar
+        // silenciosamente una suscripción que el propietario apagó.
         try {
             const registration = await this.getRegistration();
             const subscription = await registration?.pushManager.getSubscription();
@@ -267,9 +290,7 @@ window.AdminNotifications = {
                 try {
                     await this.registerAssociation(subscription, tiendaId);
                 } catch (error) {
-                    // No convertir un fallo temporal de red/autenticación en una
-                    // solicitud de activación: el navegador ya conserva el permiso.
-                    console.warn('[PUSH] La suscripción local sigue activa; se reintentará sincronizar:', error);
+                    console.warn('[PUSH] Suscripción local activa; se reintentará sincronizar:', error);
                 }
                 return;
             }
