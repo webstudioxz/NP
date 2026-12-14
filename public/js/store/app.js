@@ -574,6 +574,11 @@ window.StoreApp = {
     async cargarSlotsReserva(fecha) {
         const cont = document.getElementById('slotsReserva');
         if (!cont) return;
+        if (window.StoreOffline?.isOffline()) {
+            this.selectedTime = null;
+            cont.innerHTML = '<div class="booking-selection-hint is-error"><i class="fas fa-wifi"></i> Sin conexión. Los horarios solo se consultan en tiempo real; conecta Internet para ver la disponibilidad actualizada.</div>';
+            return;
+        }
         cont.innerHTML = '<div class="booking-selection-hint"><i class="fas fa-circle-notch fa-spin"></i> Consultando disponibilidad…</div>';
         try {
             const params = new URLSearchParams({ tienda: this.currentStore, fecha });
@@ -608,6 +613,8 @@ window.StoreApp = {
     },
 
     async enviarReserva(productoId) {
+        if (window.StoreOffline && !window.StoreOffline.requireConnection('solicitar una reserva')) return;
+        if (navigator.onLine === false) return;
         const fecha = this.selectedFecha;
         const hora = this.selectedTime;
         const nombre = document.getElementById('resNombre')?.value?.trim() || '';
@@ -717,6 +724,7 @@ window.StoreApp = {
             }
             setTimeout(() => this.closeProductModal(), 900);
         } catch (error) {
+            if (error instanceof TypeError) window.StoreOffline?.notifyNetworkFailure();
             if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
             StoreUI.showToast(error.message || 'No se pudo completar la reserva.', 'error');
             btn.innerHTML = original;
@@ -728,6 +736,8 @@ window.StoreApp = {
     // RATING
     // ============================================================
     async rateProduct(id, stars) {
+        if (window.StoreOffline && !window.StoreOffline.requireConnection('enviar una valoración')) return;
+        if (navigator.onLine === false) return;
         const productId = Number(id);
         const rating = Number(stars);
         if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isInteger(rating) || rating < 1 || rating > 5) {
@@ -1085,6 +1095,8 @@ window.StoreApp = {
     // ============================================================
     async showCheckoutForm() {
         if (this.isBookingMode || this.storeReadOnly) return;
+        if (window.StoreOffline && !window.StoreOffline.requireConnection('continuar con la compra')) return;
+        if (navigator.onLine === false) return;
         if (!Cart.items.length) { StoreUI.showToast('Agrega productos', 'error'); return; }
 
         const checkoutView = document.getElementById('checkoutFormView');
@@ -1193,6 +1205,8 @@ window.StoreApp = {
 
     async enviarPedido() {
         if (this.isBookingMode || this.storeReadOnly) return;
+        if (window.StoreOffline && !window.StoreOffline.requireConnection('confirmar una compra')) return;
+        if (navigator.onLine === false) return;
         const nombre = document.getElementById('cliName')?.value?.trim() || '';
         const telefono = document.getElementById('cliPhone')?.value?.trim() || '';
         const direccion = document.getElementById('cliAddress')?.value?.trim() || '';
@@ -1322,6 +1336,7 @@ window.StoreApp = {
                 ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
             } else throw new Error(data.error || 'Error');
         } catch (e) {
+            if (e instanceof TypeError) window.StoreOffline?.notifyNetworkFailure();
             StoreUI.showToast(e.message || 'Error', 'error');
             btn.style.display = 'flex'; btn.disabled = false; btn.innerHTML = orig;
         }
