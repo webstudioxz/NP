@@ -3253,8 +3253,10 @@ window.AdminPanelPWA = {
         const button = document.getElementById('installAdminPanelBtn');
         if (!button) return;
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        button.hidden = isStandalone;
-        if (isStandalone || this.initialized) return;
+        const isAdminAppLaunch = new URLSearchParams(window.location.search).get('app') === 'admin';
+        const isInstalledAdminApp = isStandalone && isAdminAppLaunch;
+        button.hidden = isInstalledAdminApp;
+        if (isInstalledAdminApp || this.initialized) return;
         this.initialized = true;
         this.deferredPrompt = window.__adminInstallPrompt || null;
         window.addEventListener('beforeinstallprompt', event => {
