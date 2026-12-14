@@ -11,14 +11,28 @@
     }
 
     function safeImageUrl(value) {
-        const raw = String(value || '').trim();
-        if (!raw) return '';
-        try {
-            const url = new URL(raw, window.location.origin);
-            return url.protocol === 'https:' || url.origin === window.location.origin ? url.href : '';
-        } catch (_) {
-            return '';
+        const candidates = Array.isArray(value) ? value : [value];
+        for (const candidate of candidates) {
+            if (typeof candidate !== 'string') continue;
+            const raw = candidate.trim();
+            if (!raw) continue;
+
+            // El catálogo público puede conservar imágenes inline cuando no se
+            // puede optimizar el archivo original. Solo se aceptan formatos raster conocidos.
+            if (/^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(raw)) {
+                return raw;
+            }
+
+            try {
+                const url = new URL(raw, window.location.origin);
+                if (url.protocol === 'https:' || url.origin === window.location.origin) {
+                    return url.href;
+                }
+            } catch (_) {
+                // Prueba con la siguiente imagen disponible.
+            }
         }
+        return '';
     }
 
     function money(value) {
