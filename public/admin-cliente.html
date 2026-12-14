@@ -1005,7 +1005,11 @@
                             <button type="button" class="image-tab" data-mode="file" onclick="setImageMode('file')"><i class="fas fa-upload"></i> Subir archivo</button>
                         </div>
                         <div id="imageModeUrl">
-                            <input type="text" id="prodImage" class="form-control" placeholder="https://...">
+                            <div class="input-group">
+                                <input type="url" id="prodImage" class="form-control" placeholder="https://...">
+                                <button type="button" class="btn btn-outline-primary" onclick="abrirPostimages('prodImage')"><i class="fas fa-images me-1"></i> Obtener URL</button>
+                            </div>
+                            <small class="text-muted">Puedes subir la fotografía a Postimages y pegar aquí el enlace directo.</small>
                         </div>
                         <div id="imageModeFile" style="display:none;">
                             <input type="file" id="prodImageFile" class="d-none" accept="image/*" onchange="handleProductImageFile(event)">
@@ -1020,7 +1024,9 @@
 
                     <div class="col-12" id="divImagenesServicio" style="display:none;">
                         <label class="form-label">🖼️ Imágenes del Servicio (3-6 URLs)</label>
-                        <textarea id="prodImagenesServicio" class="form-control" rows="4" placeholder="Una URL por línea"></textarea>
+                        <textarea id="prodImagenesServicio" class="form-control" rows="4" placeholder="Una URL pública por línea"></textarea>
+                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="abrirPostimages('prodImagenesServicio')"><i class="fas fa-images me-1"></i> Subir imagen del servicio</button>
+                        <small class="text-muted d-block mt-1">Pega las URL directas de las fotografías públicas. Se utilizarán en la ficha del servicio y en el mensaje de WhatsApp.</small>
                     </div>
 
                     <div class="col-12">
@@ -1053,6 +1059,36 @@
             </div>
         </div>
     </div>
+</div>
+
+<!-- MODAL AYUDA POSTIMAGES -->
+<div class="modal fade" id="postimagesModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:18px;">
+      <div class="modal-header">
+        <div><h5 class="modal-title fw-bold mb-1"><i class="fas fa-cloud-arrow-up me-2 text-primary"></i>Imagen mediante URL</h5><small class="text-muted">Aloja tu fotografía y utiliza un enlace público.</small></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="p-3 rounded-3 mb-3" style="background:#f3f6fb;">
+          <ol class="mb-0 ps-3">
+            <li class="mb-2">Abre <strong>Postimages</strong> y sube la fotografía.</li>
+            <li class="mb-2">Copia el <strong>Enlace directo</strong> de la imagen (debe terminar en .jpg, .png o .webp cuando el proveedor lo permita).</li>
+            <li>Pega el enlace aquí y pulsa «Usar esta URL».</li>
+          </ol>
+        </div>
+        <a class="btn btn-primary w-100 mb-3" href="https://postimages.org/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square me-2"></i>Abrir Postimages</a>
+        <label class="form-label fw-semibold" for="postimagesUrlInput">URL directa de la imagen</label>
+        <input type="url" class="form-control" id="postimagesUrlInput" placeholder="https://i.postimg.cc/...">
+        <div id="postimagesPreview" class="mt-3" style="display:none;"><img id="postimagesPreviewImg" alt="Vista previa de la imagen" style="max-width:100%;max-height:180px;object-fit:contain;border-radius:12px;border:1px solid #e5e7eb;"></div>
+        <small class="text-muted d-block mt-2">No pegues el código HTML ni el enlace de la página de Postimages: utiliza la URL directa de la fotografía.</small>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary" onclick="usarPostimagesUrl()"><i class="fas fa-check me-1"></i>Usar esta URL</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL PAUSAR CON MENSAJE -->
@@ -2337,6 +2373,46 @@
                 </td>
             </tr>`;
         }).join('');
+    }
+
+    let postimagesTargetField = null;
+    function abrirPostimages(targetField) {
+        postimagesTargetField = targetField;
+        const input = document.getElementById('postimagesUrlInput');
+        const target = document.getElementById(targetField);
+        input.value = '';
+        document.getElementById('postimagesPreview').style.display = 'none';
+        if (targetField === 'prodImage' && target?.value) input.value = target.value;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('postimagesModal')).show();
+    }
+    document.addEventListener('input', event => {
+        if (event.target?.id !== 'postimagesUrlInput') return;
+        const value = event.target.value.trim();
+        const preview = document.getElementById('postimagesPreview');
+        const image = document.getElementById('postimagesPreviewImg');
+        try {
+            const parsed = new URL(value);
+            if (parsed.protocol !== 'https:') throw new Error('HTTPS requerido');
+            image.src = value;
+            preview.style.display = 'block';
+            image.onerror = () => { preview.style.display = 'none'; };
+        } catch (_) { preview.style.display = 'none'; }
+    });
+    function usarPostimagesUrl() {
+        const value = document.getElementById('postimagesUrlInput').value.trim();
+        let parsed;
+        try { parsed = new URL(value); } catch (_) { alert('Introduce una URL válida.'); return; }
+        if (parsed.protocol !== 'https:' || !parsed.hostname) { alert('La imagen debe tener una URL HTTPS pública.'); return; }
+        const target = document.getElementById(postimagesTargetField);
+        if (!target) { alert('No se encontró el campo de destino.'); return; }
+        if (postimagesTargetField === 'prodImagenesServicio') {
+            const current = target.value.split('\\n').map(line => line.trim()).filter(Boolean);
+            if (!current.includes(value)) current.push(value);
+            target.value = current.join('\\n');
+        } else {
+            target.value = value;
+        }
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('postimagesModal')).hide();
     }
 
     async function abrirModalProducto(id = null) {
