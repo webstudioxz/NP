@@ -80,22 +80,49 @@ window.StoreUI = {
     },
 
     async installStore() {
-        if (!this.deferredInstallPrompt) {
-            this.showToast('El navegador todavía no ofrece la instalación como aplicación. No añadas un acceso directo; vuelve a intentarlo cuando aparezca la opción “Instalar aplicación”.', 'warning');
+        const promptEvent = this.deferredInstallPrompt;
+        if (!promptEvent) {
+            this.showToast('Chrome todavía no ha ofrecido la instalación de esta tienda. Comprueba que estás usando Chrome y vuelve a intentarlo.', 'warning');
             return;
         }
 
-        const promptEvent = this.deferredInstallPrompt;
         this.deferredInstallPrompt = null;
+        let installed = false;
+        const onInstalled = () => { installed = true; };
+        window.addEventListener('appinstalled', onInstalled, { once: true });
+
         try {
+            // prompt() se ejecuta directamente dentro del gesto del usuario.
             await promptEvent.prompt();
             const choice = await promptEvent.userChoice;
-            if (choice?.outcome === 'accepted') {
-                this.showToast('Instalación de la tienda iniciada.');
+
+            if (choice?.outcome !== 'accepted') {
+                window.removeEventListener('appinstalled', onInstalled);
+                this.showToast('La instalación fue cancelada en el navegador.', 'warning');
+                return;
+            }
+
+            // "accepted" no demuestra que la PWA ya esté instalada.
+            await new Promise(resolve => {
+                if (installed) return resolve();
+                const timer = window.setTimeout(resolve, 10000);
+                window.addEventListener('appinstalled', () => {
+                    window.clearTimeout(timer);
+                    installed = true;
+                    resolve();
+                }, { once: true });
+            });
+
+            if (installed) {
+                this.showToast('Tienda instalada correctamente.');
+            } else {
+                this.showToast('Chrome aceptó la solicitud, pero no confirmó la instalación. Revisa el menú de Chrome antes de volver a intentarlo.', 'warning');
             }
         } catch (error) {
-            console.warn('[Store PWA] No se pudo iniciar la instalación:', error);
-            this.showToast('No se pudo iniciar la instalación. Inténtalo nuevamente desde el navegador.', 'warning');
+            console.error('[Store PWA] Error durante la instalación:', error);
+            this.showToast('Chrome no pudo completar la instalación. Inténtalo nuevamente.', 'warning');
+        } finally {
+            window.removeEventListener('appinstalled', onInstalled);
         }
     },
 
