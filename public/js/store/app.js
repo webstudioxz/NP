@@ -667,7 +667,7 @@ window.StoreApp = {
                 }) || '';
             let whatsappOpened = false;
             if (data.whatsapp_destino) {
-                const digits = String(data.whatsapp_destino).replace(/\\D/g, '');
+                const digits = String(data.whatsapp_destino).replace(/\D/g, '');
                 const storeName = String(this.storeInfo?.nombre || this.currentStore || 'Negocio');
                 const serviceName = String(service.nombre || this.currentProductName || 'Servicio');
                 const dateLabel = new Date(fecha + 'T12:00:00').toLocaleDateString('es-ES', {
@@ -694,7 +694,7 @@ window.StoreApp = {
                     `🔗 *Tienda:* ${window.location.href.split('#')[0]}`,
                     '',
                     '🌷 _Gracias por confiar en nuestro trabajo._'
-                ].join('\\n');
+                ].join('\n');
                 const whatsappUrl = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
                 if (whatsappWindow && !whatsappWindow.closed) {
                     whatsappWindow.location.href = whatsappUrl;
