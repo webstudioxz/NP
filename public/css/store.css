@@ -260,23 +260,7 @@ main,#main-content{width:100%;max-width:none;margin:0 auto!important;padding:0 0
 }
 @media(max-width:380px){.style-finder{grid-template-columns:minmax(0,1fr) 94px}.style-finder-icons span{width:35px;height:33px}.editorial-lookbook-card{flex-basis:88%;height:265px}.exclusive-capsule-media{height:145px}}
 
-/* Evita mezclar plantillas: el servidor identifica el tipo antes del primer render. */
-.booking-initial-shell{display:none}
-body.modo-reserva .booking-initial-shell{display:block;min-height:100dvh;padding-bottom:24px;background:#fbf5f1;color:#261c1e}
-body.modo-reserva .booking-initial-header{height:82px;display:flex;align-items:center;gap:12px;padding:10px clamp(18px,4.8vw,48px);border-bottom:1px solid #eee5dc;background:#fbf8f2}
-body.modo-reserva .booking-initial-mark{width:48px;height:48px;display:grid;place-items:center;border:1px solid #c5a34c;border-radius:50%;color:#9a783a;font-size:1.5rem}
-body.modo-reserva .booking-initial-brand{color:#9a783a;font:500 1.2rem Georgia,serif;letter-spacing:.06em}
-body.modo-reserva .booking-initial-hero{min-height:260px;margin:0;padding:42px clamp(20px,4.8vw,48px);display:flex;flex-direction:column;justify-content:center;gap:12px;background:linear-gradient(110deg,#765c50,#b49b88)}
-body.modo-reserva .booking-initial-hero span,.booking-initial-content>span{display:block;height:13px;width:min(390px,70%);border-radius:8px;background:rgba(255,255,255,.35)}
-body.modo-reserva .booking-initial-hero span:first-child{height:28px;width:min(320px,65%)}
-body.modo-reserva .booking-initial-hero i{display:block;width:138px;height:38px;margin-top:8px;border-radius:22px;background:rgba(255,255,255,.25)}
-body.modo-reserva .booking-initial-content{padding:26px clamp(18px,4.8vw,48px)}
-body.modo-reserva .booking-initial-content>span{width:220px;height:20px;margin-bottom:18px;background:#e7d9d5}
-body.modo-reserva .booking-initial-content>span+span{width:100%;height:110px;border-radius:14px;background:linear-gradient(90deg,#f0e5df 25%,#faf4f0 50%,#f0e5df 75%);background-size:200% 100%;animation:booking-shimmer 1.4s ease-in-out infinite}
-body.modo-reserva .booking-initial-content>div{display:flex;gap:12px;margin-top:14px}
-body.modo-reserva .booking-initial-content>div i{display:block;width:90px;height:90px;border-radius:50%;background:#eee2dc}
-@keyframes booking-shimmer{to{background-position:-200% 0}}
-@media(prefers-reduced-motion:reduce){body.modo-reserva .booking-initial-content>span+span,body.modo-reserva .booking-loading-card{animation:none}}
+
 
 /* ==================================================   EXPERIENCIA DE RESERVAS — tema exclusivo de tiendas tipo reserva
    Se activa únicamente cuando configuracion.tipo === "reserva".
