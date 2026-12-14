@@ -5,7 +5,7 @@
 // ============================================================
 
 const CACHE_NAME = 'tienda-fg-v39';
-const IMAGE_CACHE_NAME = 'tienda-fg-images-v1';
+const STORE_ASSET_CACHE_NAME = 'tienda-fg-store-assets-v1';
 const SHELL_ASSETS = [
     '/css/store.css?v=20261214-store-mode-flash-1',
     '/css/agent-chat.css?v=20261210-storefront-agent-1',
@@ -43,7 +43,7 @@ self.addEventListener('activate', (event) => {
         const keys = await caches.keys();
         // Solo administrar cachés que pertenecen a Tienda FG. No borrar cachés
         // de otras aplicaciones alojadas bajo el mismo origen.
-        await Promise.all(keys.filter((key) => key.startsWith('tienda-fg-') && ![CACHE_NAME, IMAGE_CACHE_NAME].includes(key)).map((key) => caches.delete(key)));
+        await Promise.all(keys.filter((key) => key.startsWith('tienda-fg-') && ![CACHE_NAME, STORE_ASSET_CACHE_NAME].includes(key)).map((key) => caches.delete(key)));
         await self.clients.claim();
     })());
 });
@@ -53,6 +53,7 @@ self.addEventListener('message', (event) => {
 });
 
 function isPublicStoreApi(url) {
+    if (url.pathname === '/api/tiendas/info') return true;
     if (/^\/api\/tiendas\/[a-zA-Z0-9_-]{1,80}(?:\/config)?$/.test(url.pathname)) return true;
     if (['/api/productos', '/api/categorias', '/api/product-ratings'].includes(url.pathname)) {
         return /^[a-zA-Z0-9_-]{1,80}$/.test(url.searchParams.get('tienda') || '');
@@ -100,13 +101,13 @@ async function networkFirstStorePage(request) {
     }
 }
 
-async function cacheExternalStoreImage(request, clientId) {
+async function cacheExternalStoreAsset(request, clientId) {
     const client = clientId ? await self.clients.get(clientId) : null;
     if (!client) return fetch(request);
     const pageUrl = new URL(client.url);
     if (pageUrl.origin !== self.location.origin || pageUrl.pathname !== '/' ||
         !/^[a-zA-Z0-9_-]{1,80}$/.test(pageUrl.searchParams.get('tienda') || '')) return fetch(request);
-    const cache = await caches.open(IMAGE_CACHE_NAME);
+    const cache = await caches.open(STORE_ASSET_CACHE_NAME);
     try {
         const response = await fetch(request);
         if (response.ok || response.type === 'opaque') await cache.put(request, response.clone());
@@ -124,7 +125,7 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) {
-        if (request.destination === 'image') event.respondWith(cacheExternalStoreImage(request, event.clientId));
+        if (['image', 'style', 'script', 'font'].includes(request.destination)) event.respondWith(cacheExternalStoreAsset(request, event.clientId));
         return;
     }
 
