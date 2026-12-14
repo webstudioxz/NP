@@ -906,23 +906,14 @@ async function getOwnerPanelPwaStore(slug) {
     return { id: data.id, storeTitle: String(data.nombre || 'Negocio').trim().slice(0, 100), adminIcon };
 }
 
-app.get('/compartir/:slug', async (req, res) => {
-    try {
-        const store = await getPublicShareStore(req.params.slug);
-        if (!store) return res.status(404).send('Esta tienda no está disponible.');
-        const origin = APP_URL || `${req.protocol}://${req.get('host')}`;
-        const storeUrl = new URL('/?tienda=' + encodeURIComponent(store.id), origin).href;
-        const shareUrl = new URL('/compartir/' + encodeURIComponent(store.id), origin).href;
-        const title = escapeHtmlAttribute(store.name);
-        const description = escapeHtmlAttribute(store.description);
-        const image = escapeHtmlAttribute(store.image);
-        const canonical = escapeHtmlAttribute(shareUrl);
-        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
-        res.type('html').send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${image}"><meta property="og:image:secure_url" content="${image}"><meta property="og:url" content="${canonical}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${image}"><link rel="canonical" href="${canonical}"><meta http-equiv="refresh" content="0;url=${escapeHtmlAttribute(storeUrl)}"></head><body><p>Abriendo ${title}… <a href="${escapeHtmlAttribute(storeUrl)}">Continuar</a></p><script>location.replace(${JSON.stringify(storeUrl)})</script></body></html>`);
-    } catch (error) {
-        console.error('[Share] No se pudo generar la vista previa:', error?.code || 'SHARE_PREVIEW_ERROR');
-        res.status(500).send('No se pudo abrir el enlace.');
+app.get('/compartir/:slug', (req, res) => {
+    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(slug)) {
+        return res.status(400).send('Identificador de tienda inválido.');
     }
+    // Compatibilidad con enlaces antiguos: redirigir en el servidor,
+    // sin renderizar una página intermedia ni ejecutar JavaScript.
+    return res.redirect(302, '/?tienda=' + encodeURIComponent(slug));
 });
 
 app.get('/store-app-icon/:file', async (req, res) => {
