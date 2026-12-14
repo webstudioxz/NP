@@ -613,7 +613,7 @@ window.StoreApp = {
         if (!fecha) return StoreUI.showToast('Selecciona una fecha.', 'error');
         if (!hora) return StoreUI.showToast('Selecciona un horario disponible.', 'error');
         if (nombre.length < 2) return StoreUI.showToast('Escribe tu nombre completo.', 'error');
-        if (!telefono || !/^[+0-9().\\s-]{7,20}$/.test(telefono) || telefono.replace(/\\D/g, '').length < 7 || telefono.replace(/\\D/g, '').length > 15) {
+        if (!telefono || !/^[+0-9().\s-]{7,20}$/.test(telefono) || telefono.replace(/\D/g, '').length < 7 || telefono.replace(/\D/g, '').length > 15) {
             return StoreUI.showToast('Introduce un número de WhatsApp válido.', 'error');
         }
 
@@ -657,7 +657,7 @@ window.StoreApp = {
             const serviceImage = StoreUtils.safeImageUrl(Array.isArray(service.imagen) ? service.imagen[0] : service.imagen, '');
             let whatsappOpened = false;
             if (data.whatsapp_destino) {
-                const digits = String(data.whatsapp_destino).replace(/\\D/g, '');
+                const digits = String(data.whatsapp_destino).replace(/\D/g, '');
                 const storeName = String(this.storeInfo?.nombre || this.currentStore || 'Negocio');
                 const serviceName = String(service.nombre || this.currentProductName || 'Servicio');
                 const dateLabel = new Date(fecha + 'T12:00:00').toLocaleDateString('es-ES', {
