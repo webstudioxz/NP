@@ -596,6 +596,7 @@ window.StoreApp = {
                 return `<button type="button" class="slot-btn ${stateClass}" data-hora="${StoreUtils.escapeHtml(slot.hora)}" ${disabled ? 'disabled' : ''} aria-pressed="false" onclick="StoreApp.seleccionarSlot(this,'${slot.hora}')">${label}</button>`;
             }).join('');
         } catch (error) {
+            if (error instanceof TypeError) window.StoreOffline?.notifyNetworkFailure();
             cont.innerHTML = '<div class="booking-selection-hint is-error"><i class="fas fa-exclamation-circle"></i> No se pudo cargar la disponibilidad. Inténtalo nuevamente.</div>';
             console.error('[Reservas] Error consultando horarios:', error);
         }
@@ -1125,6 +1126,7 @@ window.StoreApp = {
             if (error) throw error;
             session = data?.session || null;
         } catch (error) {
+            if (error instanceof TypeError) window.StoreOffline?.notifyNetworkFailure();
             if (authGate) authGate.style.display = 'block';
             if (checkoutFields) checkoutFields.style.display = 'none';
             let status = document.getElementById('checkoutAuthError');
