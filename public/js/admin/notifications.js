@@ -1,245 +1,264 @@
 window.AdminNotifications = {
-    isSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; },
+    isSupported() {
+        return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    },
+
+    notify(message, type = 'info') {
+        if (window.AdminUI && typeof window.AdminUI.showToast === 'function') {
+            window.AdminUI.showToast(message, type);
+            return;
+        }
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type);
+            return;
+        }
+        if (typeof window.showAdminToast === 'function') {
+            window.showAdminToast(message, type);
+            return;
+        }
+        console.info('[Notificaciones]', message);
+    },
 
     async getAuthHeaders() {
         if (window.location.pathname.includes('admin-cliente')) {
             const client = window.supabaseClient;
-            if (!client) throw new Error('Sesión de propietario no inicializada');
-            const { data: { session }, error } = await client.auth.getSession();
-            if (error || !session?.access_token) throw new Error('Inicia sesión nuevamente');
-            return { Authorization: `Bearer ${session.access_token}` };
+            if (client?.auth?.getSession) {
+                const { data: { session }, error } = await client.auth.getSession();
+                if (!error && session?.access_token) {
+                    return { Authorization: `Bearer ${session.access_token}` };
+                }
+            }
+            const adminToken = localStorage.getItem('superadminToken');
+            if (adminToken) return { Authorization: `Bearer ${adminToken}` };
+            throw new Error('La sesión del panel ha caducado. Inicia sesión nuevamente.');
         }
         const token = localStorage.getItem('superadminToken');
         if (!token) throw new Error('Sesión de administrador no válida');
         return { Authorization: `Bearer ${token}` };
     },
 
-    // 🚨 Detecta la tienda actual desde la URL o desde AdminApp
     getTiendaId() {
-        const isTienda = window.location.pathname.includes('admin-cliente');
-        if (!isTienda) return null;
-        const urlParams = new URLSearchParams(window.location.search);
-        return urlParams.get('tienda') || window.AdminApp?.tiendaActual || null;
+        if (!window.location.pathname.includes('admin-cliente')) return null;
+        const params = new URLSearchParams(window.location.search);
+        return params.get('tienda') || window.AdminApp?.tiendaActual || null;
     },
 
-    // 🚨 Usa getRegistration() en vez de ready para no colgarse si no hay SW
-    async isSubscribed() {
-        try {
-            if (!this.isSupported()) return false;
-            const reg = await navigator.serviceWorker.getRegistration();
-            if (!reg) return false;
-            const subscription = await reg.pushManager.getSubscription();
-            return !!subscription;
-        } catch (e) { return false; }
+    async getRegistration() {
+        if (!this.isSupported()) return null;
+        return await navigator.serviceWorker.getRegistration();
     },
 
-    // Comprueba si el endpoint sigue registrado en alguna tienda del navegador.
     async getSubscriptionStatus(tiendaId) {
         try {
-            const reg = await navigator.serviceWorker.getRegistration();
-            const subscription = await reg?.pushManager.getSubscription();
+            const registration = await this.getRegistration();
+            const subscription = await registration?.pushManager.getSubscription();
             if (!subscription?.endpoint) return { subscribed: false, known: false };
             const params = new URLSearchParams({ tienda: tiendaId || '', endpoint: subscription.endpoint });
-            const authHeaders = await this.getAuthHeaders();
-            const res = await fetch(`/api/push/check?${params.toString()}`, { headers: authHeaders, cache: 'no-store' });
-            if (!res.ok) return { subscribed: false, known: false, checkFailed: true };
-            return await res.json();
-        } catch (e) {
+            const headers = await this.getAuthHeaders();
+            const response = await fetch(`/api/push/check?${params.toString()}`, {
+                headers, cache: 'no-store'
+            });
+            if (!response.ok) return { subscribed: false, known: false, checkFailed: true };
+            return await response.json();
+        } catch (error) {
+            console.error('[PUSH] No se pudo consultar el estado:', error);
             return { subscribed: false, known: false, checkFailed: true };
         }
     },
 
-    async isRegisteredForTienda(tiendaId) {
-        const status = await this.getSubscriptionStatus(tiendaId);
-        return status.subscribed === true;
+    async registerAssociation(subscription, tiendaId) {
+        const json = subscription.toJSON();
+        if (!json?.keys?.p256dh || !json?.keys?.auth) {
+            throw new Error('El navegador no generó las claves necesarias para las notificaciones.');
+        }
+        const headers = await this.getAuthHeaders();
+        const response = await fetch('/api/push/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...headers },
+            body: JSON.stringify({
+                endpoint: subscription.endpoint,
+                keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+                tienda_id: tiendaId || null
+            })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || 'No se pudo asociar este dispositivo con la tienda.');
+        }
+        return data;
     },
 
-    // 🚨 Re-sincroniza la suscripción del navegador con el servidor
-    // para la tienda actual sin volver a pedir permiso
-    async syncSubscription(tiendaId) {
-        try {
-            const reg = await navigator.serviceWorker.getRegistration();
-            if (!reg) return false;
-            const subscription = await reg.pushManager.getSubscription();
-            if (!subscription) return false;
-            const subJSON = subscription.toJSON();
-            if (!subJSON.keys || !subJSON.keys.p256dh) return false;
-            
-            const authHeaders = await this.getAuthHeaders();
-            const subRes = await fetch('/api/push/subscribe', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', ...authHeaders },
-                body: JSON.stringify({
-                    endpoint: subscription.endpoint,
-                    keys: { p256dh: subJSON.keys.p256dh, auth: subJSON.keys.auth },
-                    tienda_id: tiendaId || null
-                })
-            });
-            return subRes.ok;
-        } catch (e) { 
-            console.error('Error sync:', e);
-            return false; 
-        }
+    async sendTest(tiendaId) {
+        const headers = await this.getAuthHeaders();
+        const response = await fetch('/api/push/test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...headers },
+            body: JSON.stringify({ tienda: tiendaId || null }),
+            cache: 'no-store'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (data.delivery) return data;
+        throw new Error(data.error || 'No se pudo verificar la entrega de la notificación.');
     },
 
     async subscribe() {
         try {
-            if (!this.isSupported()) return AdminUI.showToast('❌ Navegador no soporta notificaciones', 'error');
-
-            const permission = await Notification.requestPermission();
-            if (permission !== 'granted') return AdminUI.showToast('❌ Permiso denegado', 'error');
-
-            // 1. Registrar SW (forzando actualización)
-            const reg = await navigator.serviceWorker.register('/sw.js');
-            await reg.update();
-            await navigator.serviceWorker.ready;
-
-            // Una suscripción del navegador puede servir a varias tiendas de la misma cuenta.
-            // Nunca se elimina para registrar otra tienda: cada asociación se guarda en el servidor.
-            const tiendaId = this.getTiendaId();
-            let subscription = await reg.pushManager.getSubscription();
-            if (subscription) {
-                const status = await this.getSubscriptionStatus(tiendaId);
-                if (status.checkFailed) throw new Error('No se pudo comprobar la suscripción. Inténtalo nuevamente.');
-                // Si el servidor ya no conoce este endpoint, pudo haber vencido (410).
-                // Solo entonces se reemplaza localmente; endpoints asociados a otras tiendas se conservan.
-                if (!status.known) {
-                    await subscription.unsubscribe();
-                    subscription = null;
-                }
+            if (!this.isSupported()) {
+                this.notify('Este navegador no admite notificaciones push.', 'error');
+                return;
             }
+            if (Notification.permission === 'denied') {
+                this.notify('Las notificaciones están bloqueadas en los permisos del navegador. Actívalas allí y vuelve a intentarlo.', 'error');
+                return;
+            }
+            const permission = Notification.permission === 'granted'
+                ? 'granted' : await Notification.requestPermission();
+            if (permission !== 'granted') {
+                this.notify('No se concedió permiso para mostrar notificaciones.', 'warning');
+                return;
+            }
+
+            let registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+            await registration.update();
+            registration = await navigator.serviceWorker.ready;
+            const tiendaId = this.getTiendaId();
+            let subscription = await registration.pushManager.getSubscription();
+
             if (!subscription) {
-                const res = await fetch('/api/push/public-key', { cache: 'no-store' });
-                const { publicKey } = await res.json();
+                const keyResponse = await fetch('/api/push/public-key', { cache: 'no-store' });
+                if (!keyResponse.ok) throw new Error('No se pudo consultar la clave pública de notificaciones.');
+                const { publicKey } = await keyResponse.json();
                 if (!publicKey) throw new Error('El servicio de notificaciones no está configurado (VAPID).');
-                const convertedKey = this.urlBase64ToUint8Array(publicKey);
-                subscription = await reg.pushManager.subscribe({
+                subscription = await registration.pushManager.subscribe({
                     userVisibleOnly: true,
-                    applicationServerKey: convertedKey
+                    applicationServerKey: this.urlBase64ToUint8Array(publicKey)
                 });
             }
 
-            const subJSON = subscription.toJSON();
-            console.log('📦 Datos:', subJSON);
+            await this.registerAssociation(subscription, tiendaId);
+            this.updateButtonState(true);
 
-            if (!subJSON.keys || !subJSON.keys.p256dh) {
-                throw new Error('El navegador no generó las llaves (p256dh)');
+            let test;
+            try {
+                test = await this.sendTest(tiendaId);
+            } catch (testError) {
+                this.notify('Dispositivo registrado, pero no se pudo comprobar la entrega: ' + testError.message, 'warning');
+                return;
             }
 
-            // Registrar la asociación de este endpoint con la tienda actual.
-            console.log(`🎯 [PUSH] Registrando para: ${tiendaId || 'ADMIN CENTRAL'}`);
-
-            // 6. Enviar al servidor
-            const authHeaders = await this.getAuthHeaders();
-            const subRes = await fetch('/api/push/subscribe', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', ...authHeaders },
-                body: JSON.stringify({ 
-                    endpoint: subscription.endpoint,
-                    keys: {
-                        p256dh: subJSON.keys.p256dh,
-                        auth: subJSON.keys.auth
-                    },
-                    tienda_id: tiendaId || null 
-                })
-            });
-
-            if (subRes.ok) {
-                this.updateButtonState(true);
-                AdminUI.showToast(tiendaId ? `🔔 Notificaciones activadas para ${tiendaId}` : `🔔 Notificaciones activadas para Admin Central`, 'success');
+            const delivery = test.delivery || {};
+            if (delivery.status === 'sent') {
+                this.notify('Notificaciones activadas y prueba entregada correctamente.', 'success');
+            } else if (delivery.status === 'partial') {
+                this.notify(`Notificaciones activadas: ${delivery.successCount || 0} de ${delivery.targetCount || 0} dispositivos recibieron la prueba.`, 'warning');
+            } else if (delivery.status === 'skipped') {
+                this.notify('El dispositivo quedó registrado, pero no hay suscripciones activas para recibir el aviso.', 'warning');
             } else {
-                const errorData = await subRes.json();
-                throw new Error(errorData.error || 'Error del servidor');
+                this.notify('El dispositivo quedó registrado, pero la prueba de entrega falló. Revisa la configuración del servicio.', 'error');
             }
-        } catch (e) { 
-            console.error('❌ Error:', e);
-            AdminUI.showToast('Error: ' + e.message, 'error'); 
+        } catch (error) {
+            console.error('[PUSH] Error al activar notificaciones:', error);
+            this.updateButtonState(false);
+            this.notify('No se pudieron activar las notificaciones: ' + (error.message || 'Error desconocido'), 'error');
+        }
+    },
+
+    async syncSubscription(tiendaId) {
+        try {
+            const registration = await this.getRegistration();
+            const subscription = await registration?.pushManager.getSubscription();
+            if (!subscription) return false;
+            await this.registerAssociation(subscription, tiendaId);
+            return true;
+        } catch (error) {
+            console.error('[PUSH] Error al sincronizar suscripción:', error);
+            return false;
         }
     },
 
     async unsubscribe() {
         try {
-            const reg = await navigator.serviceWorker.getRegistration();
-            if (!reg) {
-                this.updateButtonState(false);
-                AdminUI.showToast('🔕 Desactivadas', 'warning');
-                return;
-            }
-            const subscription = await reg.pushManager.getSubscription();
+            const registration = await this.getRegistration();
+            const subscription = await registration?.pushManager.getSubscription();
             const tiendaId = this.getTiendaId();
             if (subscription?.endpoint) {
-                const authHeaders = await this.getAuthHeaders();
+                const headers = await this.getAuthHeaders();
                 const response = await fetch('/api/push/subscribe', {
                     method: 'DELETE',
-                    headers: { 'Content-Type': 'application/json', ...authHeaders },
+                    headers: { 'Content-Type': 'application/json', ...headers },
                     body: JSON.stringify({ endpoint: subscription.endpoint, tienda_id: tiendaId || null })
                 });
-                if (!response.ok) throw new Error('No se pudo desactivar la notificación de esta tienda.');
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo desactivar esta suscripción.');
             }
-            // La suscripción local se conserva para no desconectar otras tiendas del mismo navegador.
             this.updateButtonState(false);
-            AdminUI.showToast('🔕 Notificaciones desactivadas para esta tienda', 'warning');
-        } catch (e) {
-            AdminUI.showToast(e.message || 'No se pudo desactivar la notificación.', 'error');
+            this.notify('Notificaciones desactivadas para este panel.', 'warning');
+        } catch (error) {
+            this.notify(error.message || 'No se pudo desactivar la notificación.', 'error');
         }
     },
 
     async toggle() {
-        if (!this.isSupported()) return;
+        if (!this.isSupported()) {
+            this.notify('Este navegador no admite notificaciones push.', 'error');
+            return;
+        }
         const tiendaId = this.getTiendaId();
-        if (await this.isRegisteredForTienda(tiendaId)) await this.unsubscribe();
+        const status = await this.getSubscriptionStatus(tiendaId);
+        if (status.checkFailed) {
+            this.notify('No se pudo comprobar el registro de notificaciones. Inténtalo de nuevo.', 'error');
+            return;
+        }
+        if (status.subscribed) await this.unsubscribe();
         else await this.subscribe();
     },
 
     updateButtonState(subscribed) {
-        const btn = document.getElementById('notifBtn');
-        if (!btn) return;
+        const button = document.getElementById('notifBtn');
+        if (!button) return;
         if (subscribed) {
-            btn.innerHTML = '<span class="icon"><i class="fas fa-bell"></i></span> Notificaciones ON';
-            btn.style.color = '#10B981';
-            btn.style.fontWeight = '700';
+            button.innerHTML = '<span class="icon"><i class="fas fa-bell"></i></span> Notificaciones activas';
+            button.style.color = '#10B981';
+            button.style.fontWeight = '700';
+            button.setAttribute('aria-pressed', 'true');
         } else {
-            btn.innerHTML = '<span class="icon"><i class="fas fa-bell-slash"></i></span> Activar Notificaciones';
-            btn.style.color = '#F59E0B';
-            btn.style.fontWeight = '500';
+            button.innerHTML = '<span class="icon"><i class="fas fa-bell-slash"></i></span> Activar notificaciones';
+            button.style.color = '#F59E0B';
+            button.style.fontWeight = '500';
+            button.setAttribute('aria-pressed', 'false');
         }
     },
 
-    // 🚨 Verifica navegador Y servidor, y auto-sincroniza si falta
     async init() {
-        if (!this.isSupported()) return;
-        try {
-            const browserSubscribed = await this.isSubscribed();
-            if (!browserSubscribed) {
-                this.updateButtonState(false);
-                return;
-            }
-            const tiendaId = this.getTiendaId();
-            const status = await this.getSubscriptionStatus(tiendaId);
-            if (status.subscribed) {
-                this.updateButtonState(true);
-            } else if (status.checkFailed) {
-                this.updateButtonState(false);
-            } else if (status.known) {
-                // El endpoint sigue vigente en otra tienda: asociarlo a esta tienda no desconecta las demás.
-                console.log(`🔄 Re-sincronizando suscripción para: ${tiendaId || 'ADMIN CENTRAL'}`);
-                const ok = await this.syncSubscription(tiendaId);
-                this.updateButtonState(ok);
-            } else {
-                // El servidor ya no reconoce el endpoint: no volver a registrar uno posiblemente vencido.
-                this.updateButtonState(false);
-            }
-        } catch (e) {
+        if (!this.isSupported()) {
             this.updateButtonState(false);
+            return;
         }
+        const tiendaId = this.getTiendaId();
+        const status = await this.getSubscriptionStatus(tiendaId);
+        if (status.subscribed) {
+            this.updateButtonState(true);
+            return;
+        }
+        if (status.checkFailed) {
+            this.updateButtonState(false);
+            return;
+        }
+        if (status.known) {
+            this.updateButtonState(await this.syncSubscription(tiendaId));
+            return;
+        }
+        this.updateButtonState(false);
     },
 
     urlBase64ToUint8Array(base64String) {
         const padding = '='.repeat((4 - base64String.length % 4) % 4);
         const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
         const rawData = window.atob(base64);
-        const outputArray = new Uint8Array(rawData.length);
-        for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
-        return outputArray;
+        const output = new Uint8Array(rawData.length);
+        for (let index = 0; index < rawData.length; index++) {
+            output[index] = rawData.charCodeAt(index);
+        }
+        return output;
     }
 };
