@@ -119,7 +119,7 @@ window.StoreUI = {
             : (configuredHero
                 ? escape(StoreUtils.safeImageUrl(configuredHero, ''))
                 : (heroProduct ? imageOf(heroProduct) : ''));
-        const ownerImagePositionX = Math.min(140, Math.max(0, Number(StoreApp.storeConfig?.branding?.owner_image_position_x ?? 100) || 100));
+        const ownerImagePositionX = Math.min(140, Math.max(100, Number(StoreApp.storeConfig?.branding?.owner_image_position_x ?? 100) || 100));
         const categoryNames = Array.isArray(categorias) ? categorias.filter(Boolean).slice(0, 10) : [];
         const categoryImage = category => {
             const product = allProducts.find(item => (item.categoria || 'otros') === category && imageOf(item));
@@ -172,7 +172,7 @@ window.StoreUI = {
             </div>
           </header>
           <main id="bookingHome" class="booking-main">
-            <section class="booking-hero" style="${heroImage ? '--booking-hero-image:url(\\'' + heroImage + '\\');' : ''}--booking-owner-image-position:${ownerImagePositionX}%">
+            <section class="booking-hero" style="${heroImage ? "--booking-hero-image:url('" + heroImage + "');" : ''}--booking-owner-image-position:${ownerImagePositionX}%">
               <div class="booking-hero-copy"><h1>${heroTitle}</h1><p>${description}</p>
                 <button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Explorar Colección <i class="fas fa-arrow-right"></i></button>
               </div>
