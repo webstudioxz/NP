@@ -1024,11 +1024,7 @@ app.get('/api/push/check', requireOwnerOrAdmin, async (req, res) => {
         }
         if (tienda) {
             if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) return res.status(400).json({ subscribed: false });
-            // Un correo de superadmin también puede ser propietario. En el panel
-            // de tienda se valida siempre la propiedad real, no solo el rol global.
-            if (!req.user?.id) return res.status(403).json({ subscribed: false });
-            const { data: store, error: storeError } = await supabase.from('stores').select('id')
-                .eq('id', tienda).eq('owner_id', req.user.id).maybeSingle();
+            const { data: store, error: storeError } = await getAccessibleStore(req, tienda, 'id');
             if (storeError) throw storeError;
             if (!store) return res.status(403).json({ subscribed: false });
         } else if (!req.isAdminSession) {
@@ -1043,14 +1039,15 @@ app.get('/api/push/check', requireOwnerOrAdmin, async (req, res) => {
         if (scopedError) throw scopedError;
         if (knownError) throw knownError;
         return res.json({ subscribed: !!(scoped && scoped.length > 0), known: !!(known && known.length > 0) });
-    } catch (e) {
-        return res.status(503).json({ subscribed: false });
+    } catch (error) {
+        console.error('[PUSH] No se pudo comprobar la suscripción:', error.code || 'SUBSCRIPTION_CHECK_FAILED');
+        return res.status(503).json({ subscribed: false, checkFailed: true });
     }
 });
 
 app.post('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
     try {
-        const { endpoint, keys, tienda_id } = req.body;
+        const { endpoint, keys, tienda_id } = req.body || {};
         if (typeof endpoint !== 'string' || !keys || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string') {
             return res.status(400).json({ success: false, error: 'Datos de suscripción inválidos' });
         }
@@ -1062,13 +1059,10 @@ app.post('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
 
         let targetStore = null;
         if (tienda_id) {
-            // Incluso si el usuario tiene rol de superadmin, desde el panel
-            // propietario solo puede registrar en una tienda que realmente posee.
-            if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda_id) || !req.user?.id) {
-                return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+            if (typeof tienda_id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda_id)) {
+                return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
             }
-            const { data: store, error: storeError } = await supabase.from('stores').select('id')
-                .eq('id', tienda_id).eq('owner_id', req.user.id).maybeSingle();
+            const { data: store, error: storeError } = await getAccessibleStore(req, tienda_id, 'id');
             if (storeError) throw storeError;
             if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
             targetStore = store.id;
@@ -1083,17 +1077,17 @@ app.post('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
             tienda_id: targetStore
         }, { onConflict: 'endpoint,tienda_id' });
         if (error) throw error;
-        res.json({ success: true });
+        return res.json({ success: true, tienda_id: targetStore });
     } catch (error) {
         console.error('[PUSH] No se pudo registrar la suscripción:', error.code || 'SUBSCRIPTION_SAVE_FAILED');
-        res.status(500).json({ success: false, error: 'No se pudo registrar la suscripción' });
+        return res.status(500).json({ success: false, error: 'No se pudo registrar la suscripción' });
     }
 });
 
 app.delete('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
     try {
         const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint.trim() : '';
-        const tiendaId = typeof req.body?.tienda_id === 'string' ? req.body.tienda_id.trim() : null;
+        const tiendaId = typeof req.body?.tienda_id === 'string' ? req.body.tienda_id.trim() : '';
         if (!endpoint || endpoint.length > 2048) return res.status(400).json({ success: false, error: 'Suscripción inválida' });
         let parsedEndpoint;
         try { parsedEndpoint = new URL(endpoint); } catch { return res.status(400).json({ success: false, error: 'Suscripción inválida' }); }
@@ -1102,11 +1096,8 @@ app.delete('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
         }
         let query = supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
         if (tiendaId) {
-            if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaId) || !req.user?.id) {
-                return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
-            }
-            const { data: store, error: storeError } = await supabase.from('stores').select('id')
-                .eq('id', tiendaId).eq('owner_id', req.user.id).maybeSingle();
+            if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaId)) return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+            const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id');
             if (storeError) throw storeError;
             if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
             query = query.eq('tienda_id', tiendaId);
@@ -1124,13 +1115,40 @@ app.delete('/api/push/subscribe', requireOwnerOrAdmin, async (req, res) => {
     }
 });
 
-app.post('/api/push/test', requireAuth, async (req, res) => {
+app.post('/api/push/test', requireOwnerOrAdmin, async (req, res) => {
     try {
-        const { tienda } = req.body;
-        const module = await import('./src/utils/pushNotifications.js');
-        await module.sendPushToAll({ title: `🧪 Prueba`, body: `Funcionan para ${tienda || 'Admin'}`, url: tienda ? `${APP_URL}/admin-cliente?tienda=${tienda}` : `${APP_URL}/admin`, tienda });
-        res.json({ success: true });
-    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+        const tienda = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
+        if (tienda) {
+            if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+                return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+            }
+            const { data: store, error: storeError } = await getAccessibleStore(req, tienda, 'id');
+            if (storeError) throw storeError;
+            if (!store) return res.status(403).json({ success: false, error: 'No autorizado para esta tienda' });
+        } else if (!req.isAdminSession) {
+            return res.status(400).json({ success: false, error: 'Selecciona una tienda para probar sus notificaciones' });
+        }
+
+        const { sendPushToAll } = await import('./src/utils/pushNotifications.js');
+        const result = await sendPushToAll({
+            title: 'Prueba de notificaciones',
+            body: tienda ? 'La conexión de avisos de esta tienda funciona correctamente.' : 'La conexión de avisos del administrador central funciona correctamente.',
+            url: tienda ? `${APP_URL}/admin-cliente?tienda=${encodeURIComponent(tienda)}` : `${APP_URL}/admin`,
+            tienda: tienda || null
+        });
+        const success = result.status === 'sent';
+        const partial = result.status === 'partial';
+        const statusCode = success ? 200 : partial ? 207 : result.status === 'skipped' ? 409 : 503;
+        console.info('[PUSH] Resultado de prueba', {
+            scope: tienda || 'central', status: result.status,
+            targets: result.targetCount, delivered: result.successCount, failed: result.failedCount,
+            errorCode: result.errorCode || null
+        });
+        return res.status(statusCode).json({ success, partial, delivery: result });
+    } catch (error) {
+        console.error('[PUSH] Falló la prueba de notificaciones:', error.code || 'PUSH_TEST_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo ejecutar la prueba de notificaciones' });
+    }
 });
 
 // ============ SEGURIDAD DE SESIONES DEL PROPIETARIO ============
@@ -1845,25 +1863,56 @@ app.post('/api/reservas', requireSupabaseAuth, checkReservationRateLimit, async 
         if (existingError) throw existingError;
         if (existente) return res.status(409).json({ success: false, error: 'Turno ya ocupado' });
 
-        const { error } = await supabase.from('bookings').insert({
+        const notificationMode = ['admin', 'whatsapp', 'ambos'].includes(cfg.notificaciones_modo)
+            ? cfg.notificaciones_modo : 'admin';
+        const usesWhatsApp = notificationMode === 'whatsapp' || notificationMode === 'ambos';
+        const rawWhatsApp = cfg.datos_bancarios?.whatsapp_confirmacion || cfg.contacto?.telefono || '';
+        const whatsappDigits = String(rawWhatsApp).replace(/\\D/g, '');
+        const whatsappValid = whatsappDigits.length >= 7 && whatsappDigits.length <= 15;
+        if (usesWhatsApp && !whatsappValid) {
+            return res.status(409).json({
+                success: false,
+                code: 'WHATSAPP_NOT_CONFIGURED',
+                error: 'El negocio debe configurar un número de WhatsApp válido en su panel antes de recibir reservas por este canal.'
+            });
+        }
+
+        const { data: booking, error } = await supabase.from('bookings').insert({
             tienda, producto_id: product.id, cliente_nombre: clienteNombre,
             cliente_telefono: clienteTelefono, fecha, hora, estado: 'pendiente', created_at: new Date()
-        });
+        }).select('id').single();
         if (error?.code === '23505') {
             return res.status(409).json({ success: false, error: 'Turno ya ocupado' });
         }
         if (error) throw error;
 
-        import('./src/utils/pushNotifications.js').then(m => {
-            m.sendPushToAll({
-                title: '📅 Nueva Reserva',
-                body: `${clienteNombre} - ${fecha} ${hora}`,
-                url: `${APP_URL}/admin-cliente?tienda=${tienda}`,
-                tienda
-            }).catch(console.error);
-        }).catch(console.error);
+        let pushDelivery = { status: 'skipped', targetCount: 0, successCount: 0, failedCount: 0, errorCode: 'NOTIFICATION_MODE_EXCLUDES_PUSH' };
+        if (notificationMode === 'admin' || notificationMode === 'ambos') {
+            try {
+                const { sendPushToAll } = await import('./src/utils/pushNotifications.js');
+                pushDelivery = await sendPushToAll({
+                    title: 'Nueva reserva recibida',
+                    body: `${clienteNombre} · ${fecha} ${hora}`,
+                    url: `${APP_URL}/admin-cliente?tienda=${encodeURIComponent(tienda)}`,
+                    tienda
+                });
+            } catch (pushError) {
+                pushDelivery = { status: 'failed', targetCount: 0, successCount: 0, failedCount: 0, errorCode: pushError?.code || 'PUSH_DELIVERY_FAILED' };
+            }
+            console.info('[RESERVATION_PUSH] Resultado de aviso', {
+                storeId: tienda, bookingId: booking.id, status: pushDelivery.status,
+                targets: pushDelivery.targetCount, delivered: pushDelivery.successCount,
+                failed: pushDelivery.failedCount, errorCode: pushDelivery.errorCode || null
+            });
+        }
 
-        res.json({ success: true });
+        return res.json({
+            success: true,
+            bookingId: booking.id,
+            notificationMode,
+            pushDelivery,
+            whatsapp_destino: usesWhatsApp ? whatsappDigits : null
+        });
     } catch (error) {
         console.error('Error creando reserva:', error);
         res.status(500).json({ success: false, error: 'No se pudo crear la reserva' });
