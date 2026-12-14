@@ -2605,7 +2605,7 @@
                 `*Hora:* ${reserva.hora || '—'}`,
                 `*Reserva:* #${reserva.id}`,
                 `*Contacto del negocio:* ${myStore.configuracion?.datos_bancarios?.whatsapp_confirmacion || myStore.configuracion?.contacto?.telefono || '—'}`
-            ].join('\\n');
+            ].join('\n');
             const whatsappUrl = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(msg)}` : '';
             if (whatsappUrl && whatsappWindow && !whatsappWindow.closed) {
                 whatsappWindow.location.href = whatsappUrl;
