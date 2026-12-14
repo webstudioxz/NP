@@ -484,6 +484,9 @@
 <body>
 
 <div id="loader"><div class="spinner"></div><p class="mt-3 text-muted">Verificando acceso...</p></div>
+<button class="btn btn-primary admin-install-action" id="installAdminPanelBtn" type="button" onclick="AdminPanelPWA.install()" aria-label="Instalar aplicación Admin" hidden style="position:fixed;top:12px;right:12px;z-index:2100;">
+    <i class="fas fa-download me-1" aria-hidden="true"></i> Instalar Admin
+</button>
 <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><i class="fas fa-bars"></i></button>
 <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
 
@@ -539,9 +542,6 @@
             <i class="fas fa-arrow-left me-2" aria-hidden="true"></i> Volver
         </button>
         <span id="panelNavigationContext" class="panel-navigation-context">Panel de gestión</span>
-        <button class="btn btn-primary admin-install-action" id="installAdminPanelBtn" type="button" onclick="AdminPanelPWA.install()" aria-label="Instalar aplicación Admin" hidden>
-            <i class="fas fa-download me-1" aria-hidden="true"></i> Instalar Admin
-        </button>
     </div>
     <div id="ownerSubscriptionNotice" class="alert mt-3 mb-3 small" role="status" aria-live="polite" style="display:none;"></div>
     <div id="bannerAdminPaused" style="display:none;"></div>
@@ -3301,7 +3301,11 @@ window.addEventListener('DOMContentLoaded', () => window.AdminPanelPWA.init(), {
     });
     const checkForUpdate = async () => {
         try {
-            registration = registration || await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+            const adminPanelPath = location.pathname === '/admin-cliente' || location.pathname.startsWith('/admin-cliente/');
+            registration = registration || await navigator.serviceWorker.register(
+                adminPanelPath ? '/sw-admin.js' : '/sw.js',
+                adminPanelPath ? { scope: '/admin-cliente', updateViaCache: 'none' } : { updateViaCache: 'none' }
+            );
             await registration.update();
             if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
         } catch (error) {
