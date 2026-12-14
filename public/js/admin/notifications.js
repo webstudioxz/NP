@@ -176,6 +176,25 @@ window.AdminNotifications = {
         }
     },
 
+    async test() {
+        try {
+            const tiendaId = this.getTiendaId();
+            const result = await this.sendTest(tiendaId);
+            const delivery = result.delivery || {};
+            if (delivery.status === 'sent') {
+                this.notify('Prueba correcta: el aviso fue entregado al dispositivo.', 'success');
+            } else if (delivery.status === 'partial') {
+                this.notify(`Entrega parcial: ${delivery.successCount || 0} de ${delivery.targetCount || 0} dispositivos recibieron el aviso.`, 'warning');
+            } else if (delivery.status === 'skipped') {
+                this.notify('No hay dispositivos registrados para este panel. Activa primero las notificaciones.', 'warning');
+            } else {
+                this.notify('La prueba no se pudo entregar. Revisa permisos y configuración.', 'error');
+            }
+        } catch (error) {
+            this.notify(error.message || 'No se pudo probar la notificación.', 'error');
+        }
+    },
+
     async unsubscribe() {
         try {
             const registration = await this.getRegistration();
