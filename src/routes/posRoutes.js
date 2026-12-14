@@ -420,6 +420,68 @@ router.get('/session', async (req, res) => {
     }
 });
 
+// Read-only catalog for an authenticated POS worker. Stock is deliberately omitted
+// until physical and online inventory are separated and initialized.
+router.get('/catalog', async (req, res) => {
+    try {
+        const storeId = typeof req.query.storeId === 'string' ? req.query.storeId : null;
+        if (!validStoreId(storeId)) return res.status(400).json({ success: false, error: 'Tienda inválida.' });
+
+        const active = await getActivePosSession(req, storeId);
+        if (!active) return res.status(401).json({ success: false, error: 'La sesión del POS no está autorizada.' });
+
+        const { data: products, error: productsError } = await supabase.from('products')
+            .select('id,tienda,nombre,descripcion,precio,descuento,imagen,images,categoria,disponible,has_variants')
+            .eq('tienda', active.store.id)
+            .order('created_at', { ascending: false })
+            .limit(500);
+        if (productsError) throw productsError;
+
+        const productIds = (products || []).map(product => product.id);
+        let variants = [];
+        if (productIds.length) {
+            const { data, error: variantsError } = await supabase.from('inventory')
+                .select('id,product_id,variant_name,sku,price_adjustment,is_default')
+                .in('product_id', productIds)
+                .order('id', { ascending: true })
+                .limit(2000);
+            if (variantsError) throw variantsError;
+            variants = data || [];
+        }
+
+        const variantsByProduct = new Map();
+        for (const variant of variants) {
+            const list = variantsByProduct.get(variant.product_id) || [];
+            list.push(variant);
+            variantsByProduct.set(variant.product_id, list);
+        }
+
+        const catalog = (products || []).map(product => ({
+            id: product.id,
+            name: product.nombre,
+            description: product.descripcion || '',
+            price: Number(product.precio),
+            discount: Number(product.descuento || 0),
+            image: product.imagen || (Array.isArray(product.images) ? product.images[0] : null),
+            category: product.categoria || 'otros',
+            available: product.disponible === true,
+            hasVariants: product.has_variants === true,
+            variants: variantsByProduct.get(product.id) || []
+        }));
+
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({
+            success: true,
+            store: { id: active.store.id, name: active.store.nombre },
+            products: catalog,
+            inventorySetupRequired: true
+        });
+    } catch (error) {
+        console.error('[POS] No se pudo cargar el catálogo:', error?.code || 'POS_CATALOG_LOAD_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo cargar el catálogo de productos.' });
+    }
+});
+
 router.post('/logout', requireSameOrigin, async (req, res) => {
     try {
         const active = await getActivePosSession(req);
