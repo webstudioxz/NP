@@ -399,31 +399,6 @@ body.modo-reserva .booking-modal-content a[href*="wa.me"]{min-height:56px;margin
 body.modo-reserva .booking-modal-content p[style*="text-align:center"]{color:#aeb7c1!important;font-size:.8rem!important;line-height:1.45}
 body.modo-reserva #toast{z-index:1200}
 @media(max-width:650px){
- body.modo-reserva .booking-header{height:68px;padding:9px 16px}
- body.modo-reserva .booking-brand-mark{font-size:2.35rem}
- body.modo-reserva .booking-brand strong{font-size:1.2rem}
- body.modo-reserva .booking-header-actions{gap:6px}
- body.modo-reserva .booking-header-actions button{width:39px;height:39px;border-radius:12px}
- body.modo-reserva .booking-categories{padding:7px 15px 12px;gap:7px}
- body.modo-reserva .booking-chip{padding:9px 13px;font-size:.8rem}
- body.modo-reserva .booking-hero{min-height:340px;padding:36px 19px}
- body.modo-reserva .booking-hero:before{background-position:calc(200% - var(--booking-owner-image-position,100%)) center;background-image:linear-gradient(90deg,#080d12 0%,rgba(8,13,18,.88) 45%,rgba(8,13,18,.4) 100%),var(--booking-hero-image)}
- body.modo-reserva .booking-hero h1{max-width:330px;font-size:2.2rem}
- body.modo-reserva .booking-hero p{max-width:280px;font-size:.9rem}
- body.modo-reserva .booking-trust{display:grid;grid-template-columns:1fr;gap:9px;margin:0 14px;padding:13px 15px;border-radius:0 0 19px 19px}
- body.modo-reserva .booking-trust span{font-size:.78rem}
- body.modo-reserva .booking-section{padding:23px 15px 0}
- body.modo-reserva .booking-trend-track{gap:12px}
- body.modo-reserva .booking-trend-card{flex-basis:248px;height:220px}
- body.modo-reserva .booking-service-grid{gap:10px}
- body.modo-reserva .booking-service-card{border-radius:17px}
- body.modo-reserva .booking-service-card>img{height:132px}
- body.modo-reserva .booking-service-info{padding:10px}
- body.modo-reserva .booking-service-tag{top:-121px;left:9px;padding:5px 8px;font-size:.59rem}
- body.modo-reserva .booking-service-info h3{font-size:.85rem}
- body.modo-reserva .booking-service-bottom{align-items:flex-start;flex-direction:column;gap:8px}
- body.modo-reserva .booking-service-bottom button{width:100%;justify-content:center;padding:8px 5px;font-size:.68rem}
- body.modo-reserva .booking-cta{min-height:190px;margin:24px 15px;padding:18px}
  body.modo-reserva .product-modal{align-items:flex-end;padding:0}
  body.modo-reserva .product-modal-content{width:100%;height:auto;max-height:94dvh;max-height:94svh;border:1px solid rgba(203,179,133,.6);border-bottom:0;border-radius:25px 25px 0 0}
  body.modo-reserva .product-modal-content #modalBody{max-height:94dvh;max-height:94svh;padding-bottom:env(safe-area-inset-bottom)}
