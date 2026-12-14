@@ -873,6 +873,27 @@ async function getPublicShareStore(slug) {
     };
 }
 
+async function getOwnerPanelPwaStore(slug) {
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(String(slug || ''))) return null;
+    const { data, error } = await supabase.from('stores')
+        .select('id,nombre,icono,configuracion').eq('id', slug).maybeSingle();
+    if (error || !data) return null;
+    const branding = data.configuracion?.branding || {};
+    const candidates = [branding.logo_url, data.icono, branding.owner_image_url];
+    let adminIcon = new URL('/icons/store-default.png', APP_URL).href;
+    for (const candidate of candidates) {
+        if (typeof candidate !== 'string' || candidate.length > 2048) continue;
+        try {
+            const parsed = new URL(candidate);
+            if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
+                adminIcon = parsed.href;
+                break;
+            }
+        } catch { /* Ignorar icono no público o inválido. */ }
+    }
+    return { id: data.id, storeTitle: String(data.nombre || 'Negocio').trim().slice(0, 100), adminIcon };
+}
+
 app.get('/compartir/:slug', async (req, res) => {
     try {
         const store = await getPublicShareStore(req.params.slug);
@@ -898,7 +919,7 @@ app.get('/store-app-icon/:file', async (req, res) => {
         if (!match) return res.status(400).end();
         const [, isAdminIcon, slug, sizeText] = match;
         const size = Number(sizeText);
-        const store = await getPublicShareStore(slug);
+        const store = isAdminIcon ? await getOwnerPanelPwaStore(slug) : await getPublicShareStore(slug);
         if (!store) return res.status(404).end();
         const imageUrl = new URL(isAdminIcon ? store.adminIcon : store.image);
         const supabaseHost = new URL(runtimeConfig.supabase.url).host;
@@ -955,7 +976,7 @@ app.get('/manifest/:slug.webmanifest', async (req, res) => {
 
 app.get('/manifest-admin-cliente/:slug.webmanifest', async (req, res) => {
     try {
-        const store = await getPublicShareStore(req.params.slug);
+        const store = await getOwnerPanelPwaStore(req.params.slug);
         if (!store) return res.status(404).json({ error: 'Tienda no disponible' });
         const panelUrl = `/admin-cliente?tienda=${encodeURIComponent(store.id)}`;
         const appName = `${store.storeTitle} Admin`.slice(0, 100);
@@ -3005,7 +3026,7 @@ app.get('/admin-cliente', async (req, res) => {
     const slug = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
     if (!slug || !/^[a-zA-Z0-9_-]{1,80}$/.test(slug)) return sendHtml(res, 'admin-cliente.html');
     try {
-        const store = await getPublicShareStore(slug);
+        const store = await getOwnerPanelPwaStore(slug);
         if (!store) return res.status(404).send('Esta tienda no está disponible.');
         let html = fs.readFileSync(path.join(PUBLIC_PATH, 'admin-cliente.html'), 'utf8');
         html = html.replace('</head>', `<link rel="manifest" href="/manifest-admin-cliente/${encodeURIComponent(slug)}.webmanifest"><link rel="apple-touch-icon" href="/store-app-icon/admin-${encodeURIComponent(slug)}-180.png"><meta name="theme-color" content="#1E64FF"></head>`);
