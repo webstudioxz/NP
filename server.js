@@ -3065,10 +3065,16 @@ app.get('/', async (req, res) => {
             html = html.replace('<link rel="manifest" href="/manifest.json">', `<link rel="manifest" href="/manifest/${encodeURIComponent(slug)}.webmanifest">`);
             html = html.replace('<link rel="apple-touch-icon" href="/icons/store-default.png">', `<link rel="apple-touch-icon" href="/store-app-icon/${encodeURIComponent(slug)}-180.png">`);
             html = html.replace('<title id="dynamicTitle">Tienda-fg - Calidad y Confianza</title>', `<title id="dynamicTitle">${escapeHtmlAttribute(store.storeTitle)}</title>`);
+            // No ocultar la plantilla completa antes de que el frontend construya
+            // la vista real de reservas. El modo reserva se activa desde StoreApp
+            // después de crear #bookingStorefront, evitando una pantalla en blanco.
             const initialBodyClasses = store.storeType === 'reserva'
-                ? 'modo-reserva'
+                ? ''
                 : `store-sales-template store-theme-${store.storeBackground}`;
-            html = html.replace('<body>', `<body class="${initialBodyClasses}" data-store-type="${store.storeType}">`);
+            const bodyAttributes = initialBodyClasses
+                ? `class="${initialBodyClasses}" data-store-type="${store.storeType}"`
+                : `data-store-type="${store.storeType}"`;
+            html = html.replace('<body>', `<body ${bodyAttributes}>`);
             html = html.replace('content="Compra los mejores productos con calma y consciencia."', `content="${escapeHtmlAttribute(store.description)}"`);
             html = html.replace('<meta name="theme-color" content="#0C2D48">', `<meta name="theme-color" content="${store.themeColor}">`);
             html = html.replace('<meta property="og:title" content="Tienda-fg - Calidad y Confianza">', `<meta property="og:title" content="${escapeHtmlAttribute(store.storeTitle)}">`);
