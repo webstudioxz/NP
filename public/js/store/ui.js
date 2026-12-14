@@ -80,17 +80,22 @@ window.StoreUI = {
     },
 
     async installStore() {
-        if (this.deferredInstallPrompt) {
-            this.deferredInstallPrompt.prompt();
-            await this.deferredInstallPrompt.userChoice;
-            this.deferredInstallPrompt = null;
+        if (!this.deferredInstallPrompt) {
+            this.showToast('El navegador todavía no ofrece la instalación como aplicación. No añadas un acceso directo; vuelve a intentarlo cuando aparezca la opción “Instalar aplicación”.', 'warning');
             return;
         }
-        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-        if (isIOS) {
-            this.showToast('En Safari: pulsa Compartir y selecciona “Añadir a pantalla de inicio”.', 'warning');
-        } else {
-            this.showToast('La instalación no está disponible todavía en este navegador. Usa el menú del navegador y selecciona “Instalar aplicación”.', 'warning');
+
+        const promptEvent = this.deferredInstallPrompt;
+        this.deferredInstallPrompt = null;
+        try {
+            await promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
+            if (choice?.outcome === 'accepted') {
+                this.showToast('Instalación de la tienda iniciada.');
+            }
+        } catch (error) {
+            console.warn('[Store PWA] No se pudo iniciar la instalación:', error);
+            this.showToast('No se pudo iniciar la instalación. Inténtalo nuevamente desde el navegador.', 'warning');
         }
     },
 
@@ -115,12 +120,12 @@ window.StoreUI = {
             return;
         }
 
-        // La instalación de la tienda es independiente de Admin.
-        // El botón queda disponible incluso si el navegador no emite
-        // beforeinstallprompt; en ese caso installStore muestra las instrucciones manuales.
-        setInstallControlsVisible(true);
+        // Solo mostrar el botón cuando Chrome/Edge haya ofrecido
+        // instalar esta PWA. No usar "Añadir a pantalla de inicio",
+        // porque eso puede crear un simple acceso directo.
         this.deferredInstallPrompt = window.__storeInstallPrompt || this.deferredInstallPrompt || null;
         window.__storeInstallPrompt = null;
+        setInstallControlsVisible(Boolean(this.deferredInstallPrompt));
 
         window.addEventListener('beforeinstallprompt', event => {
             event.preventDefault();
@@ -299,7 +304,7 @@ window.StoreUI = {
               <button type="button" aria-label="Buscar diseños" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-search"></i></button>
               <button type="button" aria-label="Ver favoritos" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="far fa-heart"></i></button>
               <button type="button" aria-label="Compartir tienda" title="Compartir tienda" data-store-share aria-expanded="false" onclick="StoreUI.shareStore(this)"><i class="fas fa-share-alt"></i></button>
-              <button type="button" aria-label="Instalar tienda" title="Instalar tienda" onclick="StoreUI.installStore()"><i class="fas fa-download"></i></button>
+              <button type="button" aria-label="Instalar tienda" title="Instalar tienda" hidden onclick="StoreUI.installStore()"><i class="fas fa-download"></i></button>
               <button type="button" aria-label="Abrir perfil" onclick="StoreApp.abrirMiPerfil()"><i class="fas fa-user"></i></button>
             </div>
           </header>
