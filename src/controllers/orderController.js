@@ -185,7 +185,7 @@ export const createOrder = async (req, res) => {
             ? store.configuracion.notificaciones_modo : 'admin';
         const opticalWhatsAppRequired = store.configuracion?.tipo_negocio === 'optica' && store.configuracion?.modulo_optica === true;
         const whatsappRequired = notificationMode === 'whatsapp' || notificationMode === 'ambos' || opticalWhatsAppRequired;
-        const whatsappDigits = String(contacto.whatsapp || '').replace(/\\D/g, '');
+        const whatsappDigits = String(contacto.whatsapp || '').replace(/\D/g, '');
         if (whatsappRequired && (whatsappDigits.length < 7 || whatsappDigits.length > 15)) {
             return rejectOrder(409, 'La tienda debe configurar un número de WhatsApp válido en su panel antes de recibir pedidos por este canal.', 'order_whatsapp_not_configured');
         }
