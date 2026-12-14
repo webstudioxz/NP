@@ -826,6 +826,88 @@ app.use((req, res, next) => {
     next();
 });
 
+// Enlaces públicos con metadatos sociales renderizados en servidor.
+// Los rastreadores de WhatsApp/Facebook no ejecutan el JavaScript de la tienda.
+function escapeHtmlAttribute(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+}
+
+async function getPublicShareStore(slug) {
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(String(slug || ''))) return null;
+    const { data, error } = await supabase
+        .from('stores')
+        .select('id,nombre,descripcion,icono,configuracion,activa,pausada,estado_pago,fecha_vencimiento')
+        .eq('id', slug)
+        .maybeSingle();
+    if (error || !data || data.activa === false || data.pausada === true || data.estado_pago === 'cancelado') return null;
+    if (isExpiredSubscription(data.fecha_vencimiento, Date.now())) return null;
+    const branding = data.configuracion?.branding || {};
+    const candidates = [branding.booking_hero_image, branding.booking_banner_image, branding.owner_image_url, branding.logo_url, data.icono];
+    let image = '';
+    for (const candidate of candidates) {
+        if (typeof candidate !== 'string' || candidate.length > 2048) continue;
+        try {
+            const parsed = new URL(candidate);
+            if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
+                image = parsed.href;
+                break;
+            }
+        } catch { /* Ignorar imagen no pública o inválida. */ }
+    }
+    return {
+        id: data.id,
+        name: String(data.nombre || 'Negocio').trim().slice(0, 100),
+        description: String(data.descripcion || branding.booking_description || 'Conoce nuestros servicios y reserva tu cita.').trim().slice(0, 200),
+        image: image || new URL('/icons/pacho-optica.png', APP_URL).href
+    };
+}
+
+app.get('/compartir/:slug', async (req, res) => {
+    try {
+        const store = await getPublicShareStore(req.params.slug);
+        if (!store) return res.status(404).send('Esta tienda no está disponible.');
+        const origin = APP_URL || `${req.protocol}://${req.get('host')}`;
+        const storeUrl = new URL('/?tienda=' + encodeURIComponent(store.id), origin).href;
+        const shareUrl = new URL('/compartir/' + encodeURIComponent(store.id), origin).href;
+        const title = escapeHtmlAttribute(store.name);
+        const description = escapeHtmlAttribute(store.description);
+        const image = escapeHtmlAttribute(store.image);
+        const canonical = escapeHtmlAttribute(shareUrl);
+        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+        res.type('html').send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${image}"><meta property="og:image:secure_url" content="${image}"><meta property="og:url" content="${canonical}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${image}"><link rel="canonical" href="${canonical}"><meta http-equiv="refresh" content="0;url=${escapeHtmlAttribute(storeUrl)}"></head><body><p>Abriendo ${title}… <a href="${escapeHtmlAttribute(storeUrl)}">Continuar</a></p><script>location.replace(${JSON.stringify(storeUrl)})</script></body></html>`);
+    } catch (error) {
+        console.error('[Share] No se pudo generar la vista previa:', error?.code || 'SHARE_PREVIEW_ERROR');
+        res.status(500).send('No se pudo abrir el enlace.');
+    }
+});
+
+app.get('/manifest/:slug.webmanifest', async (req, res) => {
+    try {
+        const store = await getPublicShareStore(req.params.slug);
+        if (!store) return res.status(404).json({ error: 'Tienda no disponible' });
+        const startUrl = '/?tienda=' + encodeURIComponent(store.id);
+        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+        res.type('application/manifest+json').json({
+            id: startUrl,
+            name: store.name,
+            short_name: store.name.slice(0, 24),
+            description: store.description,
+            start_url: startUrl,
+            scope: '/',
+            display: 'standalone',
+            background_color: '#fbf5f1',
+            theme_color: '#76213f',
+            lang: 'es',
+            icons: [{ src: store.image, sizes: 'any', purpose: 'any' }]
+        });
+    } catch (error) {
+        console.error('[PWA] No se pudo generar el manifest:', error?.code || 'STORE_MANIFEST_ERROR');
+        res.status(500).json({ error: 'No se pudo generar la instalación' });
+    }
+});
+
 // La portada de tienda se sirve con metadatos del dominio configurado.
 app.get('/index.html', (req, res) => sendHtml(res, 'index.html'));
 

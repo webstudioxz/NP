@@ -488,7 +488,7 @@ window.StoreApp = {
             const garantia = StoreUtils.escapeHtml(cfg.garantia?.disponible ? (cfg.garantia.duracion || '12 meses') : 'Sin garantía');
             const envio = StoreUtils.escapeHtml(cfg.envio?.disponible ? `Sí, envío a domicilio (${cfg.envio.tiempo_estimado || '24-48h'})` : 'Solo retiro en tienda');
             const msgWa = encodeURIComponent(
-                [`Hola, estoy interesado en *${p.nombre}*.`, `Precio: ${StoreUI.formatPrice(finalPrice)}`, imageMessageLine, `Tienda: ${window.location.href.split('#')[0]}`].filter(Boolean).join('\n')
+                [`Hola, estoy interesado en *${p.nombre}*.`, `Precio: ${StoreUI.formatPrice(finalPrice)}`, imageMessageLine].filter(Boolean).join('\n')
             );
             const waLink = telefono ? `https://wa.me/${String(telefono).replace(/\D/g, '')}?text=${msgWa}` : null;
 
@@ -691,7 +691,6 @@ window.StoreApp = {
                     serviceImage ? `🖼️ *Fotografía del servicio:* ${serviceImage}` : '🖼️ *Fotografía:* No se ha añadido una URL pública.',
                     '',
                     '💌 *Mensaje:* Por favor, confirma la disponibilidad de esta cita.',
-                    `🔗 *Tienda:* ${window.location.href.split('#')[0]}`,
                     '',
                     '🌷 _Gracias por confiar en nuestro trabajo._'
                 ].join('\n');
@@ -1405,6 +1404,14 @@ window.StoreApp = {
             } catch (e) { throw e; }
 
             this.storeInfo = tiendaResp;
+            const storeManifest = document.querySelector('link[rel="manifest"]');
+            if (storeManifest) storeManifest.href = `/manifest/${encodeURIComponent(this.currentStore)}.webmanifest`;
+            const shareImage = tiendaResp.configuracion?.branding?.booking_hero_image
+                || tiendaResp.configuracion?.branding?.booking_banner_image
+                || tiendaResp.configuracion?.branding?.owner_image_url
+                || tiendaResp.configuracion?.branding?.logo_url
+                || (typeof tiendaResp.icono === 'string' && /^https:\/\//i.test(tiendaResp.icono) ? tiendaResp.icono : '');
+            if (shareImage) document.querySelector('meta[property="og:image"]')?.setAttribute('content', shareImage);
             const seoName = String(tiendaResp.nombre || 'Tienda-FG').trim();
             const seoDescription = String(tiendaResp.descripcion || `Descubre los productos y servicios de ${seoName}.`).trim().slice(0, 160);
             document.title = `${seoName} | Tienda-FG`;
