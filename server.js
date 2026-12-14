@@ -869,7 +869,15 @@ async function getPublicShareStore(slug) {
         storeType: data.configuracion?.tipo === 'reserva' ? 'reserva' : 'venta',
         storeBackground: ['ivory', 'white', 'black'].includes(data.configuracion?.appearance?.store_background)
             ? data.configuracion.appearance.store_background
-            : 'ivory'
+            : 'ivory',
+        // El color del navegador y de la barra inferior debe coincidir con
+        // la superficie inferior visible de cada plantilla.
+        themeColor: data.configuracion?.tipo === 'reserva'
+            ? '#FBF8F2'
+            : (data.configuracion?.appearance?.store_background === 'black' ? '#191D21' : '#FFFFFF'),
+        pageBackground: data.configuracion?.tipo === 'reserva'
+            ? '#FBF5F1'
+            : (data.configuracion?.appearance?.store_background === 'black' ? '#111315' : (data.configuracion?.appearance?.store_background === 'white' ? '#FFFFFF' : '#F5F1E8'))
     };
 }
 
@@ -960,8 +968,8 @@ app.get('/manifest/:slug.webmanifest', async (req, res) => {
             start_url: startUrl,
             scope: '/',
             display: 'standalone',
-            background_color: '#fbf5f1',
-            theme_color: '#76213f',
+            background_color: store.pageBackground,
+            theme_color: store.themeColor,
             lang: 'es',
             icons: [
                 { src: `/store-app-icon/${encodeURIComponent(store.id)}-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -3057,7 +3065,7 @@ app.get('/', async (req, res) => {
                 : `store-sales-template store-theme-${store.storeBackground}`;
             html = html.replace('<body>', `<body class="${initialBodyClasses}" data-store-type="${store.storeType}">`);
             html = html.replace('content="Compra los mejores productos con calma y consciencia."', `content="${escapeHtmlAttribute(store.description)}"`);
-            html = html.replace('<meta name="theme-color" content="#0C2D48">', `<meta name="theme-color" content="${store.storeType === 'reserva' ? '#76213f' : '#0C2D48'}">`);
+            html = html.replace('<meta name="theme-color" content="#0C2D48">', `<meta name="theme-color" content="${store.themeColor}">`);
             html = html.replace('<meta property="og:title" content="Tienda-fg - Calidad y Confianza">', `<meta property="og:title" content="${escapeHtmlAttribute(store.storeTitle)}">`);
             html = html.replace('<meta property="og:description" content="Compra los mejores productos con calma y consciencia.">', `<meta property="og:description" content="${escapeHtmlAttribute(store.description)}">`);
             html = html.replace('<meta property="og:image" content="/icons/store-default.png">', `<meta property="og:image" content="${escapeHtmlAttribute(store.image)}">`);
