@@ -858,7 +858,7 @@ async function getPublicShareStore(slug) {
     // La portada es la imagen principal; el endpoint PWA la ajusta completa
     // a un lienzo cuadrado sin recortarla.
     const image = publicImage([branding.booking_hero_image, branding.booking_banner_image, branding.owner_image_url, branding.logo_url, data.icono]) || new URL('/icons/store-default.png', APP_URL).href;
-    const adminIcon = publicImage([branding.logo_url, data.icono, branding.owner_image_url]) || new URL('/icons/store-default.png', APP_URL).href;
+    const adminIcon = image;
     return {
         id: data.id,
         name: (String(branding.pwa_name || '').trim() || String(data.nombre || 'Negocio').trim()).slice(0, 100),
@@ -879,7 +879,7 @@ async function getOwnerPanelPwaStore(slug) {
         .select('id,nombre,icono,configuracion').eq('id', slug).maybeSingle();
     if (error || !data) return null;
     const branding = data.configuracion?.branding || {};
-    const candidates = [branding.logo_url, data.icono, branding.owner_image_url];
+    const candidates = [branding.booking_hero_image, branding.booking_banner_image, branding.owner_image_url, branding.logo_url, data.icono];
     let adminIcon = new URL('/icons/store-default.png', APP_URL).href;
     for (const candidate of candidates) {
         if (typeof candidate !== 'string' || candidate.length > 2048) continue;
