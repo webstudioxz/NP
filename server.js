@@ -27,7 +27,7 @@ const __filename = fileURLToPath(import.meta.url);
 let __dirname = path.dirname(__filename);
 
 let PROJECT_ROOT = __dirname;
-if (__dirname.endsWith('/src') || __dirname.endsWith('\\src')) PROJECT_ROOT = path.dirname(__dirname);
+if (__dirname.endsWith('/src') || __dirname.endsWith('\src')) PROJECT_ROOT = path.dirname(__dirname);
 let PUBLIC_PATH = path.join(PROJECT_ROOT, 'public');
 if (!fs.existsSync(PUBLIC_PATH)) {
     const fallback = path.join(process.cwd(), 'public');
@@ -534,7 +534,7 @@ app.use(async (req, res, next) => {
             serializedInput.includes('/etc/passwd') ||
             serializedInput.includes('/etc/shadow') ||
             serializedInput.includes('/proc/self/environ') ||
-            serializedInput.includes('\\\\windows\\system32');
+            serializedInput.includes('\\\\windows\system32');
         const lowerSerializedInput = serializedInput.toLowerCase();
         const hasScriptExecution = lowerSerializedInput.includes('<script') ||
             lowerSerializedInput.includes('javascript:') ||
@@ -1867,7 +1867,7 @@ app.post('/api/reservas', requireSupabaseAuth, checkReservationRateLimit, async 
             ? cfg.notificaciones_modo : 'admin';
         const usesWhatsApp = notificationMode === 'whatsapp' || notificationMode === 'ambos';
         const rawWhatsApp = cfg.datos_bancarios?.whatsapp_confirmacion || cfg.contacto?.telefono || '';
-        const whatsappDigits = String(rawWhatsApp).replace(/\\D/g, '');
+        const whatsappDigits = String(rawWhatsApp).replace(/\D/g, '');
         const whatsappValid = whatsappDigits.length >= 7 && whatsappDigits.length <= 15;
         if (usesWhatsApp && !whatsappValid) {
             return res.status(409).json({
