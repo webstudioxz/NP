@@ -676,26 +676,28 @@
             </div>
         </div>
 
-        <!-- 🚨 Notificaciones (SIN multi-contacto) -->
         <div class="card" id="settingsNotificationsCard">
-            <div class="card-header"><i class="fas fa-bell"></i> Notificaciones</div>
+            <div class="card-header"><i class="fas fa-bell"></i> Notificaciones y contacto del negocio</div>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Modo de notificaciones</label>
+                    <div class="col-lg-6">
+                        <label class="form-label" for="notifModo">Canal para recibir pedidos y reservas</label>
                         <select id="notifModo" class="form-select">
-                            <option value="admin">🔔 Aviso push al panel (requiere confirmación)</option>
-                            <option value="whatsapp">📱 Abrir WhatsApp manualmente (sin aviso push)</option>
-                            <option value="ambos">🔔📱 Aviso al panel + WhatsApp manual</option>
+                            <option value="admin">Aviso push en el panel</option>
+                            <option value="whatsapp">WhatsApp con mensaje preparado</option>
+                            <option value="ambos">Panel y WhatsApp</option>
                         </select>
-                        <small class="text-muted" id="notifHelp">
-                            El pedido siempre queda guardado en el panel.<br>
-                            <strong>Panel:</strong> el dueño recibe un aviso push.<br>
-                            <strong>WhatsApp:</strong> se abre un enlace en el teléfono del cliente; el cliente debe pulsar Enviar. No es un envío automático.
+                        <small class="text-muted d-block mt-2" id="notifHelp">
+                            El registro queda guardado en el panel. WhatsApp se abre con el mensaje preparado y el cliente debe pulsar Enviar; no es un envío automático.
                         </small>
                     </div>
+                    <div class="col-lg-6">
+                        <label class="form-label" for="whatsappBusinessNumber">WhatsApp del negocio</label>
+                        <input id="whatsappBusinessNumber" class="form-control" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+53 5 12345678">
+                        <small class="text-muted d-block mt-2">Número al que llegarán los pedidos o solicitudes de cita. Incluye el prefijo internacional. Puedes cambiarlo cuando lo necesites.</small>
+                    </div>
                 </div>
-                <button class="btn btn-primary mt-3" onclick="guardarNotificaciones()"><i class="fas fa-save me-1"></i> Guardar</button>
+                <button class="btn btn-primary mt-3" type="button" onclick="guardarNotificaciones()"><i class="fas fa-save me-1"></i> Guardar configuración</button>
             </div>
         </div>
 
@@ -1429,7 +1431,7 @@
                 // parte del flujo operativo de una tienda de reservas.
                 if (paymentOptionsSettings) paymentOptionsSettings.style.display = 'none';
                 if (paymentCardTitle) paymentCardTitle.textContent = 'Tasas de Cambio';
-                if (notifHelp) notifHelp.innerHTML = '<strong>Admin:</strong> la reserva llega al panel para que puedas confirmarla.<br><strong>WhatsApp:</strong> notificación de la nueva reserva por WhatsApp.<br><strong>Ambos:</strong> panel + WhatsApp.';
+                if (notifHelp) notifHelp.innerHTML = '<strong>Panel:</strong> recibes un aviso push cuando el navegador tenga las notificaciones activadas.<br><strong>WhatsApp:</strong> al solicitar la cita se abre un mensaje preparado con servicio, fecha, hora y datos del cliente; el cliente debe pulsar Enviar.<br><strong>Ambos:</strong> aviso push y apertura de WhatsApp.';
                 document.getElementById('navIconProductos').className = 'fas fa-concierge-bell';
                 document.getElementById('navTextProductos').innerText = 'Servicios';
                 document.getElementById('navGroupManagement').innerText = 'GESTIÓN DE RESERVAS';
@@ -1469,7 +1471,7 @@
                 document.getElementById('dashboardActivityNote').innerText = 'Pedidos pendientes de atención';
                 if (paymentOptionsSettings) paymentOptionsSettings.style.display = '';
                 if (paymentCardTitle) paymentCardTitle.textContent = 'Tasas y Pagos';
-                if (notifHelp) notifHelp.innerHTML = 'El pedido siempre queda guardado en el panel.<br><strong>Panel:</strong> el dueño recibe un aviso push.<br><strong>WhatsApp:</strong> se abre un enlace en el teléfono del cliente y el cliente debe pulsar Enviar. No es automático.';
+                if (notifHelp) notifHelp.innerHTML = 'El pedido queda guardado en el panel.<br><strong>Panel:</strong> recibes un aviso push cuando el navegador tenga las notificaciones activadas.<br><strong>WhatsApp:</strong> se abre un mensaje preparado en el dispositivo del cliente; el cliente debe pulsar Enviar.';
             }
 
             // 🚨 WhatsApp multi-contacto: SOLO si el Admin Central lo activó
@@ -1672,27 +1674,50 @@
 
     function cargarNotificaciones() {
         const cfg = myStore.configuracion || {};
-        const modo = cfg.notificaciones_modo || 'admin';
+        const datos = cfg.datos_bancarios || {};
+        const modo = ['admin', 'whatsapp', 'ambos'].includes(cfg.notificaciones_modo) ? cfg.notificaciones_modo : 'admin';
         const sel = document.getElementById('notifModo');
+        const phone = document.getElementById('whatsappBusinessNumber');
         if (sel) sel.value = modo;
-        // 🚨 Ya no se carga el estado del multi-contacto porque el dueño no puede cambiarlo
+        if (phone) phone.value = datos.whatsapp_confirmacion || cfg.contacto?.telefono || '';
     }
 
     async function guardarNotificaciones() {
         if (!currentUser || !myStore) return;
-        const modo = document.getElementById('notifModo').value;
+        const modo = document.getElementById('notifModo')?.value || 'admin';
+        const phoneInput = document.getElementById('whatsappBusinessNumber');
+        const whatsapp = String(phoneInput?.value || '').trim();
+        const digits = whatsapp.replace(/\\D/g, '');
+        if (whatsapp && (digits.length < 7 || digits.length > 15)) {
+            alert('Introduce un WhatsApp válido con prefijo internacional, entre 7 y 15 dígitos.');
+            phoneInput?.focus();
+            return;
+        }
+        if ((modo === 'whatsapp' || modo === 'ambos') && !whatsapp) {
+            alert('Configura el WhatsApp del negocio para utilizar este canal.');
+            phoneInput?.focus();
+            return;
+        }
+        const datos_bancarios = {
+            ...(myStore.configuracion?.datos_bancarios || {}),
+            whatsapp_confirmacion: whatsapp
+        };
         try {
             const res = await ownerApiFetch('/api/mi-tienda/config', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     owner_id: currentUser?.id || null,
                     slug: myStore.id,
-                    configuracion: { notificaciones_modo: modo } // 🚨 Solo guarda el modo
+                    configuracion: { notificaciones_modo: modo, datos_bancarios }
                 })
             });
             const data = await res.json();
-            if (data.success) { myStore.configuracion = data.configuracion; alert('✅ Guardado'); }
-        } catch { alert('Error'); }
+            if (!res.ok || !data.success) throw new Error(data.error || 'No se pudo guardar la configuración.');
+            myStore.configuracion = data.configuracion;
+            alert('Configuración de notificaciones y WhatsApp guardada.');
+        } catch (error) {
+            alert(error.message || 'No se pudo guardar la configuración.');
+        }
     }
 
     async function cargarAgenteTienda() {
