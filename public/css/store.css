@@ -1174,3 +1174,20 @@ body.modo-reserva .booking-form-note i{margin-top:2px;color:#a58b53}
 @media(prefers-reduced-motion:reduce){
  body.modo-reserva .booking-submit-btn,body.modo-reserva .booking-gallery-thumb{transition:none!important}
 }
+
+
+/* La barra inferior usa la misma superficie que el tema elegido en cada tienda. */
+body.store-sales-template .bottom-nav {
+    background: var(--sales-surface) !important;
+    border-top-color: var(--sales-border) !important;
+    color: var(--sales-text);
+}
+body.store-sales-template.store-theme-black .bottom-nav {
+    background: #191D21 !important;
+    border-top-color: #30363D !important;
+    color: #F3F4F6 !important;
+}
+body.modo-reserva .bottom-nav {
+    background: #FBF8F2 !important;
+    border-top-color: #E8E0D2 !important;
+}
