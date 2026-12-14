@@ -675,7 +675,7 @@ window.StoreApp = {
                     `*Solicitud:* #${data.bookingId || 'pendiente'}`,
                     serviceImage ? `*Imagen del servicio:* ${serviceImage}` : '',
                     `*Tienda:* ${window.location.href.split('#')[0]}`
-                ].filter(Boolean).join('\\n');
+                ].filter(Boolean).join('\n');
                 const whatsappUrl = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
                 if (whatsappWindow && !whatsappWindow.closed) {
                     whatsappWindow.location.href = whatsappUrl;
