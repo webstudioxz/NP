@@ -874,7 +874,11 @@ async function getPublicShareStore(slug) {
         // la superficie inferior visible de cada plantilla.
         themeColor: data.configuracion?.tipo === 'reserva'
             ? '#FBF8F2'
-            : (data.configuracion?.appearance?.store_background === 'black' ? '#191D21' : '#FFFFFF'),
+            : (data.configuracion?.appearance?.store_background === 'black'
+                ? '#191D21'
+                : (data.configuracion?.appearance?.store_background === 'ivory' || !data.configuracion?.appearance?.store_background
+                    ? '#FFFEFA'
+                    : '#FFFFFF')),
         pageBackground: data.configuracion?.tipo === 'reserva'
             ? '#FBF5F1'
             : (data.configuracion?.appearance?.store_background === 'black' ? '#111315' : (data.configuracion?.appearance?.store_background === 'white' ? '#FFFFFF' : '#F5F1E8'))
