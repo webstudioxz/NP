@@ -1385,8 +1385,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
 #editarTiendaModal #editConfigCompleta{width:100%;max-width:100%;overflow:auto}
 #editarTiendaModal .modal-footer .btn{min-height:42px}
 @media(max-width:1100px){
- #editarTiendaModal .modal-body{grid-template-columns:minmax(0,1fr) 280px;gap:12px;padding-right:14px}
- #editarTiendaModal .edit-admin-preview{padding:10px}
+ #editarTiendaModal .modal-body{grid-template-columns:minmax(0,1fr);gap:12px;padding-right:14px}
+ #editarTiendaModal .edit-admin-preview{position:static;width:100%;max-width:620px;margin:0 auto;padding:10px}
 }
 @media(max-width:820px){
  #editarTiendaModal{--editor-side:0px}
@@ -4309,6 +4309,7 @@ function montarDisenoReferenciaEditorTienda() {
     ['editNombre','editTagline','editDescripcion','editLogoUrl','editCategorias'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', update);
     });
+    modal.__updateStorePreview = update;
     update();
 }
 
@@ -4360,7 +4361,10 @@ async function abrirEditarTienda(slug) {
         });
 
         montarDisenoReferenciaEditorTienda();
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('editarTiendaModal')).show();
+        const editorModal = document.getElementById('editarTiendaModal');
+        editorModal.__updateStorePreview?.();
+        editorModal.querySelector('.edit-store-tabs a[data-editor-tab]')?.click();
+        bootstrap.Modal.getOrCreateInstance(editorModal).show();
     } catch { showToast('❌ Error cargando tienda', 'error'); }
 }
 

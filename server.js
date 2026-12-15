@@ -2388,6 +2388,58 @@ app.get('/api/admin/tiendas/:id', requireOwnerOrAdmin, async (req, res) => {
     }
 });
 
+
+app.put('/api/admin/tiendas/:id', requireOwnerOrAdmin, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    try {
+        if (req.isAdminSession !== true) {
+            return res.status(403).json({ success: false, error: 'Solo el Administrador Central puede editar la configuración integral.' });
+        }
+        const storeId = String(req.params.id || '').trim();
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) {
+            return res.status(400).json({ success: false, error: 'Identificador de tienda inválido.' });
+        }
+        if (typeof body.nombre !== 'string' || !body.nombre.trim() || body.nombre.trim().length > 120) {
+            return res.status(400).json({ success: false, error: 'El nombre de la tienda es obligatorio y debe tener como máximo 120 caracteres.' });
+        }
+        if (body.configuracion !== undefined && (!body.configuracion || typeof body.configuracion !== 'object' || Array.isArray(body.configuracion))) {
+            return res.status(400).json({ success: false, error: 'La configuración debe ser un objeto válido.' });
+        }
+        if (body.categorias !== undefined && (!Array.isArray(body.categorias) || body.categorias.length > 100 || body.categorias.some(item => typeof item !== 'string' || item.length > 80))) {
+            return res.status(400).json({ success: false, error: 'La lista de categorías no es válida.' });
+        }
+        const { data: current, error: readError } = await getAccessibleStore(req, storeId, 'id, nombre, icono, descripcion, categorias, configuracion');
+        if (readError) throw readError;
+        if (!current) return res.status(404).json({ success: false, error: 'Tienda no encontrada.' });
+
+        const incomingConfig = body.configuracion || {};
+        if (incomingConfig.tipo !== undefined && !['tienda', 'reserva'].includes(incomingConfig.tipo)) {
+            return res.status(400).json({ success: false, error: 'Modalidad de tienda inválida.' });
+        }
+        const configuracion = deepMerge(current.configuracion || {}, incomingConfig);
+        if (configuracion.horario && configuracion.horario.dias !== undefined) {
+            configuracion.horario.dias = normalizeDias(configuracion.horario.dias);
+        }
+        const updates = {
+            nombre: body.nombre.trim(),
+            icono: typeof body.icono === 'string' ? body.icono.trim().slice(0, 12) : current.icono,
+            descripcion: typeof body.descripcion === 'string' ? body.descripcion.trim().slice(0, 2000) : current.descripcion,
+            categorias: Array.isArray(body.categorias) ? body.categorias.map(item => item.trim()).filter(Boolean) : current.categorias,
+            configuracion,
+            updated_at: new Date()
+        };
+        const { data: updated, error: updateError } = await supabase.from('stores').update(updates)
+            .eq('id', storeId).select('id, nombre, icono, descripcion, categorias, configuracion').maybeSingle();
+        if (updateError) throw updateError;
+        if (!updated) return res.status(404).json({ success: false, error: 'No se pudo encontrar la tienda para guardar los cambios.' });
+        return res.json({ success: true, ...updated });
+    } catch (error) {
+        console.error('[Admin tiendas] Error guardando configuración:', error?.code || 'STORE_UPDATE_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudieron guardar los cambios de la tienda.' });
+    }
+});
+
 app.post('/api/superadmin/extender/:id', async (req, res) => {
     try {
         const { data: store, error: readError } = await supabase.from('stores').select('id,fecha_vencimiento').eq('id', req.params.id).maybeSingle();
