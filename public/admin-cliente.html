@@ -1486,6 +1486,45 @@
         currentUser = session?.user || null;
         const urlParams = new URLSearchParams(window.location.search);
         const tiendaSlug = urlParams.get('tienda');
+
+        // La sesión central debe elegir una tienda antes de entrar al panel individual.
+        // La lista procede de la API autenticada y cada operación vuelve a validar permisos.
+        if (hasCentralSession && !tiendaSlug) {
+            const loader = document.getElementById('loader');
+            try {
+                const response = await ownerApiFetch('/api/mis-tiendas', { cache: 'no-store' });
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || 'No se pudieron consultar las tiendas autorizadas.');
+                }
+                const stores = Array.isArray(result.stores) ? result.stores : [];
+                if (!stores.length) {
+                    loader.innerHTML = '<div class="alert alert-info">No hay negocios disponibles para administrar.</div><a class="btn btn-outline-primary" href="/admin">Volver a Administración Central</a>';
+                    return;
+                }
+                loader.innerHTML = `
+                    <section style="width:min(520px,92vw);padding:28px;background:#fff;border:1px solid #DCEBF7;border-radius:18px;box-shadow:0 18px 48px rgba(12,45,72,.12);">
+                        <h2 style="font:800 1.25rem 'Plus Jakarta Sans',sans-serif;color:#0C2D48;margin:0 0 8px;">Seleccionar negocio</h2>
+                        <p style="color:#64748b;margin:0 0 18px;">Elige el negocio cuyo panel deseas administrar.</p>
+                        <label for="centralStoreSelect" style="display:block;font-weight:700;color:#16324F;margin-bottom:8px;">Negocio</label>
+                        <select id="centralStoreSelect" class="form-select" style="min-height:46px;border-radius:10px;">
+                            ${stores.map(store => `<option value="${escapeHtml(store.id)}">${escapeHtml(store.nombre || store.id)}${store.admin_managed ? ' · Administración central' : ''}</option>`).join('')}
+                        </select>
+                        <button id="centralStoreContinue" type="button" class="btn btn-primary w-100 mt-3" style="min-height:46px;border-radius:10px;font-weight:700;">Abrir panel del negocio</button>
+                        <a class="d-block text-center mt-3" href="/admin">Volver a Administración Central</a>
+                    </section>`;
+                document.getElementById('centralStoreContinue').addEventListener('click', () => {
+                    const selectedStore = document.getElementById('centralStoreSelect').value;
+                    if (!selectedStore) return;
+                    window.location.href = `/admin-cliente?tienda=${encodeURIComponent(selectedStore)}`;
+                });
+            } catch (error) {
+                console.error('[AdminCliente] No se pudo cargar el selector de negocios:', error);
+                loader.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message || 'No se pudieron cargar los negocios.')}</div><a class="btn btn-outline-primary" href="/admin">Volver a Administración Central</a>`;
+            }
+            return;
+        }
+
         try {
             let storeData = null;
             if (tiendaSlug) {
