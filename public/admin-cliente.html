@@ -481,6 +481,21 @@
         }
         @media (prefers-reduced-motion:reduce) { .panel-back-btn { transition:none !important; } }
     </style>
+<style id="business-settings-visual-system">
+:root{--business-navy:#0C2D48;--business-blue:#0284C7;--business-border:#DCEBF7;--business-ink:#16324F}
+#view-settings.settings-layout{gap:18px;background:transparent}
+#view-settings>.page-header h1{font-family:'Plus Jakarta Sans',sans-serif;color:var(--business-navy);font-weight:800}
+#view-settings>.card{border:1px solid var(--business-border)!important;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 22px rgba(12,45,72,.055)!important}
+#view-settings .card-header{min-height:58px;padding:17px 21px;background:linear-gradient(180deg,#fff,#F7FBFE);border-bottom:1px solid var(--business-border);color:var(--business-navy);font:800 .94rem 'Plus Jakarta Sans',sans-serif}
+#view-settings .card-header>i{color:var(--business-blue)}
+#view-settings .card-body{padding:21px}
+#view-settings .form-label{color:var(--business-ink);font:700 .8rem 'Plus Jakarta Sans',sans-serif}
+#view-settings .form-control,#view-settings .form-select{min-height:44px;border:1px solid #CFE0EE;border-radius:10px;color:var(--business-ink);box-shadow:none}
+#view-settings .form-control:focus,#view-settings .form-select:focus{border-color:var(--business-blue);box-shadow:0 0 0 3px rgba(2,132,199,.12)}
+#view-settings .btn-primary{background:var(--business-blue);border-color:var(--business-blue);border-radius:10px;font-weight:800}
+#view-settings .info-row{border-bottom-color:#EAF1F7}
+@media(max-width:767px){#view-settings.settings-layout{grid-template-columns:minmax(0,1fr)}#view-settings>.card{grid-column:1/-1!important}#view-settings .card-body{padding:16px}}
+</style>
 </head>
 <body>
 
