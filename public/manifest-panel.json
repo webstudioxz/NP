@@ -1,0 +1,20 @@
+{
+  "name": "Panel del propietario - Tienda FG",
+  "short_name": "Mi Panel",
+  "description": "Panel de gestión de tu tienda",
+  "start_url": "/admin-cliente",
+  "scope": "/admin-cliente",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F7FE",
+  "theme_color": "#1E64FF",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/icons/store-default.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
