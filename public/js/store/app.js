@@ -476,8 +476,8 @@ window.StoreApp = {
                     <section class="booking-form-section" aria-labelledby="bookingCustomerLabel">
                         <div class="booking-form-label" id="bookingCustomerLabel"><span class="booking-form-step">03</span><span><strong>Tus datos</strong><small>Los utilizaremos para gestionar tu cita</small></span></div>
                         <div class="booking-customer-fields">
-                            <label class="booking-field"><span>Nombre completo</span><input type="text" id="resNombre" maxlength="60" autocomplete="name" placeholder="Escribe tu nombre" required></label>
-                            <label class="booking-field"><span>Tu WhatsApp</span><input type="tel" id="resTelefono" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="+ código de país y número" required></label>
+                            <label class="booking-field"><span>Nombre completo</span><input type="text" id="resNombre" maxlength="60" autocomplete="name" placeholder="Escribe tu nombre" oninput="StoreApp.limpiarErrorReserva('resNombre')" required></label>
+                            <label class="booking-field"><span>Tu WhatsApp</span><input type="tel" id="resTelefono" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="+ código de país y número" oninput="StoreApp.limpiarErrorReserva('resTelefono')" required></label>
                         </div>
                     </section>
                     <div class="booking-form-summary"><span>Servicio seleccionado</span><strong>${safeName}</strong><span>Precio</span><strong>${StoreUI.formatPrice(finalPrice)}</strong></div>
@@ -569,6 +569,8 @@ window.StoreApp = {
         btn.classList.add('is-selected');
         this.selectedFecha = fechaStr;
         this.selectedTime = null;
+        this.limpiarErrorReserva('fecha');
+        this.limpiarErrorReserva('hora');
         this.cargarSlotsReserva(fechaStr);
     },
 
@@ -612,6 +614,18 @@ window.StoreApp = {
         btn.classList.add('active');
         btn.setAttribute('aria-pressed', 'true');
         this.selectedTime = hora;
+        this.limpiarErrorReserva('hora');
+    },
+
+    limpiarErrorReserva(clave) {
+        document.querySelectorAll('[data-booking-error-for]').forEach(node => {
+            if (node.dataset.bookingErrorFor === clave) node.remove();
+        });
+        const input = document.getElementById(clave);
+        if (input) {
+            input.removeAttribute('aria-invalid');
+            input.style.borderColor = '';
+        }
     },
 
     limpiarErroresReserva() {
