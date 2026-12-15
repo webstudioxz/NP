@@ -963,6 +963,25 @@ app.get('/store-app-icon/:file', async (req, res) => {
     }
 });
 
+// Iconos PNG del manifiesto general: generar ambos tamaños desde el recurso local.
+app.get('/pwa-default-icon/:size.png', async (req, res) => {
+    const size = Number(req.params.size);
+    if (![192, 512].includes(size)) return res.status(404).end();
+    try {
+        const iconPath = path.join(PUBLIC_PATH, 'icons/store-default.png');
+        const imageBuffer = await sharp(iconPath)
+            .resize(size, size, { fit: 'contain', background: '#FFFFFF' })
+            .png()
+            .toBuffer();
+        res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        return res.type('png').send(imageBuffer);
+    } catch (error) {
+        console.error('[PWA] No se pudo generar el icono predeterminado:', error?.code || 'DEFAULT_ICON_ERROR');
+        return res.status(500).end();
+    }
+});
+
 app.get('/manifest/:slug.webmanifest', async (req, res) => {
     try {
         const store = await getPublicShareStore(req.params.slug);
