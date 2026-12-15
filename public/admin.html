@@ -1331,6 +1331,10 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
  #editarTiendaModal .edit-admin-preview{position:static}
  #editarTiendaModal .modal-footer{padding:10px 12px}
 }
+
+#editarTiendaModal .edit-editor-section-intro{margin:-7px 0 16px;color:#587086;font-size:.76rem;line-height:1.55}
+#editarTiendaModal .edit-editor-section[hidden]{display:none!important}
+#editarTiendaModal .edit-editor-section:focus-within{border-color:#B8D8EC}
 </style>
 
 
@@ -4160,21 +4164,24 @@ function reorganizarCamposEditorTienda() {
     const oldContact = main.querySelector('#edit-seccion-contacto');
     const oldDesign = main.querySelector('#edit-seccion-diseno');
     const oldMulti = Array.from(main.querySelectorAll('#editAllowMultiStore')).map(el => el.closest('.alert')).find(Boolean);
-    const createSection = (id,title,icon) => {
+    const createSection = (id,title,icon,description) => {
         const section=document.createElement('section');
         section.className='edit-editor-section';
         section.id=id;
         const heading=document.createElement('h4');
         heading.innerHTML='<i class="'+icon+'"></i> '+title;
+        const intro=document.createElement('p');
+        intro.className='edit-editor-section-intro';
+        intro.textContent=description;
         const row=document.createElement('div');
         row.className='row g-3';
-        section.append(heading,row);
+        section.append(heading,intro,row);
         return {section,row};
     };
-    const general=createSection('edit-seccion-general-panel','Información general','fas fa-store');
-    const appearance=createSection('edit-seccion-diseno-panel','Diseño y apariencia','fas fa-palette');
-    const contact=createSection('edit-seccion-contacto-panel','Contacto y pagos','fas fa-address-book');
-    const advanced=createSection('edit-seccion-avanzado-panel','Configuración avanzada','fas fa-sliders-h');
+    const general=createSection('edit-seccion-general-panel','Información general','fas fa-store','Identidad, categoría y modalidad de funcionamiento del negocio.');
+    const appearance=createSection('edit-seccion-diseno-panel','Diseño y apariencia','fas fa-palette','Personaliza la identidad visual que verán los visitantes de la tienda.');
+    const contact=createSection('edit-seccion-contacto-panel','Contacto y pagos','fas fa-address-book','Datos de contacto y medios de pago que se mostrarán a los clientes.');
+    const advanced=createSection('edit-seccion-avanzado-panel','Configuración avanzada','fas fa-sliders-h','Permisos y comportamiento interno de esta tienda.');
     const services=main.querySelector('#edit-seccion-servicios');
     const schedule=main.querySelector('#edit-seccion-horario');
     const fieldIds={
@@ -4303,20 +4310,6 @@ function montarDisenoReferenciaEditorTienda() {
         document.getElementById(id)?.addEventListener('input', update);
     });
     update();
-}
-
-function inicializarNavegacionEditorTienda() {
-    const modal = document.getElementById('editarTiendaModal');
-    if (!modal || modal.dataset.editorNavReady === '1') return;
-    modal.dataset.editorNavReady = '1';
-    modal.querySelectorAll('.edit-store-tabs a').forEach(link => {
-        link.addEventListener('click', event => {
-            event.preventDefault();
-            const target = modal.querySelector(link.getAttribute('href'));
-            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            modal.querySelectorAll('.edit-store-tabs a').forEach(item => item.classList.toggle('active', item === link));
-        });
-    });
 }
 
 async function abrirEditarTienda(slug) {
