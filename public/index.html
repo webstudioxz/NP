@@ -23,6 +23,7 @@
       window.addEventListener('beforeinstallprompt', event => {
         event.preventDefault();
         window.__storeInstallPrompt = event;
+        window.dispatchEvent(new CustomEvent('storeinstallprompt', { detail: event }));
       });
       window.addEventListener('appinstalled', () => {
         window.__storeInstallPrompt = null;
