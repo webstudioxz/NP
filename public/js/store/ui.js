@@ -82,7 +82,13 @@ window.StoreUI = {
     async installStore() {
         const promptEvent = this.deferredInstallPrompt;
         if (!promptEvent) {
-            this.showToast('Chrome todavía no ha ofrecido la instalación de esta tienda. Comprueba que estás usando Chrome y vuelve a intentarlo.', 'warning');
+            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+            const isChrome = /Chrome\//i.test(navigator.userAgent) && !/Edg\//i.test(navigator.userAgent);
+            this.showToast(isIOS
+                ? 'Para instalar esta tienda en iPhone: abre Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.'
+                : isChrome
+                    ? 'Chrome aún no habilitó la instalación automática. Abre el menú ⋮ y comprueba si aparece “Instalar aplicación”. Si solo aparece “Añadir a pantalla de inicio”, la instalación nativa todavía no está disponible.'
+                    : 'Abre esta tienda en Google Chrome para comprobar la opción de instalación.', 'warning');
             return;
         }
 
@@ -143,6 +149,10 @@ window.StoreUI = {
             setInstallControlsVisible(false);
             return;
         }
+
+        // El botón permanece disponible aunque Chrome todavía no haya emitido
+        // beforeinstallprompt; el clic explicará cómo continuar sin crear accesos directos.
+        setInstallControlsVisible(true);
 
         // La invitación puede llegar antes o después de iniciar la tienda.
         // Mantener el mismo estado para ventas y reservas, incluso si el
