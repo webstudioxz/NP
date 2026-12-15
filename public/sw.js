@@ -25,10 +25,19 @@ self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
         await Promise.allSettled(SHELL_ASSETS.map(async (url) => {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000);
             try {
-                const response = await fetch(url, { cache: 'no-cache' });
+                const response = await fetch(url, {
+                    cache: 'no-cache',
+                    signal: controller.signal
+                });
                 if (response.ok) await cache.put(url, response);
-            } catch (_) { /* La precarga no debe bloquear la instalación. */ }
+            } catch (_) {
+                // Un recurso lento o inaccesible no debe bloquear la instalación PWA.
+            } finally {
+                clearTimeout(timeoutId);
+            }
         }));
     })());
 });
