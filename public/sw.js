@@ -124,6 +124,12 @@ self.addEventListener('fetch', (event) => {
     if (request.method !== 'GET') return;
 
     const url = new URL(request.url);
+
+    // El HTML del panel del propietario es privado: nunca debe guardarse
+    // en la caché compartida de la tienda ni de la aplicación principal.
+    // Su Service Worker dedicado responde esa navegación explícitamente.
+    if (url.origin === self.location.origin && request.mode === 'navigate' && url.pathname === '/admin-cliente') return;
+
     if (url.origin !== self.location.origin) {
         if (['image', 'style', 'script', 'font'].includes(request.destination)) event.respondWith(cacheExternalStoreAsset(request, event.clientId));
         return;
