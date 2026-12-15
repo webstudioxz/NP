@@ -1238,6 +1238,40 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
 @media(prefers-reduced-motion:reduce){.sidebar,.nav-item,.card,.btn{transition:none!important}}
 </style>
 
+
+<style id="central-store-editor-approved">
+#editarTiendaModal{padding:0!important}
+#editarTiendaModal .modal-dialog{width:100%;max-width:none;height:100%;margin:0}
+#editarTiendaModal .modal-content{height:100vh;min-height:100vh;border:0;border-radius:0;background:#F4F9FD;overflow:hidden}
+#editarTiendaModal .modal-header{min-height:62px;padding:12px 26px;background:#fff;border-bottom:1px solid #DCEBF7}
+#editarTiendaModal .modal-header h5{color:#0C2D48!important;font:800 1rem 'Plus Jakarta Sans',sans-serif}
+#editarTiendaModal .modal-header .btn-close{filter:none}
+#editarTiendaModal .modal-body{overflow-y:auto;padding:18px 24px 28px;background:#F4F9FD}
+#editarTiendaModal .modal-footer{position:sticky;bottom:0;z-index:4;padding:12px 24px;background:#fff;border-top:1px solid #DCEBF7}
+#editarTiendaModal .edit-store-identity{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+#editarTiendaModal .edit-store-mark{width:58px;height:58px;display:grid;place-items:center;flex:0 0 58px;border:1px solid #DCEBF7;border-radius:15px;background:#fff;color:#0284C7;font-size:1.45rem}
+#editarTiendaModal .edit-store-identity h3{margin:0;color:#0C2D48;font:800 1.25rem 'Plus Jakarta Sans',sans-serif}
+#editarTiendaModal .edit-store-identity p{margin:3px 0 0;color:#587086;font-size:.82rem}
+#editarTiendaModal .edit-store-tabs{display:flex;gap:7px;overflow-x:auto;margin:0 0 18px;padding:0 0 10px;border-bottom:1px solid #DCEBF7}
+#editarTiendaModal .edit-store-tabs a{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 14px;border:1px solid #DCEBF7;border-radius:10px;background:#EAF2FA;color:#0C2D48;text-decoration:none;font-size:.82rem;font-weight:750}
+#editarTiendaModal .edit-store-tabs a:first-child{background:#0284C7;border-color:#0284C7;color:#fff}
+#editarTiendaModal .form-section,#editarTiendaModal .modal-body>.row.g-3{background:#fff;border:1px solid #DCEBF7;border-radius:14px;box-shadow:0 4px 15px rgba(12,45,72,.045)}
+#editarTiendaModal .form-section{padding:18px 20px}
+#editarTiendaModal .modal-body>.row.g-3,#editarTiendaModal .edit-store-panel>.row.g-3{padding:20px;margin:0 0 18px!important}
+#editarTiendaModal .form-section-title{color:#0C2D48;font:800 .88rem 'Plus Jakarta Sans',sans-serif}
+#editarTiendaModal .form-label{color:#16324F;font-weight:700}
+#editarTiendaModal .form-control,#editarTiendaModal .form-select{min-height:42px;border:1px solid #CFE0EE;border-radius:9px}
+#editarTiendaModal #editConfigAvanzada{background:#fff;border:1px solid #DCEBF7;border-radius:13px;padding:16px 18px}
+#editarTiendaModal #editConfigAvanzada summary{color:#0C2D48!important;font-weight:800}
+@media(max-width:767px){
+ #editarTiendaModal .modal-body{padding:14px 12px 22px}
+ #editarTiendaModal .modal-header{padding:12px 15px}
+ #editarTiendaModal .modal-footer{padding:10px 12px}
+ #editarTiendaModal .edit-store-identity h3{font-size:1.05rem}
+ #editarTiendaModal .modal-body>.row.g-3{padding:15px 13px}
+}
+</style>
+
 </head>
 <body>
 
@@ -2021,13 +2055,23 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
 
 <!-- MODAL: EDITAR TIENDA -->
 <div class="modal fade" id="editarTiendaModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-fullscreen">
         <div class="modal-content">
-            <div class="modal-header"><h5 class="fw-bold m-0"><i class="fas fa-edit me-2" style="color:var(--primary);"></i> Editar Tienda</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h5 class="fw-bold m-0"><i class="fas fa-store me-2" style="color:#0284C7;"></i> Gestión de Tienda <span class="fw-normal text-muted">· Administrador Central</span></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
             <div class="modal-body">
                 <input type="hidden" id="editSlug">
+                <div class="edit-store-identity">
+                    <div class="edit-store-mark"><i class="fas fa-store"></i></div>
+                    <div><h3 id="editStoreHeading">Gestión del negocio</h3><p id="editStoreSubheading">Configuración de la tienda seleccionada</p></div>
+                </div>
+                <nav class="edit-store-tabs" aria-label="Secciones de gestión">
+                    <a href="#edit-seccion-general"><i class="fas fa-store"></i> Información general</a>
+                    <a href="#edit-seccion-horario"><i class="far fa-calendar-alt"></i> Horarios y reservas</a>
+                    <a href="#edit-seccion-contacto"><i class="fas fa-address-book"></i> Contacto y pagos</a>
+                    <a href="#edit-seccion-avanzado"><i class="fas fa-sliders-h"></i> Funciones avanzadas</a>
+                </nav>
 
-                <div class="alert alert-info py-2 mb-4" style="font-size:0.85rem;">
+                <div class="alert alert-info py-2 mb-4" id="edit-seccion-general" style="font-size:0.85rem;">
                     <i class="fas fa-info-circle me-1"></i> Puedes cambiar el tipo de tienda sin perder los datos existentes.
                 </div>
 
@@ -2069,8 +2113,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     </div>
                 </div>
 
-                <div class="form-section">
-                    <div class="form-section-title"><i class="fas fa-calendar-day"></i> Días laborables y Horario</div>
+                <div class="form-section" id="edit-seccion-horario">
+                    <div class="form-section-title"><i class="fas fa-calendar-day"></i> Horarios y disponibilidad</div>
                     <div class="mb-2" id="editDiasLaborables">
                         <label class="form-label d-block mb-2">Días que abre</label>
                         <div class="d-flex flex-wrap gap-2">
@@ -2090,8 +2134,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     </div>
                 </div>
 
-                <hr class="my-4">
-
+                <div class="edit-store-panel" id="edit-seccion-contacto">
+                    <div class="edit-store-panel-title"><i class="fas fa-address-book me-2"></i> Información comercial, contacto y pagos</div>
                 <div class="row g-3">
                     <div class="col-md-8"><label class="form-label">Nombre Comercial *</label><input type="text" id="editNombre" class="form-control"></div>
                     <div class="col-md-4"><label class="form-label">Icono</label><input type="text" id="editIcono" class="form-control" maxlength="4" placeholder="🏬"></div>
@@ -2114,8 +2158,10 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     </div>
                     <div class="col-12"><label class="form-label">Frase de identidad</label><input type="text" id="editTagline" class="form-control" maxlength="100" placeholder="Descripción corta de la tienda"></div>
                 </div>
+                </div>
 
                 <details class="mt-4" id="editConfigAvanzada">
+                    <span id="edit-seccion-avanzado"></span>
                     <summary class="fw-bold" style="cursor:pointer;color:var(--primary);">Configuración completa de la tienda</summary>
                     <p class="small text-muted mt-2 mb-2">Permite revisar y editar todas las claves de configuración, incluidas las específicas de ventas, reservas y futuras funciones. Los campos del formulario superior se aplican sobre esta configuración sin eliminar claves desconocidas.</p>
                     <textarea id="editConfigCompleta" class="form-control font-monospace" rows="14" spellcheck="false" style="font-size:.78rem;"></textarea>
@@ -3741,6 +3787,8 @@ function renderTiendas() {
             <td data-label="Productos" class="text-center"><span class="fw-bold">${t.productos_count || 0}</span></td>
             <td data-label="Estado">${estadoBadgeTienda(t)}</td>
             <td data-label="Acciones" class="text-end">
+                <div class="d-flex justify-content-end align-items-center gap-1 flex-wrap">
+                <button class="btn btn-sm btn-outline-primary" type="button" onclick="abrirEditarTienda(${storeIdArg})" title="Abrir gestión completa"><i class="fas fa-sliders-h me-1"></i> Gestionar</button>
                 <div class="dropdown">
                     <button class="btn-icon dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" aria-expanded="false" title="Acciones">
                         <i class="fas fa-ellipsis-v"></i>
@@ -3767,6 +3815,7 @@ function renderTiendas() {
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item text-danger" onclick="eliminarTienda(${storeIdArg}, ${storeNameArg})"><i class="fas fa-trash"></i> Eliminar tienda</a></li>
                     </ul>
+                </div>
                 </div>
             </td>
         </tr>
@@ -3959,6 +4008,8 @@ async function abrirEditarTienda(slug) {
         document.getElementById('editConfigAvanzada').open = false;
 
         document.getElementById('editSlug').value = s.id;
+        document.getElementById('editStoreHeading').textContent = s.nombre || 'Gestión del negocio';
+        document.getElementById('editStoreSubheading').textContent = `${s.id} · ${cfg.tipo === 'reserva' ? 'Sistema de reservas' : 'Tienda de ventas'} · ${s.owner_email || 'Propietario sin correo asociado'}`;
         document.getElementById('editNombre').value = s.nombre || '';
         document.getElementById('editIcono').value = s.icono || '🏬';
         document.getElementById('editLogoUrl').value = cfg.branding?.logo_url || '';
