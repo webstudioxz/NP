@@ -4,7 +4,7 @@
 // Nunca almacena operaciones POST/PUT/PATCH/DELETE ni datos privados.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v40';
+const CACHE_NAME = 'tienda-fg-v41';
 const STORE_ASSET_CACHE_NAME = 'tienda-fg-store-assets-v1';
 const SHELL_ASSETS = [
     '/css/store.css?v=20261214-direct-store-entry-1',
@@ -12,7 +12,7 @@ const SHELL_ASSETS = [
     '/js/store/utils.js?v=20261205-1',
     '/js/store/api.js?v=20261210-catalog-fresh-1',
     '/js/store/cart.js?v=20261205-2',
-    '/js/store/ui.js?v=20261215-install-button-1',
+    '/js/store/ui.js?v=20261215-store-install-recovery-2',
     '/js/store/app.js?v=20261215-install-button-1',
     '/js/store/offline-mode.js?v=20261214-offline-1',
     '/js/store/agent-chat.js?v=20261210-storefront-agent-1',

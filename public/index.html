@@ -17,6 +17,17 @@
     <meta name="twitter:description" content="Compra los mejores productos con calma y consciencia.">
     <meta name="twitter:image" content="/icons/store-default.png">
     <meta property="og:image" content="/icons/store-default.png">
+    <script>
+      // Capturar la invitación antes de que carguen los scripts diferidos.
+      window.__storeInstallPrompt = window.__storeInstallPrompt || null;
+      window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        window.__storeInstallPrompt = event;
+      });
+      window.addEventListener('appinstalled', () => {
+        window.__storeInstallPrompt = null;
+      });
+    </script>
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/icons/store-default.png">
 
@@ -429,7 +440,7 @@
     <script defer src="/js/store/utils.js?v=20261205-1"></script>
     <script defer src="/js/store/api.js?v=20261210-catalog-fresh-1"></script>
     <script defer src="/js/store/cart.js?v=20261205-2"></script>
-    <script defer src="/js/store/ui.js?v=20261215-install-button-1"></script>
+    <script defer src="/js/store/ui.js?v=20261215-store-install-recovery-2"></script>
     <script defer src="/js/store/offline-mode.js?v=20261214-offline-1"></script>
     <script defer src="/js/store/app.js?v=20261215-install-button-1"></script>
     <script defer src="/js/store/agent-chat.js?v=20261210-storefront-agent-1"></script>

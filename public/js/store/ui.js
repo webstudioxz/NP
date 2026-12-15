@@ -7,6 +7,8 @@ window.StoreUI = {
     carouselVisibilityObserver: null,
     isBookingMode: false,
     storeReadOnly: false,
+    deferredInstallPrompt: null,
+
     async shareStore(trigger = null) {
         const slug = StoreApp.currentStore;
         if (!slug) return this.showToast('No se pudo identificar esta tienda.', 'warning');
@@ -77,14 +79,104 @@ window.StoreUI = {
         }
     },
 
-    // No interceptar beforeinstallprompt: Chrome conserva el control del flujo nativo.
-    // Los botones propios se ocultan para evitar ofrecer un segundo método de instalación.
+    async installStore() {
+        const promptEvent = this.deferredInstallPrompt;
+        if (!promptEvent) {
+            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+            const isChrome = /Chrome\//i.test(navigator.userAgent) && !/Edg\//i.test(navigator.userAgent);
+            this.showToast(isIOS
+                ? 'Para instalar esta tienda en iPhone: abre Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.'
+                : isChrome
+                    ? 'Chrome aún no habilitó la instalación automática. Abre el menú ⋮ y comprueba si aparece “Instalar aplicación”. Si solo aparece “Añadir a pantalla de inicio”, la instalación nativa todavía no está disponible.'
+                    : 'Abre esta tienda en Google Chrome para comprobar la opción de instalación.', 'warning');
+            return;
+        }
+
+        this.deferredInstallPrompt = null;
+        let installed = false;
+        const onInstalled = () => { installed = true; };
+        window.addEventListener('appinstalled', onInstalled, { once: true });
+
+        try {
+            // prompt() se ejecuta directamente dentro del gesto del usuario.
+            await promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
+
+            if (choice?.outcome !== 'accepted') {
+                window.removeEventListener('appinstalled', onInstalled);
+                this.showToast('La instalación fue cancelada en el navegador.', 'warning');
+                return;
+            }
+
+            // "accepted" no demuestra que la PWA ya esté instalada.
+            await new Promise(resolve => {
+                if (installed) return resolve();
+                const timer = window.setTimeout(resolve, 10000);
+                window.addEventListener('appinstalled', () => {
+                    window.clearTimeout(timer);
+                    installed = true;
+                    resolve();
+                }, { once: true });
+            });
+
+            if (installed) {
+                this.showToast('Tienda instalada correctamente.');
+            } else {
+                this.showToast('Chrome aceptó la solicitud, pero no confirmó la instalación. Revisa el menú de Chrome antes de volver a intentarlo.', 'warning');
+            }
+        } catch (error) {
+            console.error('[Store PWA] Error durante la instalación:', error);
+            this.showToast('Chrome no pudo completar la instalación. Inténtalo nuevamente.', 'warning');
+        } finally {
+            window.removeEventListener('appinstalled', onInstalled);
+        }
+    },
+
+    installBookingStore() { return this.installStore(); },
+
     initBookingInstall() {
-        document.querySelectorAll(
-            '[data-store-install], .booking-header-actions button[aria-label="Instalar tienda"]'
-        ).forEach(button => {
-            button.hidden = true;
-            button.removeAttribute('onclick');
+        const setInstallControlsVisible = visible => {
+            document.querySelectorAll(
+                '[data-store-install], .booking-header-actions button[aria-label="Instalar tienda"]'
+            ).forEach(button => {
+                button.hidden = !visible;
+            });
+        };
+
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true;
+        if (isStandalone) {
+            setInstallControlsVisible(false);
+            return;
+        }
+
+        // El botón permanece disponible aunque Chrome todavía no haya emitido
+        // beforeinstallprompt; el clic explicará cómo continuar sin crear accesos directos.
+        setInstallControlsVisible(true);
+
+        // La invitación puede llegar antes o después de iniciar la tienda.
+        // Mantener el mismo estado para ventas y reservas, incluso si el
+        // encabezado de reservas se crea dinámicamente después del inicio.
+        this.deferredInstallPrompt = window.__storeInstallPrompt || this.deferredInstallPrompt || null;
+        // No ocultar el control si Chrome aún no ha emitido beforeinstallprompt:
+        // el usuario podrá consultar las opciones de instalación del navegador.
+
+        if (this._storeInstallEventsBound) return;
+        this._storeInstallEventsBound = true;
+        window.__storeInstallPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', event => {
+            event.preventDefault();
+            this.deferredInstallPrompt = event;
+            window.__storeInstallPrompt = event;
+            setInstallControlsVisible(true);
+        });
+
+        window.addEventListener('appinstalled', () => {
+            this.deferredInstallPrompt = null;
+            window.__storeInstallPrompt = null;
+            setInstallControlsVisible(false);
+            this.showToast('Aplicación de la tienda instalada correctamente.');
         });
     },
 
