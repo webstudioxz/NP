@@ -3053,7 +3053,8 @@ app.get('/admin-cliente', async (req, res) => {
         const store = await getOwnerPanelPwaStore(slug);
         if (!store) return res.status(404).send('Esta tienda no está disponible.');
         let html = fs.readFileSync(path.join(PUBLIC_PATH, 'admin-cliente.html'), 'utf8');
-        html = html.replace('</head>', `<link rel="manifest" href="/manifest-admin-cliente/${encodeURIComponent(slug)}.webmanifest"><link rel="apple-touch-icon" href="/store-app-icon/admin-${encodeURIComponent(slug)}-180.png"><meta name="theme-color" content="#F4F7FE"></head>`);
+        html = html.replace('<link rel="manifest" href="/manifest-panel.json">', `<link rel="manifest" href="/manifest-admin-cliente/${encodeURIComponent(slug)}.webmanifest">`);
+        html = html.replace('</head>', `<link rel="apple-touch-icon" href="/store-app-icon/admin-${encodeURIComponent(slug)}-180.png"></head>`);
         html = html.replace('<title>Mi Panel - Tienda-fg</title>', `<title>${escapeHtmlAttribute(store.storeTitle)} Admin</title>`);
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         return res.type('html').send(html);
