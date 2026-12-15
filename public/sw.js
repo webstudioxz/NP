@@ -48,6 +48,19 @@ self.addEventListener('activate', (event) => {
         // Solo administrar cachés que pertenecen a Tienda FG. No borrar cachés
         // de otras aplicaciones alojadas bajo el mismo origen.
         await Promise.all(keys.filter((key) => key.startsWith('tienda-fg-') && ![CACHE_NAME, STORE_ASSET_CACHE_NAME].includes(key)).map((key) => caches.delete(key)));
+
+        // El panel central es privado y siempre debe venir del servidor.
+        // Eliminar únicamente sus entradas antiguas; conservar el resto del
+        // almacenamiento offline de la tienda y sus recursos.
+        await Promise.all(keys.filter((key) => key.startsWith('tienda-fg-')).map(async (key) => {
+            const cache = await caches.open(key);
+            const requests = await cache.keys();
+            await Promise.all(requests.filter((request) => {
+                const url = new URL(request.url);
+                return url.origin === self.location.origin &&
+                    (url.pathname === '/admin' || url.pathname === '/admin/');
+            }).map((request) => cache.delete(request)));
+        }));
         await self.clients.claim();
     })());
 });
@@ -129,10 +142,15 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(request.url);
 
-    // El HTML del panel del propietario es privado: nunca debe guardarse
-    // en la caché compartida de la tienda ni de la aplicación principal.
-    // Su Service Worker dedicado responde esa navegación explícitamente.
-    if (url.origin === self.location.origin && request.mode === 'navigate' && url.pathname === '/admin-cliente') return;
+    // Ambos paneles administrativos contienen información privada y deben
+    // cargarse siempre desde el servidor, nunca desde la caché offline.
+    // El panel del propietario tiene un SW dedicado; el central usa este SW.
+    if (url.origin === self.location.origin && request.mode === 'navigate' &&
+        (url.pathname === '/admin' || url.pathname === '/admin/' ||
+         url.pathname === '/admin-cliente' || url.pathname.startsWith('/admin-cliente/'))) {
+        event.respondWith(fetch(request, { cache: 'no-store' }));
+        return;
+    }
 
     if (url.origin !== self.location.origin) {
         if (['image', 'style', 'script', 'font'].includes(request.destination)) event.respondWith(cacheExternalStoreAsset(request, event.clientId));
