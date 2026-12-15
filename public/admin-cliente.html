@@ -3279,7 +3279,9 @@ window.AdminPanelPWA = {
         if (!promptEvent) {
             alert(isIOS
                 ? 'Para instalar Admin en iPhone: abre esta página en Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.'
-                : 'Chrome todavía no ha ofrecido la instalación de Admin. No se ha creado ningún acceso directo. Comprueba que estás en Chrome y vuelve a intentarlo.');
+                : /Chrome\//i.test(navigator.userAgent) && !/Edg\//i.test(navigator.userAgent)
+                    ? 'Chrome aún no habilitó la instalación automática. Abre el menú ⋮ y comprueba si aparece “Instalar aplicación”. Si solo aparece “Añadir a pantalla de inicio”, la instalación nativa todavía no está disponible.'
+                    : 'Abre este panel en Google Chrome para comprobar la opción de instalación.');
             return;
         }
 
