@@ -158,7 +158,8 @@ window.StoreUI = {
         // Mantener el mismo estado para ventas y reservas, incluso si el
         // encabezado de reservas se crea dinámicamente después del inicio.
         this.deferredInstallPrompt = window.__storeInstallPrompt || this.deferredInstallPrompt || null;
-        setInstallControlsVisible(Boolean(this.deferredInstallPrompt));
+        // No ocultar el control si Chrome aún no ha emitido beforeinstallprompt:
+        // el usuario podrá consultar las opciones de instalación del navegador.
 
         if (this._storeInstallEventsBound) return;
         this._storeInstallEventsBound = true;
