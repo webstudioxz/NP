@@ -614,18 +614,68 @@ window.StoreApp = {
         this.selectedTime = hora;
     },
 
+    limpiarErroresReserva() {
+        document.querySelectorAll('[data-booking-error-for]').forEach(node => node.remove());
+        document.querySelectorAll('#resNombre, #resTelefono').forEach(input => {
+            input.removeAttribute('aria-invalid');
+            input.style.borderColor = '';
+        });
+    },
+
+    mostrarErrorReserva(clave, mensaje, selector) {
+        const target = document.querySelector(selector);
+        if (!target) return;
+        const error = document.createElement('p');
+        error.dataset.bookingErrorFor = clave;
+        error.setAttribute('role', 'alert');
+        error.style.cssText = 'margin:8px 0 0;color:#B42318;font-size:.88rem;font-weight:600;line-height:1.4;';
+        error.textContent = mensaje;
+        target.insertAdjacentElement('afterend', error);
+
+        const input = document.getElementById(clave);
+        if (input) {
+            input.setAttribute('aria-invalid', 'true');
+            input.style.borderColor = '#B42318';
+        }
+    },
+
     async enviarReserva(productoId) {
         if (window.StoreOffline && !window.StoreOffline.requireConnection('solicitar una reserva')) return;
         if (navigator.onLine === false) return;
+
+        this.limpiarErroresReserva();
         const fecha = this.selectedFecha;
         const hora = this.selectedTime;
         const nombre = document.getElementById('resNombre')?.value?.trim() || '';
         const telefono = document.getElementById('resTelefono')?.value?.trim() || '';
-        if (!fecha) return StoreUI.showToast('Selecciona una fecha.', 'error');
-        if (!hora) return StoreUI.showToast('Selecciona un horario disponible.', 'error');
-        if (nombre.length < 2) return StoreUI.showToast('Escribe tu nombre completo.', 'error');
-        if (!telefono || !/^[+0-9().\s-]{7,20}$/.test(telefono) || telefono.replace(/\D/g, '').length < 7 || telefono.replace(/\D/g, '').length > 15) {
-            return StoreUI.showToast('Introduce un número de WhatsApp válido.', 'error');
+        const errores = [];
+
+        if (!fecha) {
+            this.mostrarErrorReserva('fecha', 'Selecciona una fecha para continuar.', '#calendarioDias');
+            errores.push({ selector: '#calendarioDias' });
+        }
+        if (!hora) {
+            this.mostrarErrorReserva('hora', 'Selecciona un horario disponible.', '#slotsReserva');
+            errores.push({ selector: '#slotsReserva' });
+        }
+        if (nombre.length < 2) {
+            this.mostrarErrorReserva('resNombre', 'Escribe tu nombre completo (mínimo 2 caracteres).', '#resNombre');
+            errores.push({ selector: '#resNombre' });
+        }
+        const telefonoValido = /^[+0-9().\\s-]{7,20}$/.test(telefono) &&
+            telefono.replace(/\\D/g, '').length >= 7 &&
+            telefono.replace(/\\D/g, '').length <= 15;
+        if (!telefonoValido) {
+            this.mostrarErrorReserva('resTelefono', 'Introduce un WhatsApp válido con código de país y número.', '#resTelefono');
+            errores.push({ selector: '#resTelefono' });
+        }
+
+        if (errores.length) {
+            const primero = document.querySelector(errores[0].selector);
+            primero?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (primero?.matches('input')) primero.focus({ preventScroll: true });
+            StoreUI.showToast('Revisa los campos marcados para completar tu reserva.', 'error');
+            return;
         }
 
         const mode = ['admin', 'whatsapp', 'ambos'].includes(this.storeConfig?.notificaciones_modo)
