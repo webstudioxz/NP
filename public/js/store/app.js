@@ -1540,6 +1540,7 @@ const iniciarEscaparate = () => {
     window.__storefrontInitialized = true;
     window.__storefrontReady = StoreApp.init().catch(error => {
         console.error('[StoreApp] Error crítico al iniciar el escaparate:', error);
+        document.documentElement.classList.remove('store-loading');
         StoreApp.showEmptyProducts('No se pudo iniciar la tienda. Recarga la página e inténtalo nuevamente.');
     });
     return window.__storefrontReady;
