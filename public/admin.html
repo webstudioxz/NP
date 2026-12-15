@@ -1182,6 +1182,18 @@
 #crearTiendaModal .btn-primary,#editarTiendaModal .btn-primary{background:var(--business-blue);border-color:var(--business-blue);border-radius:10px;padding:11px 20px;font-weight:800}
 #crearTiendaModal .btn-secondary,#editarTiendaModal .btn-secondary{border-radius:10px;padding:11px 20px}
 @media(max-width:767px){#crearTiendaModal .modal-dialog,#editarTiendaModal .modal-dialog{max-width:100%;margin:0;min-height:100%}#crearTiendaModal .modal-content,#editarTiendaModal .modal-content{min-height:100vh;border-radius:0}#crearTiendaModal .modal-body,#editarTiendaModal .modal-body{padding:16px}#crearTiendaModal .form-section,#editarTiendaModal .form-section{padding:17px 15px}}
+
+/* El editor existente también recibe el sistema visual, aunque sus campos no estén todos dentro de .form-section. */
+#editarTiendaModal .modal-header h5{display:flex;align-items:center;gap:8px}
+#editarTiendaModal .modal-body>.row.g-3{padding:22px 24px;margin:0 0 18px!important;background:#fff;border:1px solid var(--business-border);border-radius:16px;box-shadow:0 5px 18px rgba(12,45,72,.045)}
+#editarTiendaModal .modal-body>.row.g-3:first-of-type{padding:18px 20px}
+#editarTiendaModal .modal-body>.alert{border:1px solid var(--business-border);border-radius:13px;background:#fff;color:var(--business-ink);padding:14px 18px}
+#editarTiendaModal .modal-body>.alert[style*="background:#F8FAFF"]{background:#fff!important}
+#editarTiendaModal .modal-body>hr{display:none}
+#editarTiendaModal #editConfigAvanzada{display:block;padding:18px 20px;border:1px solid var(--business-border);border-radius:14px;background:#fff}
+#editarTiendaModal #editConfigAvanzada summary{color:var(--business-navy)!important;font-family:'Plus Jakarta Sans',sans-serif}
+#editarTiendaModal .dia-chip{border-color:var(--business-border)}
+@media(max-width:767px){#editarTiendaModal .modal-body>.row.g-3{padding:16px 14px;margin-bottom:14px!important}}
 </style>
 </head>
 <body>
