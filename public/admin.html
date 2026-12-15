@@ -4360,7 +4360,6 @@ async function abrirEditarTienda(slug) {
         });
 
         montarDisenoReferenciaEditorTienda();
-        inicializarNavegacionEditorTienda();
         bootstrap.Modal.getOrCreateInstance(document.getElementById('editarTiendaModal')).show();
     } catch { showToast('❌ Error cargando tienda', 'error'); }
 }

@@ -2361,6 +2361,33 @@ app.get('/api/superadmin/tiendas', async (req, res) => {
     } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
+// Recupera una tienda individual para el editor del Admin Central.
+// La autorización se valida antes de consultar y la sesión central puede
+// acceder a tiendas administradas; los propietarios solo a su propia tienda.
+app.get('/api/admin/tiendas/:id', requireOwnerOrAdmin, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    try {
+        const storeId = String(req.params.id || '').trim();
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) {
+            return res.status(400).json({ success: false, error: 'Identificador de tienda inválido.' });
+        }
+        const { data: store, error } = await getAccessibleStore(req, storeId, '*');
+        if (error) throw error;
+        if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada o sin permisos de acceso.' });
+
+        let ownerEmail = null;
+        if (store.owner_id) {
+            const { data: owner, error: ownerError } = await supabase.auth.admin.getUserById(store.owner_id);
+            if (ownerError) throw ownerError;
+            ownerEmail = owner?.user?.email || null;
+        }
+        return res.json({ ...store, owner_email: ownerEmail });
+    } catch (error) {
+        console.error('[Admin tiendas] Error recuperando tienda:', error?.code || 'STORE_READ_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudo cargar la configuración de la tienda.' });
+    }
+});
+
 app.post('/api/superadmin/extender/:id', async (req, res) => {
     try {
         const { data: store, error: readError } = await supabase.from('stores').select('id,fecha_vencimiento').eq('id', req.params.id).maybeSingle();
