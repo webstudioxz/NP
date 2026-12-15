@@ -1591,8 +1591,10 @@
             console.warn('[App Update] No se pudo comprobar la actualización:', error);
         }
     };
-    // Registrar el SW público de la tienda inmediatamente; no depende de visitar ni instalar Admin.
-    void checkForUpdate();
+    // Esperar a que termine la carga inicial antes de activar o actualizar el SW.
+    // Así evitamos que controllerchange fuerce una recarga durante la evaluación
+    // de instalabilidad PWA y la emisión de beforeinstallprompt en Chrome Android.
+    window.addEventListener('load', checkForUpdate, { once: true });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
     });
