@@ -495,6 +495,19 @@
 #view-settings .btn-primary{background:var(--business-blue);border-color:var(--business-blue);border-radius:10px;font-weight:800}
 #view-settings .info-row{border-bottom-color:#EAF1F7}
 @media(max-width:767px){#view-settings.settings-layout{grid-template-columns:minmax(0,1fr)}#view-settings>.card{grid-column:1/-1!important}#view-settings .card-body{padding:16px}}
+/* El panel activa vistas asignando display:block en línea; restaurar grid al mostrar Configuración sin afectar display:none. */
+#view-settings.settings-layout[style*="display: block"],
+#view-settings.settings-layout[style*="display:block"]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+#view-settings.settings-layout[style*="display: block"]>.page-header,
+#view-settings.settings-layout[style*="display:block"]>.page-header{grid-column:1/-1}
+#view-settings.settings-layout[style*="display: block"]>.card,
+#view-settings.settings-layout[style*="display:block"]>.card{min-width:0;margin:0;border:1px solid var(--business-border)!important;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 22px rgba(12,45,72,.055)!important}
+@media(max-width:767px){
+#view-settings.settings-layout[style*="display: block"],
+#view-settings.settings-layout[style*="display:block"]{grid-template-columns:minmax(0,1fr)}
+#view-settings.settings-layout[style*="display: block"]>.card,
+#view-settings.settings-layout[style*="display:block"]>.card{grid-column:1/-1!important}
+}
 </style>
 </head>
 <body>
