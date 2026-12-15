@@ -17,11 +17,6 @@ const SHELL_ASSETS = [
     '/js/store/offline-mode.js?v=20261214-offline-1',
     '/js/store/agent-chat.js?v=20261210-storefront-agent-1',
     '/js/sentinela-client.js?v=20261211-request-trace-4',
-    '/manifest-admin.json',
-    '/css/admin.css',
-    '/js/admin/api.js',
-    '/js/admin/ui.js',
-    '/js/admin/notifications.js',
     '/js/sentinela-3d.js?v=20261212-brain-scale-10'
 ];
 
