@@ -4225,20 +4225,36 @@ function reorganizarCamposEditorTienda() {
         const target=link.dataset.editorTab;
         main.querySelectorAll('.edit-editor-section, #edit-seccion-servicios, #edit-seccion-horario').forEach(section=>section.hidden=section.id!==target);
         tabs.querySelectorAll('a').forEach(a=>a.classList.toggle('active',a===link));
+        main.closest('.modal-body')?.querySelectorAll('.edit-admin-sidebar a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+target));
         main.querySelector('#'+target)?.scrollIntoView({behavior:'smooth',block:'start'});
       });
     }
     main.querySelectorAll('.edit-editor-section, #edit-seccion-servicios, #edit-seccion-horario').forEach((section,index)=>section.hidden=index!==0);
-    const sideTargets=['edit-seccion-general-panel','edit-seccion-general-panel','edit-seccion-horario','edit-seccion-servicios','edit-seccion-contacto-panel','edit-seccion-diseno-panel'];
-    main.closest('.modal-body')?.querySelectorAll('.edit-admin-sidebar a').forEach((link,index)=>{
-        if(sideTargets[index]) link.setAttribute('href','#'+sideTargets[index]);
-        link.addEventListener('click',event=>{
-            event.preventDefault();
-            const targetId=sideTargets[index];
-            const tab=main.querySelector('.edit-store-tabs a[data-editor-tab="'+targetId+'"]');
-            tab?.click();
-        });
-    });
+    const sidebar=main.closest('.modal-body')?.querySelector('.edit-admin-sidebar');
+    const sideLinks=[
+      ['edit-seccion-general-panel','Información general','fas fa-store'],
+      ['edit-seccion-servicios','Servicios','fas fa-concierge-bell'],
+      ['edit-seccion-horario','Horarios y reservas','far fa-calendar-alt'],
+      ['edit-seccion-diseno-panel','Diseño y apariencia','fas fa-palette'],
+      ['edit-seccion-contacto-panel','Contacto y pagos','fas fa-address-book'],
+      ['edit-seccion-avanzado-panel','Avanzado','fas fa-sliders-h']
+    ];
+    if(sidebar){
+      sidebar.querySelectorAll('a').forEach((link,index)=>{
+        const item=sideLinks[index];
+        if(!item){link.remove();return;}
+        link.href='#'+item[0];
+        link.innerHTML='<i class="'+item[2]+'"></i> '+item[1];
+      });
+      sidebar.addEventListener('click',event=>{
+        const link=event.target.closest('a[href^="#"]');
+        if(!link || !sidebar.contains(link)) return;
+        event.preventDefault();
+        const tab=main.querySelector('.edit-store-tabs a[data-editor-tab="'+link.getAttribute('href').slice(1)+'"]');
+        tab?.click();
+        sidebar.querySelectorAll('a').forEach(item=>item.classList.toggle('active',item===link));
+      });
+    }
     main.dataset.fieldsOrganized='1';
 }
 
@@ -4287,12 +4303,6 @@ function montarDisenoReferenciaEditorTienda() {
         document.getElementById(id)?.addEventListener('input', update);
     });
     update();
-    sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', event => {
-        event.preventDefault();
-        const target = main.querySelector(link.getAttribute('href'));
-        if (target) target.scrollIntoView({behavior:'smooth',block:'start'});
-        sidebar.querySelectorAll('a').forEach(item => item.classList.toggle('active', item === link));
-    }));
 }
 
 function inicializarNavegacionEditorTienda() {
