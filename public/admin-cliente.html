@@ -3325,16 +3325,25 @@ window.addEventListener('DOMContentLoaded', () => window.AdminPanelPWA.init(), {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
     let refreshing = false;
     let registration = null;
+    const adminPanelPath = location.pathname === '/admin-cliente' || location.pathname.startsWith('/admin-cliente/');
+    const workerScript = adminPanelPath ? '/sw-admin.js' : '/sw.js';
+    let ignoreInitialControllerChange = !navigator.serviceWorker.controller ||
+        new URL(navigator.serviceWorker.controller.scriptURL).pathname !== workerScript;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // No recargar cuando el Service Worker toma el control por primera vez.
+        // La recarga inicial interrumpe la evaluación de instalabilidad de Chrome.
+        if (ignoreInitialControllerChange) {
+            ignoreInitialControllerChange = false;
+            return;
+        }
         if (refreshing) return;
         refreshing = true;
         location.reload();
     });
     const checkForUpdate = async () => {
         try {
-            const adminPanelPath = location.pathname === '/admin-cliente' || location.pathname.startsWith('/admin-cliente/');
             registration = registration || await navigator.serviceWorker.register(
-                adminPanelPath ? '/sw-admin.js' : '/sw.js',
+                workerScript,
                 adminPanelPath ? { scope: '/admin-cliente', updateViaCache: 'none' } : { updateViaCache: 'none' }
             );
             await registration.update();
@@ -3343,7 +3352,8 @@ window.addEventListener('DOMContentLoaded', () => window.AdminPanelPWA.init(), {
             console.warn('[App Update] No se pudo comprobar la actualización:', error);
         }
     };
-    window.addEventListener('load', checkForUpdate, { once: true });
+    // Registrar inmediatamente para que Chrome pueda comprobar la instalabilidad PWA.
+    void checkForUpdate();
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
     });

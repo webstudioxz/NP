@@ -1577,24 +1577,35 @@
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
     let refreshing = false;
     let registration = null;
+    const adminPanelPath = location.pathname === '/admin-cliente' || location.pathname.startsWith('/admin-cliente/');
+    const workerScript = adminPanelPath ? '/sw-admin.js' : '/sw.js';
+    let ignoreInitialControllerChange = !navigator.serviceWorker.controller ||
+        new URL(navigator.serviceWorker.controller.scriptURL).pathname !== workerScript;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // No recargar cuando el Service Worker toma el control por primera vez.
+        // La recarga inicial interrumpe la evaluación de instalabilidad de Chrome.
+        if (ignoreInitialControllerChange) {
+            ignoreInitialControllerChange = false;
+            return;
+        }
         if (refreshing) return;
         refreshing = true;
         location.reload();
     });
     const checkForUpdate = async () => {
         try {
-            registration = registration || await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+            registration = registration || await navigator.serviceWorker.register(
+                workerScript,
+                adminPanelPath ? { scope: '/admin-cliente', updateViaCache: 'none' } : { updateViaCache: 'none' }
+            );
             await registration.update();
             if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
         } catch (error) {
             console.warn('[App Update] No se pudo comprobar la actualización:', error);
         }
     };
-    // Esperar a que termine la carga inicial antes de activar o actualizar el SW.
-    // Así evitamos que controllerchange fuerce una recarga durante la evaluación
-    // de instalabilidad PWA y la emisión de beforeinstallprompt en Chrome Android.
-    window.addEventListener('load', checkForUpdate, { once: true });
+    // Registrar inmediatamente para que Chrome pueda comprobar la instalabilidad PWA.
+    void checkForUpdate();
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
     });
