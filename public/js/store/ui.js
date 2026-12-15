@@ -165,10 +165,8 @@ window.StoreUI = {
         this._storeInstallEventsBound = true;
         window.__storeInstallPrompt = null;
 
-        window.addEventListener('beforeinstallprompt', event => {
-            event.preventDefault();
-            this.deferredInstallPrompt = event;
-            window.__storeInstallPrompt = event;
+        window.addEventListener('storeinstallprompt', event => {
+            this.deferredInstallPrompt = event.detail || window.__storeInstallPrompt || null;
             setInstallControlsVisible(true);
         });
 
