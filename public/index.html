@@ -1607,8 +1607,10 @@
             console.warn('[App Update] No se pudo comprobar la actualización:', error);
         }
     };
-    // Registrar inmediatamente para que Chrome pueda comprobar la instalabilidad PWA.
-    void checkForUpdate();
+    // Esperar a que termine la carga inicial antes de activar o actualizar el SW.
+    // Así evitamos que controllerchange recargue la página durante la evaluación
+    // de instalabilidad PWA y la emisión de beforeinstallprompt en Chrome Android.
+    window.addEventListener('load', checkForUpdate, { once: true });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
     });
