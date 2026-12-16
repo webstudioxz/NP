@@ -210,7 +210,7 @@ app.use(express.json({ limit: '7mb', strict: true }));
 app.use(express.urlencoded({ extended: true, limit: '256kb', parameterLimit: 200 }));
 
 // Contexto único por petición: URL, API y consultas de BD comparten correlación.
-app.use(sentinelaRequestContext(supabase));
+app.use(sentinelaRequestContext(supabase, runtimeConfig.sentinelaVisitorSecret));
 
 // SENTINELA_API_ACTIVITY_CAPTURE
 // Captura entrada y salida de cada solicitud API con un identificador de correlación.
