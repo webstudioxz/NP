@@ -17,6 +17,7 @@ export function getRuntimeConfig() {
     posRateLimitSecret: process.env.POS_RATE_LIMIT_SECRET || '',
     adminPassword: process.env.ADMIN_PASSWORD || '',
     adminSessionSecret: process.env.ADMIN_SESSION_SECRET || '',
+    sentinelaVisitorSecret: process.env.SENTINELA_VISITOR_SECRET || '',
     supabaseAccessToken: process.env.SUPABASE_ACCESS_TOKEN || '',
     vapid: Object.freeze({ publicKey: process.env.VAPID_PUBLIC_KEY || '', privateKey: process.env.VAPID_PRIVATE_KEY || '', subject: process.env.VAPID_SUBJECT || 'mailto:admin@example.com' })
   });
