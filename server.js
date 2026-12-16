@@ -1006,8 +1006,8 @@ app.get('/manifest/:slug.webmanifest', async (req, res) => {
             theme_color: store.themeColor,
             lang: 'es',
             icons: [
-                { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-                { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+                { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
             ]
         });
     } catch (error) {
@@ -1038,7 +1038,7 @@ app.get('/manifest-admin-cliente/:slug.webmanifest', async (req, res) => {
             lang: 'es',
             categories: ['business', 'productivity'],
             icons: [
-                { src: `/store-app-icon/admin-${encodeURIComponent(store.id)}-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: `/store-app-icon/admin-${encodeURIComponent(store.id)}-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
                 { src: `/store-app-icon/admin-${encodeURIComponent(store.id)}-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
             ],
             shortcuts: [{ name: 'Abrir panel Admin', url: panelUrl, description: `Administrar ${store.storeTitle}` }]
