@@ -1288,11 +1288,18 @@ window.StoreApp = {
         const metodoPago = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'Efectivo';
         const btn = document.getElementById('btnConfirmarPedido');
         const orig = btn.innerHTML;
+        const modo = this.storeConfig?.notificaciones_modo || 'admin';
+        const opticalEnabled = this.storeConfig?.tipo_negocio === 'optica' && this.storeConfig?.modulo_optica === true;
+        // iOS Safari puede bloquear una pestaña abierta después de operaciones async.
+        // Reservamos la pestaña durante el gesto original del usuario.
+        let whatsappWindow = null;
+        if (modo === 'whatsapp' || modo === 'ambos' || opticalEnabled) {
+            whatsappWindow = window.open('about:blank', '_blank');
+        }
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
         btn.disabled = true;
         try {
             const total = Cart.getTotal();
-            const opticalEnabled = this.storeConfig?.tipo_negocio === 'optica' && this.storeConfig?.modulo_optica === true;
             // La receta se adjunta manualmente en WhatsApp; el pedido no depende de una carga.
             const payload = {
                 tienda: this.currentStore, nombre, telefono, carnet: carnet || null, direccion,
@@ -1350,7 +1357,6 @@ window.StoreApp = {
 
                 // El pedido ya está guardado. La entrega a WhatsApp es un paso independiente:
                 // Web Share requiere un gesto reciente del usuario y no debe invalidar el pedido.
-                const modo = this.storeConfig?.notificaciones_modo || 'admin';
                 let whatsappUrl = '';
                 let whatsappMessage = '';
                 let waPhone = '';
@@ -1394,8 +1400,14 @@ window.StoreApp = {
                 localStorage.removeItem(`tienda-fg_cart_${this.currentStore}`);
                 StoreUI.updateCartUI();
                 if (whatsappUrl) {
-                    window.location.assign(whatsappUrl);
+                    if (whatsappWindow && !whatsappWindow.closed) {
+                        whatsappWindow.location.href = whatsappUrl;
+                    } else {
+                        // Respaldo para navegadores que bloqueen la pestaña emergente.
+                        window.location.assign(whatsappUrl);
+                    }
                 } else {
+                    if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
                     StoreUI.showToast('Pedido guardado en el panel. No hay un WhatsApp válido configurado para esta tienda.', 'warning');
                     btn.style.display = 'flex';
                     btn.innerHTML = 'Pedido guardado';
@@ -1404,6 +1416,7 @@ window.StoreApp = {
                 ['cliName', 'cliPhone', 'cliCarnet', 'cliAddress'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
             } else throw new Error(data.error || 'Error');
         } catch (e) {
+            if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
             if (e instanceof TypeError) window.StoreOffline?.notifyNetworkFailure();
             StoreUI.showToast(e.message || 'Error', 'error');
             btn.style.display = 'flex'; btn.disabled = false; btn.innerHTML = orig;
