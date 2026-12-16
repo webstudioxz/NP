@@ -676,9 +676,10 @@ window.StoreApp = {
             this.mostrarErrorReserva('resNombre', 'Escribe tu nombre completo (mínimo 2 caracteres).', '#resNombre');
             errores.push({ selector: '#resNombre' });
         }
-        const telefonoValido = /^[+0-9().\\s-]{7,20}$/.test(telefono) &&
-            telefono.replace(/\\D/g, '').length >= 7 &&
-            telefono.replace(/\\D/g, '').length <= 15;
+        const telefonoNormalizado = telefono.replace(/\D/g, '');
+        const telefonoValido = /^[+0-9().\s-]{7,20}$/.test(telefono) &&
+            telefonoNormalizado.length >= 7 &&
+            telefonoNormalizado.length <= 15;
         if (!telefonoValido) {
             this.mostrarErrorReserva('resTelefono', 'Introduce un WhatsApp válido con código de país y número.', '#resTelefono');
             errores.push({ selector: '#resTelefono' });
