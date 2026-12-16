@@ -708,10 +708,9 @@ window.StoreApp = {
         btn.disabled = true;
 
         try {
-            const authHeaders = await StoreAPI.getCustomerAuthHeaders();
             const res = await fetch('/api/reservas', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', ...authHeaders },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     tienda: this.currentStore,
                     producto_id: productoId,
