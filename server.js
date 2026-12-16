@@ -2002,7 +2002,7 @@ app.get('/api/reservas/disponibles', checkAvailabilityRateLimit, async (req, res
     }
 });
 
-app.post('/api/reservas', requireSupabaseAuth, checkReservationRateLimit, async (req, res) => {
+app.post('/api/reservas', checkReservationRateLimit, async (req, res) => {
     try {
         const tienda = String(req.body?.tienda || '').trim();
         const productoId = req.body?.producto_id;
