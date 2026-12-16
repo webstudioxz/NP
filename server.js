@@ -148,60 +148,70 @@ function scopeStoreQuery(req, query) {
     return req.isAdminSession ? query : query.eq('owner_id', req.user.id);
 }
 
-const reservationAttempts = new Map();
-const availabilityAttempts = new Map();
-setInterval(() => {
-    const now = Date.now();
-    for (const [ip, attempt] of reservationAttempts) {
-        if (attempt.resetAt <= now) reservationAttempts.delete(ip);
-    }
-    for (const [ip, attempt] of availabilityAttempts) {
-        if (attempt.resetAt <= now) availabilityAttempts.delete(ip);
-    }
-}, 5 * 60 * 1000);
-
-const checkAvailabilityRateLimit = (req, res, next) => {
-    const ip = getClientIp(req);
-    const now = Date.now();
-    let attempt = availabilityAttempts.get(ip);
-    if (!attempt || attempt.resetAt <= now) {
-        // Evita crecimiento ilimitado si llegan muchas IP distintas.
-        if (availabilityAttempts.size >= 10000) {
-            for (const [key, value] of availabilityAttempts) {
-                if (value.resetAt <= now) availabilityAttempts.delete(key);
-            }
-            if (availabilityAttempts.size >= 10000) {
-                res.setHeader('Retry-After', '60');
-                return res.status(429).json({ success: false, error: 'Demasiadas consultas. Intenta más tarde.' });
-            }
+// Límites persistentes de Centinela: el reloj y la ventana se calculan en PostgreSQL.
+// Se aplican dos buckets independientes cuando hay identidad firmada: visitante e IP.
+// Solo se guardan hashes HMAC; nunca la IP ni el identificador del visitante en claro.
+const persistentRateLimit = (action, windowSeconds, maxRequests, errorMessage) => {
+    return async (req, res, next) => {
+        const secret = runtimeConfig.sentinelaVisitorSecret || '';
+        if (!/^[a-f0-9]{64}$/i.test(secret)) {
+            console.error('[Sentinela] Falta una clave válida para los límites persistentes.');
+            return res.status(503).json({ success: false, error: 'Protección temporalmente no disponible. Intenta nuevamente.' });
         }
-        attempt = { count: 0, resetAt: now + 60 * 1000 };
-    }
-    if (attempt.count >= 60) {
-        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
-        return res.status(429).json({ success: false, error: 'Demasiadas consultas de horarios. Intenta más tarde.' });
-    }
-    attempt.count++;
-    availabilityAttempts.set(ip, attempt);
-    return next();
+
+        const trace = getSentinelaTraceContext();
+        const visitorHash = typeof trace?.anonymousVisitorHash === 'string' &&
+            /^[a-f0-9]{64}$/i.test(trace.anonymousVisitorHash)
+            ? trace.anonymousVisitorHash.toLowerCase() : null;
+        const ip = getClientIp(req);
+        const identities = [];
+        if (visitorHash) identities.push(['visitor', visitorHash]);
+        if (ip && ip !== 'unknown') identities.push(['ip', ip]);
+
+        if (!identities.length) {
+            return res.status(503).json({ success: false, error: 'No se pudo verificar el origen de la solicitud. Intenta nuevamente.' });
+        }
+
+        try {
+            for (const [kind, value] of identities) {
+                const bucketHash = crypto.createHmac('sha256', secret)
+                    .update('sentinela-rate-limit:' + action + ':' + kind + ':' + value)
+                    .digest('hex');
+                const { data, error } = await supabase.rpc('consume_security_rate_limit', {
+                    p_bucket_hash: bucketHash,
+                    p_action: action + ':' + kind,
+                    p_window_seconds: windowSeconds,
+                    p_max_requests: maxRequests
+                });
+                if (error) throw error;
+                const result = Array.isArray(data) ? data[0] : data;
+                if (!result || typeof result.allowed !== 'boolean') {
+                    throw new Error('INVALID_RATE_LIMIT_RESPONSE');
+                }
+                if (!result.allowed) {
+                    const retryAfter = Math.max(1, Number.parseInt(result.retry_after_seconds, 10) || 1);
+                    res.setHeader('Retry-After', String(retryAfter));
+                    return res.status(429).json({
+                        success: false,
+                        error: errorMessage,
+                        retry_after: retryAfter
+                    });
+                }
+            }
+            return next();
+        } catch (error) {
+            console.error('[Sentinela] No se pudo aplicar el límite persistente:', error?.code || 'PERSISTENT_RATE_LIMIT_FAILED');
+            return res.status(503).json({ success: false, error: 'No se pudo verificar el límite de seguridad. Intenta nuevamente.' });
+        }
+    };
 };
 
-const checkReservationRateLimit = (req, res, next) => {
-    const ip = getClientIp(req);
-    const now = Date.now();
-    let attempt = reservationAttempts.get(ip);
-    if (!attempt || attempt.resetAt <= now) {
-        attempt = { count: 0, resetAt: now + 15 * 60 * 1000 };
-        reservationAttempts.set(ip, attempt);
-    }
-    if (attempt.count >= 5) {
-        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
-        return res.status(429).json({ success: false, error: 'Demasiadas reservas. Intenta más tarde.' });
-    }
-    attempt.count++;
-    reservationAttempts.set(ip, attempt);
-    return next();
-};
+const checkAvailabilityRateLimit = persistentRateLimit(
+    'availability', 60, 60, 'Demasiadas consultas de horarios. Intenta más tarde.'
+);
+const checkReservationRateLimit = persistentRateLimit(
+    'reservation', 15 * 60, 5, 'Demasiadas reservas. Intenta más tarde.'
+);
 
 // El endpoint público de pedidos solo necesita un JSON pequeño.
 // Aplicar este límite antes del parser global evita cuerpos enormes contra la API.
