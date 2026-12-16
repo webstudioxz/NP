@@ -241,6 +241,7 @@ app.use((req, res, next) => {
                 details: JSON.stringify({
                     origin: 'server',
                     flowId: traceContext?.flowId || crypto.randomUUID(),
+                    anonymousVisitorHash: traceContext?.anonymousVisitorHash || null,
                     department: 'security',
                     route: pathname,
                     method: req.method,
@@ -282,6 +283,7 @@ app.use((req, res, next) => {
         method: req.method,
         requestClass,
         correlationSession: traceContext?.visitorSession || null,
+        anonymousVisitorHash: traceContext?.anonymousVisitorHash || null,
         clientRequestId: traceContext?.clientRequestId || null,
         clientActionId: traceContext?.clientActionId || null
     };
