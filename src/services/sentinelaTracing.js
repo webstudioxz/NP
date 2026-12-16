@@ -2,11 +2,88 @@
 // Correlaciona cada petición HTTP con las consultas PostgREST ejecutadas dentro de ella.
 // No captura SQL, valores de filtros, cuerpos, credenciales, IP ni datos personales.
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 
 const requestTrace = new AsyncLocalStorage();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SAFE_TABLE_RE = /^[a-zA-Z0-9_.-]{1,100}$/;
+const ANONYMOUS_COOKIE = 'sentinela_visitor';
+const ANONYMOUS_IDENTITY_TTL_SECONDS = 90 * 24 * 60 * 60;
+const ANONYMOUS_IDENTITY_TTL_MS = ANONYMOUS_IDENTITY_TTL_SECONDS * 1000;
+const VISITOR_SECRET_RE = /^[a-f0-9]{64}$/i;
+
+function readCookie(req, name) {
+  const prefix = name + '=';
+  return String(req.headers.cookie || '').split(';')
+    .map(value => value.trim())
+    .find(value => value.startsWith(prefix))?.slice(prefix.length) || '';
+}
+
+function signVisitorToken(token, secret) {
+  return createHmac('sha256', secret).update(token).digest('hex');
+}
+
+function verifyVisitorCookie(value, secret) {
+  if (!VISITOR_SECRET_RE.test(secret) || typeof value !== 'string') return null;
+  const match = value.match(/^([a-f0-9]{64})\.([a-f0-9]{64})$/i);
+  if (!match) return null;
+  const [, token, suppliedSignature] = match;
+  const expected = Buffer.from(signVisitorToken(token, secret), 'hex');
+  const supplied = Buffer.from(suppliedSignature, 'hex');
+  if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return null;
+  return token.toLowerCase();
+}
+
+function hashVisitorToken(token) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+async function resolveAnonymousVisitor(req, res, rawClient, secret, verifiedToken, verifiedHash) {
+  if (!VISITOR_SECRET_RE.test(secret) || String(req.headers.dnt || '') === '1') {
+    return { hash: null, blocked: false };
+  }
+  const now = new Date();
+
+  if (verifiedToken && verifiedHash) {
+    const { data, error } = await rawClient.from('anonymous_visitor_identities')
+      .select('id,expires_at,blocked_at')
+      .eq('visitor_hash', verifiedHash)
+      .maybeSingle();
+    if (error) {
+      console.error('[Sentinela] No se pudo verificar identidad anónima:', error.code || 'ANONYMOUS_IDENTITY_READ_FAILED');
+      return { hash: null, blocked: false };
+    }
+    if (data?.blocked_at) return { hash: verifiedHash, blocked: true };
+    if (data && Date.parse(data.expires_at) > now.getTime()) {
+      const { error: updateError } = await rawClient.from('anonymous_visitor_identities')
+        .update({ last_seen_at: now.toISOString() })
+        .eq('id', data.id);
+      if (updateError) console.error('[Sentinela] No se pudo actualizar última actividad anónima:', updateError.code || 'ANONYMOUS_IDENTITY_TOUCH_FAILED');
+      return { hash: verifiedHash, blocked: false };
+    }
+  }
+
+  const newToken = randomBytes(32).toString('hex');
+  const newHash = hashVisitorToken(newToken);
+  const expiresAt = new Date(now.getTime() + ANONYMOUS_IDENTITY_TTL_MS);
+  const { error: insertError } = await rawClient.from('anonymous_visitor_identities').insert({
+    visitor_hash: newHash,
+    created_at: now.toISOString(),
+    last_seen_at: now.toISOString(),
+    expires_at: expiresAt.toISOString()
+  });
+  if (insertError) {
+    console.error('[Sentinela] No se pudo registrar identidad anónima:', insertError.code || 'ANONYMOUS_IDENTITY_CREATE_FAILED');
+    return { hash: null, blocked: false };
+  }
+
+  const signature = signVisitorToken(newToken, secret);
+  res.append('Set-Cookie', ANONYMOUS_COOKIE + '=' + newToken + '.' + signature +
+    '; Path=/; Max-Age=' + ANONYMOUS_IDENTITY_TTL_SECONDS +
+    '; HttpOnly; SameSite=Lax; Secure');
+  return { hash: newHash, blocked: false };
+}
+
 
 function cleanRoute(value) {
   return typeof value === 'string' ? value.split('?')[0].slice(0, 140) : '/';
@@ -40,6 +117,7 @@ function recordDatabaseOperation(rawClient, metadata, result, error, durationMs)
     origin: 'server',
     flowId: context.flowId,
     correlationSession: context.visitorSession || null,
+    anonymousVisitorHash: context.anonymousVisitorHash || null,
     flowStage: 'database_operation',
     flowState: failed ? 'failed' : 'completed',
     department: departmentFor(metadata.table, context.route),
@@ -145,13 +223,28 @@ export function getSentinelaTraceContext() {
   return requestTrace.getStore() || null;
 }
 
-export function sentinelaRequestContext(rawClient) {
-  return (req, res, next) => {
+export function sentinelaRequestContext(rawClient, visitorSecret = '') {
+  return async (req, res, next) => {
     const route = cleanRoute(req.originalUrl || req.path);
     const isDocumentNavigation = req.method === 'GET' &&
       !route.startsWith('/api/') &&
       String(req.headers.accept || '').includes('text/html');
     const correlationAllowed = String(req.headers.dnt || '') !== '1';
+    const signedVisitorToken = correlationAllowed
+      ? verifyVisitorCookie(readCookie(req, ANONYMOUS_COOKIE), visitorSecret)
+      : null;
+    const signedVisitorHash = signedVisitorToken ? hashVisitorToken(signedVisitorToken) : null;
+    let anonymousIdentity = { hash: signedVisitorHash, blocked: false };
+    if (isDocumentNavigation && correlationAllowed) {
+      try {
+        anonymousIdentity = await resolveAnonymousVisitor(
+          req, res, rawClient, visitorSecret, signedVisitorToken, signedVisitorHash
+        );
+      } catch (error) {
+        console.error('[Sentinela] Falló la preparación de identidad anónima:', error?.code || 'ANONYMOUS_IDENTITY_ERROR');
+        anonymousIdentity = { hash: null, blocked: false };
+      }
+    }
     const headerSession = correlationAllowed ? String(req.headers['x-sentinela-session'] || '') : '';
     const cookieSession = correlationAllowed ? String(req.headers.cookie || '').split(';')
       .map(value => value.trim())
@@ -173,6 +266,8 @@ export function sentinelaRequestContext(rawClient) {
       route,
       method: String(req.method || 'GET').slice(0, 10),
       visitorSession,
+      anonymousVisitorHash: anonymousIdentity.hash,
+      anonymousVisitorBlocked: anonymousIdentity.blocked,
       logClient: rawClient,
       startedAt: Date.now()
     };
@@ -182,6 +277,7 @@ export function sentinelaRequestContext(rawClient) {
           origin: 'server',
           flowId: context.flowId,
           correlationSession: context.visitorSession,
+          anonymousVisitorHash: context.anonymousVisitorHash || null,
           flowStage: 'url_entry',
           flowState: 'processing',
           department: 'web',
@@ -209,6 +305,7 @@ export function sentinelaRequestContext(rawClient) {
             origin: 'server',
             flowId: context.flowId,
             correlationSession: context.visitorSession,
+          anonymousVisitorHash: context.anonymousVisitorHash || null,
             flowStage: 'document_response',
             flowState: status >= 500 ? 'failed' : status >= 400 ? 'rejected' : 'completed',
             department: 'web',
@@ -259,6 +356,7 @@ export async function recordSentinelaStage(input = {}) {
     origin: 'server',
     flowId: context.flowId,
     correlationSession: context.visitorSession || null,
+    anonymousVisitorHash: context.anonymousVisitorHash || null,
     clientRequestId: context.clientRequestId || null,
     clientActionId: context.clientActionId || null,
     flowStage: stage,
