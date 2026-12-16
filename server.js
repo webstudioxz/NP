@@ -950,7 +950,7 @@ app.get('/store-app-icon/:file', async (req, res) => {
         try {
             const fallbackPath = path.join(PUBLIC_PATH, 'icons/store-default.png');
             const fallbackBuffer = await sharp(fallbackPath)
-                .resize(size, size, { fit: 'contain', background: '#FFFFFF' })
+                .resize(size, size, { fit: 'cover', position: 'centre' })
                 .png()
                 .toBuffer();
             res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
@@ -970,7 +970,7 @@ app.get('/pwa-default-icon/:size.png', async (req, res) => {
     try {
         const iconPath = path.join(PUBLIC_PATH, 'icons/store-default.png');
         const imageBuffer = await sharp(iconPath)
-            .resize(size, size, { fit: 'contain', background: '#FFFFFF' })
+            .resize(size, size, { fit: 'cover', position: 'centre' })
             .png()
             .toBuffer();
         res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
