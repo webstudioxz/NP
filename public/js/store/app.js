@@ -837,14 +837,6 @@ window.StoreApp = {
             return;
         }
 
-        const votedKey = `tienda-fg_rating_voted_${this.currentStore}_${productId}`;
-        try {
-            if (localStorage.getItem(votedKey) === 'true') {
-                StoreUI.showToast('Ya calificaste este producto', 'warning');
-                return;
-            }
-        } catch (error) {}
-
         try {
             const result = await StoreAPI.rateProduct({
                 tienda: this.currentStore,
@@ -865,21 +857,12 @@ window.StoreApp = {
                     average: Number(sharedRating.average || 0)
                 }
             };
-            try { localStorage.setItem(votedKey, 'true'); } catch (error) {}
-            StoreUI.showToast('¡Gracias! Tu valoración ya es visible para todos.');
+            StoreUI.showToast(result.updated
+                ? 'Tu valoración se actualizó correctamente.'
+                : '¡Gracias! Tu valoración ya es visible para todos.');
             this.openProductModal(productId);
             this.renderContent();
         } catch (error) {
-            if (/ya calificaste|duplicate/i.test(String(error.message || ''))) {
-                try { localStorage.setItem(votedKey, 'true'); } catch (storageError) {}
-                try {
-                    this.productRatings = await StoreAPI.getProductRatings(this.currentStore);
-                } catch (refreshError) {}
-                StoreUI.showToast('Ya calificaste este producto', 'warning');
-                this.openProductModal(productId);
-                this.renderContent();
-                return;
-            }
             StoreUI.showToast(error.message || 'No se pudo guardar la valoración', 'error');
         }
     },
