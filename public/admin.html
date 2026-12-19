@@ -2313,6 +2313,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                         <input type="range" id="editOwnerImagePositionX" class="form-range" min="100" max="140" step="1" value="100" oninput="document.getElementById('editOwnerImagePositionValue').textContent=this.value">
                         <small class="text-muted">Aumenta el valor para desplazar la imagen hacia la derecha y ajustar mejor el encuadre.</small>
                     </div>
+                    <div class="col-12"><label class="form-label">Especialidad del negocio</label><input type="text" id="editBookingSpecialty" class="form-control" maxlength="60" placeholder="Ej.: Pestañas, Uñas, Barbería, Masajes"><small class="text-muted">Define cómo se presentan los servicios en la tienda pública.</small></div>
                     <div class="col-12"><label class="form-label">Frase de identidad</label><input type="text" id="editTagline" class="form-control" maxlength="100" placeholder="Descripción corta de la tienda"></div>
                 </div>
                 </div>
@@ -4186,7 +4187,7 @@ function reorganizarCamposEditorTienda() {
     const schedule=main.querySelector('#edit-seccion-horario');
     const fieldIds={
       general:['editNombre','editIcono','editDescripcion','editCategorias','editTipo'],
-      appearance:['editLogoUrl','editOwnerImageUrl','editOwnerImagePositionX','editTagline'],
+      appearance:['editLogoUrl','editOwnerImageUrl','editOwnerImagePositionX','editTagline','editBookingSpecialty'],
       contact:['editTelefono','editEmail','editUbicacion','editTasaUSD','editTasaEUR','editTarjeta','editWhatsApp','editQrTarjeta'],
       advanced:['editNotifModo','editWhatsappPorProducto']
     };
@@ -4334,6 +4335,7 @@ async function abrirEditarTienda(slug) {
         document.getElementById('editOwnerImagePositionX').value = imagePositionX;
         document.getElementById('editOwnerImagePositionValue').textContent = String(imagePositionX);
         document.getElementById('editTagline').value = cfg.branding?.tagline || '';
+        document.getElementById('editBookingSpecialty').value = cfg.branding?.booking_specialty || '';
         document.getElementById('editDescripcion').value = s.descripcion || '';
         document.getElementById('editCategorias').value = (s.categorias || []).join(', ');
         document.getElementById('editTelefono').value = cfg.contacto?.telefono || '';
@@ -4418,7 +4420,8 @@ async function guardarEdicionTienda() {
                 logo_url: document.getElementById('editLogoUrl').value.trim(),
                 owner_image_url: document.getElementById('editOwnerImageUrl').value.trim(),
                 owner_image_position_x: Math.min(140, Math.max(100, Number(document.getElementById('editOwnerImagePositionX').value) || 100)),
-                tagline: document.getElementById('editTagline').value.trim()
+                tagline: document.getElementById('editTagline').value.trim(),
+                booking_specialty: document.getElementById('editBookingSpecialty').value.trim().slice(0, 60)
             },
             whatsapp_por_producto: document.getElementById('editWhatsappPorProducto').checked,
             notificaciones_modo: document.getElementById('editNotifModo').value,

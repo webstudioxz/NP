@@ -929,6 +929,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     <div class="col-12"><label class="form-label">Fotografía de portada</label><input type="file" id="ownerPortraitFile" class="form-control" accept="image/png,image/jpeg,image/webp" onchange="previsualizarFotoPropietario(this)"><small class="text-muted">JPG, PNG o WebP, máximo 2 MB. Puedes reemplazarla por otra fotografía o eliminarla.</small><div id="ownerPortraitPreview" class="mt-2"></div><input type="url" id="ownerPortraitUrl" class="form-control mt-2" placeholder="O pega una URL HTTPS pública"><button class="btn btn-outline-danger btn-sm mt-2" id="removeOwnerPortrait" type="button" onclick="eliminarFotoPropietario()" style="display:none"><i class="fas fa-trash-alt me-1"></i> Eliminar fotografía actual</button></div>
                     <div class="col-12"><label class="form-label">Logo de la tienda (URL HTTPS)</label><input type="url" id="storeLogoUrl" class="form-control" placeholder="https://..."></div>
                     <div class="col-12"><label class="form-label">Nombre de la aplicación instalada</label><input type="text" id="storePwaName" class="form-control" maxlength="30" placeholder="Por defecto: nombre de la tienda"><small class="text-muted">Este nombre aparecerá debajo del icono y en la pantalla de inicio del teléfono. Si lo dejas vacío, se usará el nombre de tu tienda.</small></div>
+                    <div class="col-12"><label class="form-label">Especialidad del negocio</label><input type="text" id="bookingSpecialty" class="form-control" maxlength="60" placeholder="Ej.: Pestañas, Uñas, Barbería, Masajes"><small class="text-muted">Define cómo se nombran los servicios en la tienda pública.</small></div>
                     <div class="col-12"><label class="form-label">Frase o descripción corta</label><input type="text" id="storeTagline" class="form-control" maxlength="80" placeholder="Una frase que identifique tu negocio"></div>
                 </div>
                 <div id="storeEditorialEditor" class="mt-4">
@@ -1601,6 +1602,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             document.getElementById('storeLogoUrl').value = storeBranding.logo_url || '';
             document.getElementById('storePwaName').value = storeBranding.pwa_name || '';
             document.getElementById('storeTagline').value = storeBranding.tagline || '';
+            document.getElementById('bookingSpecialty').value = storeBranding.booking_specialty || '';
             const editorialSlides = Array.isArray(storeBranding.editorial_slides) ? storeBranding.editorial_slides : [];
             for (let i = 0; i < 3; i++) {
                 const slide = editorialSlides[i] || {};
@@ -1781,6 +1783,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         const logo = document.getElementById('storeLogoUrl').value.trim();
         const pwaName = document.getElementById('storePwaName').value.trim().slice(0, 30);
         const tagline = document.getElementById('storeTagline').value.trim();
+        const bookingSpecialty = document.getElementById('bookingSpecialty').value.trim().slice(0, 60);
         const editorialSlides = [];
         if (!isReservaStore) {
             for (let i = 1; i <= 3; i++) {
@@ -1813,7 +1816,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                 myStore.configuracion = removedData.configuracion;
             }
             const currentBranding = myStore.configuracion?.branding || {};
-            const nextBranding = { ...currentBranding, owner_image_url: ownerImage, logo_url: logo, pwa_name: pwaName, tagline };
+            const nextBranding = { ...currentBranding, owner_image_url: ownerImage, logo_url: logo, pwa_name: pwaName, tagline, booking_specialty: bookingSpecialty };
             if (!isReservaStore) nextBranding.editorial_slides = editorialSlides;
             const res = await ownerApiFetch('/api/mi-tienda/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner_id: currentUser?.id || null, slug: myStore.id, configuracion: { branding: nextBranding } }) });
             const data = await res.json();

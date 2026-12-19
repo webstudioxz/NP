@@ -293,9 +293,11 @@ window.StoreUI = {
         const brandMarkHtml = logoUrl
             ? '<img class="booking-brand-logo" src="' + logoUrl + '" alt="' + storeName + '" loading="eager">'
             : '<span class="booking-brand-mark">' + storeMark + '</span>';
-        const tagline = escape(StoreApp.storeConfig?.branding?.tagline || 'NAILS & BEAUTY');
-        const heroTitle = escape(StoreApp.storeConfig?.branding?.booking_title || 'Arte y Color en tus Manos');
-        const description = escape(StoreApp.storeConfig?.branding?.booking_description || 'Explora diseños exclusivos, elige tu tono favorito y reserva tu cita.');
+        const specialty = String(StoreApp.storeConfig?.branding?.booking_specialty || 'Servicios').trim().slice(0, 60) || 'Servicios';
+        const specialtyLabel = escape(specialty);
+        const tagline = escape(StoreApp.storeConfig?.branding?.tagline || specialty.toUpperCase());
+        const heroTitle = escape(StoreApp.storeConfig?.branding?.booking_title || ('Descubre nuestros servicios de ' + specialty.toLowerCase()));
+        const description = escape(StoreApp.storeConfig?.branding?.booking_description || ('Explora nuestros servicios de ' + specialty.toLowerCase() + ', elige tu favorito y reserva tu cita.'));
         const configuredHero = StoreApp.storeConfig?.branding?.booking_hero_image;
         const ownerImage = StoreApp.storeConfig?.branding?.owner_image_url;
         const heroProduct = allProducts.find(product => imageOf(product));
@@ -321,6 +323,9 @@ window.StoreUI = {
         const allButton = '<button class="booking-tone-option ' + (currentCategory === 'todos' ? 'active' : '') + '" type="button" data-category="todos" aria-pressed="' + String(currentCategory === 'todos') + '">' +
             (allImage ? '<img src="' + allImage + '" alt="" loading="lazy" decoding="async">' : '<span class="booking-tone-fallback"><i class="fas fa-th-large"></i></span>') +
             '<span>Todos</span></button>';
+
+        const featuredProducts = allProducts.slice(0, 6);
+        const featuredCarousel = featuredProducts.length ? '<section class="booking-section booking-featured-section" aria-label="Servicios destacados"><div class="booking-section-heading"><h2>Destacados de ' + specialtyLabel + '</h2><div class="booking-featured-controls"><button type="button" data-booking-featured-direction="prev" aria-label="Servicio anterior"><i class="fas fa-chevron-left"></i></button><button type="button" data-booking-featured-direction="next" aria-label="Servicio siguiente"><i class="fas fa-chevron-right"></i></button></div></div><div class="booking-featured-track" id="bookingFeaturedTrack" tabindex="0" aria-label="Desliza para explorar servicios destacados">' + featuredProducts.map((product, index) => { const id = Number(product.id); const name = escape(product.nombre || ('Servicio de ' + specialty.toLowerCase())); const image = imageOf(product); const duration = escape(product.duracion || product.duration || '60 min'); return '<button class="booking-featured-card" type="button" data-product-id="' + id + '" onclick="StoreApp.openProductModal(' + id + ')" aria-label="Ver ' + name + '">' + (image ? '<img src="' + image + '" alt="" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async">' : '<span class="booking-featured-fallback"><i class="fas fa-spa"></i></span>') + '<span class="booking-featured-copy"><small>DESTACADO · ' + duration + '</small><strong>' + name + '</strong><span>Ver servicio <i class="fas fa-arrow-right"></i></span></span></button>'; }).join('') + '</div></section>' : '';
 
         const serviceHTML = list.map((product, index) => {
             const id = Number(product.id);
@@ -370,12 +375,13 @@ window.StoreUI = {
                 <button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Explorar Colección <i class="fas fa-arrow-right"></i></button>
               </div>
             </section>
+            ${featuredCarousel}
             <section class="booking-section booking-tones" aria-labelledby="bookingTonesTitle">
-              <h2 id="bookingTonesTitle"><span aria-hidden="true">💅</span> Elige tu Estilo de Uñas</h2>
+              <h2 id="bookingTonesTitle"><span aria-hidden="true">✦</span> Explora ${specialtyLabel}</h2>
               <div class="booking-tone-track">${allButton}${categoryButtons || '<p class="booking-empty">Próximamente habrá más estilos.</p>'}</div>
             </section>
             <section id="bookingServices" class="booking-section booking-services">
-              <div class="booking-section-heading"><h2>Diseños de Uñas Destacados</h2><span>Ver colección <i class="fas fa-arrow-right"></i></span></div>
+              <div class="booking-section-heading"><h2>Todos los servicios</h2><span>Ver colección <i class="fas fa-arrow-right"></i></span></div>
               <div class="booking-service-grid">${serviceHTML || (StoreApp.serverOnline ? '<p class="booking-empty">No hay diseños disponibles en este momento.</p>' : '<div class="booking-loading-card" aria-hidden="true"></div><div class="booking-loading-card" aria-hidden="true"></div>')}</div>
             </section>
             <section class="booking-cta"><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Continuar con tu Reserva <i class="fas fa-arrow-right"></i></button></section>
@@ -390,6 +396,12 @@ window.StoreUI = {
         shell.querySelectorAll('.booking-tone-option[data-category]').forEach(button => {
             button.addEventListener('click', () => StoreApp.filterByCategory(button.dataset.category));
         });
+        const featuredTrack = shell.querySelector('#bookingFeaturedTrack');
+        if (featuredTrack) shell.querySelectorAll('[data-booking-featured-direction]').forEach(button => button.addEventListener('click', () => {
+            const card = featuredTrack.querySelector('.booking-featured-card');
+            const step = card ? card.getBoundingClientRect().width + 14 : featuredTrack.clientWidth * 0.85;
+            featuredTrack.scrollBy({ left: step * (button.dataset.bookingFeaturedDirection === 'next' ? 1 : -1), behavior: 'smooth' });
+        }));
         if (!list.length) shell.querySelector('.booking-services')?.classList.add('is-empty');
     },
 

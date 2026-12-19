@@ -103,7 +103,7 @@ export function sanitizePublicConfig(config = {}) {
     if (config.branding && typeof config.branding === 'object' && !Array.isArray(config.branding)) {
         const branding = {};
         for (const [field, maxLength] of [
-            ['tagline', 80], ['booking_title', 120], ['booking_description', 300]
+            ['tagline', 80], ['booking_specialty', 60], ['booking_title', 120], ['booking_description', 300]
         ]) {
             const value = config.branding[field];
             if (typeof value === 'string' && value.trim().length <= maxLength) {
