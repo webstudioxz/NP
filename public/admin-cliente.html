@@ -1083,6 +1083,11 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                 <div class="row g-3">
                     <div class="col-md-8"><label class="form-label">Nombre *</label><input type="text" id="prodName" class="form-control" required></div>
                     <div class="col-md-4"><label class="form-label">Precio *</label><input type="number" id="prodPrice" class="form-control" required min="0" step="0.01"></div>
+                    <div class="col-md-6" id="groupServiceDuration" style="display:none;">
+                        <label class="form-label">Duración del servicio *</label>
+                        <div class="input-group"><input type="number" id="prodDuration" class="form-control" min="5" max="1440" step="5" value="60" inputmode="numeric"><span class="input-group-text">minutos</span></div>
+                        <small class="text-muted">Tiempo que ocupa la agenda. Los turnos que se crucen quedarán bloqueados automáticamente.</small>
+                    </div>
                     <div class="col-12"><label class="form-label">Descripción</label><textarea id="prodDesc" class="form-control" rows="2"></textarea></div>
 
                     <div class="col-md-6" id="groupDescuento">
@@ -2631,6 +2636,9 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         document.getElementById('prodName').value = '';
         document.getElementById('prodDesc').value = '';
         document.getElementById('prodPrice').value = '';
+        const defaultServiceDuration = Number(myStore?.configuracion?.horario?.intervalo) || 60;
+        document.getElementById('prodDuration').value = String(defaultServiceDuration);
+        document.getElementById('groupServiceDuration').style.display = isReservaStore ? 'block' : 'none';
         document.getElementById('prodDiscount').value = '0';
         document.getElementById('prodImage').value = '';
         document.getElementById('prodImageProveedor').value = '';
@@ -2656,6 +2664,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             document.getElementById('prodName').value = p.nombre;
             document.getElementById('prodDesc').value = p.descripcion || '';
             document.getElementById('prodPrice').value = p.precio;
+            document.getElementById('prodDuration').value = String(Number(p.duracion_minutos) || defaultServiceDuration);
             document.getElementById('prodDiscount').value = p.descuento || 0;
             document.getElementById('prodImageProveedor').value = p.imagen_proveedor || '';
             document.getElementById('prodWhatsAppProveedor').value = p.whatsapp_proveedor || '';
@@ -2692,7 +2701,12 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         const id = document.getElementById('prodId').value;
         const nombre = document.getElementById('prodName').value.trim();
         const precio = parseFloat(document.getElementById('prodPrice').value);
+        const duracionMinutos = Number(document.getElementById('prodDuration').value);
         if (!nombre || !precio || precio <= 0) { alert('Nombre y precio obligatorios'); return; }
+        if (isReservaStore && (!Number.isInteger(duracionMinutos) || duracionMinutos < 5 || duracionMinutos > 1440)) {
+            alert('Indica una duración válida entre 5 y 1440 minutos.');
+            return;
+        }
 
         // Determinar la imagen final: si se subió un archivo, usar base64; si no, usar URL
         let imagenFinal = 'https://via.placeholder.com/300';
@@ -2729,6 +2743,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             tienda: myStore.id, owner_id: currentUser?.id || null,
             nombre, descripcion: document.getElementById('prodDesc').value,
             precio,
+            ...(isReservaStore ? { duracion_minutos: duracionMinutos } : {}),
             descuento: isReservaStore ? 0 : (parseInt(document.getElementById('prodDiscount').value) || 0),
             categoria: document.getElementById('prodCategory').value,
             imagen: imagenFinal,
@@ -2823,7 +2838,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         const filtradas = reservasGlobales.filter(r => {
             const n = (r.cliente_nombre || '').toLowerCase();
             const f = (r.fecha || '').toLowerCase();
-            const s = (r.producto?.nombre || '').toLowerCase();
+            const s = (r.servicio_nombre || r.producto?.nombre || '').toLowerCase();
             return n.includes(q) || f.includes(q) || s.includes(q);
         });
         const count = document.getElementById('reservasRecordsCount');
@@ -2841,14 +2856,18 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         c.innerHTML = reservas.map(r => {
             const prod = r.producto || {};
             const img = escapeHtml(safeImageUrl(prod.imagen || (Array.isArray(prod.imagenes_servicio) && prod.imagenes_servicio[0])));
-            const srv = escapeHtml(prod.nombre || 'Servicio');
+            const srv = escapeHtml(r.servicio_nombre || prod.nombre || 'Servicio eliminado');
             const est = r.estado === 'confirmado';
             const estado = escapeHtml(r.estado || 'pendiente');
             const nombre = escapeHtml(r.cliente_nombre || '');
             const telefono = escapeHtml(r.cliente_telefono || '');
-            const hora = escapeHtml(r.hora || '');
+            const horaRaw = String(r.hora || '');
+            const [hourValue, minuteValue] = horaRaw.split(':').map(Number);
+            const hora = Number.isInteger(hourValue) && Number.isInteger(minuteValue)
+                ? `${hourValue % 12 || 12}:${String(minuteValue).padStart(2, '0')} ${hourValue < 12 ? 'AM' : 'PM'}`
+                : '—';
             const id = Number.isSafeInteger(Number(r.id)) ? Number(r.id) : 0;
-            const fecha = r.fecha ? new Date(r.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+            const fecha = r.fecha ? new Date(r.fecha + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '—';
             return `
             <div class="reserva-card ${est ? 'confirmado' : ''}">
                 <img src="${img}" class="reserva-img">
@@ -2885,16 +2904,16 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             const prod = reserva.producto || {};
             const tienda = myStore.nombre || myStore.id;
             const fecha = reserva.fecha
-                ? new Date(reserva.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+                ? new Date(reserva.fecha + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
                 : reserva.fecha;
             const msg = [
                 `✅ *Reserva confirmada — ${tienda}*`,
                 '',
                 `Hola ${reserva.cliente_nombre || ''}, tu cita ha sido confirmada.`,
                 '',
-                `*Servicio:* ${prod.nombre || 'Servicio'}`,
+                `*Servicio:* ${reserva.servicio_nombre || prod.nombre || 'Servicio eliminado'}`,
                 `*Fecha:* ${fecha || '—'}`,
-                `*Hora:* ${reserva.hora || '—'}`,
+                `*Hora:* ${(() => { const [h, m] = String(reserva.hora || '').split(':').map(Number); return Number.isInteger(h) && Number.isInteger(m) ? `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` : '—'; })()}`,
                 `*Reserva:* #${reserva.id}`,
                 `*Contacto del negocio:* ${myStore.configuracion?.datos_bancarios?.whatsapp_confirmacion || myStore.configuracion?.contacto?.telefono || '—'}`
             ].join('\n');

@@ -394,6 +394,7 @@ window.StoreApp = {
         const safeCategory = StoreUtils.escapeHtml(p.categoria || 'General');
         const safeDescription = StoreUtils.escapeHtml(p.descripcion || 'Sin descripción.');
         const productId = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
+        if (this.isBookingMode) this.currentBookingProductId = productId;
         const modalBody = document.getElementById('modalBody');
         if (!modalBody) return;
 
@@ -435,23 +436,30 @@ window.StoreApp = {
                     }).join('')}
                 </div>` : '';
 
-            const hoy = new Date();
+            const timeZone = typeof cfg.horario?.timezone === 'string' && cfg.horario.timezone ? cfg.horario.timezone : 'America/Havana';
+            const todayParts = new Intl.DateTimeFormat('en-CA', {
+                timeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+            }).formatToParts(new Date());
+            const todayValues = Object.fromEntries(todayParts.filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+            const baseDate = new Date(Date.UTC(Number(todayValues.year), Number(todayValues.month) - 1, Number(todayValues.day), 12));
             const diasCfg = Array.isArray(cfg.horario?.dias) ? cfg.horario.dias.map(Number) : [1,2,3,4,5,6];
             const mesesCortos = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
             const diasSemana = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
             let diasCalHtml = '';
             for (let i = 0; i < 14; i++) {
-                const d = new Date(hoy);
-                d.setDate(hoy.getDate() + i);
-                const dow = d.getDay();
+                const d = new Date(baseDate.getTime() + i * 86400000);
+                const dow = d.getUTCDay();
                 const activo = diasCfg.includes(dow);
-                const fechaStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                const year = d.getUTCFullYear();
+                const month = d.getUTCMonth() + 1;
+                const day = d.getUTCDate();
+                const fechaStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
                 const classes = ['cal-day', i === 0 ? 'is-today' : '', !activo ? 'is-disabled' : ''].filter(Boolean).join(' ');
                 diasCalHtml += `
-                    <button type="button" class="${classes}" data-fecha="${fechaStr}" ${!activo ? 'disabled' : ''} aria-label="${diasSemana[dow]} ${d.getDate()} de ${mesesCortos[d.getMonth()]}" onclick="StoreApp.seleccionarFecha('${fechaStr}', this)">
+                    <button type="button" class="${classes}" data-fecha="${fechaStr}" ${!activo ? 'disabled' : ''} aria-label="${diasSemana[dow]} ${day} de ${mesesCortos[month - 1]}" onclick="StoreApp.seleccionarFecha('${fechaStr}', this)">
                         <span>${diasSemana[dow]}</span>
-                        <strong>${d.getDate()}</strong>
-                        <small>${mesesCortos[d.getMonth()]}</small>
+                        <strong>${day}</strong>
+                        <small>${mesesCortos[month - 1]}</small>
                     </button>`;
             }
 
@@ -480,7 +488,7 @@ window.StoreApp = {
                             <label class="booking-field"><span>Tu WhatsApp</span><input type="tel" id="resTelefono" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="+ código de país y número" oninput="StoreApp.limpiarErrorReserva('resTelefono')" required></label>
                         </div>
                     </section>
-                    <div class="booking-form-summary"><span>Servicio seleccionado</span><strong>${safeName}</strong><span>Precio</span><strong>${StoreUI.formatPrice(finalPrice)}</strong></div>
+                    <div class="booking-form-summary"><span>Servicio seleccionado</span><strong>${safeName}</strong><span>Duración</span><strong>${Number(p.duracion_minutos) || Number(cfg.horario?.intervalo) || 60} min</strong><span>Precio</span><strong>${StoreUI.formatPrice(finalPrice)}</strong></div>
                     <button id="bookingSubmitBtn" class="booking-submit-btn" type="button" onclick="StoreApp.enviarReserva(${productId})"><i class="far fa-calendar-check"></i> Solicitar mi cita</button>
                     <p class="booking-form-note"><i class="fas fa-lock"></i> Tus datos se utilizan únicamente para gestionar esta reserva. Si corresponde, se abrirá WhatsApp con la solicitud preparada.</p>
                 </div>
@@ -584,7 +592,7 @@ window.StoreApp = {
         }
         cont.innerHTML = '<div class="booking-selection-hint"><i class="fas fa-circle-notch fa-spin"></i> Consultando disponibilidad…</div>';
         try {
-            const params = new URLSearchParams({ tienda: this.currentStore, fecha });
+            const params = new URLSearchParams({ tienda: this.currentStore, fecha, producto_id: String(this.currentBookingProductId || '') });
             const res = await fetch(`/api/reservas/disponibles?${params.toString()}`, { cache: 'no-store' });
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.error || 'No se pudo consultar la disponibilidad.');
@@ -595,7 +603,9 @@ window.StoreApp = {
             cont.innerHTML = data.slots.map(slot => {
                 const disabled = slot.ocupado || slot.pasado;
                 const stateClass = slot.ocupado ? 'is-occupied' : slot.pasado ? 'is-past' : '';
-                const label = slot.ocupado ? 'Ocupado' : slot.pasado ? slot.hora : slot.hora;
+                const [hourValue, minuteValue] = slot.hora.split(':').map(Number);
+                const labelTime = `${hourValue % 12 || 12}:${String(minuteValue).padStart(2, '0')} ${hourValue < 12 ? 'AM' : 'PM'}`;
+                const label = slot.ocupado ? 'Ocupado' : labelTime;
                 return `<button type="button" class="slot-btn ${stateClass}" data-hora="${StoreUtils.escapeHtml(slot.hora)}" ${disabled ? 'disabled' : ''} aria-pressed="false" onclick="StoreApp.seleccionarSlot(this,'${slot.hora}')">${label}</button>`;
             }).join('');
         } catch (error) {
@@ -759,7 +769,7 @@ window.StoreApp = {
                     '',
                     '🗓️ *Detalles de la cita*',
                     `• *Fecha:* ${dateLabel}`,
-                    `• *Hora:* ${hora}`,
+                    `• *Hora:* ${(() => { const [h, m] = hora.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; })()}`,
                     `• *Solicitud:* #${data.bookingId || 'pendiente'}`,
                     '',
                     serviceImage ? `🖼️ *Fotografía del servicio:* ${serviceImage}` : '🖼️ *Fotografía:* No se ha añadido una URL pública.',
