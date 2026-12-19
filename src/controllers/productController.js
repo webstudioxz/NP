@@ -121,7 +121,7 @@ export const getProducts = async (req, res) => {
 
         // Consultar configuración y catálogo simultáneamente: antes eran dos
         // viajes consecutivos a Supabase y ambos retrasaban la primera pintura.
-        const publicFields = 'id, nombre, descripcion, precio, descuento, imagen, disponible, categoria, contacto_nombre, imagenes_servicio, requiere_carnet';
+        const publicFields = 'id, nombre, descripcion, precio, descuento, imagen, disponible, categoria, contacto_nombre, imagenes_servicio, requiere_carnet, duracion_minutos';
         const storeQuery = isAdminRoute
             ? Promise.resolve({ data: null, error: null })
             : supabase.from('stores').select('configuracion').eq('id', tienda).maybeSingle();
