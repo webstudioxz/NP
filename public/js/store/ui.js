@@ -329,7 +329,7 @@ window.StoreUI = {
 
         const serviceHTML = list.map((product, index) => {
             const id = Number(product.id);
-            const name = escape(product.nombre || 'Diseño de uñas');
+            const name = escape(product.nombre || ('Servicio de ' + specialty.toLowerCase()));
             const image = imageOf(product);
             const duration = escape(product.duracion || product.duration || '60 min');
             const category = escape(product.categoria || 'Diseño');

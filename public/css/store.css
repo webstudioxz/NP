@@ -321,10 +321,10 @@ body.modo-reserva .booking-featured-controls{display:flex;gap:8px}
 body.modo-reserva .booking-featured-controls button{width:36px;height:36px;border:1px solid var(--booking-line);border-radius:50%;background:#fff;color:var(--booking-wine)}
 body.modo-reserva .booking-featured-track{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x mandatory;scrollbar-width:thin;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 body.modo-reserva .booking-featured-card{position:relative;flex:0 0 min(78%,340px);height:190px;overflow:hidden;padding:0;border:1px solid var(--booking-line);border-radius:18px;background:#8b6b61;color:#fff;text-align:left;scroll-snap-align:start;isolation:isolate}
-body.modo-reserva .booking-featured-card::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(30,18,22,.82),rgba(30,18,22,.18));pointer-events:none}
-body.modo-reserva .booking-featured-card>img,body.modo-reserva .booking-featured-fallback{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover}
+body.modo-reserva .booking-featured-card::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(30,18,22,.82),rgba(30,18,22,.18));pointer-events:none}
+body.modo-reserva .booking-featured-card>img,body.modo-reserva .booking-featured-fallback{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover}
 body.modo-reserva .booking-featured-fallback{display:grid;place-items:center;background:linear-gradient(135deg,#9b806b,#76213f);font-size:3rem;color:rgba(255,255,255,.8)}
-body.modo-reserva .booking-featured-copy{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:7px;padding:18px}
+body.modo-reserva .booking-featured-copy{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:7px;padding:18px}
 body.modo-reserva .booking-featured-copy small{color:#f2dba7;font-size:.65rem;font-weight:800;letter-spacing:.12em}
 body.modo-reserva .booking-featured-copy strong{max-width:85%;color:#fff;font-family:Georgia,serif;font-size:1.35rem;line-height:1.1}
 body.modo-reserva .booking-featured-copy>span{color:#fff;font-size:.75rem;font-weight:750}
