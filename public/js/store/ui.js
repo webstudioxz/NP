@@ -199,6 +199,20 @@ window.StoreUI = {
         return `${this.currentCurrency} ${v.toFixed(2)}`;
     },
 
+    animateBookingReservationArrival() {
+        const button = document.querySelector('[data-booking-reservations-nav]');
+        if (!button) return;
+        button.classList.remove('booking-reservation-arrival');
+        void button.offsetWidth;
+        button.classList.add('booking-reservation-arrival');
+        button.setAttribute('aria-label', 'Reservas. Nueva solicitud recibida');
+        clearTimeout(this.bookingArrivalTimer);
+        this.bookingArrivalTimer = setTimeout(() => {
+            button.classList.remove('booking-reservation-arrival');
+            button.setAttribute('aria-label', 'Reservas');
+        }, 4200);
+    },
+
     showToast(message, type = 'success') {
         const toast = document.getElementById('toast');
         const icon = toast?.querySelector('i');
@@ -317,7 +331,7 @@ window.StoreUI = {
             const favorite = Boolean(likes[String(product.id)]);
             const tag = index === 0 ? 'TENDENCIA' : (index === 1 ? 'MINIMAL' : 'DESTACADO');
             return '<article class="booking-service-card">' +
-                '<div class="booking-service-media">' +
+                '<div class="booking-service-media" role="button" tabindex="0" aria-label="Abrir formulario de reserva para ' + name + '" onclick="if(!event.target.closest(\'button\')) StoreApp.openProductModal(' + id + ',{focusBookingForm:true})" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();StoreApp.openProductModal(' + id + ',{focusBookingForm:true})}">' +
                     '<img src="' + image + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async">' +
                     '<span class="booking-service-tag">' + tag + '</span>' +
                     '<button class="booking-favorite ' + (favorite ? 'active' : '') + '" type="button" aria-label="Añadir ' + name + ' a favoritos" aria-pressed="' + String(favorite) + '" onclick="StoreUI.toggleBookingFavorite(this,' + id + ')"><i class="' + (favorite ? 'fas' : 'far') + ' fa-heart"></i></button>' +
@@ -363,7 +377,7 @@ window.StoreUI = {
           <nav class="booking-bottom-nav" aria-label="Navegación principal">
             <button class="active" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button>
             <button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-swatchbook"></i><span>Catálogo</span></button>
-            <button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="far fa-calendar"></i><span>Reservas</span></button>
+            <button type="button" data-booking-reservations-nav aria-label="Reservas" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="far fa-calendar"></i><span>Reservas</span></button>
             <button type="button" onclick="StoreApp.abrirMiPerfil()"><i class="far fa-user"></i><span>Perfil</span></button>
           </nav>`;
         document.body.appendChild(shell);

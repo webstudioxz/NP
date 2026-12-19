@@ -366,7 +366,7 @@ window.StoreApp = {
     // ============================================================
     // MODAL PRODUCTO
     // ============================================================
-    openProductModal(id) {
+    openProductModal(id, options = {}) {
         if (this.tiendaPausada || this.motivoNoDisponible) return;
         const p = this.products.find(x => x.id == id);
         if (!p) return;
@@ -564,6 +564,9 @@ window.StoreApp = {
             setTimeout(() => {
                 const primerDia = document.querySelector('.cal-day:not([disabled])');
                 if (primerDia) this.seleccionarFecha(primerDia.dataset.fecha, primerDia);
+                if (options?.focusBookingForm) {
+                    document.querySelector('.booking-form-shell')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
             }, 100);
         }
     },
@@ -736,6 +739,7 @@ window.StoreApp = {
                 throw new Error(data.error || 'No se pudo registrar la reserva.');
             }
 
+            StoreUI.animateBookingReservationArrival();
             this.selectedTime = null;
             this.selectedFecha = '';
             const service = this.products.find(item => String(item.id) === String(productoId)) || {};

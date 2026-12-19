@@ -340,6 +340,16 @@ body.modo-reserva .booking-bottom-nav{position:fixed;right:0;bottom:0;left:0;z-i
 body.modo-reserva .booking-bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px;border:0;background:transparent;color:#817779;font-size:.68rem}
 body.modo-reserva .booking-bottom-nav button i{font-size:1.15rem}
 body.modo-reserva .booking-bottom-nav button.active{color:var(--booking-wine)}
+body.modo-reserva .booking-service-media[role="button"]{cursor:pointer;touch-action:manipulation}
+body.modo-reserva .booking-service-media[role="button"]:focus-visible{outline:3px solid var(--booking-wine);outline-offset:-3px}
+body.modo-reserva .booking-bottom-nav button[data-booking-reservations-nav]{position:relative}
+body.modo-reserva .booking-bottom-nav button.booking-reservation-arrival{color:var(--booking-wine);animation:booking-reservation-nav-pulse .72s ease-in-out 3}
+body.modo-reserva .booking-bottom-nav button.booking-reservation-arrival i{animation:booking-reservation-icon-bounce .72s ease-in-out 3}
+body.modo-reserva .booking-bottom-nav button.booking-reservation-arrival::after{content:"";position:absolute;top:0;right:calc(50% - 19px);width:9px;height:9px;border:2px solid #fbf8f2;border-radius:50%;background:#c43d56;box-shadow:0 0 0 3px rgba(196,61,86,.18);animation:booking-reservation-dot 1.2s ease-in-out 2}
+@keyframes booking-reservation-nav-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+@keyframes booking-reservation-icon-bounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-5px)}65%{transform:translateY(1px)}}
+@keyframes booking-reservation-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.35)}}
+@media(prefers-reduced-motion:reduce){body.modo-reserva .booking-bottom-nav button.booking-reservation-arrival,body.modo-reserva .booking-bottom-nav button.booking-reservation-arrival i,body.modo-reserva .booking-bottom-nav button.booking-reservation-arrival::after{animation:none}}
 @media(max-width:900px){
   body.modo-reserva .booking-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }
