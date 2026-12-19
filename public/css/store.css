@@ -1185,3 +1185,29 @@ body.modo-reserva .bottom-nav {
     background: #FBF8F2 !important;
     border-top-color: #E8E0D2 !important;
 }
+
+/* Ficha de servicio: descripción, valoración de miembros y acción principal. */
+body.modo-reserva .booking-modal-service{align-items:flex-start}
+body.modo-reserva .booking-modal-service-copy{min-width:0;flex:1}
+body.modo-reserva .booking-modal-description{margin:8px 0 10px;color:#d5d9df;font-size:.88rem;line-height:1.5}
+body.modo-reserva .booking-modal-rating{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+body.modo-reserva .booking-modal-rating-summary{color:#c8b38d;font-size:.78rem;font-weight:700}
+body.modo-reserva .booking-modal-rating-stars{display:flex;gap:3px}
+body.modo-reserva .booking-modal-rating-stars button{padding:2px;border:0;background:transparent;color:#e8bd62;font-size:1.2rem;line-height:1;cursor:pointer}
+body.modo-reserva .booking-modal-rating-stars button:focus-visible{outline:2px solid #e8bd62;outline-offset:3px;border-radius:4px}
+body.modo-reserva .booking-modal-reserve-cta{min-height:42px;padding:9px 15px;border:1px solid #c9a66e;border-radius:24px;background:linear-gradient(110deg,#c9a66e,#e5ce9d);color:#171b20;font-weight:800;cursor:pointer}
+body.modo-reserva .booking-service-rating{display:flex;align-items:center;gap:5px;margin:5px 0 7px;font-size:.78rem;line-height:1}
+body.modo-reserva .booking-rating-stars{color:#c19a54;letter-spacing:1px}
+body.modo-reserva .booking-rating-value{color:#6f5b3c;font-weight:800}
+body.modo-reserva .booking-rating-count{color:#938675;font-size:.72rem}
+body.modo-reserva .booking-service-media{cursor:pointer}
+body.modo-reserva .booking-service-media:focus-visible{outline:3px solid #c9a66e;outline-offset:3px}
+.profile-entry-member .profile-entry-mark{background:#fff7e8;color:#b68a45}
+.profile-entry-member .profile-entry-footnote{color:var(--muted);font-size:.78rem;line-height:1.5}
+@media(max-width:650px){
+ body.modo-reserva .booking-modal-service{align-items:flex-start}
+ body.modo-reserva .booking-modal-service img{width:34%;flex-basis:34%;height:110px}
+ body.modo-reserva .booking-modal-description{font-size:.82rem}
+ body.modo-reserva .booking-modal-reserve-cta{width:100%}
+}
+

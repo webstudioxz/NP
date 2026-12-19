@@ -329,14 +329,20 @@ window.StoreUI = {
             const duration = escape(product.duracion || product.duration || '60 min');
             const category = escape(product.categoria || 'Diseño');
             const favorite = Boolean(likes[String(product.id)]);
+            const rating = StoreApp.productRatings?.[product.id] || { sum: 0, count: 0 };
+            const ratingCount = Number(rating.count) || 0;
+            const ratingAverage = ratingCount > 0 ? ((Number(rating.sum) || 0) / ratingCount).toFixed(1) : '0.0';
+            const roundedRating = ratingCount > 0 ? Math.max(1, Math.min(5, Math.round(Number(ratingAverage)))) : 0;
+            const ratingLabel = ratingCount ? 'Valoración ' + ratingAverage + ' de 5, ' + ratingCount + ' votos' : 'Servicio sin valoraciones';
+            const ratingHtml = '<div class="booking-service-rating" aria-label="' + ratingLabel + '"><span class="booking-rating-stars" aria-hidden="true">' + '★'.repeat(roundedRating) + '☆'.repeat(5 - roundedRating) + '</span><span class="booking-rating-value">' + (ratingCount ? ratingAverage : 'Nuevo') + '</span><span class="booking-rating-count">(' + ratingCount + ')</span></div>';
             const tag = index === 0 ? 'TENDENCIA' : (index === 1 ? 'MINIMAL' : 'DESTACADO');
-            return '<article class="booking-service-card">' +
-                '<div class="booking-service-media" role="button" tabindex="0" aria-label="Abrir formulario de reserva para ' + name + '" onclick="if(!event.target.closest(\'button\')) StoreApp.openProductModal(' + id + ',{focusBookingForm:true})" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();StoreApp.openProductModal(' + id + ',{focusBookingForm:true})}">' +
+            return '<article class="booking-service-card" data-product-id="' + id + '">' +
+                '<div class="booking-service-media" role="button" tabindex="0" aria-label="Ver detalles de ' + name + '" onclick="if(!event.target.closest(\'button\')) StoreApp.openProductModal(' + id + ')" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();StoreApp.openProductModal(' + id + ')}">' +
                     '<img src="' + image + '" alt="' + name + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async">' +
                     '<span class="booking-service-tag">' + tag + '</span>' +
                     '<button class="booking-favorite ' + (favorite ? 'active' : '') + '" type="button" aria-label="Añadir ' + name + ' a favoritos" aria-pressed="' + String(favorite) + '" onclick="StoreUI.toggleBookingFavorite(this,' + id + ')"><i class="' + (favorite ? 'fas' : 'far') + ' fa-heart"></i></button>' +
                 '</div>' +
-                '<div class="booking-service-info"><h3>' + name + '</h3>' +
+                '<div class="booking-service-info"><h3>' + name + '</h3>' + ratingHtml +
                     '<p>' + duration + ' · ' + category + '</p>' +
                     '<div class="booking-service-bottom"><strong>' + priceOf(product) + '</strong>' +
                     '<button type="button" onclick="StoreApp.openProductModal(' + id + ')"><i class="far fa-calendar"></i> Reservar</button></div>' +
@@ -584,8 +590,32 @@ window.StoreUI = {
         const total = slides.children.length;
         if (total <= 1) return;
 
-        this.carouselStates[carouselId] = { index: 0, total, paused: false, visible: false, startX: 0, pointerDown: false, suppressClick: false };
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+        this.carouselStates[carouselId] = { index: 0, total, paused: reducedMotion, visible: false, reducedMotion, startX: 0, pointerDown: false, suppressClick: false };
         const state = this.carouselStates[carouselId];
+
+        if (!reducedMotion) {
+            if (typeof IntersectionObserver === 'function') {
+                if (!this.carouselVisibilityObserver) {
+                    this.carouselVisibilityObserver = new IntersectionObserver(entries => {
+                        entries.forEach(entry => {
+                            const carouselState = this.carouselStates[entry.target.id];
+                            if (!carouselState) return;
+                            carouselState.visible = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+                            if (carouselState.visible) this.scheduleCategoryCarousel(entry.target.id);
+                            else {
+                                clearInterval(this.carouselIntervals[entry.target.id]);
+                                this.carouselIntervals[entry.target.id] = null;
+                            }
+                        });
+                    }, { threshold: [0, 0.25, 0.5] });
+                }
+                this.carouselVisibilityObserver.observe(container);
+            } else {
+                state.visible = true;
+                this.scheduleCategoryCarousel(carouselId);
+            }
+        }
 
         viewport.addEventListener('pointerdown', event => {
             if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -636,7 +666,7 @@ window.StoreUI = {
 
     scheduleCategoryCarousel(carouselId) {
         const state = this.carouselStates[carouselId];
-        if (!state || state.paused || !state.visible || state.total <= 1) return;
+        if (!state || state.paused || state.reducedMotion || !state.visible || state.total <= 1) return;
         clearInterval(this.carouselIntervals[carouselId]);
         this.carouselIntervals[carouselId] = setInterval(() => {
             this.goToCategorySlide(carouselId, (state.index + 1) % state.total);
@@ -711,6 +741,16 @@ window.StoreUI = {
             const value = ratingElement?.querySelector('.rating-value');
             if (stars) stars.textContent = '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
             if (value) value.textContent = average;
+        });
+        document.querySelectorAll('.booking-service-card[data-product-id]').forEach(card => {
+            const rating = StoreApp.productRatings?.[card.dataset.productId] || { sum: 0, count: 0 };
+            const count = Number(rating.count) || 0;
+            const average = count > 0 ? ((Number(rating.sum) || 0) / count).toFixed(1) : '0.0';
+            const rounded = count > 0 ? Math.max(1, Math.min(5, Math.round(Number(average)))) : 0;
+            const ratingElement = card.querySelector('.booking-service-rating');
+            if (!ratingElement) return;
+            ratingElement.setAttribute('aria-label', count ? 'Valoración ' + average + ' de 5, ' + count + ' votos' : 'Servicio sin valoraciones');
+            ratingElement.innerHTML = '<span class="booking-rating-stars" aria-hidden="true">' + '★'.repeat(rounded) + '☆'.repeat(5 - rounded) + '</span><span class="booking-rating-value">' + (count ? average : 'Nuevo') + '</span><span class="booking-rating-count">(' + count + ')</span>';
         });
     },
 

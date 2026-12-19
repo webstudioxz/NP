@@ -527,7 +527,19 @@ window.StoreApp = {
             modalBody.innerHTML = `
                 <div class="booking-modal-service">
                     <img src="${StoreUtils.escapeHtml(img)}" alt="${safeName}" decoding="async" fetchpriority="high">
-                    <div><span>${safeCategory}</span><h2>${safeName}</h2><strong>${StoreUI.formatPrice(finalPrice)}</strong></div>
+                    <div class="booking-modal-service-copy">
+                        <span>${safeCategory}</span>
+                        <h2>${safeName}</h2>
+                        <strong>${StoreUI.formatPrice(finalPrice)}</strong>
+                        <p class="booking-modal-description">${safeDescription}</p>
+                        <div class="booking-modal-rating">
+                            <span class="booking-modal-rating-summary">${avg} · ${count} ${count === 1 ? "valoración" : "valoraciones"}</span>
+                            <div class="booking-modal-rating-stars" role="group" aria-label="Valorar este servicio">
+                                ${Array.from({ length: 5 }, (_, index) => `<button type="button" aria-label="Valorar con ${index + 1} estrellas" title="Valorar con ${index + 1} estrellas" onclick="StoreApp.rateProduct(${productId}, ${index + 1})">${index + 1 <= Math.round(Number(avg)) ? "★" : "☆"}</button>`).join("")}
+                            </div>
+                        </div>
+                        <button type="button" class="booking-modal-reserve-cta" onclick="document.querySelector('.booking-form-shell')?.scrollIntoView({behavior:'smooth',block:'start'})"><i class="far fa-calendar-check"></i> Reservar este servicio</button>
+                    </div>
                 </div>
                 <div class="booking-modal-content">
                     <div class="booking-modal-title"><span class="booking-modal-grip"></span><strong>CONFIRMA TU CITA</strong><button type="button" onclick="StoreApp.closeProductModal()" aria-label="Cerrar">×</button></div>
@@ -1034,34 +1046,62 @@ window.StoreApp = {
                 ? `<p class="profile-account-line"><i class="fas fa-circle-check"></i> Sesión iniciada como ${escape(accountEmail || 'usuario registrado')}</p>`
                 : (hasCentralSession
                     ? '<p class="profile-account-line"><i class="fas fa-shield-halved"></i> Sesión de Administración Central verificada.</p>'
-                    : '<p class="profile-account-line profile-account-guest"><i class="fas fa-user-lock"></i> No has iniciado sesión. La creación del negocio requiere autenticación.</p>');
-            modalBody.innerHTML = `
-                <section class="profile-entry profile-entry-restricted" role="dialog" aria-labelledby="profileRestrictedTitle" aria-describedby="profileRestrictedDescription">
-                    <button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button>
-                    <div class="profile-user-heading">${avatarHtml}<div><span class="profile-entry-kicker">ACCESO AL PERFIL</span><h2>${escape(accountName)}</h2><p>${escape(accountEmail || 'Cuenta sin iniciar sesión')}</p></div></div>
-                    <div class="profile-entry-mark"><i class="fas fa-store"></i></div>
-                    <span class="profile-entry-kicker">ACCESO RESTRINGIDO</span>
-                    <h2 id="profileRestrictedTitle">Tu negocio es necesario para continuar</h2>
-                    <p class="profile-entry-description" id="profileRestrictedDescription">Este sitio está totalmente restringido exclusivamente a usuarios que tengan su negocio registrado. ¿Deseas crear tu negocio?</p>
-                    ${accountLine}
-                    <div class="profile-entry-options profile-entry-confirmation">
-                        <button type="button" class="profile-plan-option profile-plan-paid" id="profileCreateBusiness">
-                            <span class="profile-plan-icon"><i class="fas fa-check"></i></span>
-                            <span class="profile-plan-copy"><strong>Sí, deseo crear mi negocio</strong><small>Ver los planes disponibles</small></span>
-                            <i class="fas fa-arrow-right profile-plan-arrow"></i>
-                        </button>
-                        <button type="button" class="profile-plan-option profile-plan-free" id="profileLeave">
-                            <span class="profile-plan-icon"><i class="fas fa-arrow-left"></i></span>
-                            <span class="profile-plan-copy"><strong>No, salir del perfil</strong><small>Volver a la tienda</small></span>
-                            <i class="fas fa-chevron-right profile-plan-arrow"></i>
-                        </button>
-                    </div>
-                    <p class="profile-entry-footnote"><i class="fas fa-shield-halved"></i> El acceso al panel del negocio se comprueba nuevamente en el servidor.</p>
-                </section>`;
+                    : '<p class="profile-account-line profile-account-guest"><i class="fas fa-user-lock"></i> Puedes registrarte como miembro con Google.</p>');
+
+            if (user) {
+                modalBody.innerHTML = `
+                    <section class="profile-entry profile-entry-member" role="dialog" aria-labelledby="profileMemberTitle">
+                        <button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button>
+                        <div class="profile-user-heading">${avatarHtml}<div><span class="profile-entry-kicker">CUENTA DE MIEMBRO</span><h2>${escape(accountName)}</h2><p>${escape(accountEmail)}</p></div></div>
+                        <div class="profile-entry-mark"><i class="fas fa-star"></i></div>
+                        <span class="profile-entry-kicker">MIEMBRO ACTIVO</span>
+                        <h2 id="profileMemberTitle">Tu espacio de cliente</h2>
+                        <p class="profile-entry-description">Ya puedes explorar las tiendas, solicitar reservas y valorar los servicios con cinco estrellas después de iniciar sesión.</p>
+                        ${accountLine}
+                        <div class="profile-entry-options profile-entry-confirmation">
+                            <button type="button" class="profile-plan-option profile-plan-paid" id="profileCreateBusiness">
+                                <span class="profile-plan-icon"><i class="fas fa-store"></i></span>
+                                <span class="profile-plan-copy"><strong>Crear mi propio negocio</strong><small>Consultar planes y abrir una tienda</small></span>
+                                <i class="fas fa-arrow-right profile-plan-arrow"></i>
+                            </button>
+                            <button type="button" class="profile-plan-option profile-plan-free" id="profileLeave">
+                                <span class="profile-plan-icon"><i class="fas fa-arrow-left"></i></span>
+                                <span class="profile-plan-copy"><strong>Volver a la tienda</strong><small>Continuar como miembro</small></span>
+                                <i class="fas fa-chevron-right profile-plan-arrow"></i>
+                            </button>
+                        </div>
+                        <p class="profile-entry-footnote"><i class="fas fa-shield-halved"></i> Ser miembro no concede acceso de administrador ni permisos sobre tiendas ajenas.</p>
+                    </section>`;
+            } else {
+                modalBody.innerHTML = `
+                    <section class="profile-entry profile-entry-restricted" role="dialog" aria-labelledby="profileRestrictedTitle" aria-describedby="profileRestrictedDescription">
+                        <button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button>
+                        <div class="profile-user-heading">${avatarHtml}<div><span class="profile-entry-kicker">ACCESO AL PERFIL</span><h2>${escape(accountName)}</h2><p>${escape(accountEmail || 'Cuenta sin iniciar sesión')}</p></div></div>
+                        <div class="profile-entry-mark"><i class="fas fa-user"></i></div>
+                        <span class="profile-entry-kicker">CUENTA DE CLIENTE</span>
+                        <h2 id="profileRestrictedTitle">Únete como miembro</h2>
+                        <p class="profile-entry-description" id="profileRestrictedDescription">Regístrate con Google para reservar servicios y valorar tus experiencias con cinco estrellas. No necesitas crear un negocio.</p>
+                        ${accountLine}
+                        <div class="profile-entry-options profile-entry-confirmation">
+                            <button type="button" class="profile-plan-option profile-plan-paid" id="profileMemberLogin">
+                                <span class="profile-plan-icon"><i class="fab fa-google"></i></span>
+                                <span class="profile-plan-copy"><strong>Registrarme como miembro</strong><small>Continuar con Google</small></span>
+                                <i class="fas fa-arrow-right profile-plan-arrow"></i>
+                            </button>
+                            <button type="button" class="profile-plan-option profile-plan-free" id="profileCreateBusiness">
+                                <span class="profile-plan-icon"><i class="fas fa-store"></i></span>
+                                <span class="profile-plan-copy"><strong>Crear un negocio</strong><small>Ver los planes disponibles</small></span>
+                                <i class="fas fa-chevron-right profile-plan-arrow"></i>
+                            </button>
+                        </div>
+                        <p class="profile-entry-footnote"><i class="fas fa-shield-halved"></i> La cuenta de miembro no obtiene permisos de propietario ni de administración.</p>
+                    </section>`;
+            }
             document.getElementById('profileCreateBusiness')?.addEventListener('click', () => {
                 this.closeProductModal();
                 openOverlay('plans');
             });
+            document.getElementById('profileMemberLogin')?.addEventListener('click', () => window.loginConGoogleMember?.());
             document.getElementById('profileLeave')?.addEventListener('click', () => this.closeProductModal());
         } catch (error) {
             modalBody.innerHTML = `<div class="profile-error"><button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button><i class="fas fa-triangle-exclamation"></i><h2>No pudimos abrir tu perfil</h2><p>${StoreUtils.escapeHtml(error.message || 'Inténtalo nuevamente.')}</p><button type="button" onclick="StoreApp.abrirMiPerfil()">Reintentar</button></div>`;
