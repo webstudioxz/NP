@@ -2572,7 +2572,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
     // Conserva el formulario si el navegador recarga la página al volver de Postimages.
     const PRODUCT_MODAL_DRAFT_KEY = 'np_producto_modal_draft_v1';
     const PRODUCT_MODAL_FIELDS = [
-        'prodId', 'prodName', 'prodDesc', 'prodPrice', 'prodDiscount', 'prodCategory',
+        'prodId', 'prodName', 'prodDesc', 'prodPrice', 'prodDuration', 'prodDiscount', 'prodCategory',
         'prodImage', 'prodImagenesServicio', 'prodContactoNombre',
         'prodWhatsAppProveedor', 'prodImageProveedor', 'prodRequiereCarnet'
     ];
@@ -2603,6 +2603,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                 else field.value = draft.values[id] ?? '';
             });
             if (typeof setImageMode === 'function') setImageMode('url');
+            const durationGroup = document.getElementById('groupServiceDuration');
+            if (durationGroup) durationGroup.style.display = isReservaStore ? 'block' : 'none';
             const title = document.getElementById('modalProductoTitleText');
             if (title) title.innerText = draft.values.prodId
                 ? (isReservaStore ? 'Editar Servicio' : 'Editar Producto')
@@ -2866,6 +2868,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             const hora = Number.isInteger(hourValue) && Number.isInteger(minuteValue)
                 ? `${hourValue % 12 || 12}:${String(minuteValue).padStart(2, '0')} ${hourValue < 12 ? 'AM' : 'PM'}`
                 : '—';
+            const durationValue = Number(r.duracion_minutos);
+            const durationLabel = Number.isInteger(durationValue) && durationValue > 0 ? `${durationValue} min` : 'No registrada';
             const id = Number.isSafeInteger(Number(r.id)) ? Number(r.id) : 0;
             const fecha = r.fecha ? new Date(r.fecha + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '—';
             return `
@@ -2880,7 +2884,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                         <div class="col-md-6"><i class="fas fa-user text-primary me-1"></i> <strong>${nombre}</strong></div>
                         <div class="col-md-6"><i class="fas fa-phone text-primary me-1"></i> ${telefono}</div>
                         <div class="col-md-6"><i class="fas fa-calendar text-primary me-1"></i> ${fecha}</div>
-                        <div class="col-md-6"><i class="fas fa-clock text-primary me-1"></i> ${hora}</div>
+                        <div class="col-md-6"><i class="fas fa-clock text-primary me-1"></i> ${hora} · ${durationLabel}</div>
                     </div>
                     <div class="d-flex gap-2 flex-wrap border-top pt-2">
                         ${!est ? `<button class="btn btn-sm btn-success" onclick="confirmarReserva(${id})"><i class="fas fa-check"></i> Confirmar y Notificar</button>` : `<span class="text-success small fw-bold"><i class="fas fa-check-circle"></i> Confirmada</span>`}

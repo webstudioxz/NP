@@ -2207,7 +2207,7 @@ app.get('/api/reservas', requireOwnerOrAdmin, async (req, res) => {
             .eq('tienda', tienda).order('fecha', { ascending: false });
         if (error) throw error;
         if (data?.length) {
-            const productIds = [...new Set(data.map(b => b.producto_id).filter(id => Number.isSafeInteger(Number(id))))];
+            const productIds = [...new Set(data.map(b => b.producto_id).filter(id => id !== null && id !== undefined && Number.isSafeInteger(Number(id)) && Number(id) > 0))];
             let prods = [];
             if (productIds.length) {
                 const { data: products, error: productError } = await supabase.from('products')
