@@ -1126,19 +1126,45 @@ router.post('/product-ratings', limitProductRating, requireSupabaseAuth, async (
         if (productError) throw productError;
         if (!product) return res.status(404).json({ success: false, error: 'Producto no encontrado en esta tienda' });
 
-        // La identidad de Supabase impide que el cliente rote voter_id para votar varias veces.
+        // La identidad autenticada identifica una única valoración por servicio.
+        // Si ya existe, se actualiza; si dos solicitudes llegan a la vez, la
+        // restricción única evita duplicados y la segunda solicitud actualiza.
         const voterHash = createHash('sha256').update(String(req.user.id)).digest('hex');
-        const { error: insertError } = await supabase.from('product_reviews').insert({
-            product_id: productId,
-            cliente_nombre: 'Visitante',
-            rating,
-            voter_hash: voterHash
-        });
+        const { data: existingReview, error: lookupError } = await supabase
+            .from('product_reviews').select('id')
+            .eq('product_id', productId).eq('voter_hash', voterHash).maybeSingle();
+        if (lookupError) throw lookupError;
 
-        if (insertError?.code === '23505') {
-            return res.status(409).json({ success: false, error: 'Ya calificaste este producto' });
+        let updated = false;
+        if (existingReview) {
+            const { data: updatedReview, error: updateError } = await supabase
+                .from('product_reviews').update({ rating })
+                .eq('id', existingReview.id).eq('product_id', productId)
+                .eq('voter_hash', voterHash).select('id').maybeSingle();
+            if (updateError) throw updateError;
+            if (!updatedReview) throw new Error('REVIEW_UPDATE_NOT_CONFIRMED');
+            updated = true;
+        } else {
+            const { error: insertError } = await supabase.from('product_reviews').insert({
+                product_id: productId,
+                cliente_nombre: 'Visitante',
+                rating,
+                voter_hash: voterHash
+            });
+
+            if (insertError?.code === '23505') {
+                // Otra solicitud del mismo miembro pudo insertar primero.
+                const { data: updatedReview, error: updateError } = await supabase
+                    .from('product_reviews').update({ rating })
+                    .eq('product_id', productId).eq('voter_hash', voterHash)
+                    .select('id').maybeSingle();
+                if (updateError) throw updateError;
+                if (!updatedReview) throw insertError;
+                updated = true;
+            } else if (insertError) {
+                throw insertError;
+            }
         }
-        if (insertError) throw insertError;
 
         const { data: reviews, error: aggregateError } = await supabase
             .from('product_reviews').select('rating').eq('product_id', productId).limit(10000);
@@ -1147,8 +1173,9 @@ router.post('/product-ratings', limitProductRating, requireSupabaseAuth, async (
         const validRatings = (reviews || []).map(item => Number(item.rating)).filter(value => Number.isInteger(value) && value >= 1 && value <= 5);
         const sum = validRatings.reduce((total, value) => total + value, 0);
         const count = validRatings.length;
-        return res.status(201).json({
+        return res.status(updated ? 200 : 201).json({
             success: true,
+            updated,
             rating: { sum, count, average: count ? Number((sum / count).toFixed(1)) : 0 }
         });
     } catch (error) {
