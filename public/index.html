@@ -945,6 +945,9 @@
             // FIX: Usar asegurarMetodosPagoCargados() en vez de fetch directo para que los datos
             // no se "borren" si la API falla — se mantiene el caché de la última carga exitosa.
             await asegurarMetodosPagoCargados();
+
+            // Mantener los selectores de upgrade sincronizados con el catálogo oficial.
+            await loadPublicPlans();
         });
 
         function discardPendingPayment() {
