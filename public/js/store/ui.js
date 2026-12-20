@@ -387,7 +387,7 @@ window.StoreUI = {
             <section class="booking-cta"><button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})">Continuar con tu Reserva <i class="fas fa-arrow-right"></i></button></section>
           </main>
           <nav class="booking-bottom-nav" aria-label="Navegación principal">
-            <button class="active" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-house"></i><span>Inicio</span></button>
+            <button type="button" aria-label="Ver planes disponibles" onclick="openOverlay(\'plans\')"><i class="fas fa-tags"></i><span>Planes</span></button>
             <button type="button" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-swatchbook"></i><span>Catálogo</span></button>
             <button type="button" data-booking-reservations-nav aria-label="Reservas" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="far fa-calendar"></i><span>Reservas</span></button>
             <button type="button" onclick="StoreApp.abrirMiPerfil()"><i class="far fa-user"></i><span>Perfil</span></button>
