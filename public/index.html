@@ -988,6 +988,21 @@
                 const plans = await response.json();
                 planesCatalogoPublico = Array.isArray(plans) ? plans : [];
                 planesCatalogoPublico.sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : (Number(a.orden) - Number(b.orden)) || (Number(a.precio) - Number(b.precio))));
+                const upgradeSelect = document.getElementById('upgradePlanSelect');
+                if (upgradeSelect) {
+                    const currentChoice = upgradeSelect.value;
+                    upgradeSelect.replaceChildren();
+                    planesCatalogoPublico.filter(item => item.activo !== false && item.requiere_pago === true && Number(item.precio) > 0)
+                        .forEach(item => {
+                            const option = document.createElement('option');
+                            option.value = item.id;
+                            option.textContent = (item.nombre || item.id) + ' — ' + Number(item.precio).toLocaleString('es-ES') + ' CUP / ' + (Number(item.duracion_dias) === 30 ? 'mes' : Number(item.duracion_dias) + ' días');
+                            upgradeSelect.appendChild(option);
+                        });
+                    if ([...upgradeSelect.options].some(option => option.value === currentChoice)) upgradeSelect.value = currentChoice;
+                    const hiddenChoice = document.getElementById('upgradePlanDeseado');
+                    if (hiddenChoice) hiddenChoice.value = upgradeSelect.value;
+                }
                 container.replaceChildren();
                 if (!planesCatalogoPublico.length) {
                     const empty = document.createElement('p');
