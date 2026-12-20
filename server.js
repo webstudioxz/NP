@@ -3097,18 +3097,23 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             return res.status(400).json({ success: false, error: 'Identificador de plan inválido.' });
         }
 
-        const nombre = typeof body.nombre === 'string' ? body.nombre.trim() : id;
-        const descripcion = typeof body.descripcion === 'string' ? body.descripcion.trim() : '';
-        const precio = Number(body.precio);
-        const maxProductos = Number(body.max_productos);
-        const duracionDias = Number(body.duracion_dias);
-        const orden = Number.isSafeInteger(Number(body.orden)) ? Number(body.orden) : 100;
-        const estadoPublicacion = body.estado_publicacion || 'publicado';
-        const caracteristicas = body.caracteristicas;
-        const features = body.features ?? {};
-        const condiciones = body.condiciones_comerciales ?? {};
-        const requierePago = body.requiere_pago !== false;
-        const activo = body.activo !== false;
+        const { data: currentPlan, error: currentPlanError } = await supabase.from('plans')
+            .select('*').eq('id', id).maybeSingle();
+        if (currentPlanError) throw currentPlanError;
+
+        const nombre = typeof body.nombre === 'string' ? body.nombre.trim() : (currentPlan?.nombre || id);
+        const descripcion = typeof body.descripcion === 'string' ? body.descripcion.trim() : (currentPlan?.descripcion || '');
+        const precio = body.precio !== undefined ? Number(body.precio) : Number(currentPlan?.precio ?? 0);
+        const maxProductos = body.max_productos !== undefined ? Number(body.max_productos) : Number(currentPlan?.max_productos ?? 5);
+        const duracionDias = body.duracion_dias !== undefined ? Number(body.duracion_dias) : Number(currentPlan?.duracion_dias ?? 30);
+        const orden = body.orden !== undefined && Number.isSafeInteger(Number(body.orden))
+            ? Number(body.orden) : Number(currentPlan?.orden ?? 100);
+        const estadoPublicacion = body.estado_publicacion || currentPlan?.estado_publicacion || 'publicado';
+        const caracteristicas = body.caracteristicas !== undefined ? body.caracteristicas : (currentPlan?.caracteristicas || []);
+        const features = body.features ?? currentPlan?.features ?? {};
+        const condiciones = body.condiciones_comerciales ?? currentPlan?.condiciones_comerciales ?? {};
+        const requierePago = body.requiere_pago !== undefined ? body.requiere_pago === true : currentPlan?.requiere_pago !== false;
+        const activo = body.activo !== undefined ? body.activo === true : currentPlan?.activo !== false;
 
         if (!nombre || nombre.length > 100 || descripcion.length > 1200 ||
             !Number.isFinite(precio) || precio < 0 || precio > 100000000 ||
