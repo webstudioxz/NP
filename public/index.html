@@ -974,10 +974,87 @@
             mostrarInstruccionesPago();
         }
 
+        async function loadPublicPlans() {
+            const container = document.getElementById('plansGrid');
+            if (!container) return;
+            container.replaceChildren();
+            const loading = document.createElement('p');
+            loading.className = 'text-center py-4';
+            loading.textContent = 'Cargando planes disponibles…';
+            container.appendChild(loading);
+            try {
+                const response = await fetch('/api/planes', { cache: 'no-store' });
+                if (!response.ok) throw new Error('No se pudo consultar el catálogo.');
+                const plans = await response.json();
+                planesCatalogoPublico = Array.isArray(plans) ? plans : [];
+                planesCatalogoPublico.sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : (Number(a.orden) - Number(b.orden)) || (Number(a.precio) - Number(b.precio))));
+                container.replaceChildren();
+                if (!planesCatalogoPublico.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'text-center text-muted py-4';
+                    empty.textContent = 'No hay planes disponibles en este momento.';
+                    container.appendChild(empty);
+                    return;
+                }
+                for (const plan of planesCatalogoPublico) {
+                    const card = document.createElement('article');
+                    card.className = 'plan-card' + (plan.id === 'basico' ? ' featured' : '');
+                    const header = document.createElement('div');
+                    header.className = 'mb-3';
+                    const title = document.createElement('h4');
+                    title.style.cssText = "font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;color:#1A2B4C;text-transform:uppercase";
+                    title.textContent = plan.id === 'prueba' ? 'Gratis' : (plan.nombre || plan.id);
+                    const price = document.createElement('div');
+                    price.className = 'plan-price mt-2';
+                    const isFree = plan.requiere_pago !== true || Number(plan.precio) <= 0;
+                    price.textContent = isFree
+                        ? 'Gratis por ' + Number(plan.duracion_dias || 30) + ' días'
+                        : Number(plan.precio).toLocaleString('es-ES') + ' CUP / ' + (Number(plan.duracion_dias) === 30 ? 'mes' : Number(plan.duracion_dias) + ' días');
+                    header.append(title, price);
+                    if (plan.descripcion) {
+                        const description = document.createElement('p');
+                        description.className = 'text-muted mt-2';
+                        description.textContent = plan.descripcion;
+                        header.appendChild(description);
+                    }
+                    const list = document.createElement('ul');
+                    list.className = 'plan-features';
+                    (Array.isArray(plan.caracteristicas) ? plan.caracteristicas : []).forEach(item => {
+                        const li = document.createElement('li');
+                        const icon = document.createElement('i');
+                        icon.className = 'fas fa-check';
+                        li.append(icon, document.createTextNode(' ' + item));
+                        list.appendChild(li);
+                    });
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'btn-plan ' + (plan.id === 'basico' ? 'btn-plan-filled' : 'btn-plan-outline');
+                    button.textContent = isFree ? 'Empezar gratis' : 'Elegir ' + (plan.nombre || plan.id);
+                    button.addEventListener('click', () => elegirPlan(plan.id));
+                    card.append(header, list, button);
+                    container.appendChild(card);
+                }
+            } catch (error) {
+                console.error('[Planes] Error cargando catálogo público:', error);
+                container.replaceChildren();
+                const message = document.createElement('p');
+                message.className = 'text-center text-danger py-4';
+                message.textContent = 'No fue posible cargar los planes. Inténtalo nuevamente.';
+                container.appendChild(message);
+            }
+        }
+
         async function elegirPlan(plan) {
-            planElegido = plan;
-            const nombres = { 'prueba': 'Prueba Gratis', 'basico': 'Plan Básico (1000 CUP/mes)', 'pro': 'Plan Pro (1500 CUP/mes)', 'premium': 'Plan Premium (2500 CUP/mes)' };
-            planTexto = nombres[plan] || 'Prueba Gratis';
+            const planData = planesCatalogoPublico.find(item => item.id === plan);
+            if (!planData) {
+                alert('Este plan ya no está disponible. Actualiza la lista de planes.');
+                await loadPublicPlans();
+                return;
+            }
+            planElegido = planData.id;
+            planPrecioMensual = Number(planData.precio || 0);
+            planTexto = (planData.id === 'prueba' ? 'Gratis' : (planData.nombre || planData.id)) +
+                (planPrecioMensual > 0 ? ' (' + planPrecioMensual.toLocaleString('es-ES') + ' CUP)' : '');
 
             // FIX: Verificar si el dispositivo está bloqueado antes de permitir crear tienda
             const verificacion = await verificarDispositivoBloqueado();
@@ -986,7 +1063,7 @@
                 return;
             }
 
-            if (plan === 'prueba') {
+            if (planData.requiere_pago !== true || planPrecioMensual <= 0) {
                 document.getElementById('planSeleccionadoTexto').innerText = planTexto;
                 document.getElementById('regPlan').value = plan;
                 closeAllOverlays();
@@ -1071,8 +1148,7 @@
 
         function actualizarTotalPago() {
             const meses = parseInt(document.getElementById('pagoMeses').value);
-            const precioMensual = preciosPlanes[planElegido] || 0;
-            totalPago = precioMensual * meses;
+            totalPago = planPrecioMensual * meses;
             document.getElementById('pagoTotal').innerText = `${totalPago} CUP`;
         }
 
