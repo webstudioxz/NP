@@ -1679,7 +1679,10 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             document.getElementById('miUrlPos').value = `${baseUrl}/pos.html?tienda=${encodeURIComponent(myStore.id)}`;
             void configurarAccesoPOS();
             document.getElementById('badgePlan').innerText = (myStore.plan || 'prueba').toUpperCase();
-            document.getElementById('maxProductos').innerText = `${myStore.max_productos || 10} productos`;
+            const maxProductsConfigured = Number(myStore.max_productos);
+            document.getElementById('maxProductos').innerText = Number.isSafeInteger(maxProductsConfigured) && maxProductsConfigured > 0
+                ? maxProductsConfigured + ' productos'
+                : 'Límite sin configurar';
             document.getElementById('fechaVencimiento').innerText = formatOwnerSubscriptionExpiry(myStore.fecha_vencimiento);
             actualizarAvisoSuscripcionPropietario();
 
@@ -2695,7 +2698,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                 document.getElementById('prodImagenesServicio').value = p.imagenes_servicio.find(url => typeof url === 'string' && url.trim()) || '';
             }
         } else {
-            const lim = myStore.max_productos || 10;
+            const lim = Number(myStore.max_productos);
+            if (!Number.isSafeInteger(lim) || lim < 1) { alert('El límite de productos de tu plan no está configurado. Contacta con Administración Central.'); return; }
             if (myProducts.length >= lim) { alert(`Límite ${lim} alcanzado`); return; }
             titleText.innerText = isReservaStore ? 'Nuevo Servicio' : 'Nuevo Producto';
         }
@@ -3309,11 +3313,23 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
     // Solicitar upgrade de plan al admin central
     async function solicitarUpgradePlan() {
         if (!currentUser || !myStore) return;
-        const planes = [
-            { id: 'basico', nombre: 'Básico (10 productos)' },
-            { id: 'pro', nombre: 'Pro (20 productos)' },
-            { id: 'premium', nombre: 'Premium (100 productos)' }
-        ];
+        let planes = [];
+        try {
+            const catalogResponse = await ownerApiFetch('/api/planes', { cache: 'no-store' });
+            if (!catalogResponse.ok) throw new Error('No se pudo consultar el catálogo central.');
+            const catalog = await catalogResponse.json();
+            planes = (Array.isArray(catalog) ? catalog : []).filter(plan =>
+                plan && plan.activo !== false && plan.estado_publicacion !== 'borrador' &&
+                plan.requiere_pago === true && plan.id !== myStore.plan
+            );
+        } catch (error) {
+            alert(error.message || 'No se pudo cargar el catálogo de planes.');
+            return;
+        }
+        if (!planes.length) {
+            alert('No hay otros planes de pago publicados disponibles.');
+            return;
+        }
         const dialog = document.createElement('dialog');
         dialog.setAttribute('aria-labelledby', 'upgradePlanTitle');
         dialog.className = 'owner-upgrade-dialog';
@@ -3321,9 +3337,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             <form id="upgradePlanForm" class="owner-upgrade-form">
                 <div class="owner-upgrade-heading"><span class="owner-upgrade-icon"><i class="fas fa-crown" aria-hidden="true"></i></span><div><span class="owner-upgrade-eyebrow">CUENTA Y SUSCRIPCIÓN</span><h3 id="upgradePlanTitle">Solicitar cambio de plan</h3></div></div>
                 <label for="upgradePlanChoice">Plan</label>
-                <select id="upgradePlanChoice" class="form-select" required>
-                    ${planes.map(plan => `<option value="${plan.id}">${plan.nombre}</option>`).join('')}
-                </select>
+                <select id="upgradePlanChoice" class="form-select" required></select>
                 <label for="upgradeDurationChoice">Duración</label>
                 <select id="upgradeDurationChoice" class="form-select" required>
                     <option value="1">1 mes</option>
@@ -3339,6 +3353,20 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     <button type="submit" class="btn btn-primary">Enviar solicitud</button>
                 </div>
             </form>`;
+        const planSelect = dialog.querySelector('#upgradePlanChoice');
+        planes.forEach(plan => {
+            const option = document.createElement('option');
+            option.value = String(plan.id);
+            const maxProducts = Number(plan.max_productos);
+            const durationDays = Number(plan.duracion_dias || 30);
+            const modality = myStore.configuracion?.tipo === 'reserva' ? 'reserva' : 'tienda';
+            const configuredPrice = plan.condiciones_comerciales?.precios_base?.[modality];
+            const price = Number.isFinite(configuredPrice) ? configuredPrice : Number(plan.precio || 0);
+            option.textContent = (plan.nombre || plan.id) + ' — ' +
+                (Number.isSafeInteger(maxProducts) ? maxProducts : '—') + ' productos · ' + durationDays + ' días · ' +
+                (price > 0 ? price.toLocaleString('es-ES') + ' CUP/mes' : 'Consultar precio');
+            planSelect.appendChild(option);
+        });
         document.body.appendChild(dialog);
         const form = dialog.querySelector('#upgradePlanForm');
         dialog.querySelector('#cancelUpgradePlan').addEventListener('click', () => dialog.close('cancel'));
@@ -3355,7 +3383,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         const cantidadMeses = Number(dialog.querySelector('#upgradeDurationChoice').value);
         const codigoPago = dialog.querySelector('#upgradePaymentCode').value.trim();
         dialog.remove();
-        if (!['basico', 'pro', 'premium'].includes(planDeseado) || ![0, 1, 3, 6, 12].includes(cantidadMeses)) {
+        if (!planes.some(plan => String(plan.id) === planDeseado) || ![0, 1, 3, 6, 12].includes(cantidadMeses)) {
             alert('Selecciona un plan y una duración válidos.');
             return;
         }

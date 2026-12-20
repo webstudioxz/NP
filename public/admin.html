@@ -2186,7 +2186,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                 <div class="form-section" style="margin-bottom:0;">
                     <div class="form-section-title"><i class="fas fa-crown"></i> Plan</div>
                     <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label">Plan</label><select id="newPlan" class="form-select"><option value="basico">Básico (10 productos)</option><option value="pro" selected>Pro (20 productos)</option><option value="premium">Premium (100 productos)</option><option value="prueba">Prueba</option></select></div>
+                        <div class="col-md-6"><label class="form-label">Plan</label><select id="newPlan" class="form-select" disabled><option value="">Cargando catálogo central…</option></select></div>
                     </div>
                 </div>
             </div>
@@ -2555,7 +2555,21 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     <div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" id="planFeaturePos"><label class="form-check-label" for="planFeaturePos">Punto de venta (POS)</label></div>
                     <div class="mt-3"><label class="form-label">Configuración avanzada de permisos (JSON)</label><textarea class="form-control font-monospace" id="planFeaturesJson" rows="3" spellcheck="false"></textarea></div>
                 </div>
-                <div class="mb-2"><label class="form-label">Restricciones y condiciones comerciales (JSON)</label><textarea class="form-control font-monospace" id="planCondiciones" rows="4" spellcheck="false" placeholder='{"restricciones":[],"condiciones":[]} '></textarea></div>
+                <section class="border rounded-3 p-3 my-3" aria-labelledby="planCommercialTitle">
+                    <div class="fw-bold mb-1" id="planCommercialTitle">Configuración comercial</div>
+                    <p class="text-muted small mb-3">Define el precio base según la modalidad. Los complementos se suman únicamente cuando el cliente los selecciona.</p>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6"><label class="form-label" for="planPrecioVentas">Precio base · Tienda de ventas (CUP)</label><input type="number" class="form-control" id="planPrecioVentas" min="0" max="100000000" step="0.01" value="0"></div>
+                        <div class="col-md-6"><label class="form-label" for="planPrecioReservas">Precio base · Sistema de reservas (CUP)</label><input type="number" class="form-control" id="planPrecioReservas" min="0" max="100000000" step="0.01" value="0"></div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                        <div><div class="fw-semibold">Complementos opcionales</div><small class="text-muted">Cada complemento tiene su propio precio.</small></div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarComplementoPlan()"><i class="fas fa-plus me-1"></i> Añadir</button>
+                    </div>
+                    <div id="planComplementosList" class="d-grid gap-2"></div>
+                    <textarea class="d-none" id="planCondiciones" aria-hidden="true">{}</textarea>
+                    <input type="hidden" id="planPrecio" value="0">
+                </section>
                 <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="planRequierePago"><label class="form-check-label" for="planRequierePago">Requiere pago</label></div>
                 <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="planActivo" checked><label class="form-check-label" for="planActivo">Activo (puede mostrarse si está publicado)</label></div>
             </div>
@@ -3990,7 +4004,44 @@ function toggleNewSubscriptionDuration() {
     if (container) container.style.opacity = permanent ? '0.55' : '1';
 }
 
-function abrirCrearTienda() {
+async function cargarPlanesParaNuevaTienda() {
+    const select = document.getElementById('newPlan');
+    if (!select) return false;
+    select.disabled = true;
+    select.replaceChildren();
+    try {
+        const response = await api('/api/superadmin/planes');
+        if (!response.ok) throw new Error('No se pudo consultar el catálogo central.');
+        const data = await response.json();
+        const plans = (Array.isArray(data) ? data : [])
+            .filter(plan => plan && plan.activo === true && plan.estado_publicacion === 'publicado')
+            .sort((a, b) => Number(a.requiere_pago === true) - Number(b.requiere_pago === true) || (Number(a.orden) - Number(b.orden)));
+        if (!plans.length) throw new Error('No hay planes activos y publicados.');
+        plans.forEach(plan => {
+            const option = document.createElement('option');
+            option.value = String(plan.id);
+            const limit = Number(plan.max_productos);
+            const days = Number(plan.duracion_dias || 30);
+            option.textContent = (plan.nombre || plan.id) + ' — ' +
+                (Number.isSafeInteger(limit) && limit > 0 ? limit : 'Límite pendiente') + ' productos · ' + days + ' días';
+            select.appendChild(option);
+        });
+        const preferred = plans.find(plan => plan.id === 'pro') || plans.find(plan => plan.id === 'prueba') || plans[0];
+        select.value = String(preferred.id);
+        select.disabled = false;
+        return true;
+    } catch (error) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = error.message || 'Catálogo no disponible';
+        select.appendChild(option);
+        showToast(error.message || 'No se pudo cargar el catálogo central.', 'error');
+        return false;
+    }
+}
+
+async function abrirCrearTienda() {
+    if (!await cargarPlanesParaNuevaTienda()) return;
     document.getElementById('newEmail').value = '';
     document.getElementById('newEmail').readOnly = false;
     ownerGoogleAccessToken = null;
@@ -4013,7 +4064,7 @@ function abrirCrearTienda() {
     document.getElementById('newTasaEUR').value = '27';
     document.getElementById('newTarjeta').value = '';
     document.getElementById('newWhatsApp').value = '';
-    document.getElementById('newPlan').value = 'pro';
+    if (!document.getElementById('newPlan').value) return;
     document.getElementById('newNotifModo').value = 'admin';
     document.getElementById('newMultiContacto').checked = false;
     bootstrap.Modal.getOrCreateInstance(document.getElementById('crearTiendaModal')).show();
@@ -5086,7 +5137,14 @@ async function loadPagos() {
             const code = escapeHtml(p.codigo || '');
             const name = escapeHtml(p.nombre_cliente || '');
             const phone = escapeHtml(p.telefono || '');
-            const plan = ['basico', 'pro', 'premium', 'prueba'].includes(String(p.plan || '').toLowerCase()) ? String(p.plan || 'prueba').toLowerCase() : 'prueba';
+            const snapshot = p.configuracion_snapshot && typeof p.configuracion_snapshot === 'object'
+                ? p.configuracion_snapshot : {};
+            const planName = escapeHtml(snapshot.plan?.nombre || p.plan || 'Plan');
+            const modality = snapshot.modalidad === 'reserva' ? 'Reservas' : 'Ventas';
+            const addonNames = Array.isArray(snapshot.modulos)
+                ? snapshot.modulos.map(item => escapeHtml(item?.nombre || item?.id || '')).filter(Boolean).join(', ')
+                : '';
+            const storeId = typeof p.store_id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(p.store_id) ? p.store_id : '';
             const state = p.estado === 'pendiente' ? 'pendiente' : 'aprobado';
             const id = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
             const months = Number(p.meses || 0);
@@ -5096,13 +5154,17 @@ async function loadPagos() {
                 <td data-label="Ticket"><span class="badge bg-dark font-monospace">${code}</span></td>
                 <td data-label="Cliente" class="fw-bold">${name}</td>
                 <td data-label="Teléfono">${phone}</td>
-                <td data-label="Plan"><span class="badge bg-primary">${plan.toUpperCase()}</span></td>
+                <td data-label="Plan">
+                    <span class="badge bg-primary">${planName}</span>
+                    <small class="d-block text-muted mt-1">${modality}${addonNames ? ' · ' + addonNames : ''}</small>
+                    ${storeId ? `<small class="d-block text-muted">Tienda: ${escapeHtml(storeId)}</small>` : '<small class="d-block text-muted">Tienda aún no vinculada</small>'}
+                </td>
                 <td data-label="Meses">${months} mes(es)</td>
                 <td data-label="Total" class="fw-bold text-success">${total.toFixed(2)} CUP</td>
                 <td data-label="Estado"><span class="badge bg-${state === 'pendiente' ? 'warning text-dark' : 'success'}">${state}</span></td>
                 <td data-label="Acciones" class="text-end">
                     ${state === 'pendiente'
-                        ? `<button class="btn btn-sm btn-outline-primary" onclick="aprobarPago(${id})"><i class="fas fa-check"></i> Aprobar</button>`
+                        ? `<button class="btn btn-sm btn-outline-primary" onclick="aprobarPago(${id}, '${storeId}')"><i class="fas fa-check"></i> Aprobar</button>`
                         : '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Aprobado</span>'}
                 </td>
             </tr>`;
@@ -5113,8 +5175,8 @@ async function loadPagos() {
     }
 }
 
-async function aprobarPago(id) {
-    const slug = prompt('Ingresa el ID (slug) de la tienda que pertenece a este pago para activarla:');
+async function aprobarPago(id, storeIdVinculado = '') {
+    const slug = storeIdVinculado || prompt('Ingresa el ID (slug) de la tienda que pertenece a este pago para activarla:');
     if (!slug) return;
     try {
         const res = await api(`/api/admin/aprobar-pago/${id}`, {
@@ -5701,13 +5763,17 @@ async function loadPlanes() {
         }
         cont.innerHTML = window.allPlanes.map(p => {
             const draft = p.borrador && typeof p.borrador === 'object' ? p.borrador : null;
-            const name = escapeHtml(draft?.nombre || p.nombre || p.id);
+            const current = draft ? { ...p, ...draft } : p;
+            const name = escapeHtml(current.nombre || p.nombre || p.id);
             const status = draft ? 'Borrador pendiente' : escapeHtml(p.estado_publicacion || 'publicado');
+            const basePrices = current.condiciones_comerciales?.precios_base;
+            const salesBase = basePrices?.tienda !== null && basePrices?.tienda !== undefined && Number.isFinite(Number(basePrices.tienda)) ? Number(basePrices.tienda) : Number(current.precio || 0);
+            const reservationBase = basePrices?.reserva !== null && basePrices?.reserva !== undefined && Number.isFinite(Number(basePrices.reserva)) ? Number(basePrices.reserva) : Number(current.precio || 0);
             const features = [
-                p.features?.whatsapp_agent === true ? 'Agente WhatsApp' : '',
-                p.features?.pos === true ? 'POS' : ''
+                current.features?.whatsapp_agent === true ? 'Agente WhatsApp' : '',
+                current.features?.pos === true ? 'POS' : ''
             ].filter(Boolean).map(escapeHtml).join(' · ');
-            const characteristics = (Array.isArray(p.caracteristicas) ? p.caracteristicas : [])
+            const characteristics = (Array.isArray(current.caracteristicas) ? current.caracteristicas : [])
                 .map(item => '<span class="badge bg-light text-dark me-1">' + escapeHtml(item) + '</span>').join('');
             return `
                 <div class="plan-card-mini mb-2 ${p.activo === false ? 'inactivo' : ''}">
@@ -5718,7 +5784,7 @@ async function loadPlanes() {
                         ${features ? '<small class="text-muted d-block mt-1">' + features + '</small>' : ''}
                     </div>
                     <div class="d-flex align-items-center gap-3">
-                        <div class="text-end"><div class="plan-price">${Number(p.precio || 0).toLocaleString('es-ES')} CUP</div>${draft ? '<small class="text-warning">Borrador: ' + Number(draft.precio || 0).toLocaleString('es-ES') + ' CUP</small>' : ''}</div>
+                        <div class="text-end"><div class="plan-price">Ventas: ${salesBase.toLocaleString('es-ES')} CUP</div><small class="text-muted d-block">Reservas: ${reservationBase.toLocaleString('es-ES')} CUP</small>${draft ? '<small class="text-warning">Borrador pendiente</small>' : ''}</div>
                         <button class="btn btn-sm btn-outline-primary" onclick="editarPlan('${encodeURIComponent(p.id)}')"><i class="fas fa-edit"></i> Editar</button>
                     </div>
                 </div>`;
@@ -5729,12 +5795,98 @@ async function loadPlanes() {
     }
 }
 
+function obtenerCondicionesComercialesPlan(plan) {
+    const condiciones = plan?.condiciones_comerciales && typeof plan.condiciones_comerciales === 'object' && !Array.isArray(plan.condiciones_comerciales)
+        ? { ...plan.condiciones_comerciales } : {};
+    const precios = condiciones.precios_base && typeof condiciones.precios_base === 'object' && !Array.isArray(condiciones.precios_base)
+        ? condiciones.precios_base : {};
+    const precioAnterior = Number(plan?.precio || 0);
+    return {
+        condiciones,
+        preciosVentas: precios.tienda !== null && precios.tienda !== undefined && Number.isFinite(Number(precios.tienda)) ? Number(precios.tienda) : precioAnterior,
+        preciosReservas: precios.reserva !== null && precios.reserva !== undefined && Number.isFinite(Number(precios.reserva)) ? Number(precios.reserva) : precioAnterior,
+        complementos: Array.isArray(condiciones.complementos) ? condiciones.complementos : []
+    };
+}
+
+function renderizarComplementosPlan(complementos = []) {
+    const cont = document.getElementById('planComplementosList');
+    if (!cont) return;
+    cont.replaceChildren();
+    if (!complementos.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-muted small border rounded-2 p-3 mb-0';
+        empty.textContent = 'No hay complementos. Puedes añadir funciones opcionales con precio independiente.';
+        cont.appendChild(empty);
+        return;
+    }
+    complementos.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'border rounded-3 p-3';
+        row.dataset.index = String(index);
+        row.dataset.id = String(item?.id || '');
+        const inferredFeature = item && Object.prototype.hasOwnProperty.call(item, 'feature_key')
+            ? (item.feature_key || '')
+            : (['pos', 'punto_de_venta'].includes(item?.id) ? 'pos' :
+                ['whatsapp_agent', 'agente_whatsapp'].includes(item?.id) ? 'whatsapp_agent' : '');
+        row.innerHTML = `
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <strong class="small">Complemento ${index + 1}</strong>
+                <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Eliminar complemento ${index + 1}" onclick="eliminarComplementoPlan(this)"><i class="fas fa-trash"></i></button>
+            </div>
+            <div class="row g-2">
+                <div class="col-md-7"><label class="form-label small">Nombre</label><input class="form-control form-control-sm" data-field="nombre" maxlength="80" value="${escapeHtml(item?.nombre || '')}" placeholder="Ej.: Agente WhatsApp"></div>
+                <div class="col-md-5"><label class="form-label small">Precio (CUP)</label><input class="form-control form-control-sm" data-field="precio" type="number" min="0" max="100000000" step="0.01" value="${Number.isFinite(Number(item?.precio)) ? Number(item.precio) : 0}"></div>
+                <div class="col-md-6"><label class="form-label small">Función que habilita</label><select class="form-select form-select-sm" data-field="feature_key">
+                    <option value="" ${!inferredFeature ? 'selected' : ''}>Sin permiso técnico</option>
+                    <option value="pos" ${inferredFeature === 'pos' ? 'selected' : ''}>Punto de Venta (POS)</option>
+                    <option value="whatsapp_agent" ${inferredFeature === 'whatsapp_agent' ? 'selected' : ''}>Agente WhatsApp</option>
+                </select></div>
+                <div class="col-12"><label class="form-label small">Qué activa y qué se pierde si no se contrata</label><textarea class="form-control form-control-sm" data-field="descripcion" maxlength="500" rows="2" placeholder="Explica qué función habilita y qué no estará disponible sin contratarla">${escapeHtml(item?.descripcion || '')}</textarea></div>
+                <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible para contratar</label></div></div>
+            </div>`;
+        cont.appendChild(row);
+    });
+}
+
+function agregarComplementoPlan() {
+    const actual = leerComplementosPlan();
+    actual.push({ id: '', nombre: '', descripcion: '', precio: 0, activo: true, feature_key: null });
+    renderizarComplementosPlan(actual);
+}
+
+function eliminarComplementoPlan(button) {
+    const row = button?.closest('[data-index]');
+    if (!row) return;
+    const actual = leerComplementosPlan();
+    actual.splice(Number(row.dataset.index), 1);
+    renderizarComplementosPlan(actual);
+}
+
+function leerComplementosPlan() {
+    const cont = document.getElementById('planComplementosList');
+    if (!cont) return [];
+    return [...cont.querySelectorAll('[data-index]')].map(row => {
+        const value = field => row.querySelector(`[data-field="${field}"]`);
+        return {
+            id: row.dataset.id || '',
+            nombre: value('nombre')?.value.trim() || '',
+            descripcion: value('descripcion')?.value.trim() || '',
+            precio: Number(value('precio')?.value),
+            activo: value('activo')?.checked === true,
+            feature_key: value('feature_key')?.value || null
+        };
+    });
+}
+
 function resetPlanEditor() {
     document.getElementById('planId').value = '';
     document.getElementById('planId').readOnly = false;
     document.getElementById('planNombre').value = '';
     document.getElementById('planDescripcion').value = '';
     document.getElementById('planPrecio').value = 0;
+    document.getElementById('planPrecioVentas').value = 0;
+    document.getElementById('planPrecioReservas').value = 0;
     document.getElementById('planMaxProd').value = 5;
     document.getElementById('planDuracion').value = 30;
     document.getElementById('planOrden').value = 100;
@@ -5744,6 +5896,7 @@ function resetPlanEditor() {
     document.getElementById('planFeaturePos').checked = false;
     document.getElementById('planFeaturesJson').value = '{}';
     document.getElementById('planCondiciones').value = '{}';
+    renderizarComplementosPlan([]);
     document.getElementById('planRequierePago').checked = false;
     document.getElementById('planActivo').checked = true;
 }
@@ -5774,7 +5927,11 @@ function editarPlan(encodedId) {
     document.getElementById('planFeatureWhatsappAgent').checked = p.features?.whatsapp_agent === true;
     document.getElementById('planFeaturePos').checked = p.features?.pos === true;
     document.getElementById('planFeaturesJson').value = JSON.stringify(p.features || {}, null, 2);
-    document.getElementById('planCondiciones').value = JSON.stringify(p.condiciones_comerciales || {}, null, 2);
+    const comercial = obtenerCondicionesComercialesPlan(p);
+    document.getElementById('planCondiciones').value = JSON.stringify(comercial.condiciones);
+    document.getElementById('planPrecioVentas').value = comercial.preciosVentas;
+    document.getElementById('planPrecioReservas').value = comercial.preciosReservas;
+    renderizarComplementosPlan(comercial.complementos);
     document.getElementById('planRequierePago').checked = p.requiere_pago === true;
     document.getElementById('planActivo').checked = p.activo !== false;
     document.getElementById('planModalTitle').innerText = 'Editar plan: ' + (p.nombre || p.id);
@@ -5792,20 +5949,48 @@ async function guardarPlan(accionPublicacion = 'borrador') {
         features = JSON.parse(document.getElementById('planFeaturesJson').value || '{}');
         condiciones = JSON.parse(document.getElementById('planCondiciones').value || '{}');
     } catch {
-        showToast('Revisa el formato JSON de permisos y condiciones.', 'error');
+        showToast('La configuración interna del plan no tiene un formato válido.', 'error');
         return;
     }
     if (!features || Array.isArray(features) || typeof features !== 'object' ||
         !condiciones || Array.isArray(condiciones) || typeof condiciones !== 'object') {
-        showToast('Permisos y condiciones deben ser objetos JSON.', 'error');
+        showToast('Permisos y condiciones deben ser objetos.', 'error');
         return;
     }
+    const precioVentas = Number(document.getElementById('planPrecioVentas').value);
+    const precioReservas = Number(document.getElementById('planPrecioReservas').value);
+    const complementos = leerComplementosPlan();
+    if (![precioVentas, precioReservas].every(value => Number.isFinite(value) && value >= 0 && value <= 100000000)) {
+        showToast('Los precios base de ventas y reservas deben ser números válidos no negativos.', 'error');
+        return;
+    }
+    if (complementos.length > 50 || complementos.some(item =>
+        !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
+        !Number.isFinite(item.precio) || item.precio < 0 || item.precio > 100000000)) {
+        showToast('Revisa los complementos: nombre, descripción y precio son obligatorios y deben ser válidos.', 'error');
+        return;
+    }
+    const usedAddonIds = new Set();
+    for (const item of complementos) {
+        const baseId = (item.id || item.nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60) || 'complemento';
+        let candidate = baseId;
+        let suffix = 2;
+        while (usedAddonIds.has(candidate)) candidate = `${baseId}_${suffix++}`;
+        item.id = candidate;
+        usedAddonIds.add(candidate);
+    }
+    condiciones.precios_base = {
+        ...(condiciones.precios_base && typeof condiciones.precios_base === 'object' && !Array.isArray(condiciones.precios_base) ? condiciones.precios_base : {}),
+        tienda: precioVentas,
+        reserva: precioReservas
+    };
+    condiciones.complementos = complementos;
     features.whatsapp_agent = document.getElementById('planFeatureWhatsappAgent').checked;
     features.pos = document.getElementById('planFeaturePos').checked;
     const payload = {
         nombre: document.getElementById('planNombre').value.trim() || id,
         descripcion: document.getElementById('planDescripcion').value.trim(),
-        precio: Number(document.getElementById('planPrecio').value),
+        precio: Number(document.getElementById('planPrecio').value) > 0 ? Number(document.getElementById('planPrecio').value) : precioVentas,
         max_productos: Number(document.getElementById('planMaxProd').value),
         duracion_dias: Number(document.getElementById('planDuracion').value),
         orden: id === 'prueba' ? 0 : Number(document.getElementById('planOrden').value),

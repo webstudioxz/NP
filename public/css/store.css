@@ -1132,3 +1132,77 @@ body.modo-reserva #overlayPlans .btn-plan-filled{background:#76213f;color:#fff}
   body.modo-reserva #overlayPlans .plans-grid{grid-template-columns:1fr;gap:11px}
   body.modo-reserva #overlayPlans .plan-card{padding:21px 17px 17px}
 }
+
+/* Configurador comercial de planes: selector, personalización y resumen. */
+.plans-configurator-body{width:min(100%,1480px);padding:24px clamp(14px,2.5vw,34px) calc(34px + env(safe-area-inset-bottom))}
+.plans-configurator-intro{max-width:760px;margin:0 auto 24px;text-align:center}
+.plans-configurator-intro>span{color:#0284C7;font-size:.68rem;font-weight:900;letter-spacing:.16em}
+.plans-configurator-intro h2{margin:7px 0;color:#0C2D48;font-family:var(--font-display);font-size:clamp(1.45rem,3vw,2.1rem);font-weight:900;letter-spacing:-.04em}
+.plans-configurator-intro p{margin:0;color:#60798b;font-size:.88rem;line-height:1.6}
+.plans-configurator{display:grid;grid-template-columns:minmax(205px,.78fr) minmax(360px,1.55fr) minmax(255px,.9fr);align-items:start;gap:16px}
+.plans-configurator-plans,.plans-configurator-options,.plans-configurator-summary{min-width:0;padding:17px;border:1px solid #DCE8F0;border-radius:19px;background:#fff;box-shadow:0 8px 26px rgba(12,45,72,.055)}
+.plans-configurator-column-heading{display:flex;align-items:center;gap:11px;margin-bottom:16px}
+.plans-configurator-column-heading>span{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;background:#EAF5FB;color:#0284C7;font-size:.72rem;font-weight:900}
+.plans-configurator-column-heading h3{margin:0;color:#0C2D48;font-family:var(--font-display);font-size:.98rem;font-weight:900}
+.plans-configurator-column-heading p{margin:2px 0 0;color:#7890A3;font-size:.7rem}
+.plan-options-list{display:grid;gap:9px}
+.plan-option{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:13px;border:1px solid #DCE8F0;border-radius:13px;background:#fff;text-align:left;transition:border-color .18s,background .18s,box-shadow .18s}
+.plan-option:hover{border-color:#8CCBE8}
+.plan-option.active{border:1.5px solid #0284C7;background:#F2F9FD;box-shadow:0 5px 16px rgba(2,132,199,.09)}
+.plan-option-copy{min-width:0;display:grid;gap:4px}
+.plan-option-copy strong{color:#16384e;font-size:.83rem;font-weight:900}
+.plan-option-copy small{color:#7890A3;font-size:.68rem;line-height:1.4}
+.plan-option-price{flex:0 0 auto;color:#0284C7;font-size:.75rem;font-weight:900;text-align:right}
+.plan-option-tag{display:inline-flex;width:max-content;padding:3px 7px;border-radius:20px;background:#E5F7EF;color:#13845E;font-size:.58rem;font-weight:900;letter-spacing:.04em}
+.plan-config-section{padding:15px 0;border-top:1px solid #E8EFF4}
+.plan-config-section:first-of-type{padding-top:0;border-top:0}
+.plan-config-section h4,.plan-selected-details h4,.plan-addons-heading h4{margin:0 0 9px;color:#16384e;font-size:.86rem;font-weight:900}
+.plan-modality-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.plan-modality-option{min-width:0;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #DCE8F0;border-radius:13px;background:#fff;text-align:left}
+.plan-modality-option>i{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#EEF7FC;color:#0284C7}
+.plan-modality-option span{display:grid;gap:3px}
+.plan-modality-option strong{color:#16384e;font-size:.72rem;font-weight:900}
+.plan-modality-option small{color:#7890A3;font-size:.62rem;line-height:1.35}
+.plan-modality-option.active{border-color:#0284C7;background:#F2F9FD;box-shadow:inset 0 0 0 1px #0284C7}
+.plan-config-hint{margin:8px 0 0;color:#7890A3;font-size:.69rem;line-height:1.5}
+.plan-selected-details{margin:0 0 14px;padding:14px;border:1px solid #DCE8F0;border-radius:13px;background:#F8FBFD}
+.plan-selected-details h4{margin-bottom:5px}
+.plan-selected-details p{margin:0;color:#60798b;font-size:.74rem;line-height:1.55}
+.plan-selected-details ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;margin:12px 0 0;padding:0;list-style:none}
+.plan-selected-details li{display:flex;align-items:flex-start;gap:7px;color:#526D82;font-size:.68rem;line-height:1.45}
+.plan-selected-details li i{margin-top:2px;color:#15966D}
+.plan-addons-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.plan-addons-heading h4{margin-bottom:3px}
+.plan-addons-heading p{margin:0;color:#7890A3;font-size:.68rem;line-height:1.45}
+.plan-addons-heading>span{flex:0 0 auto;padding:4px 7px;border-radius:20px;background:#F1F5F8;color:#6B8191;font-size:.57rem;font-weight:900;letter-spacing:.06em}
+.plan-addons-list{display:grid;gap:8px}
+.plan-addon-option{display:flex;align-items:flex-start;gap:10px;padding:11px;border:1px solid #E1EAF0;border-radius:12px;background:#fff}
+.plan-addon-option input{width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;accent-color:#0284C7}
+.plan-addon-option label{flex:1;min-width:0;cursor:pointer}
+.plan-addon-option strong{display:block;color:#16384e;font-size:.73rem;font-weight:900}
+.plan-addon-option small{display:block;margin-top:3px;color:#7890A3;font-size:.66rem;line-height:1.45}
+.plan-addon-option .plan-addon-price{flex:0 0 auto;color:#0284C7;font-size:.7rem;font-weight:900}
+.plan-summary-card{padding:16px;border:1px solid #DCE8F0;border-radius:15px;background:linear-gradient(180deg,#F5FAFD,#fff 38%)}
+.plan-summary-eyebrow{color:#7890A3;font-size:.58rem;font-weight:900;letter-spacing:.1em}
+.plan-summary-card h4{margin:7px 0 3px;color:#0C2D48;font-family:var(--font-display);font-size:1.08rem;font-weight:900}
+.plan-summary-card>p{margin:0;color:#7890A3;font-size:.68rem}
+.plan-summary-divider{height:1px;margin:13px 0;background:#E4EDF3}
+.plan-summary-line{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:9px 0;color:#60798b;font-size:.72rem}
+.plan-summary-line strong{color:#16384e;font-weight:850;text-align:right}
+.plan-summary-addon-lines{display:grid;gap:7px}
+.plan-summary-addon-line{display:flex;justify-content:space-between;gap:8px;color:#60798b;font-size:.68rem}
+.plan-summary-addon-line strong{color:#16384e;white-space:nowrap}
+.plan-summary-muted{color:#9AABB7;font-size:.68rem}
+.plan-duration-label{display:block;margin-bottom:6px;color:#60798b;font-size:.69rem;font-weight:800}
+#planDurationSelect{min-height:40px;border-color:#DCE8F0;border-radius:10px;color:#16384e;font-size:.76rem}
+.plan-summary-monthly{margin-top:14px}
+.plan-summary-total{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:12px;border-radius:11px;background:#0C2D48;color:#DCEBF7;font-size:.7rem}
+.plan-summary-total strong{color:#fff;font-family:var(--font-display);font-size:1.05rem;font-weight:900}
+.plan-summary-note{margin:10px 0 12px!important;color:#8A9EAC!important;font-size:.61rem!important;line-height:1.45}
+.plan-config-continue{width:100%;min-height:45px;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:11px;background:#0284C7;color:#fff;font-size:.78rem;font-weight:900}
+.plan-config-continue:disabled{cursor:not-allowed;opacity:.45}
+@media(max-width:1050px){.plans-configurator{grid-template-columns:minmax(190px,.75fr) minmax(0,1.5fr)}.plans-configurator-summary{grid-column:1/-1}.plan-summary-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.plan-summary-card>.plan-summary-divider{grid-column:1/-1}.plan-summary-total,.plan-summary-note,.plan-config-continue{grid-column:1/-1}}
+@media(max-width:700px){.plans-configurator-body{padding:17px 12px calc(24px + env(safe-area-inset-bottom))}.plans-configurator-intro{margin-bottom:17px}.plans-configurator-intro p{font-size:.78rem}.plans-configurator{grid-template-columns:1fr;gap:11px}.plans-configurator-plans,.plans-configurator-options,.plans-configurator-summary{padding:14px;border-radius:16px}.plans-configurator-column-heading{margin-bottom:12px}.plan-options-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.plan-option{padding:10px}.plan-option-price{font-size:.68rem}.plan-modality-options{gap:7px}.plan-modality-option{padding:9px;gap:7px}.plan-modality-option>i{width:29px;height:29px;flex-basis:29px}.plan-modality-option strong{font-size:.65rem}.plan-modality-option small{font-size:.57rem}.plan-selected-details ul{grid-template-columns:1fr}.plan-summary-card{display:block}.plans-configurator-summary{position:static}}
+@media(prefers-reduced-motion:reduce){.plan-option{transition:none}}
+
+.plan-addon-feature{color:#0284C7!important;font-size:.62rem!important;font-weight:850;letter-spacing:.01em}

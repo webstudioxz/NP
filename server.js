@@ -20,6 +20,7 @@ import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent, valid
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
 import { instrumentSupabaseClient, sentinelaRequestContext, getSentinelaTraceContext } from './src/services/sentinelaTracing.js';
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
+import { validatePlanCommercialConditions, calculatePlanCheckout, validatePaymentSnapshotForStore, getPublicPlanCommercialConditions } from './src/services/planCommercialConfig.js';
 import { addCalendarMonths, calculateSubscriptionExpiry, getSubscriptionDaysRemaining, isExpiredSubscription, isPermanentExpiry, PERMANENT_EXPIRY } from './src/utils/subscription.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
 import { runtimeConfig } from './src/config/runtime.js';
@@ -1208,15 +1209,20 @@ app.post('/api/pagos/generar', async (req, res) => {
         const telefono = String(req.body?.telefono || '').trim();
         const plan = String(req.body?.plan || '').trim();
         const meses = Number(req.body?.meses);
-        const mesesPermitidos = [3, 6, 12];
+        const modalidad = String(req.body?.modalidad || '');
+        const complementoIds = req.body?.complemento_ids === undefined ? [] : req.body.complemento_ids;
+        const mesesPermitidos = [1, 3, 6, 12];
 
         if (req.body?._website_url) return res.status(400).json({ success: false, error: 'Solicitud inválida' });
         if (!nombre || nombre.length > 60 || telefono.length > 20 ||
             telefono.replace(/\D/g, '').length < 7 || telefono.replace(/\D/g, '').length > 15) {
             return res.status(400).json({ success: false, error: 'Nombre o teléfono inválido' });
         }
-        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(plan) || !mesesPermitidos.includes(meses)) {
-            return res.status(400).json({ success: false, error: 'Plan o cantidad de meses inválidos' });
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(plan) || !mesesPermitidos.includes(meses) ||
+            !['tienda', 'reserva'].includes(modalidad) || !Array.isArray(complementoIds) ||
+            complementoIds.length > 50 || complementoIds.some(id => typeof id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(id)) ||
+            new Set(complementoIds).size !== complementoIds.length) {
+            return res.status(400).json({ success: false, error: 'Plan, modalidad, complementos o duración inválidos.' });
         }
 
         const { data: planData, error: planError } = await supabase.from('plans')
@@ -1224,36 +1230,52 @@ app.post('/api/pagos/generar', async (req, res) => {
             .eq('id', plan)
             .maybeSingle();
         if (planError) throw planError;
-        if (!planData || planData.activo !== true || planData.estado_publicacion !== 'publicado' ||
-            planData.requiere_pago !== true || !Number.isFinite(Number(planData.precio)) ||
-            Number(planData.precio) <= 0) {
+        if (!planData || planData.activo !== true || planData.estado_publicacion !== 'publicado') {
             return res.status(400).json({ success: false, error: 'El plan no está disponible para pago.' });
         }
-
-        const precioUnitario = Number(planData.precio);
-        const total = precioUnitario * meses;
-        if (!Number.isFinite(total) || total <= 0) {
-            return res.status(400).json({ success: false, error: 'El importe calculado no es válido.' });
+        const maxProductos = Number(planData.max_productos);
+        if (!Number.isSafeInteger(maxProductos) || maxProductos < 1 || maxProductos > 1000000) {
+            return res.status(400).json({ success: false, error: 'El límite de productos del plan no es válido.' });
         }
 
-        // Fotografía comercial: no depende del catálogo después de crear el ticket.
-        // La modalidad y los módulos se completarán al introducir el configurador modular.
+        const checkout = calculatePlanCheckout(planData, modalidad, complementoIds, meses);
+        if (checkout.error) {
+            return res.status(400).json({ success: false, error: checkout.error });
+        }
+        if (checkout.total <= 0) {
+            return res.status(400).json({ success: false, error: 'Esta configuración no requiere generar un ticket de pago.' });
+        }
+        const {
+            precio_base_mensual: precioBaseMensual,
+            complementos_mensuales: complementosMensuales,
+            total_mensual: totalMensual,
+            total,
+            modulos
+        } = checkout;
+
+        // La fotografía conserva la configuración contratada aunque el catálogo cambie después.
+        // Los campos superiores mantienen compatibilidad con la función SQL de aprobación.
         const configuracionSnapshot = {
-            version: 1,
-            origen: 'catalogo_planes_actual',
+            version: 2,
+            origen: 'configurador_comercial',
+            plan_id: planData.id,
+            max_productos: maxProductos,
+            modalidad,
+            complemento_ids: [...complementoIds],
+            modulos,
+            precio_base_mensual: precioBaseMensual,
+            complementos_mensuales: complementosMensuales,
+            total_mensual: totalMensual,
             plan: {
                 id: planData.id,
                 nombre: planData.nombre || planData.id,
-                precio_unitario: precioUnitario,
+                precio_unitario: precioBaseMensual,
+                precio_catalogo_legacy: Number(planData.precio || 0),
                 max_productos: planData.max_productos ?? null,
                 duracion_dias_catalogo: planData.duracion_dias ?? null,
                 caracteristicas: planData.caracteristicas ?? [],
-                permisos: planData.features && typeof planData.features === 'object' ? planData.features : {},
-                condiciones_comerciales: planData.condiciones_comerciales && typeof planData.condiciones_comerciales === 'object'
-                    ? planData.condiciones_comerciales : {}
+                permisos: planData.features && typeof planData.features === 'object' ? planData.features : {}
             },
-            modalidad: null,
-            modulos: [],
             duracion_meses: meses,
             moneda: 'CUP',
             total,
@@ -1921,7 +1943,11 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
         const { count, error: countError } = await supabase.from('products')
             .select('id', { count: 'exact', head: true }).eq('tienda', tiendaId);
         if (countError) throw countError;
-        if (count >= (store.max_productos || 10)) return res.status(400).json({ error: 'Límite alcanzado' });
+        const maxProductosPermitidos = Number(store.max_productos);
+        if (!Number.isSafeInteger(maxProductosPermitidos) || maxProductosPermitidos < 1) {
+            return res.status(409).json({ error: 'La tienda no tiene un límite de productos válido configurado en su plan.' });
+        }
+        if (Number(count || 0) >= maxProductosPermitidos) return res.status(400).json({ error: 'Límite alcanzado' });
 
         const payload = {
             tienda: tiendaId, nombre, descripcion,
@@ -2316,10 +2342,82 @@ app.delete('/api/reservas/:id', requireOwnerOrAdmin, async (req, res) => {
 // porque la base de datos podría no tener esas columnas. 'configuracion' es JSON y seguro existe.
 app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
     try {
-        const { nombre_dueno, nombre_negocio, tipo, telefono, plan, fecha_vencimiento, direccion, hora_apertura, hora_cierre, tasa_usd, metodos_pago, garantia, transporte, dias_laborables, notificaciones_modo, codigo_pago, device_id } = req.body;
+        const { nombre_dueno, nombre_negocio, tipo, telefono, plan, fecha_vencimiento, direccion, hora_apertura, hora_cierre, tasa_usd, metodos_pago, garantia, transporte, dias_laborables, notificaciones_modo, codigo_pago, complemento_ids, device_id } = req.body;
         const user_id = req.user.id;
         const email = req.user.email || '';
         if (!nombre_negocio) return res.status(400).json({ success: false, error: 'Faltan datos' });
+        if (!['tienda', 'reserva'].includes(tipo) || typeof plan !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(plan)) {
+            return res.status(400).json({ success: false, error: 'La modalidad o el plan seleccionado no son válidos.' });
+        }
+
+        const { data: selectedPlan, error: selectedPlanError } = await supabase.from('plans')
+            .select('id,precio,max_productos,duracion_dias,condiciones_comerciales,activo,estado_publicacion,requiere_pago')
+            .eq('id', plan)
+            .maybeSingle();
+        if (selectedPlanError) throw selectedPlanError;
+        if (!selectedPlan || selectedPlan.activo !== true || selectedPlan.estado_publicacion !== 'publicado') {
+            return res.status(400).json({ success: false, error: 'El plan seleccionado ya no está disponible.' });
+        }
+        const complementoIds = complemento_ids === undefined ? [] : complemento_ids;
+        if (!Array.isArray(complementoIds) || complementoIds.length > 50 ||
+            complementoIds.some(id => typeof id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(id)) ||
+            new Set(complementoIds).size !== complementoIds.length) {
+            return res.status(400).json({ success: false, error: 'La selección de complementos no es válida.' });
+        }
+
+        let maxProd = Number(selectedPlan.max_productos);
+        if (!Number.isSafeInteger(maxProd) || maxProd < 1 || maxProd > 1000000) {
+            return res.status(400).json({ success: false, error: 'El límite de productos del plan no es válido.' });
+        }
+
+        const codigoPago = typeof codigo_pago === 'string' ? codigo_pago.trim() : '';
+        let checkout = null;
+        let esPago = Boolean(codigoPago);
+        if (!esPago) {
+            checkout = calculatePlanCheckout(selectedPlan, tipo, complementoIds, 1);
+            if (checkout.error) return res.status(400).json({ success: false, error: checkout.error });
+            esPago = checkout.total_mensual > 0;
+        }
+
+        let modalidadFinal = tipo;
+        let suscripcionSnapshot;
+
+        if (esPago) {
+            if (!/^PAY-[A-F0-9]{16}$/i.test(codigoPago)) {
+                return res.status(400).json({ success: false, error: 'Genera primero el ticket de pago de esta configuración.' });
+            }
+            const { data: payment, error: paymentError } = await supabase.from('pagos_planes')
+                .select('id,codigo,plan,meses,total,estado,store_id,configuracion_snapshot')
+                .eq('codigo', codigoPago)
+                .maybeSingle();
+            if (paymentError) throw paymentError;
+
+            const ticketValidation = validatePaymentSnapshotForStore(payment, plan, tipo, complementoIds, maxProd);
+            if (ticketValidation.error) {
+                return res.status(400).json({ success: false, error: ticketValidation.error });
+            }
+
+            maxProd = ticketValidation.max_productos;
+            modalidadFinal = ticketValidation.modalidad;
+            suscripcionSnapshot = ticketValidation.snapshot;
+        } else {
+            suscripcionSnapshot = {
+                version: 2,
+                origen: 'registro_gratuito',
+                plan_id: selectedPlan.id,
+                max_productos: maxProd,
+                modalidad: tipo,
+                complemento_ids: [...complementoIds],
+                modulos: checkout.modulos,
+                precio_base_mensual: checkout.precio_base_mensual,
+                complementos_mensuales: checkout.complementos_mensuales,
+                total_mensual: checkout.total_mensual,
+                duracion_dias: Number(selectedPlan.duracion_dias || 30),
+                moneda: 'CUP',
+                total: 0,
+                creado_at: new Date().toISOString()
+            };
+        }
 
         const esSuperadmin = SUPERADMIN_EMAILS.includes((email || '').toLowerCase());
 
@@ -2341,17 +2439,16 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         const { data: dup } = await supabase.from('stores').select('id').eq('id', slug).maybeSingle();
         if (dup) return res.status(400).json({ success: false, error: 'Nombre en uso', codigo: 'NOMBRE_DUPLICADO' });
 
-        const maxProd = plan === 'premium' ? 100 : (plan === 'pro' ? 20 : (plan === 'basico' ? 10 : 5));
         const tasa = (parseFloat(tasa_usd) > 0) ? parseFloat(tasa_usd) : 25;
         const diasFinales = dias_laborables !== undefined ? normalizeDias(dias_laborables) : [1,2,3,4,5,6];
         const modoNotif = ['admin', 'whatsapp', 'ambos'].includes(notificaciones_modo) ? notificaciones_modo : 'admin';
 
-        // FIX: Todas las tiendas nuevas se crean con activa=false (pendiente de liberación por el admin).
-        // El admin central debe "liberar" la tienda para que sea visible públicamente.
-        const esPago = plan !== 'prueba';
-        // FIX: codigo_pago, device_id y mensaje van DENTRO de configuracion (JSON)
+        // Todas las tiendas nuevas esperan liberación del Admin Central.
+        // El estado de pago depende del total calculado en el servidor.
         const configuracionCompleta = {
-            tipo,
+            tipo: modalidadFinal,
+            _plan_modulos: suscripcionSnapshot.modulos || [],
+            _plan_complemento_ids: suscripcionSnapshot.complemento_ids || [],
             whatsapp_por_producto: false,
             notificaciones_modo: modoNotif,
             contacto: { telefono, email, ubicacion: direccion || 'Cuba' },
@@ -2361,7 +2458,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             metodos_pago: Array.isArray(metodos_pago) && metodos_pago.length ? metodos_pago : ['Efectivo'],
             datos_bancarios: { numero_tarjeta: '', whatsapp_confirmacion: telefono },
             tasas: { CUP: 1, USD: 1 / tasa, EUR: 1 / (tasa * 1.1) },
-            _codigo_pago: codigo_pago || null,
+            _codigo_pago: codigoPago || null,
             _device_id: device_id || null,
             _pausa_mensaje: 'Tienda en revisión. El administrador debe liberarla para que sea visible públicamente.'
         };
@@ -2379,6 +2476,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             fecha_vencimiento: null,
             estado_pago: esPago ? 'pendiente' : 'activo',
             max_productos: maxProd,
+            suscripcion_snapshot: suscripcionSnapshot,
             activa: false, // Todos los registros esperan liberación explícita del Admin Central.
             pausada: false,
             es_superadmin: esSuperadmin,
@@ -2402,7 +2500,26 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
 
         if (error) throw error;
 
-        await logStoreFlowEvent({ event: 'store_registration_pending', storeId: slug, storeName: nombre_negocio, sessionId: req.body?._sentinelaSessionId, actorUserId: user_id, actorRole: 'store_owner' });
+        if (esPago) {
+            const { data: linkedPayment, error: linkPaymentError } = await supabase.from('pagos_planes')
+                .update({ store_id: slug })
+                .eq('codigo', codigoPago)
+                .eq('estado', 'pendiente')
+                .is('store_id', null)
+                .select('id')
+                .maybeSingle();
+            if (linkPaymentError || !linkedPayment) {
+                await supabase.from('stores').delete().eq('id', slug);
+                if (linkPaymentError) throw linkPaymentError;
+                return res.status(409).json({ success: false, error: 'El ticket ya fue vinculado a otra tienda. Genera uno nuevo.' });
+            }
+        }
+
+        try {
+            await logStoreFlowEvent({ event: 'store_registration_pending', storeId: slug, storeName: nombre_negocio, sessionId: req.body?._sentinelaSessionId, actorUserId: user_id, actorRole: 'store_owner' });
+        } catch (eventError) {
+            console.error('[Sentinela] No se pudo registrar el evento de creación:', eventError?.message || 'EVENT_LOG_FAILED');
+        }
         import('./src/utils/pushNotifications.js').then(m => { m.sendPushToAll({ title: '🏪 Nueva tienda pendiente de aprobación', body: `${nombre_negocio}`, url: `${APP_URL}/admin`, tienda: null }).catch(console.error); }).catch(console.error);
 
         res.json({ success: true, slug, store: data[0] });
@@ -2634,26 +2751,15 @@ app.put('/api/superadmin/tiendas/:id/plan', async (req, res) => {
         if (storeReadError) throw storeReadError;
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada.' });
 
-        const { data: configuredPlans, error: plansError } = await supabase.from('plans')
-            .select('id, nombre, max_productos, activo')
+        const { data: selectedPlan, error: plansError } = await supabase.from('plans')
+            .select('id,nombre,max_productos,activo,estado_publicacion')
             .eq('id', planId)
-            .limit(1);
+            .maybeSingle();
         if (plansError) throw plansError;
-
-        let selectedPlan = configuredPlans?.[0] || null;
-        if (!selectedPlan && (!configuredPlans || configuredPlans.length === 0)) {
-            const fallbackPlans = {
-                prueba: { id: 'prueba', nombre: 'Prueba', max_productos: 5, activo: true },
-                basico: { id: 'basico', nombre: 'Básico', max_productos: 10, activo: true },
-                pro: { id: 'pro', nombre: 'Pro', max_productos: 20, activo: true },
-                premium: { id: 'premium', nombre: 'Premium', max_productos: 100, activo: true }
-            };
-            const { data: anyPlan, error: anyPlanError } = await supabase.from('plans').select('id').limit(1);
-            if (anyPlanError) throw anyPlanError;
-            if (!anyPlan?.length) selectedPlan = fallbackPlans[planId] || null;
+        if (!selectedPlan) return res.status(404).json({ success: false, error: 'El plan seleccionado no existe en el catálogo central.' });
+        if (selectedPlan.activo !== true || selectedPlan.estado_publicacion !== 'publicado') {
+            return res.status(409).json({ success: false, error: 'Solo se pueden asignar planes activos y publicados.' });
         }
-        if (!selectedPlan) return res.status(404).json({ success: false, error: 'El plan seleccionado no existe.' });
-        if (selectedPlan.activo === false) return res.status(409).json({ success: false, error: 'No se puede asignar un plan inactivo.' });
 
         const maxProductos = Number(selectedPlan.max_productos);
         if (!Number.isSafeInteger(maxProductos) || maxProductos < 1 || maxProductos > 100000) {
@@ -2794,7 +2900,21 @@ app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
         let cats = ['otros'];
         if (Array.isArray(categorias) && categorias.length) cats = categorias;
         else if (typeof categorias === 'string' && categorias.trim()) cats = categorias.split(',').map(c => c.trim()).filter(Boolean);
-        const maxProd = plan === 'premium' ? 100 : (plan === 'pro' ? 20 : (plan === 'basico' ? 10 : 5));
+        if (typeof plan !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(plan)) {
+            return res.status(400).json({ success: false, error: 'El plan seleccionado no es válido.' });
+        }
+        const { data: selectedPlan, error: selectedPlanError } = await supabase.from('plans')
+            .select('id,max_productos,activo,estado_publicacion')
+            .eq('id', plan)
+            .maybeSingle();
+        if (selectedPlanError) throw selectedPlanError;
+        if (!selectedPlan || selectedPlan.activo !== true || selectedPlan.estado_publicacion !== 'publicado') {
+            return res.status(400).json({ success: false, error: 'El plan debe estar activo y publicado en el catálogo central.' });
+        }
+        const maxProd = Number(selectedPlan.max_productos);
+        if (!Number.isSafeInteger(maxProd) || maxProd < 1 || maxProd > 1000000) {
+            return res.status(400).json({ success: false, error: 'El límite de productos del plan no es válido.' });
+        }
         const diasFinales = dias_laborables !== undefined ? normalizeDias(dias_laborables) : [1,2,3,4,5,6];
         const modoNotif = ['admin', 'whatsapp', 'ambos'].includes(notificaciones_modo) ? notificaciones_modo : 'admin';
 
@@ -3079,13 +3199,17 @@ app.put('/api/superadmin/payment-methods', async (req, res) => {
 app.get('/api/planes', async (req, res) => {
     try {
         const { data, error } = await supabase.from('plans')
-            .select('id,nombre,descripcion,precio,max_productos,duracion_dias,caracteristicas,requiere_pago,activo,orden')
+            .select('id,nombre,descripcion,precio,max_productos,duracion_dias,caracteristicas,features,condiciones_comerciales,requiere_pago,activo,orden')
             .eq('activo', true)
             .eq('estado_publicacion', 'publicado')
             .order('orden', { ascending: true })
             .order('precio', { ascending: true });
         if (error) throw error;
-        return res.json(data || []);
+        return res.json((data || []).map(plan => ({
+            ...plan,
+            features: plan.features && typeof plan.features === 'object' && !Array.isArray(plan.features) ? plan.features : {},
+            condiciones_comerciales: getPublicPlanCommercialConditions(plan.condiciones_comerciales)
+        })));
     } catch (error) {
         console.error('[Planes] No se pudo cargar el catálogo público:', error.code || 'PLAN_CATALOG_READ_FAILED');
         return res.status(500).json({ success: false, error: 'No se pudo cargar el catálogo de planes.' });
@@ -3151,6 +3275,10 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         }
         if (JSON.stringify(features).length > 12000 || JSON.stringify(condiciones).length > 12000) {
             return res.status(400).json({ success: false, error: 'La configuración del plan supera el tamaño permitido.' });
+        }
+        const commercialValidationError = validatePlanCommercialConditions(condiciones);
+        if (commercialValidationError) {
+            return res.status(400).json({ success: false, error: commercialValidationError });
         }
 
         const planData = {

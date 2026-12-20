@@ -41,7 +41,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/store.css?v=20261220-plans-modern-2">
+    <link rel="stylesheet" href="/css/store.css?v=20261220-plans-configurator-2">
     <link rel="stylesheet" href="/css/agent-chat.css?v=20261210-storefront-agent-1">
     <script>if(new URLSearchParams(location.search).has('tienda'))document.documentElement.classList.add('store-loading');</script>
     <style id="storeInitialVisibilityFix">
@@ -274,10 +274,61 @@
 
     <!-- OVERLAY: PLANES -->
     <div id="overlayPlans" class="fullscreen-overlay">
-        <div class="overlay-header"><button class="overlay-back-btn" onclick="closeOverlay('plans')"><i class="fas fa-arrow-left"></i></button><h2 class="overlay-title">Nuestros Planes</h2></div>
-        <div class="overlay-body">
-            <div class="text-center mb-4"><h2 style="font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; color: var(--ink);">Elige el plan perfecto para tu negocio</h2><p class="text-muted mt-2" style="max-width: 500px; margin: 0 auto;">Potencia tus ventas con las herramientas que necesitas.</p></div>
-            <div class="plans-grid" id="plansGrid" aria-live="polite"><div class="text-center py-4">Cargando planes disponibles…</div></div>
+        <div class="overlay-header"><button class="overlay-back-btn" onclick="closeOverlay('plans')"><i class="fas fa-arrow-left"></i></button><h2 class="overlay-title">Configura tu plan</h2></div>
+        <div class="overlay-body plans-configurator-body">
+            <div class="plans-configurator-intro">
+                <span>PLANES Y SERVICIOS</span>
+                <h2>Construye el servicio que necesita tu negocio</h2>
+                <p>Selecciona la modalidad, el plan y las funciones adicionales. El resumen se actualiza con cada elección.</p>
+            </div>
+            <div class="plans-configurator" id="plansConfigurator" aria-live="polite">
+                <aside class="plans-configurator-plans">
+                    <div class="plans-configurator-column-heading"><span>01</span><div><h3>Planes</h3><p>Elige tu punto de partida</p></div></div>
+                    <div id="planOptionsList" class="plan-options-list"><p class="text-muted small">Cargando planes disponibles…</p></div>
+                </aside>
+                <section class="plans-configurator-options">
+                    <div class="plans-configurator-column-heading"><span>02</span><div><h3>Personaliza tu servicio</h3><p>Define cómo funcionará tu negocio</p></div></div>
+                    <div class="plan-config-section">
+                        <h4>Modalidad del negocio</h4>
+                        <div class="plan-modality-options">
+                            <button type="button" class="plan-modality-option active" data-modality="tienda" onclick="seleccionarModalidadPlan('tienda')">
+                                <i class="fas fa-store"></i><span><strong>Tienda de ventas</strong><small>Catálogo, productos y pedidos</small></span>
+                            </button>
+                            <button type="button" class="plan-modality-option" data-modality="reserva" onclick="seleccionarModalidadPlan('reserva')">
+                                <i class="far fa-calendar-check"></i><span><strong>Sistema de reservas</strong><small>Servicios, agenda y citas</small></span>
+                            </button>
+                        </div>
+                        <p id="planModalityDescription" class="plan-config-hint">Una tienda para publicar productos y gestionar pedidos.</p>
+                    </div>
+                    <div id="planSelectedDetails" class="plan-selected-details">
+                        <h4>Selecciona un plan</h4><p>Sus funciones y condiciones aparecerán aquí.</p>
+                    </div>
+                    <div class="plan-config-section">
+                        <div class="plan-addons-heading"><div><h4>Funciones adicionales</h4><p>Activa solo lo que necesitas. La descripción indica qué habilita y qué no incluye el plan si no lo contratas.</p></div><span>OPCIONAL</span></div>
+                        <div id="planAddonsList" class="plan-addons-list"><p class="text-muted small">Selecciona un plan para consultar sus complementos.</p></div>
+                    </div>
+                </section>
+                <aside class="plans-configurator-summary">
+                    <div class="plans-configurator-column-heading"><span>03</span><div><h3>Tu resumen</h3><p>Precio transparente</p></div></div>
+                    <div class="plan-summary-card">
+                        <span class="plan-summary-eyebrow">CONFIGURACIÓN SELECCIONADA</span>
+                        <h4 id="planSummaryName">Sin seleccionar</h4>
+                        <p id="planSummaryModality">Tienda de ventas</p>
+                        <div class="plan-summary-divider"></div>
+                        <div class="plan-summary-line"><span>Precio base</span><strong id="planSummaryBase">—</strong></div>
+                        <div id="planSummaryAddons" class="plan-summary-addon-lines"><span class="plan-summary-muted">Sin complementos</span></div>
+                        <div class="plan-summary-divider"></div>
+                        <label for="planDurationSelect" class="plan-duration-label">Duración</label>
+                        <select id="planDurationSelect" class="form-select" onchange="cambiarDuracionPlan(this.value)">
+                            <option value="1" selected>1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 año (12 meses)</option>
+                        </select>
+                        <div class="plan-summary-line plan-summary-monthly"><span>Total mensual</span><strong id="planSummaryMonthly">—</strong></div>
+                        <div class="plan-summary-total"><span>Total del período</span><strong id="planSummaryTotal">—</strong></div>
+                        <p class="plan-summary-note">El importe definitivo se calcula y valida en el servidor al generar el ticket.</p>
+                        <button type="button" id="btnContinuePlanConfig" class="plan-config-continue" onclick="continuarConfiguracionPlan()" disabled>Continuar <i class="fas fa-arrow-right"></i></button>
+                    </div>
+                </aside>
+            </div>
         </div>
     </div>
 
@@ -392,9 +443,7 @@
                     <div class="mb-3 text-start">
                         <label class="form-label fw-bold">Plan deseado</label>
                         <select id="upgradePlanSelect" class="form-select" onchange="document.getElementById('upgradePlanDeseado').value = this.value;">
-                            <option value="basico">Básico — 1000 CUP/mes (10 productos)</option>
-                            <option value="pro">Pro — 1500 CUP/mes (20 productos)</option>
-                            <option value="premium">Premium — 2500 CUP/mes (100 productos)</option>
+                            <option value="">Cargando catálogo central…</option>
                         </select>
                     </div>
                     <div class="mb-3 text-start">
@@ -628,6 +677,10 @@
         let codigoPago = null;
 
         let planPrecioMensual = 0;
+        let planPrecioBaseMensual = 0;
+        let planModalidadSeleccionada = 'tienda';
+        let planComplementosSeleccionados = new Set();
+        let planMesesSeleccionados = 1;
         let planesCatalogoPublico = [];
 
         // FIX: Cachear los métodos de pago en localStorage para que no se "borren" al recargar.
@@ -968,6 +1021,12 @@
             }
             if (!pagoDataTemporal) return;
             planElegido = pagoDataTemporal.plan;
+            planModalidadSeleccionada = ['tienda', 'reserva'].includes(pagoDataTemporal.modalidad) ? pagoDataTemporal.modalidad : 'tienda';
+            planComplementosSeleccionados = new Set(Array.isArray(pagoDataTemporal.complemento_ids) ? pagoDataTemporal.complemento_ids : []);
+            planMesesSeleccionados = [1, 3, 6, 12].includes(Number(pagoDataTemporal.meses)) ? Number(pagoDataTemporal.meses) : 1;
+            const restoredPlan = planesCatalogoPublico.find(item => item.id === planElegido);
+            planTexto = (restoredPlan?.nombre || (planElegido === 'prueba' ? 'Gratis' : planElegido)) +
+                ' · ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas');
             codigoPago = pagoDataTemporal.codigo;
             totalPago = pagoDataTemporal.total;
             ocultarBannerPendiente();
@@ -977,89 +1036,309 @@
             mostrarInstruccionesPago();
         }
 
-        async function loadPublicPlans() {
-            const container = document.getElementById('plansGrid');
-            if (!container) return;
+        function obtenerPrecioBasePlanPublico(plan, modalidad = planModalidadSeleccionada) {
+            if (plan?.requiere_pago !== true) return 0;
+            const configured = plan?.condiciones_comerciales?.precios_base?.[modalidad];
+            if (Number.isFinite(configured) && configured >= 0) return configured;
+            const legacy = Number(plan?.precio);
+            return Number.isFinite(legacy) && legacy >= 0 ? legacy : 0;
+        }
+
+        function obtenerComplementosActivosPlan(plan) {
+            const items = Array.isArray(plan?.condiciones_comerciales?.complementos)
+                ? plan.condiciones_comerciales.complementos : [];
+            return items.filter(item => item && item.activo === true && typeof item.id === 'string');
+        }
+
+        function obtenerPlanConfigurado() {
+            return planesCatalogoPublico.find(item => item.id === planElegido) || null;
+        }
+
+        function formatearPrecioPlan(value) {
+            return Number(value || 0).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' CUP';
+        }
+
+        function seleccionarModalidadPlan(modalidad) {
+            if (!['tienda', 'reserva'].includes(modalidad)) return;
+            planModalidadSeleccionada = modalidad;
+            document.querySelectorAll('.plan-modality-option').forEach(button => {
+                button.classList.toggle('active', button.dataset.modality === modalidad);
+            });
+            const hint = document.getElementById('planModalityDescription');
+            if (hint) hint.textContent = modalidad === 'reserva'
+                ? 'Un sistema para publicar servicios, organizar horarios y recibir solicitudes de citas.'
+                : 'Una tienda para publicar productos, gestionar pedidos y atender ventas.';
+            renderizarConfiguradorPlanes();
+        }
+
+        function seleccionarPlanConfigurador(id) {
+            if (!planesCatalogoPublico.some(item => item.id === id)) return;
+            planElegido = id;
+            planComplementosSeleccionados = new Set();
+            renderizarConfiguradorPlanes();
+        }
+
+        function cambiarDuracionPlan(value) {
+            const months = Number(value);
+            if (![1, 3, 6, 12].includes(months)) return;
+            planMesesSeleccionados = months;
+            renderizarResumenPlan();
+        }
+
+        function renderizarConfiguradorPlanes() {
+            const list = document.getElementById('planOptionsList');
+            if (!list) return;
+            list.replaceChildren();
+            if (!planesCatalogoPublico.length) {
+                const empty = document.createElement('p');
+                empty.className = 'text-muted small';
+                empty.textContent = 'No hay planes publicados disponibles.';
+                list.appendChild(empty);
+                const button = document.getElementById('btnContinuePlanConfig');
+                if (button) button.disabled = true;
+                return;
+            }
+
+            if (!planesCatalogoPublico.some(item => item.id === planElegido)) {
+                const free = planesCatalogoPublico.find(item => item.id === 'prueba' || item.requiere_pago !== true);
+                planElegido = (free || planesCatalogoPublico[0]).id;
+                planComplementosSeleccionados = new Set();
+            }
+
+            planesCatalogoPublico.forEach(plan => {
+                const price = obtenerPrecioBasePlanPublico(plan);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'plan-option' + (plan.id === planElegido ? ' active' : '');
+                button.setAttribute('aria-pressed', String(plan.id === planElegido));
+                button.addEventListener('click', () => seleccionarPlanConfigurador(plan.id));
+
+                const copy = document.createElement('span');
+                copy.className = 'plan-option-copy';
+                const title = document.createElement('strong');
+                title.textContent = plan.id === 'prueba' ? 'Gratis' : (plan.nombre || plan.id);
+                const description = document.createElement('small');
+                description.textContent = plan.descripcion || (Number(plan.max_productos) + ' productos · ' + Number(plan.duracion_dias || 30) + ' días');
+                copy.append(title, description);
+                if (plan.id === 'prueba' || plan.requiere_pago !== true) {
+                    const tag = document.createElement('span');
+                    tag.className = 'plan-option-tag';
+                    tag.textContent = 'PLAN GRATUITO';
+                    copy.appendChild(tag);
+                }
+                const priceNode = document.createElement('span');
+                priceNode.className = 'plan-option-price';
+                priceNode.textContent = price > 0 ? formatearPrecioPlan(price) + ' / mes' : 'Gratis';
+                button.append(copy, priceNode);
+                list.appendChild(button);
+            });
+
+            const modalityButtons = document.querySelectorAll('.plan-modality-option');
+            modalityButtons.forEach(button => button.classList.toggle('active', button.dataset.modality === planModalidadSeleccionada));
+            renderizarDetallePlanSeleccionado();
+            renderizarComplementosPublicos();
+            renderizarResumenPlan();
+        }
+
+        function renderizarDetallePlanSeleccionado() {
+            const container = document.getElementById('planSelectedDetails');
+            const plan = obtenerPlanConfigurado();
+            if (!container || !plan) return;
             container.replaceChildren();
+
+            const title = document.createElement('h4');
+            title.textContent = plan.id === 'prueba' ? 'Plan Gratis' : (plan.nombre || plan.id);
+            const description = document.createElement('p');
+            description.textContent = plan.descripcion || ('Incluye hasta ' + Number(plan.max_productos || 0) + ' productos y ' + Number(plan.duracion_dias || 30) + ' días de servicio.');
+            container.append(title, description);
+
+            const features = document.createElement('ul');
+            const characteristics = Array.isArray(plan.caracteristicas) ? plan.caracteristicas : [];
+            const configured = plan.features && typeof plan.features === 'object' && !Array.isArray(plan.features) ? plan.features : {};
+            const selectedAddons = obtenerComplementosActivosPlan(plan).filter(item => planComplementosSeleccionados.has(item.id));
+            const hasFeature = (key, legacyIds) => configured[key] === true || selectedAddons.some(item =>
+                item.feature_key === key || (item.feature_key === undefined && legacyIds.includes(item.id))
+            );
+            const posEnabled = hasFeature('pos', ['pos', 'punto_de_venta']);
+            const whatsappEnabled = hasFeature('whatsapp_agent', ['whatsapp_agent', 'agente_whatsapp']);
+            const featureRows = [
+                ...characteristics.map(value => ({ text: value, included: true })),
+                { text: posEnabled
+                    ? 'Punto de Venta (POS): habilitado en esta configuración para registrar ventas presenciales.'
+                    : 'Sin Punto de Venta: no incluye caja ni registro integrado de ventas presenciales.', included: posEnabled },
+                { text: whatsappEnabled
+                    ? 'Agente WhatsApp: habilitado en esta configuración para automatizar la atención.'
+                    : 'Sin Agente WhatsApp: la atención por WhatsApp se gestiona manualmente.', included: whatsappEnabled }
+            ];
+            featureRows.forEach(row => {
+                const li = document.createElement('li');
+                const icon = document.createElement('i');
+                icon.className = row.included ? 'fas fa-check-circle' : 'fas fa-minus-circle';
+                if (!row.included) icon.style.color = '#A0AFBA';
+                li.append(icon, document.createTextNode(row.text));
+                features.appendChild(li);
+            });
+            container.appendChild(features);
+        }
+
+        function renderizarComplementosPublicos() {
+            const container = document.getElementById('planAddonsList');
+            const plan = obtenerPlanConfigurado();
+            if (!container || !plan) return;
+            container.replaceChildren();
+            const addons = obtenerComplementosActivosPlan(plan);
+            if (!addons.length) {
+                const empty = document.createElement('p');
+                empty.className = 'text-muted small mb-0';
+                empty.textContent = 'Este plan no tiene complementos opcionales publicados actualmente.';
+                container.appendChild(empty);
+                planComplementosSeleccionados.clear();
+                return;
+            }
+
+            const validIds = new Set(addons.map(item => item.id));
+            planComplementosSeleccionados = new Set([...planComplementosSeleccionados].filter(id => validIds.has(id)));
+            addons.forEach(addon => {
+                const row = document.createElement('div');
+                row.className = 'plan-addon-option';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = 'planAddon_' + addon.id;
+                checkbox.checked = planComplementosSeleccionados.has(addon.id);
+                checkbox.addEventListener('change', () => {
+                    if (checkbox.checked) planComplementosSeleccionados.add(addon.id);
+                    else planComplementosSeleccionados.delete(addon.id);
+                    renderizarResumenPlan();
+                });
+                const label = document.createElement('label');
+                label.htmlFor = checkbox.id;
+                const name = document.createElement('strong');
+                name.textContent = addon.nombre || 'Complemento';
+                const feature = document.createElement('small');
+                feature.className = 'plan-addon-feature';
+                feature.textContent = addon.feature_key === 'pos'
+                    ? 'Habilita Punto de Venta (POS)'
+                    : addon.feature_key === 'whatsapp_agent'
+                        ? 'Habilita el Agente WhatsApp'
+                        : '';
+                const description = document.createElement('small');
+                description.textContent = addon.descripcion || 'Función adicional disponible para este plan.';
+                label.append(name);
+                if (feature.textContent) label.appendChild(feature);
+                label.appendChild(description);
+                const price = document.createElement('span');
+                price.className = 'plan-addon-price';
+                price.textContent = formatearPrecioPlan(addon.precio) + ' / mes';
+                row.append(checkbox, label, price);
+                container.appendChild(row);
+            });
+        }
+
+        function renderizarResumenPlan() {
+            const plan = obtenerPlanConfigurado();
+            const name = document.getElementById('planSummaryName');
+            const modality = document.getElementById('planSummaryModality');
+            const baseNode = document.getElementById('planSummaryBase');
+            const addonsNode = document.getElementById('planSummaryAddons');
+            const monthlyNode = document.getElementById('planSummaryMonthly');
+            const totalNode = document.getElementById('planSummaryTotal');
+            const continueButton = document.getElementById('btnContinuePlanConfig');
+            if (!plan || !name || !baseNode || !addonsNode || !monthlyNode || !totalNode) return;
+
+            const base = obtenerPrecioBasePlanPublico(plan);
+            const addons = obtenerComplementosActivosPlan(plan).filter(item => planComplementosSeleccionados.has(item.id));
+            const addonsTotal = addons.reduce((sum, item) => sum + Number(item.precio || 0), 0);
+            const monthly = base + addonsTotal;
+            const isFree = monthly <= 0;
+            name.textContent = plan.id === 'prueba' ? 'Gratis' : (plan.nombre || plan.id);
+            modality.textContent = planModalidadSeleccionada === 'reserva' ? 'Sistema de reservas' : 'Tienda de ventas';
+            baseNode.textContent = formatearPrecioPlan(base);
+            addonsNode.replaceChildren();
+            if (!addons.length) {
+                const empty = document.createElement('span');
+                empty.className = 'plan-summary-muted';
+                empty.textContent = 'Sin complementos';
+                addonsNode.appendChild(empty);
+            } else {
+                addons.forEach(addon => {
+                    const line = document.createElement('div');
+                    line.className = 'plan-summary-addon-line';
+                    const label = document.createElement('span');
+                    label.textContent = addon.nombre;
+                    const value = document.createElement('strong');
+                    value.textContent = formatearPrecioPlan(addon.precio);
+                    line.append(label, value);
+                    addonsNode.appendChild(line);
+                });
+            }
+
+            const durationLabel = document.querySelector('.plan-duration-label');
+            const durationSelect = document.getElementById('planDurationSelect');
+            if (durationLabel) durationLabel.hidden = isFree;
+            if (durationSelect) {
+                durationSelect.hidden = isFree;
+                durationSelect.value = String(planMesesSeleccionados);
+            }
+            monthlyNode.textContent = formatearPrecioPlan(monthly);
+            totalNode.textContent = isFree
+                ? 'Gratis · ' + Number(plan.duracion_dias || 30) + ' días'
+                : formatearPrecioPlan(monthly * planMesesSeleccionados);
+            if (continueButton) continueButton.disabled = false;
+        }
+
+        async function loadPublicPlans() {
+            const list = document.getElementById('planOptionsList');
+            if (!list) return;
+            list.replaceChildren();
             const loading = document.createElement('p');
             loading.className = 'text-center py-4';
             loading.textContent = 'Cargando planes disponibles…';
-            container.appendChild(loading);
+            list.appendChild(loading);
             try {
                 const response = await fetch('/api/planes', { cache: 'no-store' });
                 if (!response.ok) throw new Error('No se pudo consultar el catálogo.');
                 const plans = await response.json();
                 planesCatalogoPublico = Array.isArray(plans) ? plans : [];
-                planesCatalogoPublico.sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : (Number(a.orden) - Number(b.orden)) || (Number(a.precio) - Number(b.precio))));
+                planesCatalogoPublico.sort((a, b) =>
+                    Number(a.requiere_pago === true) - Number(b.requiere_pago === true) ||
+                    (Number(a.orden) - Number(b.orden)) ||
+                    (Number(a.precio) - Number(b.precio))
+                );
                 const upgradeSelect = document.getElementById('upgradePlanSelect');
                 if (upgradeSelect) {
                     const currentChoice = upgradeSelect.value;
                     upgradeSelect.replaceChildren();
-                    planesCatalogoPublico.filter(item => item.activo !== false && item.requiere_pago === true && Number(item.precio) > 0)
+                    planesCatalogoPublico.filter(item => item.activo !== false && item.requiere_pago === true)
                         .forEach(item => {
                             const option = document.createElement('option');
                             option.value = item.id;
-                            option.textContent = (item.nombre || item.id) + ' — ' + Number(item.precio).toLocaleString('es-ES') + ' CUP / ' + (Number(item.duracion_dias) === 30 ? 'mes' : Number(item.duracion_dias) + ' días');
+                            const limit = Number(item.max_productos);
+                            const days = Number(item.duracion_dias || 30);
+                            option.textContent = (item.nombre || item.id) + ' — ' +
+                                (Number.isSafeInteger(limit) && limit > 0 ? limit : 'Límite pendiente') +
+                                ' productos · ' + days + ' días';
                             upgradeSelect.appendChild(option);
                         });
                     if ([...upgradeSelect.options].some(option => option.value === currentChoice)) upgradeSelect.value = currentChoice;
                     const hiddenChoice = document.getElementById('upgradePlanDeseado');
                     if (hiddenChoice) hiddenChoice.value = upgradeSelect.value;
                 }
-                container.replaceChildren();
-                if (!planesCatalogoPublico.length) {
-                    const empty = document.createElement('p');
-                    empty.className = 'text-center text-muted py-4';
-                    empty.textContent = 'No hay planes disponibles en este momento.';
-                    container.appendChild(empty);
-                    return;
-                }
-                for (const plan of planesCatalogoPublico) {
-                    const card = document.createElement('article');
-                    card.className = 'plan-card' + (plan.id === 'basico' ? ' featured' : '');
-                    const header = document.createElement('div');
-                    header.className = 'mb-3';
-                    const title = document.createElement('h4');
-                    title.style.cssText = "font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;color:#1A2B4C;text-transform:uppercase";
-                    title.textContent = plan.id === 'prueba' ? 'Gratis' : (plan.nombre || plan.id);
-                    const price = document.createElement('div');
-                    price.className = 'plan-price mt-2';
-                    const isFree = plan.requiere_pago !== true || Number(plan.precio) <= 0;
-                    price.textContent = isFree
-                        ? 'Gratis por ' + Number(plan.duracion_dias || 30) + ' días'
-                        : Number(plan.precio).toLocaleString('es-ES') + ' CUP / ' + (Number(plan.duracion_dias) === 30 ? 'mes' : Number(plan.duracion_dias) + ' días');
-                    header.append(title, price);
-                    if (plan.descripcion) {
-                        const description = document.createElement('p');
-                        description.className = 'text-muted mt-2';
-                        description.textContent = plan.descripcion;
-                        header.appendChild(description);
-                    }
-                    const list = document.createElement('ul');
-                    list.className = 'plan-features';
-                    (Array.isArray(plan.caracteristicas) ? plan.caracteristicas : []).forEach(item => {
-                        const li = document.createElement('li');
-                        const icon = document.createElement('i');
-                        icon.className = 'fas fa-check';
-                        li.append(icon, document.createTextNode(' ' + item));
-                        list.appendChild(li);
-                    });
-                    const button = document.createElement('button');
-                    button.type = 'button';
-                    button.className = 'btn-plan ' + (plan.id === 'basico' ? 'btn-plan-filled' : 'btn-plan-outline');
-                    button.textContent = isFree ? 'Empezar gratis' : 'Elegir ' + (plan.nombre || plan.id);
-                    button.addEventListener('click', () => elegirPlan(plan.id));
-                    card.append(header, list, button);
-                    container.appendChild(card);
-                }
+                renderizarConfiguradorPlanes();
             } catch (error) {
                 console.error('[Planes] Error cargando catálogo público:', error);
-                container.replaceChildren();
+                list.replaceChildren();
                 const message = document.createElement('p');
                 message.className = 'text-center text-danger py-4';
                 message.textContent = 'No fue posible cargar los planes. Inténtalo nuevamente.';
-                container.appendChild(message);
+                list.appendChild(message);
+                const button = document.getElementById('btnContinuePlanConfig');
+                if (button) button.disabled = true;
             }
+        }
+
+        function continuarConfiguracionPlan() {
+            if (!obtenerPlanConfigurado()) return;
+            elegirPlan(planElegido);
         }
 
         async function elegirPlan(plan) {
@@ -1070,9 +1349,13 @@
                 return;
             }
             planElegido = planData.id;
-            planPrecioMensual = Number(planData.precio || 0);
+            planPrecioBaseMensual = obtenerPrecioBasePlanPublico(planData, planModalidadSeleccionada);
+            const complementosContratados = obtenerComplementosActivosPlan(planData)
+                .filter(item => planComplementosSeleccionados.has(item.id));
+            planPrecioMensual = planPrecioBaseMensual + complementosContratados.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             planTexto = (planData.id === 'prueba' ? 'Gratis' : (planData.nombre || planData.id)) +
-                (planPrecioMensual > 0 ? ' (' + planPrecioMensual.toLocaleString('es-ES') + ' CUP)' : '');
+                ' · ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas') +
+                (planPrecioMensual > 0 ? ' (' + formatearPrecioPlan(planPrecioMensual) + ' / mes)' : '');
 
             // FIX: Verificar si el dispositivo está bloqueado antes de permitir crear tienda
             const verificacion = await verificarDispositivoBloqueado();
@@ -1081,9 +1364,12 @@
                 return;
             }
 
-            if (planData.requiere_pago !== true || planPrecioMensual <= 0) {
+            if (planPrecioMensual <= 0) {
                 document.getElementById('planSeleccionadoTexto').innerText = planTexto;
                 document.getElementById('regPlan').value = plan;
+                const modalitySelect = document.getElementById('regTipoNegocio');
+                modalitySelect.value = planModalidadSeleccionada;
+                modalitySelect.disabled = true;
                 closeAllOverlays();
                 abrirRegistroModal();
                 return;
@@ -1126,14 +1412,8 @@
                         <div class="spm-input-wrap"><i class="fab fa-whatsapp"></i><input type="tel" id="pagoTelefono" class="form-control" placeholder="+53 5XXXXXXX" autocomplete="tel" inputmode="tel"></div>
                     </div>
                     <div class="spm-field">
-                        <label for="pagoMeses">Duración de la suscripción</label>
-                        <div class="spm-input-wrap spm-select-wrap"><i class="far fa-calendar-check"></i>
-                            <select id="pagoMeses" class="form-select" onchange="actualizarTotalPago()">
-                                <option value="3" selected>3 meses</option>
-                                <option value="6">6 meses</option>
-                                <option value="12">12 meses</option>
-                            </select>
-                        </div>
+                        <label>Duración de la suscripción</label>
+                        <div class="spm-input-wrap"><i class="far fa-calendar-check"></i><strong>${planMesesSeleccionados === 1 ? '1 mes' : planMesesSeleccionados + ' meses'}</strong></div>
                     </div>
                 </div>
 
@@ -1163,15 +1443,15 @@
         }
 
         function actualizarTotalPago() {
-            const meses = parseInt(document.getElementById('pagoMeses').value);
-            totalPago = planPrecioMensual * meses;
-            document.getElementById('pagoTotal').innerText = `${totalPago} CUP`;
+            totalPago = planPrecioMensual * planMesesSeleccionados;
+            const totalNode = document.getElementById('pagoTotal');
+            if (totalNode) totalNode.textContent = formatearPrecioPlan(totalPago);
         }
 
         async function generarPago() {
             const nombre = document.getElementById('pagoNombre').value.trim();
             const telefono = document.getElementById('pagoTelefono').value.trim();
-            const meses = parseInt(document.getElementById('pagoMeses').value);
+            const meses = planMesesSeleccionados;
 
             if (!nombre || !telefono) {
                 alert('Completa tu nombre y teléfono por favor'); return;
@@ -1184,9 +1464,13 @@
             try {
                 const res = await fetch('/api/pagos/generar', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nombre, telefono, plan: planElegido, meses,
+                    body: JSON.stringify({
+                        nombre, telefono, plan: planElegido, meses,
+                        modalidad: planModalidadSeleccionada,
+                        complemento_ids: [...planComplementosSeleccionados],
                         _website_url: document.getElementById('honeypotPago')?.value || '',
-                        _form_ts: document.getElementById('formTsPago')?.value || Date.now() })
+                        _form_ts: document.getElementById('formTsPago')?.value || Date.now()
+                    })
                 });
                 const data = await res.json();
                 
@@ -1194,7 +1478,14 @@
                     codigoPago = data.codigo;
                     totalPago = Number(data.total);
                     
-                    pagoDataTemporal = { plan: planElegido, codigo: codigoPago, total: totalPago };
+                    pagoDataTemporal = {
+                        plan: planElegido,
+                        modalidad: planModalidadSeleccionada,
+                        complemento_ids: [...planComplementosSeleccionados],
+                        meses: planMesesSeleccionados,
+                        codigo: codigoPago,
+                        total: totalPago
+                    };
                     localStorage.setItem('fg_pago_pendiente', JSON.stringify(pagoDataTemporal));
 
                     mostrarInstruccionesPago();
@@ -1210,7 +1501,20 @@
             const bankNumber = metodosAdminGlobal.bank || '⚠️ Tarjeta no configurada';
             const esTarjetaValida = !bankNumber.includes('no configurada');
 
-            const msg = encodeURIComponent(`Hola, he generado el ticket *${codigoPago}* para el plan *${planElegido.toUpperCase()}* por un total de *${totalPago} CUP*. Adjunto mi comprobante.`);
+            const selectedPlan = planesCatalogoPublico.find(item => item.id === planElegido);
+            const planName = selectedPlan?.nombre || (planElegido === 'prueba' ? 'Gratis' : planElegido);
+            const modalityName = planModalidadSeleccionada === 'reserva' ? 'Sistema de reservas' : 'Tienda de ventas';
+            const addonNames = obtenerComplementosActivosPlan(selectedPlan)
+                .filter(item => planComplementosSeleccionados.has(item.id))
+                .map(item => item.nombre);
+            const addonSummary = addonNames.length ? addonNames.join(', ') : 'Ninguno';
+            const durationName = planMesesSeleccionados === 1 ? '1 mes' : planMesesSeleccionados + ' meses';
+            const escapePlanText = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+            const msg = encodeURIComponent(
+                `Hola, he generado el ticket *${codigoPago}* para *${planName}* · *${modalityName}* · duración *${durationName}* · complementos: *${addonSummary}*. Total: *${totalPago} CUP*. Adjunto mi comprobante.`
+            );
             const waLink = `https://wa.me/${waAdmin}?text=${msg}`;
 
             // FIX: Rediseño premium empresarial.
@@ -1222,6 +1526,13 @@
                 <p style="color: #6B7A99; margin-bottom: 18px; font-size: 0.92rem;">Tu código de pago es:</p>
                 <div style="background: linear-gradient(135deg, #1E64FF, #1248C7); color: #fff; border-radius: 14px; padding: 14px 18px; margin: 0 auto 22px; max-width: 260px; text-align: center; box-shadow: 0 10px 28px rgba(30,100,255,0.35);">
                     <div style="font-family: monospace; font-size: 1.5rem; font-weight: 800; letter-spacing: 2px;">${codigoPago}</div>
+                </div>
+
+                <div style="background:#F8FAFF;border:1px solid #E2E8F0;border-radius:12px;padding:13px 15px;margin-bottom:18px;text-align:left;color:#526D82;font-size:.8rem;line-height:1.65;">
+                    <div><strong>Plan:</strong> ${escapePlanText(planName)}</div>
+                    <div><strong>Modalidad:</strong> ${escapePlanText(modalityName)}</div>
+                    <div><strong>Duración:</strong> ${escapePlanText(durationName)}</div>
+                    <div><strong>Complementos:</strong> ${escapePlanText(addonSummary)}</div>
                 </div>
 
                 <div style="background: #F8FAFF; border: 1.5px solid #E2E8F0; border-radius: 14px; padding: 18px; margin-bottom: 18px;">
@@ -1273,8 +1584,14 @@
 
         function continuarRegistro() {
             cerrarPagoModal();
+            const selectedPlan = planesCatalogoPublico.find(item => item.id === planElegido);
+            planTexto = (selectedPlan?.nombre || (planElegido === 'prueba' ? 'Gratis' : planElegido)) +
+                ' · ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas');
             document.getElementById('planSeleccionadoTexto').innerText = planTexto;
             document.getElementById('regPlan').value = planElegido;
+            const modalitySelect = document.getElementById('regTipoNegocio');
+            modalitySelect.value = planModalidadSeleccionada;
+            modalitySelect.disabled = true;
             abrirRegistroModal();
         }
 
@@ -1541,8 +1858,20 @@
             const slug = nombre.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '');
             const metodosPago = []; if (pagoFisico) metodosPago.push('Efectivo'); if (pagoTransferencia) metodosPago.push('Transferencia');
             
-            const codigo_pago = localStorage.getItem('fg_pago_pendiente') ? JSON.parse(localStorage.getItem('fg_pago_pendiente')).codigo : null;
-            // FIX: Enviar el device_id para que el server valide una tienda por dispositivo
+            let savedPayment = pagoDataTemporal;
+            if (!savedPayment) {
+                try { savedPayment = JSON.parse(localStorage.getItem('fg_pago_pendiente') || 'null'); }
+                catch (_) { savedPayment = null; }
+            }
+            const selectedAddonIds = [...planComplementosSeleccionados].sort();
+            const savedAddonIds = Array.isArray(savedPayment?.complemento_ids) ? [...savedPayment.complemento_ids].sort() : [];
+            const paymentMatchesSelection = savedPayment &&
+                savedPayment.plan === plan &&
+                (savedPayment.modalidad || 'tienda') === tipo &&
+                JSON.stringify(savedAddonIds) === JSON.stringify(selectedAddonIds);
+            const codigo_pago = paymentMatchesSelection ? savedPayment.codigo : null;
+            // FIX: Enviar modalidad y complementos seleccionados para que el servidor valide la configuración.
+            // Enviar también el device_id para validar una tienda por dispositivo.
             const device_id = getDeviceId();
             let sentinelaSessionId = null;
             try { sentinelaSessionId = sessionStorage.getItem('sentinela_session_v1'); } catch (_) {}
@@ -1553,7 +1882,8 @@
                     body: JSON.stringify({
                         user_id: currentUser.id, email: currentUser.email, nombre_dueno: currentUser.user_metadata?.full_name || 'Sin nombre',
                         nombre_negocio: nombre, tipo, telefono, plan, fecha_vencimiento: null, direccion, hora_apertura: horaApertura,
-                        hora_cierre: horaCierre, tasa_usd: tasaUSD, metodos_pago: metodosPago, garantia, transporte, codigo_pago, device_id,
+                        hora_cierre: horaCierre, tasa_usd: tasaUSD, metodos_pago: metodosPago, garantia, transporte,
+                        codigo_pago, complemento_ids: selectedAddonIds, device_id,
                         _sentinelaSessionId: sentinelaSessionId,
                         _website_url: document.getElementById('honeypotReg')?.value || '',
                         _form_ts: document.getElementById('formTsReg')?.value || Date.now()

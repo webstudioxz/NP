@@ -1,4 +1,5 @@
 import { isExpiredSubscription } from '../utils/subscription.js';
+import { getPlanBasePrice } from './planCommercialConfig.js';
 
 // Los permisos comerciales se leen exclusivamente del catálogo persistido.
 // Si el plan no existe, el acceso a funciones de pago se deniega (fail closed).
@@ -17,7 +18,7 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
 
   let storeQuery = supabase
     .from('stores')
-    .select('id,owner_id,plan,activa,pausada,estado_pago,fecha_vencimiento')
+    .select('id,owner_id,plan,activa,pausada,estado_pago,fecha_vencimiento,configuracion,suscripcion_snapshot')
     .eq('id', storeId);
   if (ownerId) storeQuery = storeQuery.eq('owner_id', ownerId);
 
@@ -30,7 +31,7 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
 
   const { data: plan, error: planError } = await supabase
     .from('plans')
-    .select('id,precio,requiere_pago,activo,features')
+    .select('id,precio,requiere_pago,activo,features,condiciones_comerciales')
     .eq('id', store.plan)
     .maybeSingle();
   if (planError) throw planError;
@@ -43,9 +44,17 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     !expired &&
     plan.activo === true;
 
-  const paid = plan.requiere_pago === true &&
-    Number.isFinite(Number(plan.precio)) &&
-    Number(plan.precio) > 0;
+  const modality = ['tienda', 'reserva'].includes(store.configuracion?.tipo)
+    ? store.configuracion.tipo
+    : 'tienda';
+  const modalityPrice = getPlanBasePrice(plan, modality);
+  const snapshot = store.suscripcion_snapshot && typeof store.suscripcion_snapshot === 'object'
+    ? store.suscripcion_snapshot
+    : {};
+  const modules = Array.isArray(snapshot.modulos) ? snapshot.modulos : [];
+  const paid = (plan.requiere_pago === true && Number.isFinite(modalityPrice) && modalityPrice > 0) ||
+    (Number.isFinite(Number(snapshot.total_mensual)) && Number(snapshot.total_mensual) > 0) ||
+    modules.length > 0;
 
   const configured = plan.features &&
     typeof plan.features === 'object' &&
@@ -53,9 +62,16 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
       ? plan.features
       : {};
 
+  const addonFeatureIds = {
+    pos: ['pos', 'punto_de_venta'],
+    whatsapp_agent: ['whatsapp_agent', 'agente_whatsapp']
+  };
+  const featureEntitlementsActive = active && (plan.requiere_pago !== true || paid);
   const features = Object.fromEntries(FEATURE_KEYS.map(key => [
     key,
-    active && paid && configured[key] === true
+    featureEntitlementsActive && (configured[key] === true || modules.some(item =>
+      item?.feature_key === key || (item?.feature_key === undefined && addonFeatureIds[key].includes(item?.id))
+    ))
   ]));
 
   return { exists: true, active, paid, planId: plan.id, features };

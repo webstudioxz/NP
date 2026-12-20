@@ -1123,6 +1123,7 @@ router.get('/product-ratings', async (req, res) => {
     }
 });
 
+// Autenticar primero: las solicitudes anónimas no deben consumir la cuota de valoraciones.
 router.post('/product-ratings', requireSupabaseAuth, limitProductRating, async (req, res) => {
     try {
         const tienda = req.body?.tienda;
@@ -1235,10 +1236,11 @@ router.post('/solicitar-upgrade-plan', requireSupabaseAuth, async (req, res) => 
         if (!store) return res.status(403).json({ success: false, error: 'No tienes acceso a esta tienda.' });
 
         const { data: plan, error: planError } = await supabase.from('plans')
-            .select('id,nombre,activo,requiere_pago')
+            .select('id,nombre,activo,requiere_pago,estado_publicacion')
             .eq('id', planDeseado).maybeSingle();
         if (planError) throw planError;
-        if (!plan || plan.activo !== true || plan.requiere_pago !== true || plan.id === store.plan) {
+        if (!plan || plan.activo !== true || plan.estado_publicacion !== 'publicado' ||
+            plan.requiere_pago !== true || plan.id === store.plan) {
             return res.status(400).json({ success: false, error: 'El plan elegido no está disponible para solicitarlo.' });
         }
 
