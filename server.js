@@ -3108,7 +3108,7 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         const duracionDias = body.duracion_dias !== undefined ? Number(body.duracion_dias) : Number(currentPlan?.duracion_dias ?? 30);
         const orden = id === 'prueba' ? 0 : (body.orden !== undefined && Number.isSafeInteger(Number(body.orden))
             ? Number(body.orden) : Number(currentPlan?.orden ?? 100));
-        const estadoPublicacion = body.estado_publicacion || currentPlan?.estado_publicacion || 'publicado';
+        const estadoPublicacion = body.estado_publicacion || 'borrador';
         const caracteristicas = body.caracteristicas !== undefined ? body.caracteristicas : (currentPlan?.caracteristicas || []);
         const features = body.features ?? currentPlan?.features ?? {};
         const condiciones = body.condiciones_comerciales ?? currentPlan?.condiciones_comerciales ?? {};
@@ -3119,7 +3119,7 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             !Number.isFinite(precio) || precio < 0 || precio > 100000000 ||
             !Number.isSafeInteger(maxProductos) || maxProductos < 1 || maxProductos > 100000 ||
             !Number.isSafeInteger(duracionDias) || duracionDias < 1 || duracionDias > 36500 ||
-            !['borrador', 'publicado', 'archivado'].includes(estadoPublicacion) ||
+            !['borrador', 'publicado'].includes(estadoPublicacion) ||
             !Array.isArray(caracteristicas) || caracteristicas.length > 100 ||
             caracteristicas.some(item => typeof item !== 'string' || item.length > 240) ||
             !features || typeof features !== 'object' || Array.isArray(features) ||
@@ -3137,8 +3137,8 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             return res.status(400).json({ success: false, error: 'La configuración del plan supera el tamaño permitido.' });
         }
 
-        const payload = {
-            id, nombre, descripcion, precio,
+        const planData = {
+            nombre, descripcion, precio,
             max_productos: maxProductos,
             duracion_dias: duracionDias,
             caracteristicas,
@@ -3146,15 +3146,32 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             condiciones_comerciales: condiciones,
             requiere_pago: requierePago,
             activo,
-            orden,
-            estado_publicacion: estadoPublicacion,
-            publicado_at: estadoPublicacion === 'publicado' ? new Date().toISOString() : null,
-            updated_at: new Date().toISOString()
+            orden
         };
+        const now = new Date().toISOString();
 
+        if (estadoPublicacion === 'borrador') {
+            const draftPayload = { ...planData, estado_publicacion: 'borrador' };
+            const storagePayload = currentPlan
+                ? { borrador: draftPayload, updated_at: now }
+                : {
+                    id, ...planData, activo: false, estado_publicacion: 'borrador',
+                    borrador: draftPayload, publicado_at: null, created_at: now, updated_at: now
+                };
+            const { error } = await supabase.from('plans').upsert(storagePayload, { onConflict: 'id' });
+            if (error) throw error;
+            return res.json({ success: true, id, estado_publicacion: 'borrador', publicado: Boolean(currentPlan && currentPlan.estado_publicacion === 'publicado') });
+        }
+
+        const payload = {
+            id, ...planData, estado_publicacion: 'publicado',
+            borrador: null,
+            publicado_at: now,
+            updated_at: now
+        };
         const { error } = await supabase.from('plans').upsert(payload, { onConflict: 'id' });
         if (error) throw error;
-        return res.json({ success: true, id, estado_publicacion: estadoPublicacion });
+        return res.json({ success: true, id, estado_publicacion: 'publicado' });
     } catch (error) {
         console.error('[Planes] No se pudo guardar el plan:', error.code || 'PLAN_SAVE_FAILED');
         return res.status(500).json({ success: false, error: 'No se pudo guardar el plan.' });
