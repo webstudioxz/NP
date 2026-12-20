@@ -3444,7 +3444,8 @@ app.get('/planes', (req, res) => {
         let html = fs.readFileSync(file, 'utf8');
         // Esta ruta reutiliza el catálogo y el flujo de selección existentes,
         // pero no monta la interfaz de una tienda detrás del modal de planes.
-        html = html.replace('<body>', '<body class="plans-only">');
+        html = html.replace('<body>', '<body class="plans-only" style="overflow:hidden">');
+        html = html.replace('<div id="overlayPlans" class="fullscreen-overlay">', '<div id="overlayPlans" class="fullscreen-overlay active">');
         html = html.replace('</head>', `<style id="plans-only-layout">
             body.plans-only { overflow-x: hidden; }
             body.plans-only > *:not(#overlayPlans):not(.modal):not(.modal-backdrop) { display: none !important; }
