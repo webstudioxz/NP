@@ -5700,8 +5700,9 @@ async function loadPlanes() {
             return;
         }
         cont.innerHTML = window.allPlanes.map(p => {
-            const name = escapeHtml(p.nombre || p.id);
-            const status = escapeHtml(p.estado_publicacion || 'publicado');
+            const draft = p.borrador && typeof p.borrador === 'object' ? p.borrador : null;
+            const name = escapeHtml(draft?.nombre || p.nombre || p.id);
+            const status = draft ? 'Borrador pendiente' : escapeHtml(p.estado_publicacion || 'publicado');
             const features = [
                 p.features?.whatsapp_agent === true ? 'Agente WhatsApp' : '',
                 p.features?.pos === true ? 'POS' : ''
@@ -5717,7 +5718,7 @@ async function loadPlanes() {
                         ${features ? '<small class="text-muted d-block mt-1">' + features + '</small>' : ''}
                     </div>
                     <div class="d-flex align-items-center gap-3">
-                        <div class="plan-price">${Number(p.precio || 0).toLocaleString('es-ES')} CUP</div>
+                        <div class="text-end"><div class="plan-price">${Number(p.precio || 0).toLocaleString('es-ES')} CUP</div>${draft ? '<small class="text-warning">Borrador: ' + Number(draft.precio || 0).toLocaleString('es-ES') + ' CUP</small>' : ''}</div>
                         <button class="btn btn-sm btn-outline-primary" onclick="editarPlan('${encodeURIComponent(p.id)}')"><i class="fas fa-edit"></i> Editar</button>
                     </div>
                 </div>`;
@@ -5755,8 +5756,10 @@ function abrirNuevoPlan() {
 
 function editarPlan(encodedId) {
     const id = decodeURIComponent(encodedId);
-    const p = (window.allPlanes || []).find(x => x.id === id);
-    if (!p) return;
+    const storedPlan = (window.allPlanes || []).find(x => x.id === id);
+    if (!storedPlan) return;
+    const p = storedPlan.borrador && typeof storedPlan.borrador === 'object'
+        ? { ...storedPlan, ...storedPlan.borrador } : storedPlan;
     resetPlanEditor();
     document.getElementById('planId').value = p.id;
     document.getElementById('planId').readOnly = true;
