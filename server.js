@@ -3320,8 +3320,6 @@ app.get('/planes', (req, res) => {
         html = html.replace('</head>', `<style id="plans-only-layout">
             body.plans-only { overflow-x: hidden; }
             body.plans-only > *:not(#overlayPlans):not(.modal):not(.modal-backdrop) { display: none !important; }
-            body.plans-only #overlayPlans { display: block !important; }
-            body.plans-only #overlayPlans:not(.active) { display: block !important; }
         </style></head>`);
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         return res.type('html').send(html);
