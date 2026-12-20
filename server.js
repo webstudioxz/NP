@@ -3245,14 +3245,16 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         const descripcion = typeof body.descripcion === 'string' ? body.descripcion.trim() : (currentPlan?.descripcion || '');
         const precio = body.precio !== undefined ? Number(body.precio) : Number(currentPlan?.precio ?? 0);
         const maxProductos = body.max_productos !== undefined ? Number(body.max_productos) : Number(currentPlan?.max_productos ?? 5);
-        const duracionDias = body.duracion_dias !== undefined ? Number(body.duracion_dias) : Number(currentPlan?.duracion_dias ?? 30);
+        // La prueba gratuita del catálogo oficial siempre dura 30 días (un mes).
+        // La duración de los planes de pago continúa siendo configurable desde Admin Central.
+        const duracionDias = id === 'prueba' ? 30 : (body.duracion_dias !== undefined ? Number(body.duracion_dias) : Number(currentPlan?.duracion_dias ?? 30));
         const orden = id === 'prueba' ? 0 : (body.orden !== undefined && Number.isSafeInteger(Number(body.orden))
             ? Number(body.orden) : Number(currentPlan?.orden ?? 100));
         const estadoPublicacion = body.estado_publicacion || 'borrador';
         const caracteristicas = body.caracteristicas !== undefined ? body.caracteristicas : (currentPlan?.caracteristicas || []);
         const features = body.features ?? currentPlan?.features ?? {};
         const condiciones = body.condiciones_comerciales ?? currentPlan?.condiciones_comerciales ?? {};
-        const requierePago = body.requiere_pago !== undefined ? body.requiere_pago === true : currentPlan?.requiere_pago !== false;
+        const requierePago = id === 'prueba' ? false : (body.requiere_pago !== undefined ? body.requiere_pago === true : currentPlan?.requiere_pago !== false);
         const activo = body.activo !== undefined ? body.activo === true : currentPlan?.activo !== false;
 
         if (!nombre || nombre.length > 100 || descripcion.length > 1200 ||
