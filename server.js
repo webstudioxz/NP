@@ -2974,62 +2974,30 @@ app.get('/api/admin/pagos', async (req, res) => {
     } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
-// Aprueba un pago: activa la tienda asociada y marca el ticket como aprobado
+// Aprueba el pago y activa la tienda en una única transacción de PostgreSQL.
 app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
+    const paymentId = Number(req.params.id);
+    const slug = String(req.body?.slug || '').trim();
+    if (!Number.isSafeInteger(paymentId) || paymentId < 1 ||
+        !/^[a-zA-Z0-9_-]{1,80}$/.test(slug)) {
+        return res.status(400).json({ success: false, error: 'Pago o tienda inválidos.' });
+    }
+
     try {
-        const { data: pago, error: errPago } = await supabase.from('pagos_planes').select('*').eq('id', req.params.id).single();
-        if (errPago || !pago) return res.status(404).json({ success: false, error: 'Pago no encontrado' });
+        const { data, error } = await supabase.rpc('approve_plan_payment', {
+            p_payment_id: paymentId,
+            p_store_id: slug
+        });
+        if (error) throw error;
 
-        const { slug } = req.body;
-        if (!slug) return res.status(400).json({ success: false, error: 'Falta el slug de la tienda' });
-
-        // Calcular fecha de vencimiento según los meses pagados
-        let fechaVencimiento = new Date();
-        fechaVencimiento.setMonth(fechaVencimiento.getMonth() + pago.meses);
-
-        // FIX: Activar la tienda. Primero intentamos con pausada_por y pausada_mensaje;
-        // si fallan (columnas podrían no existir), reintentamos sin ellas.
-        // También actualizamos el _pausa_mensaje dentro de configuracion a null.
-        const { data: storeData, error: storeReadError } = await supabase.from('stores')
-            .select('id,nombre,activa,configuracion').eq('id', slug).maybeSingle();
-        if (storeReadError) throw storeReadError;
-        if (!storeData) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
-        const wasPending = storeData.activa === false;
-        const cfg = storeData.configuracion || {};
-        if (cfg._pausa_mensaje !== undefined) cfg._pausa_mensaje = null;
-
-        const updateBase = {
-            // 🚨 FIX CRÍTICO: Al aprobar un pago también hay que LIBERAR la tienda.
-            // Sin activa:true la tienda sigue oculta del index aunque el pago esté aprobado,
-            // porque /api/tiendas/:id devuelve 403 cuando activa===false.
-            activa: true,
-            pausada: false,
-            estado_pago: 'activo',
-            fecha_vencimiento: fechaVencimiento.toISOString(),
-            configuracion: cfg
-        };
-
-        // Intentar con pausada_por y pausada_mensaje
-        let { error: errUpd } = await supabase.from('stores').update({
-            ...updateBase,
-            pausada_por: null,
-            pausada_mensaje: null
-        }).eq('id', slug);
-
-        if (errUpd && (errUpd.message.includes('pausada_por') || errUpd.message.includes('pausada_mensaje') || errUpd.message.includes('column'))) {
-            // Reintentar sin esas columnas
-            const retry = await supabase.from('stores').update(updateBase).eq('id', slug);
-            errUpd = retry.error;
-        }
-
-        if (errUpd) throw errUpd;
-
-        // Marcar el ticket como aprobado y registrar la liberación real en Sentinela.
-        const { error: paymentUpdateError } = await supabase.from('pagos_planes')
-            .update({ estado: 'aprobado' }).eq('id', req.params.id);
-        if (paymentUpdateError) throw paymentUpdateError;
-        if (wasPending) {
-            await logStoreFlowEvent({ event: 'store_approved', storeId: slug, storeName: storeData.nombre, actorRole: 'superadmin' });
+        const result = data && typeof data === 'object' ? data : {};
+        if (result.was_pending === true) {
+            await logStoreFlowEvent({
+                event: 'store_approved',
+                storeId: slug,
+                storeName: result.store_name || slug,
+                actorRole: 'superadmin'
+            });
             import('./src/utils/pushNotifications.js').then(m => {
                 m.sendPushToAll({
                     title: 'Tienda aprobada',
@@ -3040,8 +3008,25 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
             }).catch(console.error);
         }
 
-        res.json({ success: true });
-    } catch (error) { res.status(500).json({ success: false, error: error.message }); }
+        return res.json({
+            success: true,
+            fecha_vencimiento: result.fecha_vencimiento,
+            legacy_without_snapshot: result.legacy_without_snapshot === true
+        });
+    } catch (error) {
+        const message = String(error?.message || '');
+        if (message.includes('PAYMENT_NOT_PENDING')) {
+            return res.status(409).json({ success: false, error: 'Este pago ya fue procesado o no está pendiente.' });
+        }
+        if (message.includes('PAYMENT_NOT_FOUND') || message.includes('STORE_NOT_FOUND')) {
+            return res.status(404).json({ success: false, error: 'No se encontró el pago o la tienda indicada.' });
+        }
+        if (message.includes('PAYMENT_STORE_MISMATCH')) {
+            return res.status(409).json({ success: false, error: 'Este pago ya está vinculado a otra tienda.' });
+        }
+        console.error('[admin:aprobar-pago] No se pudo completar la transacción:', error?.code || 'PAYMENT_APPROVAL_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudo completar la aprobación del pago.' });
+    }
 });
 
 // Guarda los datos de pago del admin (tarjeta + WhatsApp) en la tabla config.
