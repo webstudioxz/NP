@@ -1232,7 +1232,7 @@ app.post('/api/pagos/generar', async (req, res) => {
 
         const precioUnitario = Number(planData.precio);
         const total = precioUnitario * meses;
-        if (!Number.isSafeInteger(total) || total <= 0) {
+        if (!Number.isFinite(total) || total <= 0) {
             return res.status(400).json({ success: false, error: 'El importe calculado no es válido.' });
         }
 
