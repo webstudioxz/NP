@@ -4,7 +4,7 @@
 // Nunca almacena operaciones POST/PUT/PATCH/DELETE ni datos privados.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v41';
+const CACHE_NAME = 'tienda-fg-v42';
 const STORE_ASSET_CACHE_NAME = 'tienda-fg-store-assets-v1';
 const SHELL_ASSETS = [
     '/css/store.css?v=20261214-direct-store-entry-1',
@@ -154,6 +154,15 @@ self.addEventListener('fetch', (event) => {
 
     if (url.origin !== self.location.origin) {
         if (['image', 'style', 'script', 'font'].includes(request.destination)) event.respondWith(cacheExternalStoreAsset(request, event.clientId));
+        return;
+    }
+
+    // La portada institucional y el selector de planes no pertenecen a una tienda.
+    // Nunca servirlos desde la caché de una PWA de tienda ni guardar HTML genérico.
+    if (request.mode === 'navigate' &&
+        ((url.pathname === '/' && !url.searchParams.has('tienda')) ||
+         url.pathname === '/planes' || url.pathname === '/index.html')) {
+        event.respondWith(fetch(request, { cache: 'no-store' }));
         return;
     }
 
