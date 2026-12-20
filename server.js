@@ -3106,8 +3106,8 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         const precio = body.precio !== undefined ? Number(body.precio) : Number(currentPlan?.precio ?? 0);
         const maxProductos = body.max_productos !== undefined ? Number(body.max_productos) : Number(currentPlan?.max_productos ?? 5);
         const duracionDias = body.duracion_dias !== undefined ? Number(body.duracion_dias) : Number(currentPlan?.duracion_dias ?? 30);
-        const orden = body.orden !== undefined && Number.isSafeInteger(Number(body.orden))
-            ? Number(body.orden) : Number(currentPlan?.orden ?? 100);
+        const orden = id === 'prueba' ? 0 : (body.orden !== undefined && Number.isSafeInteger(Number(body.orden))
+            ? Number(body.orden) : Number(currentPlan?.orden ?? 100));
         const estadoPublicacion = body.estado_publicacion || currentPlan?.estado_publicacion || 'publicado';
         const caracteristicas = body.caracteristicas !== undefined ? body.caracteristicas : (currentPlan?.caracteristicas || []);
         const features = body.features ?? currentPlan?.features ?? {};
