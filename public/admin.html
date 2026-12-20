@@ -2536,31 +2536,32 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         <div class="modal-content">
             <div class="modal-header"><h5 class="fw-bold m-0" id="planModalTitle">Editar Plan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-2"><label class="form-label">ID (slug)</label><input class="form-control" id="planId"></div>
-                <div class="mb-2"><label class="form-label">Nombre</label><input class="form-control" id="planNombre"></div>
+                <div class="mb-2"><label class="form-label">ID (slug)</label><input class="form-control" id="planId" maxlength="80"></div>
+                <div class="mb-2"><label class="form-label">Nombre comercial</label><input class="form-control" id="planNombre" maxlength="100"></div>
+                <div class="mb-2"><label class="form-label">Descripción pública</label><textarea class="form-control" id="planDescripcion" rows="2" maxlength="1200"></textarea></div>
                 <div class="row g-2 mb-2">
-                    <div class="col-4"><label class="form-label">Precio $</label><input type="number" class="form-control" id="planPrecio" step="0.01"></div>
-                    <div class="col-4"><label class="form-label">Max productos</label><input type="number" class="form-control" id="planMaxProd"></div>
-                    <div class="col-4"><label class="form-label">Días</label><input type="number" class="form-control" id="planDuracion"></div>
+                    <div class="col-4"><label class="form-label">Precio (CUP)</label><input type="number" class="form-control" id="planPrecio" min="0" step="0.01"></div>
+                    <div class="col-4"><label class="form-label">Límite productos</label><input type="number" class="form-control" id="planMaxProd" min="1"></div>
+                    <div class="col-4"><label class="form-label">Duración (días)</label><input type="number" class="form-control" id="planDuracion" min="1"></div>
                 </div>
-                <div class="mb-2"><label class="form-label">Características públicas (separadas por coma)</label><input class="form-control" id="planCaract" placeholder="10 productos, Notificaciones push, ..."></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label">Orden de presentación</label><input type="number" class="form-control" id="planOrden" step="1"></div>
+                    <div class="col-6"><label class="form-label">Publicación</label><select class="form-select" id="planEstadoPublicacion"><option value="borrador">Borrador</option><option value="publicado">Publicado</option><option value="archivado">Archivado</option></select></div>
+                </div>
+                <div class="mb-2"><label class="form-label">Características públicas (una por línea)</label><textarea class="form-control" id="planCaract" rows="5" placeholder="10 productos&#10;Notificaciones push"></textarea></div>
                 <div class="border rounded-3 p-3 my-3">
-                    <div class="fw-bold mb-2">Permisos técnicos del plan</div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="planFeatureWhatsappAgent">
-                        <label class="form-check-label" for="planFeatureWhatsappAgent">Agente WhatsApp por tienda</label>
-                    </div>
-                    <div class="form-check form-switch mt-2">
-                        <input class="form-check-input" type="checkbox" id="planFeaturePos">
-                        <label class="form-check-label" for="planFeaturePos">Punto de venta (POS) para tiendas autorizadas</label>
-                    </div>
-                    <small class="text-muted">Estos permisos se verifican en el servidor. El POS solo estará disponible para tiendas activas, pagadas y con esta función autorizada; al retirarla, se bloquean nuevas entradas y se revocan las sesiones vigentes.</small>
+                    <div class="fw-bold mb-2">Permisos y funciones</div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="planFeatureWhatsappAgent"><label class="form-check-label" for="planFeatureWhatsappAgent">Agente WhatsApp</label></div>
+                    <div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" id="planFeaturePos"><label class="form-check-label" for="planFeaturePos">Punto de venta (POS)</label></div>
+                    <div class="mt-3"><label class="form-label">Configuración avanzada de permisos (JSON)</label><textarea class="form-control font-monospace" id="planFeaturesJson" rows="3" spellcheck="false"></textarea></div>
                 </div>
-                <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="planActivo" checked><label class="form-check-label" for="planActivo">Activo (visible en el index)</label></div>
+                <div class="mb-2"><label class="form-label">Restricciones y condiciones comerciales (JSON)</label><textarea class="form-control font-monospace" id="planCondiciones" rows="4" spellcheck="false" placeholder='{"restricciones":[],"condiciones":[]} '></textarea></div>
+                <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="planRequierePago"><label class="form-check-label" for="planRequierePago">Requiere pago</label></div>
+                <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="planActivo" checked><label class="form-check-label" for="planActivo">Activo (puede mostrarse si está publicado)</label></div>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button class="btn btn-primary" onclick="guardarPlan()">Guardar</button>
+                <button class="btn btn-outline-secondary" onclick="guardarPlan('borrador')">Guardar borrador</button><button class="btn btn-primary" onclick="guardarPlan('publicado')">Publicar ahora</button>
             </div>
         </div>
     </div>
