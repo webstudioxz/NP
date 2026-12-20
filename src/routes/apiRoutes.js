@@ -1,11 +1,12 @@
 // =====================================================// src/routes/apiRoutes.js — CORREGIDO v2
 // =====================================================
 import express from 'express';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { getProducts } from '../controllers/productController.js';
 import { createOrder } from '../controllers/orderController.js';
 import { getStoreConfig, sanitizePublicConfig } from '../controllers/storeController.js';
 import { checkRateLimit } from '../middlewares/rateLimit.js';
+import { getClientIp } from '../../security.js';
 import { supabase } from '../config/supabase.js';
 import { isExpiredSubscription } from '../utils/subscription.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
@@ -51,38 +52,61 @@ function limitPlatformAssistant(req, res, next) {
 }
 
 
-const productRatingAttempts = new Map();
-const PRODUCT_RATING_WINDOW_MS = 60 * 60 * 1000;
-const PRODUCT_RATING_MAX_PER_IP = 30;
+// Límite persistente de valoraciones. La autenticación se ejecuta antes
+// para impedir que solicitudes anónimas consuman la cuota de los miembros.
+async function limitProductRating(req, res, next) {
+    const secret = runtimeConfig.sentinelaVisitorSecret || '';
+    const ip = getClientIp(req);
+    const store = typeof req.body?.tienda === 'string' ? req.body.tienda.slice(0, 80) : 'invalid';
+    const userId = typeof req.user?.id === 'string' ? req.user.id : '';
 
-function limitProductRating(req, res, next) {
-    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 128);
-    const store = String(req.body?.tienda || '').slice(0, 80);
-    const key = `${ip}:${store}`;
-    const now = Date.now();
-    let attempt = productRatingAttempts.get(key);
+    if (!/^[a-f0-9]{64}$/i.test(secret) || !ip || ip === 'unknown' || !userId) {
+        return res.status(503).json({
+            success: false,
+            error: 'Protección temporalmente no disponible. Intenta nuevamente.'
+        });
+    }
 
-    if (!attempt || attempt.resetAt <= now) {
-        if (productRatingAttempts.size >= 10000) {
-            for (const [trackedKey, record] of productRatingAttempts) {
-                if (record.resetAt <= now) productRatingAttempts.delete(trackedKey);
+    const buckets = [
+        ['ip', ip],
+        ['member', userId]
+    ];
+
+    try {
+        for (const [kind, identity] of buckets) {
+            const bucketHash = createHmac('sha256', secret)
+                .update('sentinela-rate-limit:product-ratings:' + kind + ':' + identity + ':' + store)
+                .digest('hex');
+            const { data, error } = await supabase.rpc('consume_security_rate_limit', {
+                p_bucket_hash: bucketHash,
+                p_action: 'product-ratings:' + kind,
+                p_window_seconds: 3600,
+                p_max_requests: 30
+            });
+            if (error) throw error;
+
+            const result = Array.isArray(data) ? data[0] : data;
+            if (!result || typeof result.allowed !== 'boolean') {
+                throw new Error('INVALID_RATE_LIMIT_RESPONSE');
+            }
+            if (!result.allowed) {
+                const retryAfter = Math.max(1, Number.parseInt(result.retry_after_seconds, 10) || 1);
+                res.setHeader('Retry-After', String(retryAfter));
+                return res.status(429).json({
+                    success: false,
+                    error: 'Has enviado demasiadas valoraciones. Intenta más tarde.',
+                    retry_after: retryAfter
+                });
             }
         }
-        if (productRatingAttempts.size >= 10000) {
-            res.setHeader('Retry-After', '60');
-            return res.status(429).json({ success: false, error: 'Servicio temporalmente ocupado. Intenta más tarde.' });
-        }
-        attempt = { count: 0, resetAt: now + PRODUCT_RATING_WINDOW_MS };
+        return next();
+    } catch (error) {
+        console.error('[Sentinela] No se pudo aplicar el límite persistente de valoraciones:', error?.code || 'RATING_RATE_LIMIT_FAILED');
+        return res.status(503).json({
+            success: false,
+            error: 'No se pudo verificar el límite de seguridad. Intenta nuevamente.'
+        });
     }
-
-    if (attempt.count >= PRODUCT_RATING_MAX_PER_IP) {
-        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - now) / 1000))));
-        return res.status(429).json({ success: false, error: 'Has enviado demasiadas valoraciones. Intenta más tarde.' });
-    }
-
-    attempt.count += 1;
-    productRatingAttempts.set(key, attempt);
-    return next();
 }
 
 // Información pública de contacto de Tienda-fg. Nunca devolver el JSON global completo.
@@ -1099,7 +1123,7 @@ router.get('/product-ratings', async (req, res) => {
     }
 });
 
-router.post('/product-ratings', limitProductRating, requireSupabaseAuth, async (req, res) => {
+router.post('/product-ratings', requireSupabaseAuth, limitProductRating, async (req, res) => {
     try {
         const tienda = req.body?.tienda;
         const productId = Number(req.body?.producto_id);
