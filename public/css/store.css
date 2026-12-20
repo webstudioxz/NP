@@ -1224,3 +1224,97 @@ body.modo-reserva .booking-service-media:focus-visible{outline:3px solid #c9a66e
  body.modo-reserva .booking-modal-reserve-cta{width:100%}
 }
 
+
+
+/* Modal de planes dentro de tiendas de reservas: tema Atelier crema, vino y dorado. */
+body.modo-reserva #overlayPlans{
+  --plans-ink:#38272d;
+  --plans-paper:#fbf5f1;
+  --plans-card:#fffdfa;
+  --plans-muted:#806f72;
+  --plans-line:#eadbd5;
+  --plans-gold:#b99a55;
+  --plans-gold-light:#d5c08c;
+  position:fixed;
+  inset:0;
+  z-index:1300;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  overflow-y:auto;
+  padding:22px 14px;
+  background:rgba(38,23,29,.62)!important;
+  backdrop-filter:blur(7px);
+}
+body.modo-reserva #overlayPlans.active{display:flex;opacity:1}
+body.modo-reserva #overlayPlans .overlay-header,
+body.modo-reserva #overlayPlans .overlay-body{
+  width:min(100%,1120px);
+  flex:0 1 auto;
+  background:var(--plans-paper);
+}
+body.modo-reserva #overlayPlans .overlay-header{
+  position:sticky;
+  top:0;
+  min-height:68px;
+  padding:12px 22px;
+  border:1px solid var(--plans-line);
+  border-bottom:0;
+  border-radius:20px 20px 0 0;
+  background:#fffaf6;
+}
+body.modo-reserva #overlayPlans .overlay-back-btn{
+  border-color:#e4d5cc;
+  background:#fff;
+  color:#76213f;
+}
+body.modo-reserva #overlayPlans .overlay-title{
+  color:#76213f;
+  font-family:Georgia,"Times New Roman",serif;
+}
+body.modo-reserva #overlayPlans .overlay-body{
+  max-height:calc(100dvh - 112px);
+  overflow-y:auto;
+  padding:18px clamp(16px,3vw,32px) calc(24px + env(safe-area-inset-bottom));
+  border:1px solid var(--plans-line);
+  border-top:0;
+  border-radius:0 0 20px 20px;
+  box-shadow:0 24px 75px rgba(35,18,25,.24);
+  scrollbar-width:thin;
+}
+body.modo-reserva #overlayPlans .overlay-body>.text-center{margin-bottom:24px}
+body.modo-reserva #overlayPlans .overlay-body>.text-center h2{font-size:clamp(1.65rem,3.5vw,2.45rem)!important}
+body.modo-reserva #overlayPlans .plans-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+body.modo-reserva #overlayPlans .plan-card{
+  border-color:#e7d8d0;
+  border-radius:15px;
+  background:#fffdfa;
+  box-shadow:0 5px 18px rgba(70,39,46,.06);
+}
+body.modo-reserva #overlayPlans .plan-card.featured{
+  border:1px solid #b99a55;
+  border-top:3px solid #b99a55;
+  border-radius:15px;
+  background:linear-gradient(180deg,#f8efe2 0,#fffdfa 145px);
+}
+body.modo-reserva #overlayPlans .plan-card h4{color:#76213f!important}
+body.modo-reserva #overlayPlans .plan-price{color:#4a3038!important}
+body.modo-reserva #overlayPlans .plan-price small{color:#8a777a}
+body.modo-reserva #overlayPlans .plan-features li{color:#6f6062}
+body.modo-reserva #overlayPlans .plan-features li i{color:#a88b4c}
+body.modo-reserva #overlayPlans .btn-plan{border-radius:28px;border-color:#76213f;color:#76213f}
+body.modo-reserva #overlayPlans .btn-plan-filled{background:#76213f;color:#fff}
+@media(max-width:600px){
+  body.modo-reserva #overlayPlans{align-items:flex-end;padding:0}
+  body.modo-reserva #overlayPlans .overlay-header,
+  body.modo-reserva #overlayPlans .overlay-body{width:100%}
+  body.modo-reserva #overlayPlans .overlay-header{border-radius:20px 20px 0 0;padding:11px 16px}
+  body.modo-reserva #overlayPlans .overlay-body{
+    max-height:calc(100dvh - 76px);
+    padding:14px 14px calc(20px + env(safe-area-inset-bottom));
+    border-radius:0;
+  }
+  body.modo-reserva #overlayPlans .plans-grid{grid-template-columns:1fr;gap:11px}
+  body.modo-reserva #overlayPlans .plan-card{padding:21px 17px 17px}
+}
