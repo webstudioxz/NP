@@ -1208,7 +1208,7 @@ app.post('/api/pagos/generar', async (req, res) => {
         const telefono = String(req.body?.telefono || '').trim();
         const plan = String(req.body?.plan || '').trim();
         const meses = Number(req.body?.meses);
-        const mesesPermitidos = [1, 2, 3, 6, 12];
+        const mesesPermitidos = [3, 6, 12];
 
         if (req.body?._website_url) return res.status(400).json({ success: false, error: 'Solicitud inválida' });
         if (!nombre || nombre.length > 60 || telefono.length > 20 ||
@@ -1220,7 +1220,7 @@ app.post('/api/pagos/generar', async (req, res) => {
         }
 
         const { data: planData, error: planError } = await supabase.from('plans')
-            .select('id,precio,activo,requiere_pago,estado_publicacion')
+            .select('id,nombre,precio,max_productos,duracion_dias,caracteristicas,features,condiciones_comerciales,activo,requiere_pago,estado_publicacion')
             .eq('id', plan)
             .maybeSingle();
         if (planError) throw planError;
@@ -1230,10 +1230,41 @@ app.post('/api/pagos/generar', async (req, res) => {
             return res.status(400).json({ success: false, error: 'El plan no está disponible para pago.' });
         }
 
-        const total = Number(planData.precio) * meses;
+        const precioUnitario = Number(planData.precio);
+        const total = precioUnitario * meses;
+        if (!Number.isSafeInteger(total) || total <= 0) {
+            return res.status(400).json({ success: false, error: 'El importe calculado no es válido.' });
+        }
+
+        // Fotografía comercial: no depende del catálogo después de crear el ticket.
+        // La modalidad y los módulos se completarán al introducir el configurador modular.
+        const configuracionSnapshot = {
+            version: 1,
+            origen: 'catalogo_planes_actual',
+            plan: {
+                id: planData.id,
+                nombre: planData.nombre || planData.id,
+                precio_unitario: precioUnitario,
+                max_productos: planData.max_productos ?? null,
+                duracion_dias_catalogo: planData.duracion_dias ?? null,
+                caracteristicas: planData.caracteristicas ?? [],
+                permisos: planData.features && typeof planData.features === 'object' ? planData.features : {},
+                condiciones_comerciales: planData.condiciones_comerciales && typeof planData.condiciones_comerciales === 'object'
+                    ? planData.condiciones_comerciales : {}
+            },
+            modalidad: null,
+            modulos: [],
+            duracion_meses: meses,
+            moneda: 'CUP',
+            total,
+            creado_at: new Date().toISOString()
+        };
+
         const codigo = 'PAY-' + crypto.randomBytes(8).toString('hex').toUpperCase();
         const { error } = await supabase.from('pagos_planes').insert({
-            codigo, nombre_cliente: nombre, telefono, plan, meses, total, estado: 'pendiente'
+            codigo, nombre_cliente: nombre, telefono, plan, meses, total,
+            configuracion_snapshot: configuracionSnapshot,
+            estado: 'pendiente'
         });
         if (error) throw error;
         res.json({ success: true, codigo, total });
