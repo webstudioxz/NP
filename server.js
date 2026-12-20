@@ -3063,7 +3063,7 @@ app.put('/api/superadmin/payment-methods', async (req, res) => {
 app.get('/api/planes', async (req, res) => {
     try {
         const { data, error } = await supabase.from('plans')
-            .select('id,nombre,descripcion,precio,max_productos,duracion_dias,caracteristicas,features,requiere_pago,activo,orden,condiciones_comerciales')
+            .select('id,nombre,descripcion,precio,max_productos,duracion_dias,caracteristicas,requiere_pago,activo,orden')
             .eq('activo', true)
             .eq('estado_publicacion', 'publicado')
             .order('orden', { ascending: true })
