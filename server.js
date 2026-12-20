@@ -3310,6 +3310,26 @@ app.get('/admin-cliente', async (req, res) => {
     }
 });
 app.get('/admin', (req, res) => sendHtml(res, 'admin.html'));
+app.get('/planes', (req, res) => {
+    try {
+        const file = path.join(PUBLIC_PATH, 'index.html');
+        let html = fs.readFileSync(file, 'utf8');
+        // Esta ruta reutiliza el catálogo y el flujo de selección existentes,
+        // pero no monta la interfaz de una tienda detrás del modal de planes.
+        html = html.replace('<body>', '<body class="plans-only">');
+        html = html.replace('</head>', `<style id="plans-only-layout">
+            body.plans-only { overflow-x: hidden; }
+            body.plans-only > *:not(#overlayPlans):not(.modal):not(.modal-backdrop) { display: none !important; }
+            body.plans-only #overlayPlans { display: block !important; }
+            body.plans-only #overlayPlans:not(.active) { display: block !important; }
+        </style></head>`);
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        return res.type('html').send(html);
+    } catch (error) {
+        console.error('[Planes] No se pudo preparar la página de selección:', error?.code || 'PLANS_PAGE_ERROR');
+        return res.status(500).send('No se pudo abrir el catálogo de planes.');
+    }
+});
 app.get('/', async (req, res) => {
     // La tienda se identifica en el HTML inicial para que el navegador lea su
     // manifiesto antes de evaluar JavaScript o mostrar la opción de instalar.
