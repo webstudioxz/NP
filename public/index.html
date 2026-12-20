@@ -277,28 +277,7 @@
         <div class="overlay-header"><button class="overlay-back-btn" onclick="closeOverlay('plans')"><i class="fas fa-arrow-left"></i></button><h2 class="overlay-title">Nuestros Planes</h2></div>
         <div class="overlay-body">
             <div class="text-center mb-4"><h2 style="font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; color: var(--ink);">Elige el plan perfecto para tu negocio</h2><p class="text-muted mt-2" style="max-width: 500px; margin: 0 auto;">Potencia tus ventas con las herramientas que necesitas.</p></div>
-            <div class="plans-grid">
-                <div class="plan-card">
-                    <div class="mb-3"><h4 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; color: #1A2B4C; text-transform: uppercase;">Gratis</h4><div class="plan-price mt-2" style="font-size: 1.2rem; color: var(--brand);">Válido Gratis por 1 mes</div></div>
-                    <ul class="plan-features"><li><i class="fas fa-check"></i> 5 Productos registrados</li><li class="feature-title">Admin acceso a:</li><li><i class="fas fa-check"></i> Agregar productos</li><li><i class="fas fa-check"></i> Editar productos</li><li><i class="fas fa-check"></i> Modificar formas de pago</li><li><i class="fas fa-check"></i> Modificar precio de monedas</li><li><i class="fas fa-check"></i> Opción de envío de pedido al proveedor con info del gestor y del cliente del pedido</li><li><i class="fas fa-check"></i> Opción de promoción y publicidad de la tienda</li><li><i class="fas fa-check"></i> URL Admin y notificaciones</li><li><i class="fas fa-check"></i> URL Tienda individual</li></ul>
-                    <button class="btn-plan btn-plan-outline" onclick="elegirPlan('prueba')">Empezar Prueba</button>
-                </div>
-                <div class="plan-card featured">
-                    <div class="mb-3"><h4 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; color: #1A2B4C; text-transform: uppercase;">Básico</h4><div class="plan-price mt-2">1000 <small>CUP/mes</small></div><small class="text-muted d-block mt-1">Pago 1000 pesos al mes</small></div>
-                    <ul class="plan-features"><li><i class="fas fa-check"></i> Por 1 mes</li><li><i class="fas fa-check"></i> 10 Productos registrados</li><li class="feature-title">Admin acceso a:</li><li><i class="fas fa-check"></i> Agregar productos</li><li><i class="fas fa-check"></i> Editar productos</li><li><i class="fas fa-check"></i> Modificar formas de pago</li><li><i class="fas fa-check"></i> Modificar precio de monedas</li><li><i class="fas fa-check"></i> URL Admin y notificaciones</li><li><i class="fas fa-check"></i> URL Tienda individual</li></ul>
-                    <button class="btn-plan btn-plan-filled" onclick="elegirPlan('basico')">Elegir Básico</button>
-                </div>
-                <div class="plan-card">
-                    <div class="mb-3"><h4 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; color: #1A2B4C; text-transform: uppercase;">Pro</h4><div class="plan-price mt-2">1500 <small>CUP/mes</small></div><small class="text-muted d-block mt-1">Pago 1500 pesos al mes</small></div>
-                    <ul class="plan-features"><li><i class="fas fa-check"></i> 20 Productos registrados</li><li><i class="fas fa-check"></i> Notificación del nuevo pedido</li><li class="feature-title">Admin acceso a:</li><li><i class="fas fa-check"></i> Agregar productos</li><li><i class="fas fa-check"></i> Editar productos</li><li><i class="fas fa-check"></i> Modificar formas de pago</li><li><i class="fas fa-check"></i> Modificar precio de monedas</li><li><i class="fas fa-check"></i> Opción de envío de pedido al proveedor con info del gestor y del cliente del pedido</li><li><i class="fas fa-check"></i> Opción de promoción y publicidad de la tienda</li><li><i class="fas fa-check"></i> URL Admin y notificaciones</li><li><i class="fas fa-check"></i> URL Tienda individual</li><li class="feature-title">Información de gráfica:</li><li><i class="fas fa-check"></i> Productos más visitados en el mes</li><li><i class="fas fa-check"></i> Productos más vendidos</li></ul>
-                    <button class="btn-plan btn-plan-outline" onclick="elegirPlan('pro')">Elegir Pro</button>
-                </div>
-                <div class="plan-card">
-                    <div class="mb-3"><h4 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; color: #1A2B4C; text-transform: uppercase;">Premium</h4><div class="plan-price mt-2">2500 <small>CUP/mes</small></div><small class="text-muted d-block mt-1">Pago 2500 pesos al mes</small></div>
-                    <ul class="plan-features"><li><i class="fas fa-check"></i> 100+ Productos registrados</li><li><i class="fas fa-check"></i> Notificación del nuevo pedido</li><li class="feature-title">Admin acceso a:</li><li><i class="fas fa-check"></i> Agregar productos</li><li><i class="fas fa-check"></i> Editar productos</li><li><i class="fas fa-check"></i> Modificar formas de pago</li><li><i class="fas fa-check"></i> Modificar precio de monedas</li><li><i class="fas fa-check"></i> Opción de envío de pedido al proveedor con info del gestor y del cliente del pedido</li><li><i class="fas fa-check"></i> Opción de promoción y publicidad de la tienda</li><li><i class="fas fa-check"></i> URL Admin y notificaciones</li><li><i class="fas fa-check"></i> URL Tienda individual</li><li class="feature-title">Información de gráfica:</li><li><i class="fas fa-check"></i> Productos más visitados en el mes</li><li><i class="fas fa-check"></i> Productos más vendidos</li><li><i class="fas fa-check"></i> Notificación por WhatsApp a los clientes que han comprado</li></ul>
-                    <button class="btn-plan btn-plan-outline" onclick="elegirPlan('premium')">Elegir Premium</button>
-                </div>
-            </div>
+            <div class="plans-grid" id="plansGrid" aria-live="polite"><div class="text-center py-4">Cargando planes disponibles…</div></div>
         </div>
     </div>
 
@@ -529,6 +508,7 @@
             el.classList.add('active');
             document.body.style.overflow = 'hidden';
             if (type === 'platform') loadPlatformInfo();
+            if (type === 'plans') loadPublicPlans();
         }
         if (new URLSearchParams(window.location.search).get('open') === 'plans') {
             openOverlay('plans');
@@ -647,7 +627,8 @@
         let totalPago = 0;
         let codigoPago = null;
 
-        const preciosPlanes = { 'basico': 1000, 'pro': 1500, 'premium': 2500 };
+        let planPrecioMensual = 0;
+        let planesCatalogoPublico = [];
 
         // FIX: Cachear los métodos de pago en localStorage para que no se "borren" al recargar.
         // Si la API falla o tarda, usamos el caché. Si la API responde, actualizamos el caché.
