@@ -5691,91 +5691,148 @@ async function loadPlanes() {
     cont.innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x" style="color:var(--primary);"></i></div>';
     try {
         const res = await api('/api/superadmin/planes');
+        if (!res.ok) throw new Error('No se pudo cargar el catálogo.');
         const planesData = await res.json();
-        window.allPlanes = planesData;
-
-        if (!planesData.length) {
+        window.allPlanes = Array.isArray(planesData) ? planesData : [];
+        window.allPlanes.sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : (Number(a.orden) - Number(b.orden)) || (Number(a.precio) - Number(b.precio))));
+        if (!window.allPlanes.length) {
             cont.innerHTML = '<div class="alert alert-info">No hay planes configurados.</div>';
             return;
         }
-
-        cont.innerHTML = planesData.map(p => `
-            <div class="plan-card-mini mb-2 ${p.activo === false ? 'inactivo' : ''}">
-                <div>
-                    <div class="plan-name">${p.nombre || p.id} ${p.activo === false ? '<span class="badge bg-secondary" style="font-size:0.6rem;">Inactivo</span>' : ''}</div>
-                    <div class="plan-meta">ID: <code>${p.id}</code> · Max ${p.max_productos} prod · ${p.duracion_dias} días</div>
-                    <div class="mt-1">${(p.caracteristicas || []).map(c => `<span class="badge bg-light text-dark me-1" style="font-size:0.65rem;">${c}</span>`).join('')}</div>
-                    ${p.features?.whatsapp_agent === true ? '<span class="badge bg-success mt-2">Agente WhatsApp habilitado</span>' : ''}
-                    ${p.features?.pos === true ? '<span class="badge bg-primary mt-2">POS habilitado</span>' : ''}
-                </div>
-                <div class="d-flex align-items-center gap-3">
-                    <div class="plan-price">$${parseFloat(p.precio || 0).toFixed(2)}</div>
-                    <button class="btn btn-sm btn-outline-primary" onclick="editarPlan('${p.id}')"><i class="fas fa-edit"></i> Editar</button>
-                </div>
-            </div>
-        `).join('');
+        cont.innerHTML = window.allPlanes.map(p => {
+            const name = escapeHtml(p.nombre || p.id);
+            const status = escapeHtml(p.estado_publicacion || 'publicado');
+            const features = [
+                p.features?.whatsapp_agent === true ? 'Agente WhatsApp' : '',
+                p.features?.pos === true ? 'POS' : ''
+            ].filter(Boolean).map(escapeHtml).join(' · ');
+            const characteristics = (Array.isArray(p.caracteristicas) ? p.caracteristicas : [])
+                .map(item => '<span class="badge bg-light text-dark me-1">' + escapeHtml(item) + '</span>').join('');
+            return `
+                <div class="plan-card-mini mb-2 ${p.activo === false ? 'inactivo' : ''}">
+                    <div>
+                        <div class="plan-name">${name} <span class="badge bg-secondary">${status}</span>${p.activo === false ? ' <span class="badge bg-warning text-dark">Inactivo</span>' : ''}</div>
+                        <div class="plan-meta">ID: <code>${escapeHtml(p.id)}</code> · ${Number(p.max_productos)} productos · ${Number(p.duracion_dias)} días · Orden ${Number(p.orden || 0)}</div>
+                        <div class="mt-1">${characteristics}</div>
+                        ${features ? '<small class="text-muted d-block mt-1">' + features + '</small>' : ''}
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="plan-price">${Number(p.precio || 0).toLocaleString('es-ES')} CUP</div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="editarPlan('${encodeURIComponent(p.id)}')"><i class="fas fa-edit"></i> Editar</button>
+                    </div>
+                </div>`;
+        }).join('');
     } catch (e) {
         console.error(e);
-        cont.innerHTML = '<div class="alert alert-danger">Error cargando planes</div>';
+        cont.innerHTML = '<div class="alert alert-danger">Error cargando planes. Comprueba tu sesión y vuelve a intentarlo.</div>';
     }
 }
 
-function abrirNuevoPlan() {
+function resetPlanEditor() {
     document.getElementById('planId').value = '';
     document.getElementById('planId').readOnly = false;
     document.getElementById('planNombre').value = '';
+    document.getElementById('planDescripcion').value = '';
     document.getElementById('planPrecio').value = 0;
     document.getElementById('planMaxProd').value = 5;
     document.getElementById('planDuracion').value = 30;
+    document.getElementById('planOrden').value = 100;
+    document.getElementById('planEstadoPublicacion').value = 'borrador';
     document.getElementById('planCaract').value = '';
     document.getElementById('planFeatureWhatsappAgent').checked = false;
     document.getElementById('planFeaturePos').checked = false;
+    document.getElementById('planFeaturesJson').value = '{}';
+    document.getElementById('planCondiciones').value = '{}';
+    document.getElementById('planRequierePago').checked = false;
     document.getElementById('planActivo').checked = true;
+}
+
+function abrirNuevoPlan() {
+    resetPlanEditor();
     document.getElementById('planModalTitle').innerText = 'Nuevo Plan';
     bootstrap.Modal.getOrCreateInstance(document.getElementById('planModal')).show();
 }
 
-function editarPlan(id) {
-    const p = window.allPlanes.find(x => x.id === id);
+function editarPlan(encodedId) {
+    const id = decodeURIComponent(encodedId);
+    const p = (window.allPlanes || []).find(x => x.id === id);
     if (!p) return;
+    resetPlanEditor();
     document.getElementById('planId').value = p.id;
     document.getElementById('planId').readOnly = true;
     document.getElementById('planNombre').value = p.nombre || '';
-    document.getElementById('planPrecio').value = p.precio || 0;
-    document.getElementById('planMaxProd').value = p.max_productos || 5;
-    document.getElementById('planDuracion').value = p.duracion_dias || 30;
-    document.getElementById('planCaract').value = (p.caracteristicas || []).join(', ');
+    document.getElementById('planDescripcion').value = p.descripcion || '';
+    document.getElementById('planPrecio').value = Number(p.precio || 0);
+    document.getElementById('planMaxProd').value = Number(p.max_productos || 5);
+    document.getElementById('planDuracion').value = Number(p.duracion_dias || 30);
+    document.getElementById('planOrden').value = p.id === 'prueba' ? 0 : Number(p.orden ?? 100);
+    document.getElementById('planEstadoPublicacion').value = p.estado_publicacion || 'publicado';
+    document.getElementById('planCaract').value = (Array.isArray(p.caracteristicas) ? p.caracteristicas : []).join('\n');
     document.getElementById('planFeatureWhatsappAgent').checked = p.features?.whatsapp_agent === true;
     document.getElementById('planFeaturePos').checked = p.features?.pos === true;
+    document.getElementById('planFeaturesJson').value = JSON.stringify(p.features || {}, null, 2);
+    document.getElementById('planCondiciones').value = JSON.stringify(p.condiciones_comerciales || {}, null, 2);
+    document.getElementById('planRequierePago').checked = p.requiere_pago === true;
     document.getElementById('planActivo').checked = p.activo !== false;
-    document.getElementById('planModalTitle').innerText = 'Editar Plan';
+    document.getElementById('planModalTitle').innerText = 'Editar plan: ' + (p.nombre || p.id);
     bootstrap.Modal.getOrCreateInstance(document.getElementById('planModal')).show();
 }
 
-async function guardarPlan() {
+async function guardarPlan(accionPublicacion = 'borrador') {
     const id = document.getElementById('planId').value.trim();
-    if (!id) { showToast('❌ El ID es obligatorio', 'error'); return; }
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id)) {
+        showToast('El ID debe contener solo letras, números, guion o guion bajo.', 'error');
+        return;
+    }
+    let features, condiciones;
+    try {
+        features = JSON.parse(document.getElementById('planFeaturesJson').value || '{}');
+        condiciones = JSON.parse(document.getElementById('planCondiciones').value || '{}');
+    } catch {
+        showToast('Revisa el formato JSON de permisos y condiciones.', 'error');
+        return;
+    }
+    if (!features || Array.isArray(features) || typeof features !== 'object' ||
+        !condiciones || Array.isArray(condiciones) || typeof condiciones !== 'object') {
+        showToast('Permisos y condiciones deben ser objetos JSON.', 'error');
+        return;
+    }
+    features.whatsapp_agent = document.getElementById('planFeatureWhatsappAgent').checked;
+    features.pos = document.getElementById('planFeaturePos').checked;
     const payload = {
         nombre: document.getElementById('planNombre').value.trim() || id,
-        precio: parseFloat(document.getElementById('planPrecio').value) || 0,
-        max_productos: parseInt(document.getElementById('planMaxProd').value) || 5,
-        duracion_dias: parseInt(document.getElementById('planDuracion').value) || 30,
-        caracteristicas: document.getElementById('planCaract').value.split(',').map(c => c.trim()).filter(Boolean),
-        features: { whatsapp_agent: document.getElementById('planFeatureWhatsappAgent').checked, pos: document.getElementById('planFeaturePos').checked },
+        descripcion: document.getElementById('planDescripcion').value.trim(),
+        precio: Number(document.getElementById('planPrecio').value),
+        max_productos: Number(document.getElementById('planMaxProd').value),
+        duracion_dias: Number(document.getElementById('planDuracion').value),
+        orden: id === 'prueba' ? 0 : Number(document.getElementById('planOrden').value),
+        estado_publicacion: accionPublicacion,
+        caracteristicas: document.getElementById('planCaract').value.split('\n').map(v => v.trim()).filter(Boolean),
+        features,
+        condiciones_comerciales: condiciones,
+        requiere_pago: document.getElementById('planRequierePago').checked,
         activo: document.getElementById('planActivo').checked
     };
+    if (!Number.isFinite(payload.precio) || payload.precio < 0 ||
+        !Number.isSafeInteger(payload.max_productos) || payload.max_productos < 1 ||
+        !Number.isSafeInteger(payload.duracion_dias) || payload.duracion_dias < 1 ||
+        !Number.isSafeInteger(payload.orden)) {
+        showToast('Precio, límites, duración u orden no válidos.', 'error');
+        return;
+    }
     try {
-        const res = await api(`/api/superadmin/planes/${id}`, {
+        const res = await api('/api/superadmin/planes/' + encodeURIComponent(id), {
             method: 'PUT',
             body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (data.success) {
-            bootstrap.Modal.getInstance(document.getElementById('planModal')).hide();
-            showToast('✅ Plan guardado');
-            await loadPlanes();
-        } else { showToast('❌ ' + (data.error || 'Error'), 'error'); }
-    } catch { showToast('❌ Error de conexión', 'error'); }
+        if (!res.ok || !data.success) throw new Error(data.error || 'No se pudo guardar el plan.');
+        bootstrap.Modal.getInstance(document.getElementById('planModal'))?.hide();
+        showToast(accionPublicacion === 'publicado' ? 'Plan publicado correctamente.' : 'Borrador guardado.');
+        await loadPlanes();
+    } catch (error) {
+        showToast(error.message || 'Error de conexión', 'error');
+    }
 }
 
 // ============================================================
