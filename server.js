@@ -1208,7 +1208,6 @@ app.post('/api/pagos/generar', async (req, res) => {
         const telefono = String(req.body?.telefono || '').trim();
         const plan = String(req.body?.plan || '').trim();
         const meses = Number(req.body?.meses);
-        const precios = { basico: 1000, pro: 1500, premium: 2500 };
         const mesesPermitidos = [1, 2, 3, 6, 12];
 
         if (req.body?._website_url) return res.status(400).json({ success: false, error: 'Solicitud inválida' });
@@ -1216,11 +1215,22 @@ app.post('/api/pagos/generar', async (req, res) => {
             telefono.replace(/\D/g, '').length < 7 || telefono.replace(/\D/g, '').length > 15) {
             return res.status(400).json({ success: false, error: 'Nombre o teléfono inválido' });
         }
-        if (!Object.prototype.hasOwnProperty.call(precios, plan) || !mesesPermitidos.includes(meses)) {
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(plan) || !mesesPermitidos.includes(meses)) {
             return res.status(400).json({ success: false, error: 'Plan o cantidad de meses inválidos' });
         }
 
-        const total = precios[plan] * meses;
+        const { data: planData, error: planError } = await supabase.from('plans')
+            .select('id,precio,activo,requiere_pago,estado_publicacion')
+            .eq('id', plan)
+            .maybeSingle();
+        if (planError) throw planError;
+        if (!planData || planData.activo !== true || planData.estado_publicacion !== 'publicado' ||
+            planData.requiere_pago !== true || !Number.isFinite(Number(planData.precio)) ||
+            Number(planData.precio) <= 0) {
+            return res.status(400).json({ success: false, error: 'El plan no está disponible para pago.' });
+        }
+
+        const total = Number(planData.precio) * meses;
         const codigo = 'PAY-' + crypto.randomBytes(8).toString('hex').toUpperCase();
         const { error } = await supabase.from('pagos_planes').insert({
             codigo, nombre_cliente: nombre, telefono, plan, meses, total, estado: 'pendiente'
@@ -3049,62 +3059,101 @@ app.put('/api/superadmin/payment-methods', async (req, res) => {
     } catch (error) { res.status(500).json({ success: false, error: error.message }); }
 });
 
-// ============ PLANES (Oficiales y Admin) ============
+// ============ PLANES (Catálogo oficial y administración) ============
 app.get('/api/planes', async (req, res) => {
     try {
-        const { data } = await supabase.from('plans').select('*').eq('activo', true).order('precio', { ascending: true });
-        if (!data || data.length === 0) {
-            return res.json([
-                { id: 'prueba', nombre: 'Prueba', precio: 0, max_productos: 5, duracion_dias: 7, activo: true, caracteristicas: ['5 productos', '7 días', 'Soporte básico'] },
-                { id: 'basico', nombre: 'Básico', precio: 5, max_productos: 10, duracion_dias: 30, activo: true, caracteristicas: ['10 productos', '30 días', 'Notificaciones push'] },
-                { id: 'pro', nombre: 'Pro', precio: 10, max_productos: 20, duracion_dias: 30, activo: true, caracteristicas: ['20 productos', '30 días', 'Notificaciones push', 'Soporte prioritario'] },
-                { id: 'premium', nombre: 'Premium', precio: 20, max_productos: 100, duracion_dias: 30, activo: true, caracteristicas: ['100 productos', '30 días', 'Notificaciones push', 'Soporte prioritario', 'Tienda destacada'] }
-            ]);
-        }
-        res.json(data);
-    } catch (e) { res.status(500).json({ error: e.message }); }
+        const { data, error } = await supabase.from('plans')
+            .select('id,nombre,descripcion,precio,max_productos,duracion_dias,caracteristicas,features,requiere_pago,activo,orden,condiciones_comerciales')
+            .eq('activo', true)
+            .eq('estado_publicacion', 'publicado')
+            .order('orden', { ascending: true })
+            .order('precio', { ascending: true });
+        if (error) throw error;
+        return res.json(data || []);
+    } catch (error) {
+        console.error('[Planes] No se pudo cargar el catálogo público:', error.code || 'PLAN_CATALOG_READ_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudo cargar el catálogo de planes.' });
+    }
 });
 
 app.get('/api/superadmin/planes', async (req, res) => {
     try {
-        const { data } = await supabase.from('plans').select('*').order('precio', { ascending: true });
-        if (!data || data.length === 0) {
-            return res.json([
-                { id: 'prueba', nombre: 'Prueba', precio: 0, max_productos: 5, duracion_dias: 7, activo: true, caracteristicas: ['5 productos', '7 días', 'Soporte básico'] },
-                { id: 'basico', nombre: 'Básico', precio: 5, max_productos: 10, duracion_dias: 30, activo: true, caracteristicas: ['10 productos', '30 días', 'Notificaciones push'] },
-                { id: 'pro', nombre: 'Pro', precio: 10, max_productos: 20, duracion_dias: 30, activo: true, caracteristicas: ['20 productos', '30 días', 'Notificaciones push', 'Soporte prioritario'] },
-                { id: 'premium', nombre: 'Premium', precio: 20, max_productos: 100, duracion_dias: 30, activo: true, caracteristicas: ['100 productos', '30 días', 'Notificaciones push', 'Soporte prioritario', 'Tienda destacada'], features: { whatsapp_agent: true } }
-            ]);
-        }
-        res.json(data);
-    } catch (e) { res.status(500).json({ error: e.message }); }
+        const { data, error } = await supabase.from('plans').select('*')
+            .order('orden', { ascending: true })
+            .order('precio', { ascending: true });
+        if (error) throw error;
+        return res.json(data || []);
+    } catch (error) {
+        console.error('[Planes] No se pudo cargar la administración:', error.code || 'PLAN_ADMIN_READ_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudieron cargar los planes.' });
+    }
 });
 
 app.put('/api/superadmin/planes/:id', async (req, res) => {
     try {
-        const { id } = req.params;
-        const { nombre, precio, max_productos, duracion_dias, caracteristicas, activo, features } = req.body;
-        const payload = {
-            nombre: nombre || id,
-            precio: parseFloat(precio) || 0,
-            max_productos: parseInt(max_productos) || 5,
-            duracion_dias: parseInt(duracion_dias) || 30,
-            caracteristicas: Array.isArray(caracteristicas) ? caracteristicas : [],
-            activo: activo !== false,
-            updated_at: new Date()
-        };
-        if (features !== undefined) {
-            if (!features || typeof features !== 'object' || Array.isArray(features) ||
-                typeof features.whatsapp_agent !== 'boolean' ||
-                typeof features.pos !== 'boolean') {
-                return res.status(400).json({ success: false, error: 'Permisos del plan inválidos' });
-            }
-            payload.features = { whatsapp_agent: features.whatsapp_agent, pos: features.pos };
+        const id = String(req.params.id || '').trim();
+        const body = req.body || {};
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id)) {
+            return res.status(400).json({ success: false, error: 'Identificador de plan inválido.' });
         }
-        const { error } = await supabase.from('plans').upsert({ id, ...payload });
+
+        const nombre = typeof body.nombre === 'string' ? body.nombre.trim() : id;
+        const descripcion = typeof body.descripcion === 'string' ? body.descripcion.trim() : '';
+        const precio = Number(body.precio);
+        const maxProductos = Number(body.max_productos);
+        const duracionDias = Number(body.duracion_dias);
+        const orden = Number.isSafeInteger(Number(body.orden)) ? Number(body.orden) : 100;
+        const estadoPublicacion = body.estado_publicacion || 'publicado';
+        const caracteristicas = body.caracteristicas;
+        const features = body.features ?? {};
+        const condiciones = body.condiciones_comerciales ?? {};
+        const requierePago = body.requiere_pago !== false;
+        const activo = body.activo !== false;
+
+        if (!nombre || nombre.length > 100 || descripcion.length > 1200 ||
+            !Number.isFinite(precio) || precio < 0 || precio > 100000000 ||
+            !Number.isSafeInteger(maxProductos) || maxProductos < 1 || maxProductos > 100000 ||
+            !Number.isSafeInteger(duracionDias) || duracionDias < 1 || duracionDias > 36500 ||
+            !['borrador', 'publicado', 'archivado'].includes(estadoPublicacion) ||
+            !Array.isArray(caracteristicas) || caracteristicas.length > 100 ||
+            caracteristicas.some(item => typeof item !== 'string' || item.length > 240) ||
+            !features || typeof features !== 'object' || Array.isArray(features) ||
+            !condiciones || typeof condiciones !== 'object' || Array.isArray(condiciones)) {
+            return res.status(400).json({ success: false, error: 'Los datos del plan no son válidos.' });
+        }
+
+        if (features.whatsapp_agent !== undefined && typeof features.whatsapp_agent !== 'boolean') {
+            return res.status(400).json({ success: false, error: 'El permiso del agente WhatsApp debe ser booleano.' });
+        }
+        if (features.pos !== undefined && typeof features.pos !== 'boolean') {
+            return res.status(400).json({ success: false, error: 'El permiso POS debe ser booleano.' });
+        }
+        if (JSON.stringify(features).length > 12000 || JSON.stringify(condiciones).length > 12000) {
+            return res.status(400).json({ success: false, error: 'La configuración del plan supera el tamaño permitido.' });
+        }
+
+        const payload = {
+            id, nombre, descripcion, precio,
+            max_productos: maxProductos,
+            duracion_dias: duracionDias,
+            caracteristicas,
+            features,
+            condiciones_comerciales: condiciones,
+            requiere_pago: requierePago,
+            activo,
+            orden,
+            estado_publicacion: estadoPublicacion,
+            publicado_at: estadoPublicacion === 'publicado' ? new Date().toISOString() : null,
+            updated_at: new Date().toISOString()
+        };
+
+        const { error } = await supabase.from('plans').upsert(payload, { onConflict: 'id' });
         if (error) throw error;
-        res.json({ success: true });
-    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+        return res.json({ success: true, id, estado_publicacion: estadoPublicacion });
+    } catch (error) {
+        console.error('[Planes] No se pudo guardar el plan:', error.code || 'PLAN_SAVE_FAILED');
+        return res.status(500).json({ success: false, error: 'No se pudo guardar el plan.' });
+    }
 });
 
 // ============ PRIVACIDAD (Oficial y Admin) ============
