@@ -38,6 +38,53 @@ export function validatePlanCommercialConditions(conditions) {
     }
   }
 
+  if (conditions.capacidades !== undefined) {
+    const capabilities = conditions.capacidades;
+    if (!Array.isArray(capabilities) || capabilities.length > 20) return 'La configuración de capacidades no es válida.';
+    const capabilityIds = new Set();
+    for (const capability of capabilities) {
+      if (!capability || typeof capability !== 'object' || Array.isArray(capability) ||
+          typeof capability.id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(capability.id) || capabilityIds.has(capability.id) ||
+          typeof capability.nombre !== 'string' || !capability.nombre.trim() || capability.nombre.length > 80 ||
+          typeof capability.descripcion !== 'string' || capability.descripcion.length > 500 ||
+          typeof capability.activo !== 'boolean' || !Array.isArray(capability.niveles) || capability.niveles.length < 1 || capability.niveles.length > 20) {
+        return 'Hay una capacidad con datos inválidos o identificadores repetidos.';
+      }
+      capabilityIds.add(capability.id);
+      const levelIds = new Set();
+      for (const level of capability.niveles) {
+        if (!level || typeof level !== 'object' || Array.isArray(level) ||
+            typeof level.id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(level.id) || levelIds.has(level.id) ||
+            typeof level.nombre !== 'string' || !level.nombre.trim() || level.nombre.length > 80 ||
+            !Number.isSafeInteger(level.cantidad) || level.cantidad < 1 || level.cantidad > 1000000 ||
+            !Number.isFinite(level.precio) || level.precio < 0 || level.precio > 100000000 ||
+            typeof level.activo !== 'boolean') {
+          return 'Hay un nivel de capacidad con datos inválidos o identificadores repetidos.';
+        }
+        levelIds.add(level.id);
+      }
+    }
+  }
+
+  if (conditions.servicios !== undefined) {
+    const services = conditions.servicios;
+    if (!Array.isArray(services) || services.length > 50) return 'La lista de servicios no es válida.';
+    const serviceIds = new Set();
+    for (const service of services) {
+      if (!service || typeof service !== 'object' || Array.isArray(service) ||
+          typeof service.id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(service.id) || serviceIds.has(service.id) ||
+          typeof service.nombre !== 'string' || !service.nombre.trim() || service.nombre.length > 80 ||
+          typeof service.descripcion !== 'string' || service.descripcion.length > 500 ||
+          !Number.isFinite(service.precio) || service.precio < 0 || service.precio > 100000000 ||
+          typeof service.activo !== 'boolean' ||
+          (service.feature_key !== undefined && service.feature_key !== null && !['pos', 'whatsapp_agent'].includes(service.feature_key)) ||
+          (service.modalidades !== undefined && (!Array.isArray(service.modalidades) || service.modalidades.length === 0 || service.modalidades.some(value => !STORE_MODALITIES.includes(value))))) {
+        return 'Hay un servicio con datos inválidos o identificadores repetidos.';
+      }
+      serviceIds.add(service.id);
+    }
+  }
+
   return null;
 }
 
@@ -55,6 +102,8 @@ export function getPublicPlanCommercialConditions(conditions) {
   const prices = source.precios_base && typeof source.precios_base === 'object' && !Array.isArray(source.precios_base)
     ? source.precios_base : {};
   const addons = Array.isArray(source.complementos) ? source.complementos : [];
+  const capabilities = Array.isArray(source.capacidades) ? source.capacidades : [];
+  const services = Array.isArray(source.servicios) ? source.servicios : [];
   return {
     precios_base: {
       tienda: Number.isFinite(prices.tienda) && prices.tienda >= 0 ? prices.tienda : null,
@@ -72,7 +121,41 @@ export function getPublicPlanCommercialConditions(conditions) {
       nombre: item.nombre,
       descripcion: item.descripcion,
       precio: item.precio,
+      activo: true,
       feature_key: resolveAddonFeatureKey(item)
+    })),
+    capacidades: capabilities.filter(item =>
+      item && item.activo === true &&
+      typeof item.id === 'string' && /^[a-z0-9_-]{1,64}$/.test(item.id) &&
+      typeof item.nombre === 'string' && item.nombre.trim() &&
+      typeof item.descripcion === 'string' && Array.isArray(item.niveles)
+    ).map(item => ({
+      id: item.id,
+      nombre: item.nombre,
+      descripcion: item.descripcion,
+      activo: true,
+      niveles: item.niveles.filter(level =>
+        level && level.activo === true &&
+        typeof level.id === 'string' && /^[a-z0-9_-]{1,64}$/.test(level.id) &&
+        typeof level.nombre === 'string' && level.nombre.trim() &&
+        Number.isSafeInteger(level.cantidad) && level.cantidad > 0 &&
+        Number.isFinite(level.precio) && level.precio >= 0 && level.precio <= 100000000
+      ).map(level => ({
+        id: level.id, nombre: level.nombre, cantidad: level.cantidad, precio: level.precio, activo: true
+      }))
+    })).filter(item => item.niveles.length > 0),
+    servicios: services.filter(item =>
+      item && item.activo === true &&
+      typeof item.id === 'string' && /^[a-z0-9_-]{1,64}$/.test(item.id) &&
+      typeof item.nombre === 'string' && item.nombre.trim() &&
+      typeof item.descripcion === 'string' &&
+      Number.isFinite(item.precio) && item.precio >= 0 && item.precio <= 100000000 &&
+      (item.feature_key === undefined || item.feature_key === null || ['pos', 'whatsapp_agent'].includes(item.feature_key)) &&
+      (item.modalidades === undefined || (Array.isArray(item.modalidades) && item.modalidades.length > 0 && item.modalidades.every(value => STORE_MODALITIES.includes(value))))
+    ).map(item => ({
+      id: item.id, nombre: item.nombre, descripcion: item.descripcion,
+      precio: item.precio, activo: true, feature_key: item.feature_key || null,
+      ...(Array.isArray(item.modalidades) ? { modalidades: [...item.modalidades] } : {})
     }))
   };
 }
@@ -131,7 +214,7 @@ export function calculatePlanCheckout(plan, modality, addonIds, months) {
   };
 }
 
-export function validatePaymentSnapshotForStore(payment, planId, modality, addonIds, fallbackMaxProducts) {
+export function validatePaymentSnapshotForStore(payment, planId, modality, addonIds, fallbackMaxProducts, commercialSelection) {
   if (!['tienda', 'reserva'].includes(modality) || !Array.isArray(addonIds) ||
       addonIds.length > 50 || addonIds.some(id => typeof id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(id)) ||
       new Set(addonIds).size !== addonIds.length) {
@@ -150,14 +233,49 @@ export function validatePaymentSnapshotForStore(payment, planId, modality, addon
   const snapshotAddonIds = Array.isArray(snapshot.complemento_ids) ? snapshot.complemento_ids : [];
   const requestedIds = [...addonIds].sort();
   const ticketIds = [...snapshotAddonIds].sort();
+  const snapshotCapabilities = Array.isArray(snapshot.capacidades) ? snapshot.capacidades : [];
+  const snapshotServices = Array.isArray(snapshot.servicios) ? snapshot.servicios : [];
+  const requestedCapabilities = commercialSelection && typeof commercialSelection === 'object' && !Array.isArray(commercialSelection)
+    ? commercialSelection.capacidades ?? {} : {};
+  const requestedServices = commercialSelection && typeof commercialSelection === 'object' && !Array.isArray(commercialSelection)
+    ? commercialSelection.servicios ?? [] : [];
+  const validSelection = commercialSelection === undefined
+    ? true
+    : Boolean(commercialSelection && typeof commercialSelection === 'object' && !Array.isArray(commercialSelection) &&
+      requestedCapabilities && typeof requestedCapabilities === 'object' && !Array.isArray(requestedCapabilities) &&
+      Object.keys(requestedCapabilities).length <= 20 &&
+      Object.entries(requestedCapabilities).every(([id, levelId]) =>
+        /^[a-z0-9_-]{1,64}$/.test(id) && typeof levelId === 'string' && /^[a-z0-9_-]{1,64}$/.test(levelId)) &&
+      Array.isArray(requestedServices) && requestedServices.length <= 50 &&
+      requestedServices.every(id => typeof id === 'string' && /^[a-z0-9_-]{1,64}$/.test(id)) &&
+      new Set(requestedServices).size === requestedServices.length);
+  const validSnapshotSelection =
+    snapshotCapabilities.length <= 20 &&
+    snapshotCapabilities.every(item => item && typeof item === 'object' &&
+      typeof item.id === 'string' && /^[a-z0-9_-]{1,64}$/.test(item.id) &&
+      typeof item.nivel_id === 'string' && /^[a-z0-9_-]{1,64}$/.test(item.nivel_id)) &&
+    new Set(snapshotCapabilities.map(item => item.id)).size === snapshotCapabilities.length &&
+    snapshotServices.length <= 50 &&
+    snapshotServices.every(item => item && typeof item === 'object' &&
+      typeof item.id === 'string' && /^[a-z0-9_-]{1,64}$/.test(item.id)) &&
+    new Set(snapshotServices.map(item => item.id)).size === snapshotServices.length;
+  const normalizedSnapshotCapabilities = snapshotCapabilities.map(item => [item.id, item.nivel_id]).sort((a, b) => a[0].localeCompare(b[0]));
+  const normalizedRequestedCapabilities = Object.entries(requestedCapabilities).sort((a, b) => a[0].localeCompare(b[0]));
+  const normalizedSnapshotServices = snapshotServices.map(item => item.id).sort();
+  const normalizedRequestedServices = Array.isArray(requestedServices) ? [...requestedServices].sort() : [];
+  const selectionMatches = validSelection && validSnapshotSelection &&
+    (commercialSelection === undefined
+      ? snapshotCapabilities.length === 0 && snapshotServices.length === 0
+      : JSON.stringify(normalizedSnapshotCapabilities) === JSON.stringify(normalizedRequestedCapabilities) &&
+        JSON.stringify(normalizedSnapshotServices) === JSON.stringify(normalizedRequestedServices));
   const snapshotTotal = Number(snapshot.total);
   const paymentTotal = Number(payment.total);
   const ticketMonths = Number(payment.meses);
   const snapshotMonths = Number(snapshot.duracion_meses ?? ticketMonths);
   const maxProducts = Number(snapshot.max_productos ?? snapshot.plan?.max_productos ?? fallbackMaxProducts);
 
-  if (snapshotPlanId !== planId || snapshotModality !== modality ||
-      JSON.stringify(requestedIds) !== JSON.stringify(ticketIds) ||
+  if (snapshotPlanId !== planId || payment.plan !== planId || snapshotModality !== modality ||
+      JSON.stringify(requestedIds) !== JSON.stringify(ticketIds) || !selectionMatches ||
       !Number.isFinite(snapshotTotal) || snapshotTotal <= 0 ||
       !Number.isFinite(paymentTotal) || paymentTotal <= 0 ||
       Math.abs(snapshotTotal - paymentTotal) > 0.01 ||
@@ -168,4 +286,85 @@ export function validatePaymentSnapshotForStore(payment, planId, modality, addon
   }
 
   return { snapshot, modalidad: snapshotModality, max_productos: maxProducts };
+}
+
+
+// Checkout modular: las capacidades se contratan por nivel y los servicios son opcionales e independientes.
+// Mantiene separado el contrato nuevo del checkout histórico basado en complementos.
+export function calculateModularPlanCheckout(plan, modality, selection, months) {
+  if (!plan || !STORE_MODALITIES.includes(modality)) {
+    return { error: 'El plan o la modalidad seleccionados no son válidos.' };
+  }
+  if (![1, 3, 6, 12].includes(Number(months))) {
+    return { error: 'La duración seleccionada no es válida.' };
+  }
+  if (!selection || typeof selection !== 'object' || Array.isArray(selection)) {
+    return { error: 'La selección comercial no es válida.' };
+  }
+  const selectedCapabilities = selection.capacidades ?? {};
+  const selectedServiceIds = selection.servicios ?? [];
+  if (!selectedCapabilities || typeof selectedCapabilities !== 'object' || Array.isArray(selectedCapabilities) ||
+      Object.keys(selectedCapabilities).length > 20 ||
+      Object.entries(selectedCapabilities).some(([id, levelId]) =>
+        !/^[a-z0-9_-]{1,64}$/.test(id) || typeof levelId !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(levelId)) ||
+      !Array.isArray(selectedServiceIds) || selectedServiceIds.length > 50 ||
+      selectedServiceIds.some(id => typeof id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(id)) ||
+      new Set(selectedServiceIds).size !== selectedServiceIds.length) {
+    return { error: 'Las capacidades o servicios seleccionados no son válidos.' };
+  }
+
+  const conditions = plan.condiciones_comerciales && typeof plan.condiciones_comerciales === 'object' && !Array.isArray(plan.condiciones_comerciales)
+    ? plan.condiciones_comerciales : {};
+  const validationError = validatePlanCommercialConditions(conditions);
+  if (validationError) return { error: validationError };
+
+  const capabilityCatalog = Array.isArray(conditions.capacidades) ? conditions.capacidades : [];
+  const capabilities = [];
+  for (const [id, levelId] of Object.entries(selectedCapabilities)) {
+    const capability = capabilityCatalog.find(item => item.id === id && item.activo === true);
+    const level = capability?.niveles?.find(item => item.id === levelId && item.activo === true);
+    if (!capability || !level) return { error: `La capacidad o el nivel seleccionado (${id}) ya no está disponible.` };
+    capabilities.push({
+      id: capability.id,
+      nombre: capability.nombre,
+      nivel_id: level.id,
+      nivel: level.nombre,
+      cantidad: level.cantidad,
+      precio_mensual: level.precio
+    });
+  }
+
+  const serviceCatalog = Array.isArray(conditions.servicios) ? conditions.servicios : [];
+  const services = selectedServiceIds.map(id => serviceCatalog.find(item =>
+    item.id === id && item.activo === true && (!Array.isArray(item.modalidades) || item.modalidades.includes(modality))
+  ));
+  if (services.some(item => !item)) return { error: 'Uno de los servicios seleccionados ya no está disponible para esta modalidad.' };
+
+  const basePrice = plan.requiere_pago === true ? getPlanBasePrice(plan, modality) : 0;
+  const capabilitiesPrice = capabilities.reduce((sum, item) => sum + item.precio_mensual, 0);
+  const servicesPrice = services.reduce((sum, item) => sum + item.precio, 0);
+  const monthlyTotal = basePrice + capabilitiesPrice + servicesPrice;
+  const total = monthlyTotal * Number(months);
+  if (![basePrice, capabilitiesPrice, servicesPrice, monthlyTotal, total].every(Number.isFinite) ||
+      [basePrice, capabilitiesPrice, servicesPrice, monthlyTotal].some(value => value < 0 || value > 100000000) ||
+      total < 0 || total > Number.MAX_SAFE_INTEGER) {
+    return { error: 'El importe calculado no es válido.' };
+  }
+
+  return {
+    version: 1,
+    precio_base_mensual: basePrice,
+    capacidades_mensuales: capabilitiesPrice,
+    servicios_mensuales: servicesPrice,
+    total_mensual: monthlyTotal,
+    total,
+    capacidades: capabilities,
+    servicios: services.map(item => ({
+      id: item.id,
+      nombre: item.nombre,
+      descripcion: item.descripcion,
+      precio_mensual: item.precio,
+      feature_key: item.feature_key || null
+    }))
+  };
 }

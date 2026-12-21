@@ -1206,3 +1206,39 @@ body.modo-reserva #overlayPlans .btn-plan-filled{background:#76213f;color:#fff}
 @media(prefers-reduced-motion:reduce){.plan-option{transition:none}}
 
 .plan-addon-feature{color:#0284C7!important;font-size:.62rem!important;font-weight:850;letter-spacing:.01em}
+
+
+/* Configurador comercial aprobado: barra navy, cantidades y garantías. */
+#overlayPlans .overlay-header{background:#0C2D48;border-bottom:1px solid rgba(220,235,247,.16);color:#fff}
+#overlayPlans .overlay-title{color:#fff}
+#overlayPlans .overlay-back-btn{border-color:rgba(220,235,247,.25);background:rgba(255,255,255,.1);color:#fff}
+#overlayPlans .plans-configurator{grid-template-columns:minmax(220px,.82fr) minmax(390px,1.55fr) minmax(270px,.92fr);gap:17px}
+#overlayPlans .plans-configurator-plans{background:linear-gradient(180deg,#F2F8FC,#fff 35%)}
+#overlayPlans .plan-config-subsection{padding-top:15px;border-top:1px solid #E8EFF4}
+#overlayPlans .plan-config-subheading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:9px}
+#overlayPlans .plan-config-subheading h5{margin:0;color:#16384e;font-size:.82rem;font-weight:900}
+#overlayPlans .plan-config-subheading p{margin:3px 0 0;color:#7890A3;font-size:.66rem;line-height:1.45}
+#overlayPlans .plan-config-subheading>span{flex:0 0 auto;padding:4px 7px;border-radius:20px;background:#EEF6FB;color:#52758D;font-size:.55rem;font-weight:900;letter-spacing:.06em}
+#overlayPlans .plan-capability-option{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px}
+#overlayPlans .plan-capability-copy{min-width:0;display:grid;gap:3px}
+#overlayPlans .plan-capability-copy strong{color:#16384e;font-size:.73rem;font-weight:900}
+#overlayPlans .plan-capability-copy small{color:#7890A3;font-size:.64rem;line-height:1.4}
+#overlayPlans .plan-quantity-control{display:flex;align-items:center;gap:7px}
+#overlayPlans .plan-quantity-button{width:30px;height:30px;display:grid;place-items:center;border:1px solid #CFE0EB;border-radius:9px;background:#F4FAFD;color:#0C6FA5;font-size:1rem;font-weight:900;line-height:1}
+#overlayPlans .plan-quantity-button:disabled{opacity:.35;cursor:not-allowed}
+#overlayPlans .plan-quantity-value{min-width:28px;color:#0C2D48;text-align:center;font-size:.82rem;font-weight:900}
+#overlayPlans .plan-capability-price{grid-column:1/-1;color:#0284C7;font-size:.65rem;font-weight:850;text-align:right}
+#overlayPlans .plan-trust-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:15px 18px;border:1px solid #DCE8F0;border-radius:15px;background:#fff}
+#overlayPlans .plan-trust-strip>div{display:flex;align-items:center;gap:10px;min-width:0}
+#overlayPlans .plan-trust-strip>div>i{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#EAF5FB;color:#0284C7}
+#overlayPlans .plan-trust-strip strong,#overlayPlans .plan-trust-strip small{display:block}
+#overlayPlans .plan-trust-strip strong{color:#16384e;font-size:.7rem;font-weight:900}
+#overlayPlans .plan-trust-strip small{margin-top:2px;color:#7890A3;font-size:.61rem;line-height:1.35}
+@media(max-width:1050px){#overlayPlans .plans-configurator{grid-template-columns:minmax(190px,.75fr) minmax(0,1.5fr)}}
+@media(max-width:700px){#overlayPlans .plans-configurator{grid-template-columns:1fr}#overlayPlans .plan-trust-strip{grid-template-columns:1fr;gap:10px;padding:13px}#overlayPlans .plan-trust-strip small{font-size:.64rem}}
+
+#overlayPlans #planServicesList .plan-addon-option input[type="checkbox"],#overlayPlans #planAddonsList .plan-addon-option input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative;width:36px;height:21px;flex:0 0 36px;margin:1px 0 0;border:1px solid #C7D8E4;border-radius:99px;background:#E7EEF3;cursor:pointer;transition:background .18s,border-color .18s}
+#overlayPlans #planServicesList .plan-addon-option input[type="checkbox"]::after,#overlayPlans #planAddonsList .plan-addon-option input[type="checkbox"]::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(12,45,72,.2);transition:transform .18s}
+#overlayPlans #planServicesList .plan-addon-option input[type="checkbox"]:checked,#overlayPlans #planAddonsList .plan-addon-option input[type="checkbox"]:checked{border-color:#0284C7;background:#0284C7}
+#overlayPlans #planServicesList .plan-addon-option input[type="checkbox"]:checked::after,#overlayPlans #planAddonsList .plan-addon-option input[type="checkbox"]:checked::after{transform:translateX(15px)}
+#planModal .plan-editor-switch .form-check-input{float:none}

@@ -20,7 +20,7 @@ import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent, valid
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
 import { instrumentSupabaseClient, sentinelaRequestContext, getSentinelaTraceContext } from './src/services/sentinelaTracing.js';
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
-import { validatePlanCommercialConditions, calculatePlanCheckout, validatePaymentSnapshotForStore, getPublicPlanCommercialConditions } from './src/services/planCommercialConfig.js';
+import { validatePlanCommercialConditions, calculatePlanCheckout, calculateModularPlanCheckout, validatePaymentSnapshotForStore, getPublicPlanCommercialConditions } from './src/services/planCommercialConfig.js';
 import { addCalendarMonths, calculateSubscriptionExpiry, getSubscriptionDaysRemaining, isExpiredSubscription, isPermanentExpiry, PERMANENT_EXPIRY } from './src/utils/subscription.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
 import { runtimeConfig } from './src/config/runtime.js';
@@ -1211,6 +1211,8 @@ app.post('/api/pagos/generar', async (req, res) => {
         const meses = Number(req.body?.meses);
         const modalidad = String(req.body?.modalidad || '');
         const complementoIds = req.body?.complemento_ids === undefined ? [] : req.body.complemento_ids;
+        const seleccionComercial = req.body?.seleccion_comercial;
+        const usaConfiguracionModular = seleccionComercial !== undefined;
         const mesesPermitidos = [1, 3, 6, 12];
 
         if (req.body?._website_url) return res.status(400).json({ success: false, error: 'Solicitud inválida' });
@@ -1238,9 +1240,30 @@ app.post('/api/pagos/generar', async (req, res) => {
             return res.status(400).json({ success: false, error: 'El límite de productos del plan no es válido.' });
         }
 
-        const checkout = calculatePlanCheckout(planData, modalidad, complementoIds, meses);
-        if (checkout.error) {
-            return res.status(400).json({ success: false, error: checkout.error });
+        const checkoutLegacy = calculatePlanCheckout(planData, modalidad, complementoIds, meses);
+        if (checkoutLegacy.error) {
+            return res.status(400).json({ success: false, error: checkoutLegacy.error });
+        }
+        const checkoutModular = usaConfiguracionModular
+            ? calculateModularPlanCheckout(planData, modalidad, seleccionComercial, meses)
+            : null;
+        if (checkoutModular?.error) {
+            return res.status(400).json({ success: false, error: checkoutModular.error });
+        }
+        const checkout = usaConfiguracionModular ? {
+            precio_base_mensual: checkoutModular.precio_base_mensual,
+            complementos_mensuales: checkoutLegacy.complementos_mensuales,
+            capacidades_mensuales: checkoutModular.capacidades_mensuales,
+            servicios_mensuales: checkoutModular.servicios_mensuales,
+            total_mensual: checkoutModular.total_mensual + checkoutLegacy.complementos_mensuales,
+            total: (checkoutModular.total_mensual + checkoutLegacy.complementos_mensuales) * meses,
+            modulos: [...checkoutLegacy.modulos, ...checkoutModular.servicios],
+            capacidades: checkoutModular.capacidades,
+            servicios: checkoutModular.servicios
+        } : checkoutLegacy;
+        if (!Number.isFinite(checkout.total_mensual) || checkout.total_mensual < 0 || checkout.total_mensual > 100000000 ||
+            !Number.isFinite(checkout.total) || checkout.total < 0 || checkout.total > Number.MAX_SAFE_INTEGER) {
+            return res.status(400).json({ success: false, error: 'El importe combinado de la configuración no es válido.' });
         }
         if (checkout.total <= 0) {
             return res.status(400).json({ success: false, error: 'Esta configuración no requiere generar un ticket de pago.' });
@@ -1265,6 +1288,10 @@ app.post('/api/pagos/generar', async (req, res) => {
             modulos,
             precio_base_mensual: precioBaseMensual,
             complementos_mensuales: complementosMensuales,
+            capacidades_mensuales: checkout.capacidades_mensuales || 0,
+            servicios_mensuales: checkout.servicios_mensuales || 0,
+            capacidades: checkout.capacidades || [],
+            servicios: checkout.servicios || [],
             total_mensual: totalMensual,
             plan: {
                 id: planData.id,
@@ -2342,7 +2369,7 @@ app.delete('/api/reservas/:id', requireOwnerOrAdmin, async (req, res) => {
 // porque la base de datos podría no tener esas columnas. 'configuracion' es JSON y seguro existe.
 app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
     try {
-        const { nombre_dueno, nombre_negocio, tipo, telefono, plan, fecha_vencimiento, direccion, hora_apertura, hora_cierre, tasa_usd, metodos_pago, garantia, transporte, dias_laborables, notificaciones_modo, codigo_pago, complemento_ids, device_id } = req.body;
+        const { nombre_dueno, nombre_negocio, tipo, telefono, plan, fecha_vencimiento, direccion, hora_apertura, hora_cierre, tasa_usd, metodos_pago, garantia, transporte, dias_laborables, notificaciones_modo, codigo_pago, complemento_ids, seleccion_comercial, device_id } = req.body;
         const user_id = req.user.id;
         const email = req.user.email || '';
         if (!nombre_negocio) return res.status(400).json({ success: false, error: 'Faltan datos' });
@@ -2372,10 +2399,29 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
 
         const codigoPago = typeof codigo_pago === 'string' ? codigo_pago.trim() : '';
         let checkout = null;
+        let checkoutModular = null;
         let esPago = Boolean(codigoPago);
+        if (!esPago && seleccion_comercial !== undefined) {
+            checkoutModular = calculateModularPlanCheckout(selectedPlan, tipo, seleccion_comercial, 1);
+            if (checkoutModular.error) return res.status(400).json({ success: false, error: checkoutModular.error });
+        }
         if (!esPago) {
-            checkout = calculatePlanCheckout(selectedPlan, tipo, complementoIds, 1);
-            if (checkout.error) return res.status(400).json({ success: false, error: checkout.error });
+            const checkoutLegacy = calculatePlanCheckout(selectedPlan, tipo, complementoIds, 1);
+            if (checkoutLegacy.error) return res.status(400).json({ success: false, error: checkoutLegacy.error });
+            checkout = checkoutModular ? {
+                ...checkoutLegacy,
+                capacidades: checkoutModular.capacidades,
+                servicios: checkoutModular.servicios,
+                capacidades_mensuales: checkoutModular.capacidades_mensuales,
+                servicios_mensuales: checkoutModular.servicios_mensuales,
+                modulos: [...checkoutLegacy.modulos, ...checkoutModular.servicios],
+                total_mensual: checkoutLegacy.total_mensual + checkoutModular.capacidades_mensuales + checkoutModular.servicios_mensuales,
+                total: checkoutLegacy.total + checkoutModular.capacidades_mensuales + checkoutModular.servicios_mensuales
+            } : checkoutLegacy;
+            if (!Number.isFinite(checkout.total_mensual) || checkout.total_mensual < 0 || checkout.total_mensual > 100000000 ||
+                !Number.isFinite(checkout.total) || checkout.total < 0 || checkout.total > Number.MAX_SAFE_INTEGER) {
+                return res.status(400).json({ success: false, error: 'El importe combinado de la configuración no es válido.' });
+            }
             esPago = checkout.total_mensual > 0;
         }
 
@@ -2392,7 +2438,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 .maybeSingle();
             if (paymentError) throw paymentError;
 
-            const ticketValidation = validatePaymentSnapshotForStore(payment, plan, tipo, complementoIds, maxProd);
+            const ticketValidation = validatePaymentSnapshotForStore(payment, plan, tipo, complementoIds, maxProd, seleccion_comercial);
             if (ticketValidation.error) {
                 return res.status(400).json({ success: false, error: ticketValidation.error });
             }
@@ -2411,6 +2457,10 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 modulos: checkout.modulos,
                 precio_base_mensual: checkout.precio_base_mensual,
                 complementos_mensuales: checkout.complementos_mensuales,
+                capacidades_mensuales: checkout.capacidades_mensuales || 0,
+                servicios_mensuales: checkout.servicios_mensuales || 0,
+                capacidades: checkout.capacidades || [],
+                servicios: checkout.servicios || [],
                 total_mensual: checkout.total_mensual,
                 duracion_dias: Number(selectedPlan.duracion_dias || 30),
                 moneda: 'CUP',
@@ -2449,6 +2499,8 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             tipo: modalidadFinal,
             _plan_modulos: suscripcionSnapshot.modulos || [],
             _plan_complemento_ids: suscripcionSnapshot.complemento_ids || [],
+            _plan_capacidades: suscripcionSnapshot.capacidades || [],
+            _plan_servicios: suscripcionSnapshot.servicios || [],
             whatsapp_por_producto: false,
             notificaciones_modo: modoNotif,
             contacto: { telefono, email, ubicacion: direccion || 'Cuba' },

@@ -1163,7 +1163,53 @@
         @media(prefers-reduced-motion:reduce){
           #view-sentinela .sentinel-reference-sidebar{transition:none}
         }
-</style>
+
+        /* Editor comercial de planes: estructura amplia, secciones claras y navegación adaptable. */
+        #planModal .plan-editor-dialog{max-width:1180px;width:calc(100% - 28px);margin:14px auto}
+        #planModal .plan-editor-modal{max-height:calc(100dvh - 28px);overflow:hidden;border:1px solid #E2E8F0;border-radius:20px;box-shadow:0 24px 70px rgba(15,23,42,.2)}
+        #planModal .plan-editor-header{padding:20px 26px;background:linear-gradient(110deg,#0F172A,#173B68);color:#fff;border:0}
+        #planModal .plan-editor-header h5{color:#fff;font-family:var(--font-display);font-size:1.2rem}
+        #planModal .plan-editor-header p{margin:4px 0 0;color:#C5D5E8;font-size:.78rem}
+        #planModal .plan-editor-kicker{display:block;margin-bottom:5px;color:#7DD3FC;font-size:.62rem;font-weight:800;letter-spacing:.13em}
+        #planModal .plan-editor-header .btn-close{filter:invert(1);opacity:.8}
+        #planModal .plan-editor-body{display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px;padding:22px 26px;overflow:auto;background:#F7F9FC}
+        #planModal .plan-editor-nav{position:sticky;top:0;align-self:start;display:grid;gap:5px;padding:9px;border:1px solid #E4EAF2;border-radius:14px;background:#fff}
+        #planModal .plan-editor-nav a{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:9px;color:#53647A;text-decoration:none;font-size:.78rem;font-weight:700}
+        #planModal .plan-editor-nav a i{width:18px;color:#2563EB;text-align:center}
+        #planModal .plan-editor-nav a:hover{background:#EFF6FF;color:#1D4ED8}
+        #planModal .plan-editor-main{min-width:0;display:grid;gap:15px}
+        #planModal .plan-editor-section{scroll-margin-top:14px;padding:19px;border:1px solid #E4EAF2;border-radius:15px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.025)}
+        #planModal .plan-editor-section-heading{display:flex;align-items:center;gap:11px;margin-bottom:17px}
+        #planModal .plan-editor-section-heading>span{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#EAF2FF;color:#2563EB;font-size:.7rem;font-weight:900}
+        #planModal .plan-editor-section-heading h6{margin:0;color:#172B4D;font-family:var(--font-display);font-size:.92rem;font-weight:800}
+        #planModal .plan-editor-section-heading p{margin:2px 0 0;color:#7A899D;font-size:.7rem}
+        #planModal .plan-editor-subheading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px}
+        #planModal .plan-editor-subheading strong,#planModal .plan-editor-subheading small{display:block}
+        #planModal .plan-editor-subheading strong{font-size:.82rem;color:#243B5A}
+        #planModal .plan-editor-subheading small{font-size:.68rem;color:#7A899D}
+        #planModal .plan-editor-items{display:grid;gap:12px}
+        #planModal .plan-editor-item{padding:15px;border:1px solid #E2E8F0;border-radius:13px;background:#FBFCFE}
+        #planModal .plan-editor-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+        #planModal .plan-editor-item-head strong{color:#243B5A;font-size:.78rem}
+        #planModal .plan-editor-levels{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #E8EDF3;border-radius:10px;background:#fff}
+        #planModal .plan-editor-level{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(90px,.7fr) minmax(110px,.8fr) auto auto;align-items:end;gap:8px}
+        #planModal .plan-editor-level label,#planModal .plan-editor-item label{display:block;margin-bottom:5px;color:#53647A;font-size:.68rem;font-weight:700}
+        #planModal .plan-editor-item .form-control,#planModal .plan-editor-item .form-select{font-size:.76rem}
+        #planModal .plan-editor-item .form-check{margin:0}
+        #planModal .plan-editor-modal .btn-sm{white-space:nowrap}
+        @media(max-width:767px){#planModal .plan-editor-level{grid-template-columns:1fr 1fr}#planModal .plan-editor-level>div:first-child{grid-column:1/-1}#planModal .plan-editor-level .form-check{align-self:center}}
+        #planModal .form-text{display:block;margin-top:7px;color:#77879B;font-size:.68rem}
+        #planModal .plan-editor-switch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+        #planModal .plan-editor-switch{display:flex;align-items:flex-start;gap:11px;padding:13px;border:1px solid #E5EBF2;border-radius:11px;background:#FBFCFE}
+        #planModal .plan-editor-switch .form-check-input{flex:0 0 auto;margin:3px 0 0}
+        #planModal .plan-editor-switch strong,#planModal .plan-editor-switch small{display:block}
+        #planModal .plan-editor-switch strong{color:#243B5A;font-size:.76rem}
+        #planModal .plan-editor-switch small{margin-top:3px;color:#7A899D;font-size:.66rem;line-height:1.4}
+        #planModal .plan-editor-footer{position:relative;z-index:2;justify-content:space-between;gap:12px;background:#fff}
+        #planModal .plan-editor-footer-note{color:#718096;font-size:.68rem}
+        @media(max-width:767px){#planModal .plan-editor-dialog{width:calc(100% - 12px);margin:6px auto}#planModal .plan-editor-modal{max-height:calc(100dvh - 12px);border-radius:14px}#planModal .plan-editor-header{padding:16px}#planModal .plan-editor-body{grid-template-columns:1fr;gap:12px;padding:12px}#planModal .plan-editor-nav{position:sticky;z-index:3;top:-12px;display:flex;overflow-x:auto;gap:4px;padding:6px}#planModal .plan-editor-nav a{flex:0 0 auto;padding:9px;font-size:.68rem}#planModal .plan-editor-section{padding:14px}#planModal .plan-editor-switch-grid{grid-template-columns:1fr}#planModal .plan-editor-footer{align-items:stretch;flex-direction:column;padding:12px}#planModal .plan-editor-footer>div{display:grid!important;grid-template-columns:1fr 1fr}#planModal .plan-editor-footer>div .btn-primary{grid-column:1/-1}}
+
+    </style>
 <style id="business-form-visual-system">
 :root{--business-navy:#0C2D48;--business-blue:#0284C7;--business-bg:#F4F9FD;--business-border:#DCEBF7;--business-ink:#16324F}
 #crearTiendaModal .modal-dialog,#editarTiendaModal .modal-dialog{max-width:min(1120px,96vw)}
@@ -2532,50 +2578,74 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
 
 <!-- MODAL: PLAN -->
 <div class="modal fade" id="planModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header"><h5 class="fw-bold m-0" id="planModalTitle">Editar Plan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">
-                <div class="mb-2"><label class="form-label">ID (slug)</label><input class="form-control" id="planId" maxlength="80"></div>
-                <div class="mb-2"><label class="form-label">Nombre comercial</label><input class="form-control" id="planNombre" maxlength="100"></div>
-                <div class="mb-2"><label class="form-label">Descripción pública</label><textarea class="form-control" id="planDescripcion" rows="2" maxlength="1200"></textarea></div>
-                <div class="row g-2 mb-2">
-                    <div class="col-4"><label class="form-label">Precio (CUP)</label><input type="number" class="form-control" id="planPrecio" min="0" step="0.01"></div>
-                    <div class="col-4"><label class="form-label">Límite productos</label><input type="number" class="form-control" id="planMaxProd" min="1"></div>
-                    <div class="col-4"><label class="form-label">Duración (días)</label><input type="number" class="form-control" id="planDuracion" min="1"></div>
-                </div>
-                <div class="row g-2 mb-2">
-                    <div class="col-6"><label class="form-label">Orden de presentación</label><input type="number" class="form-control" id="planOrden" step="1"></div>
-                    <div class="col-6"><label class="form-label">Publicación</label><select class="form-select" id="planEstadoPublicacion"><option value="borrador">Borrador</option><option value="publicado">Publicado</option><option value="archivado">Archivado</option></select></div>
-                </div>
-                <div class="mb-2"><label class="form-label">Características públicas (una por línea)</label><textarea class="form-control" id="planCaract" rows="5" placeholder="10 productos&#10;Notificaciones push"></textarea></div>
-                <div class="border rounded-3 p-3 my-3">
-                    <div class="fw-bold mb-2">Permisos y funciones</div>
-                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="planFeatureWhatsappAgent"><label class="form-check-label" for="planFeatureWhatsappAgent">Agente WhatsApp</label></div>
-                    <div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" id="planFeaturePos"><label class="form-check-label" for="planFeaturePos">Punto de venta (POS)</label></div>
-                    <div class="mt-3"><label class="form-label">Configuración avanzada de permisos (JSON)</label><textarea class="form-control font-monospace" id="planFeaturesJson" rows="3" spellcheck="false"></textarea></div>
-                </div>
-                <section class="border rounded-3 p-3 my-3" aria-labelledby="planCommercialTitle">
-                    <div class="fw-bold mb-1" id="planCommercialTitle">Configuración comercial</div>
-                    <p class="text-muted small mb-3">Define el precio base según la modalidad. Los complementos se suman únicamente cuando el cliente los selecciona.</p>
-                    <div class="row g-2 mb-3">
-                        <div class="col-md-6"><label class="form-label" for="planPrecioVentas">Precio base · Tienda de ventas (CUP)</label><input type="number" class="form-control" id="planPrecioVentas" min="0" max="100000000" step="0.01" value="0"></div>
-                        <div class="col-md-6"><label class="form-label" for="planPrecioReservas">Precio base · Sistema de reservas (CUP)</label><input type="number" class="form-control" id="planPrecioReservas" min="0" max="100000000" step="0.01" value="0"></div>
-                    </div>
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                        <div><div class="fw-semibold">Complementos opcionales</div><small class="text-muted">Cada complemento tiene su propio precio.</small></div>
-                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarComplementoPlan()"><i class="fas fa-plus me-1"></i> Añadir</button>
-                    </div>
-                    <div id="planComplementosList" class="d-grid gap-2"></div>
-                    <textarea class="d-none" id="planCondiciones" aria-hidden="true">{}</textarea>
-                    <input type="hidden" id="planPrecio" value="0">
-                </section>
-                <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="planRequierePago"><label class="form-check-label" for="planRequierePago">Requiere pago</label></div>
-                <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="planActivo" checked><label class="form-check-label" for="planActivo">Activo (puede mostrarse si está publicado)</label></div>
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable plan-editor-dialog">
+        <div class="modal-content plan-editor-modal">
+            <div class="modal-header plan-editor-header">
+                <div><span class="plan-editor-kicker">PANEL CENTRAL · CATÁLOGO COMERCIAL</span><h5 class="fw-bold m-0" id="planModalTitle">Editar Plan</h5><p>Organiza la oferta, los precios y las funciones que verá cada negocio.</p></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button class="btn btn-outline-secondary" onclick="guardarPlan('borrador')">Guardar borrador</button><button class="btn btn-primary" onclick="guardarPlan('publicado')">Publicar ahora</button>
+            <div class="modal-body plan-editor-body">
+                <nav class="plan-editor-nav" aria-label="Secciones del plan">
+                    <a href="#plan-editor-general"><i class="fas fa-circle-info"></i><span>Información</span></a>
+                    <a href="#plan-editor-pricing"><i class="fas fa-wallet"></i><span>Precios</span></a>
+                    <a href="#plan-editor-capacities"><i class="fas fa-sliders"></i><span>Capacidades</span></a>
+                    <a href="#plan-editor-services"><i class="fas fa-puzzle-piece"></i><span>Servicios</span></a>
+                    <a href="#plan-editor-publish"><i class="fas fa-earth-americas"></i><span>Publicación</span></a>
+                </nav>
+                <div class="plan-editor-main">
+                    <section class="plan-editor-section" id="plan-editor-general">
+                        <div class="plan-editor-section-heading"><span>01</span><div><h6>Información del plan</h6><p>Identidad y condiciones generales del producto comercial.</p></div></div>
+                        <div class="row g-3">
+                            <div class="col-md-4"><label class="form-label" for="planId">ID (slug)</label><input class="form-control" id="planId" maxlength="80"></div>
+                            <div class="col-md-8"><label class="form-label" for="planNombre">Nombre comercial</label><input class="form-control" id="planNombre" maxlength="100"></div>
+                            <div class="col-12"><label class="form-label" for="planDescripcion">Descripción pública</label><textarea class="form-control" id="planDescripcion" rows="2" maxlength="1200"></textarea></div>
+                            <div class="col-md-4"><label class="form-label" for="planMaxProd">Límite base de productos</label><input type="number" class="form-control" id="planMaxProd" min="1"></div>
+                            <div class="col-md-4"><label class="form-label" for="planDuracion">Duración (días)</label><input type="number" class="form-control" id="planDuracion" min="1"></div>
+                            <div class="col-md-4"><label class="form-label" for="planOrden">Orden de presentación</label><input type="number" class="form-control" id="planOrden" step="1"></div>
+                            <div class="col-12"><label class="form-label" for="planCaract">Características públicas (una por línea)</label><textarea class="form-control" id="planCaract" rows="4" placeholder="Catálogo de productos&#10;Gestión de pedidos"></textarea></div>
+                        </div>
+                    </section>
+                    <section class="plan-editor-section" id="plan-editor-pricing">
+                        <div class="plan-editor-section-heading"><span>02</span><div><h6>Precios y complementos</h6><p>El precio base depende de la modalidad; cada extra se cobra solo si se contrata.</p></div></div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6"><label class="form-label" for="planPrecioVentas">Precio base · Tienda de ventas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioVentas" min="0" max="100000000" step="0.01" value="0"></div>
+                            <div class="col-md-6"><label class="form-label" for="planPrecioReservas">Precio base · Sistema de reservas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioReservas" min="0" max="100000000" step="0.01" value="0"></div>
+                        </div>
+                        <div class="plan-editor-subheading"><div><strong>Complementos opcionales</strong><small>Funciones con precio mensual independiente.</small></div><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarComplementoPlan()"><i class="fas fa-plus me-1"></i> Añadir complemento</button></div>
+                        <div id="planComplementosList" class="d-grid gap-2"></div>
+                    </section>
+                    <section class="plan-editor-section" id="plan-editor-capacities">
+                        <div class="plan-editor-section-heading"><span>03</span><div><h6>Capacidades y límites</h6><p>Define cada capacidad y sus niveles de cantidad y precio mensual.</p></div></div>
+                        <div class="plan-editor-subheading"><div><strong>Capacidades contratables</strong><small>Cada capacidad puede tener varios niveles de cantidad y precio.</small></div><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarCapacidadPlan()"><i class="fas fa-plus me-1"></i> Añadir capacidad</button></div>
+                        <div id="planCapacidadesEditor" class="plan-editor-items" aria-live="polite"></div>
+                        <small class="form-text">Ejemplos: productos publicados, empleados, reservas mensuales, sucursales y usuarios.</small>
+                    </section>
+                    <section class="plan-editor-section" id="plan-editor-services">
+                        <div class="plan-editor-section-heading"><span>04</span><div><h6>Servicios opcionales</h6><p>Servicios contratables por separado, sin obligar a adquirir otros módulos.</p></div></div>
+                        <div class="plan-editor-subheading"><div><strong>Servicios contratables</strong><small>Cada servicio mantiene su precio y disponibilidad independientes.</small></div><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarServicioPlan()"><i class="fas fa-plus me-1"></i> Añadir servicio</button></div>
+                        <div id="planServiciosEditor" class="plan-editor-items" aria-live="polite"></div>
+                        <small class="form-text">POS y Agente WhatsApp se pueden contratar por separado. Modo Gestor no se ofrece como función activa hasta completar su control de acceso.</small>
+                    </section>
+                    <section class="plan-editor-section" id="plan-editor-publish">
+                        <div class="plan-editor-section-heading"><span>05</span><div><h6>Permisos y publicación</h6><p>Controla qué queda activo y cuándo se muestra el plan en la tienda.</p></div></div>
+                        <div class="plan-editor-switch-grid">
+                            <label class="plan-editor-switch"><input class="form-check-input" type="checkbox" id="planRequierePago"><span><strong>Requiere pago</strong><small>El cliente debe completar el proceso de contratación.</small></span></label>
+                            <label class="plan-editor-switch"><input class="form-check-input" type="checkbox" id="planActivo" checked><span><strong>Plan activo</strong><small>Puede ofrecerse si su publicación está habilitada.</small></span></label>
+                            <label class="plan-editor-switch"><input class="form-check-input" type="checkbox" id="planFeatureWhatsappAgent"><span><strong>Agente WhatsApp incluido</strong><small>Permiso incluido en el precio base del plan.</small></span></label>
+                            <label class="plan-editor-switch"><input class="form-check-input" type="checkbox" id="planFeaturePos"><span><strong>Punto de venta (POS) incluido</strong><small>Permiso incluido en el precio base del plan.</small></span></label>
+                        </div>
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6"><label class="form-label" for="planEstadoPublicacion">Estado de publicación</label><select class="form-select" id="planEstadoPublicacion"><option value="borrador">Borrador</option><option value="publicado">Publicado</option><option value="archivado">Archivado</option></select></div>
+                            <div class="col-12"><label class="form-label" for="planFeaturesJson">Configuración avanzada de permisos (JSON)</label><textarea class="form-control font-monospace" id="planFeaturesJson" rows="4" spellcheck="false"></textarea></div>
+                        </div>
+                    </section>
+                </div>
+                <input type="hidden" id="planCondiciones" value="{}">
+                <input type="hidden" id="planPrecio" value="0">
+            </div>
+            <div class="modal-footer plan-editor-footer">
+                <span class="plan-editor-footer-note"><i class="fas fa-shield-halved me-1"></i> Los importes definitivos se recalculan en el servidor.</span>
+                <div class="d-flex flex-wrap gap-2"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-outline-secondary" onclick="guardarPlan('borrador')">Guardar borrador</button><button class="btn btn-primary" onclick="guardarPlan('publicado')">Publicar ahora</button></div>
             </div>
         </div>
     </div>
@@ -5879,6 +5949,190 @@ function leerComplementosPlan() {
     });
 }
 
+function crearIdComercialPlan(value, fallback = 'elemento') {
+    const normalized = String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60);
+    return normalized || fallback;
+}
+
+function leerCapacidadesPlan() {
+    const container = document.getElementById('planCapacidadesEditor');
+    if (!container) return [];
+    return [...container.querySelectorAll('[data-capability-index]')].map(card => {
+        const field = name => card.querySelector(`[data-capability-field="${name}"]`);
+        const niveles = [...card.querySelectorAll('[data-level-index]')].map(row => {
+            const levelField = name => row.querySelector(`[data-level-field="${name}"]`);
+            return {
+                id: row.dataset.id || crearIdComercialPlan(levelField('nombre')?.value, 'nivel'),
+                nombre: levelField('nombre')?.value.trim() || '',
+                cantidad: Number(levelField('cantidad')?.value),
+                precio: Number(levelField('precio')?.value),
+                activo: levelField('activo')?.checked === true
+            };
+        });
+        return {
+            id: card.dataset.id || crearIdComercialPlan(field('nombre')?.value, 'capacidad'),
+            nombre: field('nombre')?.value.trim() || '',
+            descripcion: field('descripcion')?.value.trim() || '',
+            activo: field('activo')?.checked === true,
+            niveles
+        };
+    });
+}
+
+function renderizarCapacidadesPlan(items = []) {
+    const container = document.getElementById('planCapacidadesEditor');
+    if (!container) return;
+    container.replaceChildren();
+    if (!items.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-muted small border rounded-3 p-3 mb-0';
+        empty.textContent = 'Todavía no hay capacidades configuradas. Añade una para definir sus niveles.';
+        container.appendChild(empty);
+        return;
+    }
+    items.forEach((item, index) => {
+        const card = document.createElement('section');
+        card.className = 'plan-editor-item';
+        card.dataset.capabilityIndex = String(index);
+        card.dataset.id = String(item?.id || '');
+        card.innerHTML = `
+            <div class="plan-editor-item-head"><strong>Capacidad ${index + 1}</strong><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarCapacidadPlan(this)" aria-label="Eliminar capacidad"><i class="fas fa-trash"></i></button></div>
+            <div class="row g-2">
+                <div class="col-md-5"><label>Nombre</label><input class="form-control" data-capability-field="nombre" maxlength="80" value="${escapeHtml(item?.nombre || '')}" placeholder="Ej.: Productos publicados"></div>
+                <div class="col-md-7"><label>Descripción</label><input class="form-control" data-capability-field="descripcion" maxlength="500" value="${escapeHtml(item?.descripcion || '')}" placeholder="Qué cantidad controla esta capacidad"></div>
+                <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-capability-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible para contratar</label></div></div>
+            </div>
+            <div class="plan-editor-levels"><div class="plan-editor-item-head mb-0"><strong>Niveles y precios mensuales</strong><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarNivelCapacidadPlan(this)"><i class="fas fa-plus me-1"></i> Añadir nivel</button></div><div class="plan-editor-level-list d-grid gap-2"></div></div>`;
+        const levelsContainer = card.querySelector('.plan-editor-level-list');
+        (Array.isArray(item?.niveles) ? item.niveles : []).forEach((level, levelIndex) => {
+            const row = document.createElement('div');
+            row.className = 'plan-editor-level';
+            row.dataset.levelIndex = String(levelIndex);
+            row.dataset.id = String(level?.id || '');
+            row.innerHTML = `
+                <div><label>Nombre del nivel</label><input class="form-control" data-level-field="nombre" maxlength="80" value="${escapeHtml(level?.nombre || '')}" placeholder="Ej.: Hasta 20"></div>
+                <div><label>Cantidad</label><input class="form-control" data-level-field="cantidad" type="number" min="1" max="1000000" step="1" value="${Number.isSafeInteger(Number(level?.cantidad)) ? Number(level.cantidad) : 1}"></div>
+                <div><label>Precio mensual (CUP)</label><input class="form-control" data-level-field="precio" type="number" min="0" max="100000000" step="0.01" value="${Number.isFinite(Number(level?.precio)) ? Number(level.precio) : 0}"></div>
+                <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-level-field="activo" ${level?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Activo</label></div>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarNivelCapacidadPlan(this)" aria-label="Eliminar nivel"><i class="fas fa-times"></i></button>`;
+            levelsContainer.appendChild(row);
+        });
+        container.appendChild(card);
+    });
+}
+
+function agregarCapacidadPlan() {
+    const items = leerCapacidadesPlan();
+    items.push({ id: '', nombre: '', descripcion: '', activo: true, niveles: [{ id: '', nombre: '', cantidad: 5, precio: 0, activo: true }] });
+    renderizarCapacidadesPlan(items);
+}
+
+function eliminarCapacidadPlan(button) {
+    const card = button?.closest('[data-capability-index]');
+    if (!card) return;
+    const items = leerCapacidadesPlan();
+    items.splice(Number(card.dataset.capabilityIndex), 1);
+    renderizarCapacidadesPlan(items);
+}
+
+function agregarNivelCapacidadPlan(button) {
+    const card = button?.closest('[data-capability-index]');
+    if (!card) return;
+    const items = leerCapacidadesPlan();
+    const item = items[Number(card.dataset.capabilityIndex)];
+    if (!item || item.niveles.length >= 20) return;
+    item.niveles.push({ id: '', nombre: '', cantidad: 1, precio: 0, activo: true });
+    renderizarCapacidadesPlan(items);
+}
+
+function eliminarNivelCapacidadPlan(button) {
+    const card = button?.closest('[data-capability-index]');
+    const row = button?.closest('[data-level-index]');
+    if (!card || !row) return;
+    const items = leerCapacidadesPlan();
+    const capability = items[Number(card.dataset.capabilityIndex)];
+    if (!capability) return;
+    capability.niveles.splice(Number(row.dataset.levelIndex), 1);
+    renderizarCapacidadesPlan(items);
+}
+
+function leerServiciosPlan() {
+    const container = document.getElementById('planServiciosEditor');
+    if (!container) return [];
+    return [...container.querySelectorAll('[data-service-index]')].map(card => {
+        const field = name => card.querySelector(`[data-service-field="${name}"]`);
+        const modalidades = [...card.querySelectorAll('[data-service-modality]:checked')].map(input => input.value);
+        return {
+            id: card.dataset.id || crearIdComercialPlan(field('nombre')?.value, 'servicio'),
+            nombre: field('nombre')?.value.trim() || '',
+            descripcion: field('descripcion')?.value.trim() || '',
+            precio: Number(field('precio')?.value),
+            activo: field('activo')?.checked === true,
+            feature_key: field('feature_key')?.value || null,
+            ...(modalidades.length === 2 ? {} : { modalidades })
+        };
+    });
+}
+
+function renderizarServiciosPlan(items = []) {
+    const container = document.getElementById('planServiciosEditor');
+    if (!container) return;
+    container.replaceChildren();
+    if (!items.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-muted small border rounded-3 p-3 mb-0';
+        empty.textContent = 'Todavía no hay servicios opcionales configurados.';
+        container.appendChild(empty);
+        return;
+    }
+    items.forEach((item, index) => {
+        const card = document.createElement('section');
+        card.className = 'plan-editor-item';
+        card.dataset.serviceIndex = String(index);
+        card.dataset.id = String(item?.id || '');
+        const modalities = Array.isArray(item?.modalidades) ? item.modalidades : ['tienda', 'reserva'];
+        card.innerHTML = `
+            <div class="plan-editor-item-head"><strong>Servicio ${index + 1}</strong><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarServicioPlan(this)" aria-label="Eliminar servicio"><i class="fas fa-trash"></i></button></div>
+            <div class="row g-2">
+                <div class="col-md-7"><label>Nombre</label><input class="form-control" data-service-field="nombre" maxlength="80" value="${escapeHtml(item?.nombre || '')}" placeholder="Ej.: Agente WhatsApp"></div>
+                <div class="col-md-5"><label>Precio mensual (CUP)</label><input class="form-control" data-service-field="precio" type="number" min="0" max="100000000" step="0.01" value="${Number.isFinite(Number(item?.precio)) ? Number(item.precio) : 0}"></div>
+                <div class="col-12"><label>Descripción</label><textarea class="form-control" data-service-field="descripcion" maxlength="500" rows="2" placeholder="Qué incluye este servicio">${escapeHtml(item?.descripcion || '')}</textarea></div>
+                <div class="col-md-6"><label>Permiso técnico que habilita</label><select class="form-select" data-service-field="feature_key"><option value="" ${!item?.feature_key ? 'selected' : ''}>Servicio comercial sin permiso técnico</option><option value="pos" ${item?.feature_key === 'pos' ? 'selected' : ''}>Punto de venta (POS)</option><option value="whatsapp_agent" ${item?.feature_key === 'whatsapp_agent' ? 'selected' : ''}>Agente WhatsApp</option></select></div>
+                <div class="col-md-6"><label>Modalidades disponibles</label><div class="d-flex flex-wrap gap-3 pt-2"><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="tienda" ${modalities.includes('tienda') ? 'checked' : ''}> <span class="form-check-label small">Ventas</span></label><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="reserva" ${modalities.includes('reserva') ? 'checked' : ''}> <span class="form-check-label small">Reservas</span></label></div></div>
+                <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-service-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible para contratar</label></div></div>
+            </div>`;
+        container.appendChild(card);
+    });
+}
+
+function agregarServicioPlan() {
+    const items = leerServiciosPlan();
+    if (items.length >= 50) return;
+    items.push({ id: '', nombre: '', descripcion: '', precio: 0, activo: true, feature_key: null, modalidades: ['tienda', 'reserva'] });
+    renderizarServiciosPlan(items);
+}
+
+function eliminarServicioPlan(button) {
+    const card = button?.closest('[data-service-index]');
+    if (!card) return;
+    const items = leerServiciosPlan();
+    items.splice(Number(card.dataset.serviceIndex), 1);
+    renderizarServiciosPlan(items);
+}
+
+function normalizarIdsComerciales(items, label) {
+    const used = new Set();
+    return items.map((item, index) => {
+        const base = crearIdComercialPlan(item.id || item.nombre, label + '_' + (index + 1));
+        let id = base;
+        let suffix = 2;
+        while (used.has(id)) id = `${base}_${suffix++}`;
+        used.add(id);
+        return { ...item, id };
+    });
+}
+
 function resetPlanEditor() {
     document.getElementById('planId').value = '';
     document.getElementById('planId').readOnly = false;
@@ -5896,6 +6150,8 @@ function resetPlanEditor() {
     document.getElementById('planFeaturePos').checked = false;
     document.getElementById('planFeaturesJson').value = '{}';
     document.getElementById('planCondiciones').value = '{}';
+    renderizarCapacidadesPlan([]);
+    renderizarServiciosPlan([]);
     renderizarComplementosPlan([]);
     document.getElementById('planRequierePago').checked = false;
     document.getElementById('planActivo').checked = true;
@@ -5929,6 +6185,8 @@ function editarPlan(encodedId) {
     document.getElementById('planFeaturesJson').value = JSON.stringify(p.features || {}, null, 2);
     const comercial = obtenerCondicionesComercialesPlan(p);
     document.getElementById('planCondiciones').value = JSON.stringify(comercial.condiciones);
+    renderizarCapacidadesPlan(comercial.condiciones.capacidades || []);
+    renderizarServiciosPlan(comercial.condiciones.servicios || []);
     document.getElementById('planPrecioVentas').value = comercial.preciosVentas;
     document.getElementById('planPrecioReservas').value = comercial.preciosReservas;
     renderizarComplementosPlan(comercial.complementos);
@@ -5952,14 +6210,37 @@ async function guardarPlan(accionPublicacion = 'borrador') {
         showToast('La configuración interna del plan no tiene un formato válido.', 'error');
         return;
     }
+    let capacidades = normalizarIdsComerciales(leerCapacidadesPlan(), 'capacidad').map(item => ({
+        ...item, niveles: normalizarIdsComerciales(item.niveles, 'nivel')
+    }));
+    let servicios = normalizarIdsComerciales(leerServiciosPlan(), 'servicio');
     if (!features || Array.isArray(features) || typeof features !== 'object' ||
-        !condiciones || Array.isArray(condiciones) || typeof condiciones !== 'object') {
+        !condiciones || Array.isArray(condiciones) || typeof condiciones !== 'object' ||
+        !Array.isArray(capacidades) || !Array.isArray(servicios)) {
         showToast('Permisos y condiciones deben ser objetos.', 'error');
         return;
     }
     const precioVentas = Number(document.getElementById('planPrecioVentas').value);
     const precioReservas = Number(document.getElementById('planPrecioReservas').value);
     const complementos = leerComplementosPlan();
+    const invalidCapabilities = capacidades.length > 20 || capacidades.some(item =>
+        !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
+        !Array.isArray(item.niveles) || item.niveles.length < 1 || item.niveles.length > 20 ||
+        item.niveles.some(level => !level.nombre || level.nombre.length > 80 ||
+            !Number.isSafeInteger(level.cantidad) || level.cantidad < 1 || level.cantidad > 1000000 ||
+            !Number.isFinite(level.precio) || level.precio < 0 || level.precio > 100000000));
+    const invalidServices = servicios.length > 50 || servicios.some(item =>
+        !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
+        !Number.isFinite(item.precio) || item.precio < 0 || item.precio > 100000000 ||
+        (Array.isArray(item.modalidades) && item.modalidades.length === 0));
+    if (invalidCapabilities) {
+        showToast('Revisa las capacidades: cada una necesita nombre y al menos un nivel válido con cantidad y precio.', 'error');
+        return;
+    }
+    if (invalidServices) {
+        showToast('Revisa los servicios: nombre, precio y al menos una modalidad válida son obligatorios.', 'error');
+        return;
+    }
     if (![precioVentas, precioReservas].every(value => Number.isFinite(value) && value >= 0 && value <= 100000000)) {
         showToast('Los precios base de ventas y reservas deben ser números válidos no negativos.', 'error');
         return;
@@ -5985,6 +6266,8 @@ async function guardarPlan(accionPublicacion = 'borrador') {
         reserva: precioReservas
     };
     condiciones.complementos = complementos;
+    condiciones.capacidades = capacidades;
+    condiciones.servicios = servicios;
     features.whatsapp_agent = document.getElementById('planFeatureWhatsappAgent').checked;
     features.pos = document.getElementById('planFeaturePos').checked;
     const payload = {

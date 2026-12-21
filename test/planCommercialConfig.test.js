@@ -63,8 +63,35 @@ test('el catálogo público solo expone complementos activos y precios conocidos
   });
   assert.deepEqual(result, {
     precios_base: { tienda: 500, reserva: 700 },
-    complementos: [{ id: 'a', nombre: 'A', descripcion: 'Activa', precio: 50, feature_key: null }]
+    complementos: [{ id: 'a', nombre: 'A', descripcion: 'Activa', precio: 50, activo: true, feature_key: null }],
+    capacidades: [],
+    servicios: []
   });
+});
+
+test('el catálogo público expone capacidades y servicios activos sin datos internos', () => {
+  const result = getPublicPlanCommercialConditions({
+    capacidades: [{
+      id: 'usuarios', nombre: 'Usuarios', descripcion: 'Cuentas', activo: true,
+      niveles: [
+        { id: 'cinco', nombre: 'Hasta 5', cantidad: 5, precio: 100, activo: true },
+        { id: 'privado', nombre: 'Interno', cantidad: 99, precio: 999, activo: false }
+      ],
+      dato_interno: 'oculto'
+    }],
+    servicios: [
+      { id: 'agente', nombre: 'Agente', descripcion: 'WhatsApp', precio: 250, activo: true, feature_key: 'whatsapp_agent' },
+      { id: 'apagado', nombre: 'Desactivado', descripcion: 'No mostrar', precio: 1, activo: false }
+    ]
+  });
+  assert.deepEqual(result.capacidades, [{
+    id: 'usuarios', nombre: 'Usuarios', descripcion: 'Cuentas', activo: true,
+    niveles: [{ id: 'cinco', nombre: 'Hasta 5', cantidad: 5, precio: 100, activo: true }]
+  }]);
+  assert.deepEqual(result.servicios, [{
+    id: 'agente', nombre: 'Agente', descripcion: 'WhatsApp',
+    precio: 250, activo: true, feature_key: 'whatsapp_agent'
+  }]);
 });
 
 test('calcula el ticket con el precio de la modalidad y los complementos activos', () => {
@@ -207,4 +234,78 @@ test('conserva el permiso de complementos históricos identificados por su ID', 
   };
   const result = calculatePlanCheckout(plan, 'tienda', ['punto_de_venta'], 1);
   assert.equal(result.modulos[0].feature_key, 'pos');
+});
+
+test('valida capacidades con niveles, cantidades y precios configurables', async () => {
+  const { validatePlanCommercialConditions } = await import('../src/services/planCommercialConfig.js');
+  assert.equal(validatePlanCommercialConditions({ capacidades: [{
+    id: 'usuarios', nombre: 'Usuarios', descripcion: 'Cuentas del negocio', activo: true,
+    niveles: [{ id: 'hasta_5', nombre: 'Hasta 5', cantidad: 5, precio: 100, activo: true }]
+  }] }), null);
+  assert.match(validatePlanCommercialConditions({ capacidades: [{
+    id: 'usuarios', nombre: 'Usuarios', descripcion: '', activo: true,
+    niveles: [{ id: 'x', nombre: 'X', cantidad: 0, precio: -1, activo: true }]
+  }] }), /nivel de capacidad/i);
+});
+
+test('calcula capacidades y servicios opcionales sin imponer dependencia entre POS y asistente', async () => {
+  const { calculateModularPlanCheckout } = await import('../src/services/planCommercialConfig.js');
+  const plan = {
+    requiere_pago: true,
+    condiciones_comerciales: {
+      precios_base: { tienda: 500, reserva: 400 },
+      capacidades: [{
+        id: 'usuarios', nombre: 'Usuarios', descripcion: 'Cuentas', activo: true,
+        niveles: [{ id: 'hasta_5', nombre: 'Hasta 5', cantidad: 5, precio: 100, activo: true }]
+      }],
+      servicios: [
+        { id: 'pos', nombre: 'POS', descripcion: 'Punto de venta', precio: 250, activo: true, feature_key: 'pos' },
+        { id: 'asistente', nombre: 'Asistente', descripcion: 'Atención', precio: 300, activo: true, feature_key: 'whatsapp_agent' },
+        { id: 'gestor', nombre: 'Modo Gestor', descripcion: 'Gestión', precio: 150, activo: true }
+      ]
+    }
+  };
+  const result = calculateModularPlanCheckout(plan, 'tienda', {
+    capacidades: { usuarios: 'hasta_5' }, servicios: ['asistente', 'gestor']
+  }, 3);
+  assert.equal(result.error, undefined);
+  assert.equal(result.precio_base_mensual, 500);
+  assert.equal(result.capacidades_mensuales, 100);
+  assert.equal(result.servicios_mensuales, 450);
+  assert.equal(result.total_mensual, 1050);
+  assert.equal(result.total, 3150);
+  assert.deepEqual(result.servicios.map(item => item.id), ['asistente', 'gestor']);
+});
+
+test('rechaza servicios inactivos y niveles de capacidad no disponibles', async () => {
+  const { calculateModularPlanCheckout } = await import('../src/services/planCommercialConfig.js');
+  const plan = { requiere_pago: true, precio: 500, condiciones_comerciales: {
+    servicios: [{ id: 'pos', nombre: 'POS', descripcion: 'Caja', precio: 200, activo: false }]
+  } };
+  assert.match(calculateModularPlanCheckout(plan, 'tienda', { servicios: ['pos'] }, 1).error, /no está disponible/i);
+  assert.match(calculateModularPlanCheckout(plan, 'tienda', { capacidades: { usuarios: 'nivel_inexistente' } }, 1).error, /no está disponible/i);
+});
+
+test('un ticket modular conserva y valida exactamente capacidades y servicios contratados', async () => {
+  const { validatePaymentSnapshotForStore } = await import('../src/services/planCommercialConfig.js');
+  const payment = {
+    estado: 'pendiente', store_id: null, plan: 'pro', total: 2100, meses: 3,
+    configuracion_snapshot: {
+      plan_id: 'pro', max_productos: 25, modalidad: 'tienda', complemento_ids: [],
+      capacidades: [{ id: 'usuarios', nivel_id: 'hasta_5', cantidad: 5, precio_mensual: 100 }],
+      servicios: [{ id: 'agente', precio_mensual: 300 }],
+      duracion_meses: 3, total: 2100
+    }
+  };
+  const selection = { capacidades: { usuarios: 'hasta_5' }, servicios: ['agente'] };
+  assert.equal(validatePaymentSnapshotForStore(payment, 'pro', 'tienda', [], 10, selection).error, undefined);
+  assert.match(validatePaymentSnapshotForStore(payment, 'pro', 'tienda', [], 10, {
+    capacidades: { usuarios: 'hasta_10' }, servicios: ['agente']
+  }).error, /no coincide/i);
+  assert.match(validatePaymentSnapshotForStore(payment, 'pro', 'tienda', [], 10, {
+    capacidades: { usuarios: 'hasta_5' }, servicios: []
+  }).error, /no coincide/i);
+  assert.match(validatePaymentSnapshotForStore(payment, 'pro', 'tienda', [], 10, {
+    capacidades: 'usuarios', servicios: ['agente']
+  }).error, /no coincide/i);
 });
