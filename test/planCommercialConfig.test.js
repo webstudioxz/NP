@@ -5,7 +5,8 @@ import {
   getPlanBasePrice,
   getPublicPlanCommercialConditions,
   calculatePlanCheckout,
-  validatePaymentSnapshotForStore
+  validatePaymentSnapshotForStore,
+  getContractedProductLimit
 } from '../src/services/planCommercialConfig.js';
 
 test('acepta precios base separados para ventas y reservas', () => {
@@ -308,4 +309,29 @@ test('un ticket modular conserva y valida exactamente capacidades y servicios co
   assert.match(validatePaymentSnapshotForStore(payment, 'pro', 'tienda', [], 10, {
     capacidades: 'usuarios', servicios: ['agente']
   }).error, /no coincide/i);
+});
+
+
+test('suma la capacidad adicional de productos al límite base contratado', () => {
+  assert.equal(getContractedProductLimit(10, [{ id: 'productos_publicados', cantidad: 5 }]), 15);
+  assert.equal(getContractedProductLimit(10, []), 10);
+  assert.equal(getContractedProductLimit(10, [{ id: 'imagenes_catalogo', cantidad: 20 }]), 10);
+  assert.equal(getContractedProductLimit(10, [{ id: 'productos_publicados', cantidad: 0 }]), null);
+});
+
+test('el ticket aplica productos adicionales sin duplicarlos al validar la tienda', () => {
+  const payment = {
+    estado: 'pendiente', store_id: null, plan: 'basico', total: 3000, meses: 3,
+    configuracion_snapshot: {
+      plan_id: 'basico', max_productos_base: 10, max_productos: 15,
+      modalidad: 'tienda', complemento_ids: [], duracion_meses: 3, total: 3000,
+      capacidades: [{ id: 'productos_publicados', nivel_id: 'productos_5', cantidad: 5 }],
+      servicios: []
+    }
+  };
+  const result = validatePaymentSnapshotForStore(payment, 'basico', 'tienda', [], 10, {
+    capacidades: { productos_publicados: 'productos_5' }, servicios: []
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.max_productos, 15);
 });

@@ -20,7 +20,7 @@ import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent, valid
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
 import { instrumentSupabaseClient, sentinelaRequestContext, getSentinelaTraceContext } from './src/services/sentinelaTracing.js';
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
-import { validatePlanCommercialConditions, calculatePlanCheckout, calculateModularPlanCheckout, validatePaymentSnapshotForStore, getPublicPlanCommercialConditions } from './src/services/planCommercialConfig.js';
+import { validatePlanCommercialConditions, calculatePlanCheckout, calculateModularPlanCheckout, validatePaymentSnapshotForStore, getPublicPlanCommercialConditions, getContractedProductLimit } from './src/services/planCommercialConfig.js';
 import { addCalendarMonths, calculateSubscriptionExpiry, getSubscriptionDaysRemaining, isExpiredSubscription, isPermanentExpiry, PERMANENT_EXPIRY } from './src/utils/subscription.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
 import { runtimeConfig } from './src/config/runtime.js';
@@ -1307,11 +1307,14 @@ app.post('/api/pagos/generar', async (req, res) => {
 
         // La fotografía conserva la configuración contratada aunque el catálogo cambie después.
         // Los campos superiores mantienen compatibilidad con la función SQL de aprobación.
+        const limiteProductosContratado = getContractedProductLimit(maxProductos, checkoutModular?.capacidades || []);
+        if (!limiteProductosContratado) return res.status(400).json({ success: false, error: 'La capacidad de productos seleccionada no tiene un límite válido.' });
         const configuracionSnapshot = {
             version: 2,
             origen: 'configurador_comercial',
             plan_id: planData.id,
-            max_productos: maxProductos,
+            max_productos_base: maxProductos,
+            max_productos: limiteProductosContratado,
             modalidad,
             complemento_ids: [...complementoIds],
             modulos,
@@ -1952,7 +1955,7 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
     const uploadedImages = [];
     try {
         const tiendaId = String(req.body?.tienda || '').trim();
-        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id, max_productos, categorias, configuracion');
+        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id, plan, max_productos, categorias, configuracion, suscripcion_snapshot');
         if (storeError) throw storeError;
         if (!store) return res.status(403).json({ error: 'No autorizado' });
         const isReservationStore = store.configuracion?.tipo === 'reserva';
@@ -2010,11 +2013,21 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
         const { count, error: countError } = await supabase.from('products')
             .select('id', { count: 'exact', head: true }).eq('tienda', tiendaId);
         if (countError) throw countError;
-        const maxProductosPermitidos = Number(store.max_productos);
+        const snapshot = store.suscripcion_snapshot && typeof store.suscripcion_snapshot === 'object'
+            ? store.suscripcion_snapshot : {};
+        let maxProductosPermitidos = Number(store.max_productos);
+        // Aplica las capacidades del contrato vigente sin duplicarlas ni reactivar
+        // capacidades de una suscripción anterior después de un cambio de plan.
+        if (snapshot.plan_id === store.plan && Array.isArray(snapshot.capacidades)) {
+            const baseSnapshot = Number(snapshot.max_productos_base ?? snapshot.max_productos ?? snapshot.plan?.max_productos);
+            const limiteSnapshot = getContractedProductLimit(baseSnapshot, snapshot.capacidades);
+            const snapshotEsActual = snapshot.max_productos_base !== undefined || maxProductosPermitidos === baseSnapshot;
+            if (limiteSnapshot && snapshotEsActual) maxProductosPermitidos = limiteSnapshot;
+        }
         if (!Number.isSafeInteger(maxProductosPermitidos) || maxProductosPermitidos < 1) {
             return res.status(409).json({ error: 'La tienda no tiene un límite de productos válido configurado en su plan.' });
         }
-        if (Number(count || 0) >= maxProductosPermitidos) return res.status(400).json({ error: 'Límite alcanzado' });
+        if (Number(count || 0) >= maxProductosPermitidos) return res.status(409).json({ success: false, codigo: 'LIMITE_PRODUCTOS', error: `Has alcanzado el límite de ${maxProductosPermitidos} productos contratados para esta tienda. Elimina un producto o amplía tu capacidad desde tu plan.`, limite: maxProductosPermitidos, total: Number(count || 0) });
 
         const payload = {
             tienda: tiendaId, nombre, descripcion,
@@ -2487,10 +2500,14 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             modalidadFinal = ticketValidation.modalidad;
             suscripcionSnapshot = ticketValidation.snapshot;
         } else {
+            const limiteProductosContratado = getContractedProductLimit(maxProd, checkout.capacidades || []);
+            if (!limiteProductosContratado) return res.status(400).json({ success: false, error: 'La capacidad de productos seleccionada no tiene un límite válido.' });
+            maxProd = limiteProductosContratado;
             suscripcionSnapshot = {
                 version: 2,
                 origen: 'registro_gratuito',
                 plan_id: selectedPlan.id,
+                max_productos_base: Number(selectedPlan.max_productos),
                 max_productos: maxProd,
                 modalidad: tipo,
                 complemento_ids: [...complementoIds],

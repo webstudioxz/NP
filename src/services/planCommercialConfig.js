@@ -214,6 +214,16 @@ export function calculatePlanCheckout(plan, modality, addonIds, months) {
   };
 }
 
+export function getContractedProductLimit(baseLimit, capacities = []) {
+  if (!Number.isSafeInteger(baseLimit) || baseLimit < 1 || baseLimit > 1000000 || !Array.isArray(capacities)) return null;
+  const selected = capacities.filter(item => item && item.id === 'productos_publicados');
+  if (selected.length > 1) return null;
+  if (!selected.length) return baseLimit;
+  const additional = selected[0].cantidad;
+  if (!Number.isSafeInteger(additional) || additional < 1 || additional > 1000000 || baseLimit + additional > 1000000) return null;
+  return baseLimit + additional;
+}
+
 export function validatePaymentSnapshotForStore(payment, planId, modality, addonIds, fallbackMaxProducts, commercialSelection) {
   if (!['tienda', 'reserva'].includes(modality) || !Array.isArray(addonIds) ||
       addonIds.length > 50 || addonIds.some(id => typeof id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(id)) ||
@@ -272,7 +282,8 @@ export function validatePaymentSnapshotForStore(payment, planId, modality, addon
   const paymentTotal = Number(payment.total);
   const ticketMonths = Number(payment.meses);
   const snapshotMonths = Number(snapshot.duracion_meses ?? ticketMonths);
-  const maxProducts = Number(snapshot.max_productos ?? snapshot.plan?.max_productos ?? fallbackMaxProducts);
+  const baseMaxProducts = Number(snapshot.max_productos_base ?? snapshot.plan?.max_productos ?? snapshot.max_productos ?? fallbackMaxProducts);
+  const maxProducts = getContractedProductLimit(baseMaxProducts, snapshotCapabilities);
 
   if (snapshotPlanId !== planId || payment.plan !== planId || snapshotModality !== modality ||
       JSON.stringify(requestedIds) !== JSON.stringify(ticketIds) || !selectionMatches ||
