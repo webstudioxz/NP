@@ -340,6 +340,11 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
   ));
   if (services.some(item => !item)) return { error: 'Uno de los servicios seleccionados ya no está disponible para esta modalidad.' };
 
+  const configuredBasePrice = plan?.condiciones_comerciales?.precios_base?.[modality];
+  if (plan.requiere_pago === true && plan.id === 'basico' &&
+      (!Number.isFinite(configuredBasePrice) || configuredBasePrice < 0)) {
+    return { error: 'El precio base de esta modalidad todavía no está configurado por administración.' };
+  }
   const basePrice = plan.requiere_pago === true ? getPlanBasePrice(plan, modality) : 0;
   const capabilitiesPrice = capabilities.reduce((sum, item) => sum + item.precio_mensual, 0);
   const servicesPrice = services.reduce((sum, item) => sum + item.precio, 0);

@@ -279,11 +279,11 @@
             <div class="plans-configurator-intro">
                 <span>PLANES Y SERVICIOS</span>
                 <h2>Construye el servicio que necesita tu negocio</h2>
-                <p>Selecciona la modalidad, el plan y las funciones adicionales. El resumen se actualiza con cada elección.</p>
+                <p>Comienza con la prueba gratuita o configura una modalidad y añade únicamente los servicios y capacidades que necesitas.</p>
             </div>
             <div class="plans-configurator" id="plansConfigurator" aria-live="polite">
                 <aside class="plans-configurator-plans">
-                    <div class="plans-configurator-column-heading"><span>01</span><div><h3>Planes</h3><p>Elige tu punto de partida</p></div></div>
+                    <div class="plans-configurator-column-heading"><span>01</span><div><h3>Tu contratación</h3><p>Prueba gratuita o configuración personalizada</p></div></div>
                     <div id="planOptionsList" class="plan-options-list"><p class="text-muted small">Cargando planes disponibles…</p></div>
                 </aside>
                 <section class="plans-configurator-options">
@@ -1051,6 +1051,7 @@
             if (plan?.requiere_pago !== true) return 0;
             const configured = plan?.condiciones_comerciales?.precios_base?.[modalidad];
             if (Number.isFinite(configured) && configured >= 0) return configured;
+            if (plan?.id === 'basico') return null;
             const legacy = Number(plan?.precio);
             return Number.isFinite(legacy) && legacy >= 0 ? legacy : 0;
         }
@@ -1123,15 +1124,25 @@
                 return;
             }
 
-            if (!planesCatalogoPublico.some(item => item.id === planElegido)) {
-                const free = planesCatalogoPublico.find(item => item.id === 'prueba' || item.requiere_pago !== true);
-                planElegido = (free || planesCatalogoPublico[0]).id;
+            const opcionesContratacion = planesCatalogoPublico.filter(item => ['prueba', 'basico'].includes(item.id));
+            if (!opcionesContratacion.length) {
+                const empty = document.createElement('p');
+                empty.className = 'text-muted small';
+                empty.textContent = 'La configuración comercial todavía no está disponible.';
+                list.appendChild(empty);
+                const button = document.getElementById('btnContinuePlanConfig');
+                if (button) button.disabled = true;
+                return;
+            }
+            if (!opcionesContratacion.some(item => item.id === planElegido)) {
+                const free = opcionesContratacion.find(item => item.id === 'prueba');
+                planElegido = (free || opcionesContratacion[0]).id;
                 planComplementosSeleccionados = new Set();
                 planCapacidadesSeleccionadas = {};
                 planServiciosSeleccionados = new Set();
             }
 
-            planesCatalogoPublico.forEach(plan => {
+            opcionesContratacion.forEach(plan => {
                 const price = obtenerPrecioBasePlanPublico(plan);
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -1142,19 +1153,19 @@
                 const copy = document.createElement('span');
                 copy.className = 'plan-option-copy';
                 const title = document.createElement('strong');
-                title.textContent = plan.id === 'prueba' ? 'Gratis' : (plan.nombre || plan.id);
+                title.textContent = plan.id === 'prueba' ? 'Prueba gratuita · 30 días' : 'Configurar mi servicio';
                 const description = document.createElement('small');
-                description.textContent = plan.descripcion || (Number(plan.max_productos) + ' productos · ' + Number(plan.duracion_dias || 30) + ' días');
+                description.textContent = plan.id === 'prueba' ? 'Conoce la plataforma durante un mes.' : 'Elige tienda o reservas y añade únicamente lo que necesitas.';
                 copy.append(title, description);
-                if (plan.id === 'prueba' || plan.requiere_pago !== true) {
+                if (plan.id === 'prueba') {
                     const tag = document.createElement('span');
                     tag.className = 'plan-option-tag';
-                    tag.textContent = 'PLAN GRATUITO';
+                    tag.textContent = 'PRUEBA GRATUITA';
                     copy.appendChild(tag);
                 }
                 const priceNode = document.createElement('span');
                 priceNode.className = 'plan-option-price';
-                priceNode.textContent = price > 0 ? formatearPrecioPlan(price) + ' / mes' : 'Gratis';
+                priceNode.textContent = plan.id === 'prueba' ? 'Gratis' : (price === null ? 'Precio por configurar' : formatearPrecioPlan(price) + ' / mes');
                 button.append(copy, priceNode);
                 list.appendChild(button);
             });
@@ -1366,6 +1377,7 @@
             if (!plan || !name || !baseNode || !addonsNode || !monthlyNode || !totalNode) return;
 
             const base = obtenerPrecioBasePlanPublico(plan);
+            const baseConfigurada = Number.isFinite(base) && base >= 0;
             const addons = obtenerComplementosActivosPlan(plan).filter(item => planComplementosSeleccionados.has(item.id));
             const addonsTotal = addons.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             const capabilities = obtenerCapacidadesActivasPlan(plan).flatMap(capability => {
@@ -1375,11 +1387,11 @@
             const services = obtenerServiciosActivosPlan(plan).filter(item => planServiciosSeleccionados.has(item.id));
             const modularTotal = capabilities.reduce((sum, item) => sum + Number(item.precio || 0), 0) +
                 services.reduce((sum, item) => sum + Number(item.precio || 0), 0);
-            const monthly = base + addonsTotal + modularTotal;
-            const isFree = monthly <= 0;
+            const monthly = baseConfigurada ? base + addonsTotal + modularTotal : null;
+            const isFree = monthly === 0;
             name.textContent = plan.id === 'prueba' ? 'Gratis' : (plan.nombre || plan.id);
             modality.textContent = planModalidadSeleccionada === 'reserva' ? 'Sistema de reservas' : 'Tienda de ventas';
-            baseNode.textContent = formatearPrecioPlan(base);
+            baseNode.textContent = baseConfigurada ? formatearPrecioPlan(base) : 'Pendiente de configuración';
             addonsNode.replaceChildren();
             if (!addons.length && capabilities.length === 0 && services.length === 0) {
                 const empty = document.createElement('span');
@@ -1416,11 +1428,11 @@
                 durationSelect.hidden = isFree;
                 durationSelect.value = String(planMesesSeleccionados);
             }
-            monthlyNode.textContent = formatearPrecioPlan(monthly);
+            monthlyNode.textContent = baseConfigurada ? formatearPrecioPlan(monthly) : 'Pendiente';
             totalNode.textContent = isFree
                 ? 'Gratis · ' + Number(plan.duracion_dias || 30) + ' días'
-                : formatearPrecioPlan(monthly * planMesesSeleccionados);
-            if (continueButton) continueButton.disabled = false;
+                : (baseConfigurada ? formatearPrecioPlan(monthly * planMesesSeleccionados) : 'Configurar precio en Panel Central');
+            if (continueButton) continueButton.disabled = !baseConfigurada;
         }
 
         async function loadPublicPlans() {

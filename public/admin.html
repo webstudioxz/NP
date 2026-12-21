@@ -1689,10 +1689,9 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
     <div id="view-planes" style="display:none;">
         <div class="view-header">
             <div>
-                <h1><i class="fas fa-crown"></i> Planes</h1>
-                <div class="subtitle">Configura los planes que se muestran en el index público</div>
+                <h1><i class="fas fa-sliders-h"></i> Configuración comercial</h1>
+                <div class="subtitle">Administra la prueba gratuita y los precios de la contratación modular. Los paquetes históricos se conservan para suscripciones existentes.</div>
             </div>
-            <button class="btn btn-primary" onclick="abrirNuevoPlan()"><i class="fas fa-plus me-1"></i> Nuevo Plan</button>
         </div>
         <div id="planesList"></div>
     </div>
@@ -2649,7 +2648,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                 </nav>
                 <div class="plan-editor-main">
                     <section class="plan-editor-section" id="plan-editor-general">
-                        <div class="plan-editor-section-heading"><span>01</span><div><h6>Información del plan</h6><p>Identidad y condiciones generales del producto comercial.</p></div></div>
+                        <div class="plan-editor-section-heading"><span>01</span><div><h6>Modalidad y condiciones</h6><p>La prueba conserva sus 30 días. La configuración personalizada usa este registro como fuente única de precios y servicios.</p></div></div>
                         <div class="row g-3">
                             <div class="col-md-4"><label class="form-label" for="planId">ID (slug)</label><input class="form-control" id="planId" maxlength="80"></div>
                             <div class="col-md-8"><label class="form-label" for="planNombre">Nombre comercial</label><input class="form-control" id="planNombre" maxlength="100"></div>
@@ -2661,10 +2660,10 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                         </div>
                     </section>
                     <section class="plan-editor-section" id="plan-editor-pricing">
-                        <div class="plan-editor-section-heading"><span>02</span><div><h6>Precios y complementos</h6><p>El precio base depende de la modalidad; cada extra se cobra solo si se contrata.</p></div></div>
+                        <div class="plan-editor-section-heading"><span>02</span><div><h6>Precios y complementos</h6><p>Define el precio mensual de cada modalidad y los servicios opcionales. No uses los precios históricos de paquetes.</p></div></div>
                         <div class="row g-3 mb-3">
-                            <div class="col-md-6"><label class="form-label" for="planPrecioVentas">Precio base · Tienda de ventas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioVentas" min="0" max="100000000" step="0.01" value="0"></div>
-                            <div class="col-md-6"><label class="form-label" for="planPrecioReservas">Precio base · Sistema de reservas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioReservas" min="0" max="100000000" step="0.01" value="0"></div>
+                            <div class="col-md-6"><label class="form-label" for="planPrecioVentas">Precio base · Tienda de ventas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioVentas" min="0" max="100000000" step="0.01" placeholder="Introduce el precio"></div>
+                            <div class="col-md-6"><label class="form-label" for="planPrecioReservas">Precio base · Sistema de reservas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioReservas" min="0" max="100000000" step="0.01" placeholder="Introduce el precio"></div>
                         </div>
                         <div class="plan-editor-subheading"><div><strong>Complementos opcionales</strong><small>Funciones con precio mensual independiente.</small></div><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarComplementoPlan()"><i class="fas fa-plus me-1"></i> Añadir complemento</button></div>
                         <div id="planComplementosList" class="d-grid gap-2"></div>
@@ -5882,11 +5881,12 @@ async function loadPlanes() {
         const planesData = await res.json();
         window.allPlanes = Array.isArray(planesData) ? planesData : [];
         window.allPlanes.sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : (Number(a.orden) - Number(b.orden)) || (Number(a.precio) - Number(b.precio))));
-        if (!window.allPlanes.length) {
+        const opcionesComerciales = window.allPlanes.filter(plan => ['prueba', 'basico'].includes(plan.id));
+        if (!opcionesComerciales.length) {
             cont.innerHTML = '<div class="alert alert-info">No hay planes configurados.</div>';
             return;
         }
-        cont.innerHTML = window.allPlanes.map(p => {
+        cont.innerHTML = opcionesComerciales.map(p => {
             const draft = p.borrador && typeof p.borrador === 'object' ? p.borrador : null;
             const current = draft ? { ...p, ...draft } : p;
             const name = escapeHtml(current.nombre || p.nombre || p.id);
@@ -5925,7 +5925,7 @@ function obtenerCondicionesComercialesPlan(plan) {
         ? { ...plan.condiciones_comerciales } : {};
     const precios = condiciones.precios_base && typeof condiciones.precios_base === 'object' && !Array.isArray(condiciones.precios_base)
         ? condiciones.precios_base : {};
-    const precioAnterior = Number(plan?.precio || 0);
+    const precioAnterior = plan?.id === 'basico' ? null : Number(plan?.precio || 0);
     return {
         condiciones,
         preciosVentas: precios.tienda !== null && precios.tienda !== undefined && Number.isFinite(Number(precios.tienda)) ? Number(precios.tienda) : precioAnterior,
@@ -6242,8 +6242,8 @@ function editarPlan(encodedId) {
     document.getElementById('planCondiciones').value = JSON.stringify(comercial.condiciones);
     renderizarCapacidadesPlan(comercial.condiciones.capacidades || []);
     renderizarServiciosPlan(comercial.condiciones.servicios || []);
-    document.getElementById('planPrecioVentas').value = comercial.preciosVentas;
-    document.getElementById('planPrecioReservas').value = comercial.preciosReservas;
+    document.getElementById('planPrecioVentas').value = comercial.preciosVentas ?? '';
+    document.getElementById('planPrecioReservas').value = comercial.preciosReservas ?? '';
     renderizarComplementosPlan(comercial.complementos);
     document.getElementById('planRequierePago').checked = p.requiere_pago === true;
     document.getElementById('planActivo').checked = p.activo !== false;
@@ -6275,8 +6275,10 @@ async function guardarPlan(accionPublicacion = 'borrador') {
         showToast('Permisos y condiciones deben ser objetos.', 'error');
         return;
     }
-    const precioVentas = Number(document.getElementById('planPrecioVentas').value);
-    const precioReservas = Number(document.getElementById('planPrecioReservas').value);
+    const precioVentasRaw = document.getElementById('planPrecioVentas').value.trim();
+    const precioReservasRaw = document.getElementById('planPrecioReservas').value.trim();
+    const precioVentas = Number(precioVentasRaw);
+    const precioReservas = Number(precioReservasRaw);
     const complementos = leerComplementosPlan();
     const invalidCapabilities = capacidades.length > 20 || capacidades.some(item =>
         !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
@@ -6296,8 +6298,8 @@ async function guardarPlan(accionPublicacion = 'borrador') {
         showToast('Revisa los servicios: nombre, precio y al menos una modalidad válida son obligatorios.', 'error');
         return;
     }
-    if (![precioVentas, precioReservas].every(value => Number.isFinite(value) && value >= 0 && value <= 100000000)) {
-        showToast('Los precios base de ventas y reservas deben ser números válidos no negativos.', 'error');
+    if (!precioVentasRaw || !precioReservasRaw || ![precioVentas, precioReservas].every(value => Number.isFinite(value) && value >= 0 && value <= 100000000)) {
+        showToast('Configura explícitamente los precios base de ventas y reservas (pueden ser 0).', 'error');
         return;
     }
     if (complementos.length > 50 || complementos.some(item =>
