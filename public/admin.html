@@ -2661,6 +2661,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     </section>
                     <section class="plan-editor-section" id="plan-editor-pricing">
                         <div class="plan-editor-section-heading"><span>02</span><div><h6>Precios y complementos</h6><p>Define el precio mensual de cada modalidad y los servicios opcionales. No uses los precios históricos de paquetes.</p></div></div>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"><small class="text-muted">Carga la estructura inicial de funciones NP. Se añadirán desactivadas y sin precios publicados.</small><button type="button" class="btn btn-outline-primary btn-sm" onclick="cargarCatalogoBaseNP()"><i class="fas fa-layer-group me-1"></i> Cargar catálogo de funciones NP</button></div>
                         <div class="row g-3 mb-3">
                             <div class="col-md-6"><label class="form-label" for="planPrecioVentas">Precio base · Tienda de ventas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioVentas" min="0" max="100000000" step="0.01" placeholder="Introduce el precio"></div>
                             <div class="col-md-6"><label class="form-label" for="planPrecioReservas">Precio base · Sistema de reservas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioReservas" min="0" max="100000000" step="0.01" placeholder="Introduce el precio"></div>
@@ -6021,7 +6022,8 @@ function leerCapacidadesPlan() {
                 id: row.dataset.id || crearIdComercialPlan(levelField('nombre')?.value, 'nivel'),
                 nombre: levelField('nombre')?.value.trim() || '',
                 cantidad: Number(levelField('cantidad')?.value),
-                precio: Number(levelField('precio')?.value),
+                precio: Number(levelField('precio')?.value || 0),
+                precio_configurado: (levelField('precio')?.value || '').trim() !== '',
                 activo: levelField('activo')?.checked === true
             };
         });
@@ -6068,7 +6070,7 @@ function renderizarCapacidadesPlan(items = []) {
             row.innerHTML = `
                 <div><label>Nombre del nivel</label><input class="form-control" data-level-field="nombre" maxlength="80" value="${escapeHtml(level?.nombre || '')}" placeholder="Ej.: Hasta 20"></div>
                 <div><label>Cantidad</label><input class="form-control" data-level-field="cantidad" type="number" min="1" max="1000000" step="1" value="${Number.isSafeInteger(Number(level?.cantidad)) ? Number(level.cantidad) : 1}"></div>
-                <div><label>Precio mensual (CUP)</label><input class="form-control" data-level-field="precio" type="number" min="0" max="100000000" step="0.01" value="${Number.isFinite(Number(level?.precio)) ? Number(level.precio) : 0}"></div>
+                <div><label>Precio mensual (CUP)</label><input class="form-control" data-level-field="precio" type="number" min="0" max="100000000" step="0.01" value="${level?.precio_configurado === false ? '' : (Number.isFinite(Number(level?.precio)) ? Number(level.precio) : 0)}"></div>
                 <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-level-field="activo" ${level?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Activo</label></div>
                 <button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarNivelCapacidadPlan(this)" aria-label="Eliminar nivel"><i class="fas fa-times"></i></button>`;
             levelsContainer.appendChild(row);
@@ -6122,7 +6124,8 @@ function leerServiciosPlan() {
             id: card.dataset.id || crearIdComercialPlan(field('nombre')?.value, 'servicio'),
             nombre: field('nombre')?.value.trim() || '',
             descripcion: field('descripcion')?.value.trim() || '',
-            precio: Number(field('precio')?.value),
+            precio: Number(field('precio')?.value || 0),
+            precio_configurado: (field('precio')?.value || '').trim() !== '',
             activo: field('activo')?.checked === true,
             feature_key: field('feature_key')?.value || null,
             ...(modalidades.length === 2 ? {} : { modalidades })
@@ -6151,7 +6154,7 @@ function renderizarServiciosPlan(items = []) {
             <div class="plan-editor-item-head"><strong>Servicio ${index + 1}</strong><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarServicioPlan(this)" aria-label="Eliminar servicio"><i class="fas fa-trash"></i></button></div>
             <div class="row g-2">
                 <div class="col-md-7"><label>Nombre</label><input class="form-control" data-service-field="nombre" maxlength="80" value="${escapeHtml(item?.nombre || '')}" placeholder="Ej.: Agente WhatsApp"></div>
-                <div class="col-md-5"><label>Precio mensual (CUP)</label><input class="form-control" data-service-field="precio" type="number" min="0" max="100000000" step="0.01" value="${Number.isFinite(Number(item?.precio)) ? Number(item.precio) : 0}"></div>
+                <div class="col-md-5"><label>Precio mensual (CUP)</label><input class="form-control" data-service-field="precio" type="number" min="0" max="100000000" step="0.01" value="${item?.precio_configurado === false ? '' : (Number.isFinite(Number(item?.precio)) ? Number(item.precio) : 0)}"></div>
                 <div class="col-12"><label>Descripción</label><textarea class="form-control" data-service-field="descripcion" maxlength="500" rows="2" placeholder="Qué incluye este servicio">${escapeHtml(item?.descripcion || '')}</textarea></div>
                 <div class="col-md-6"><label>Permiso técnico que habilita</label><select class="form-select" data-service-field="feature_key"><option value="" ${!item?.feature_key ? 'selected' : ''}>Servicio comercial sin permiso técnico</option><option value="pos" ${item?.feature_key === 'pos' ? 'selected' : ''}>Punto de venta (POS)</option><option value="whatsapp_agent" ${item?.feature_key === 'whatsapp_agent' ? 'selected' : ''}>Agente WhatsApp</option></select></div>
                 <div class="col-md-6"><label>Modalidades disponibles</label><div class="d-flex flex-wrap gap-3 pt-2"><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="tienda" ${modalities.includes('tienda') ? 'checked' : ''}> <span class="form-check-label small">Ventas</span></label><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="reserva" ${modalities.includes('reserva') ? 'checked' : ''}> <span class="form-check-label small">Reservas</span></label></div></div>
@@ -6174,6 +6177,39 @@ function eliminarServicioPlan(button) {
     const items = leerServiciosPlan();
     items.splice(Number(card.dataset.serviceIndex), 1);
     renderizarServiciosPlan(items);
+}
+
+function cargarCatalogoBaseNP() {
+    const capacidadesBase = [
+        { id: 'productos_publicados', nombre: 'Productos publicados', descripcion: 'Límite de productos que la tienda puede mantener publicados.', niveles: [{ id: 'productos_5', nombre: 'Hasta 5 productos adicionales', cantidad: 5 }] },
+        { id: 'imagenes_catalogo', nombre: 'Imágenes del catálogo', descripcion: 'Cantidad de imágenes adicionales permitidas en el catálogo.', niveles: [{ id: 'imagenes_1', nombre: '1 imagen adicional', cantidad: 1 }] },
+        { id: 'usuarios_gestores', nombre: 'Usuarios gestores', descripcion: 'Cantidad de usuarios adicionales con acceso de gestión.', niveles: [{ id: 'gestores_1', nombre: '1 usuario gestor', cantidad: 1 }] },
+        { id: 'reservas_mensuales', nombre: 'Reservas mensuales', descripcion: 'Capacidad mensual de solicitudes de reserva.', niveles: [{ id: 'reservas_1', nombre: '1 reserva adicional', cantidad: 1 }] }
+    ];
+    const serviciosBase = [
+        { id: 'pos', nombre: 'Punto de venta (POS/IPV)', descripcion: 'Módulo de ventas presenciales, caja e inventario. Su disponibilidad operativa debe validarse antes de publicarlo.', feature_key: 'pos', modalidades: ['tienda'] },
+        { id: 'agente_ia_whatsapp', nombre: 'Agente de IA para WhatsApp', descripcion: 'Atención automatizada mediante agente conectado a WhatsApp. Pendiente de habilitación operativa.', feature_key: 'whatsapp_agent', modalidades: ['tienda', 'reserva'] },
+        { id: 'modo_gestor', nombre: 'Modo Gestor', descripcion: 'Acceso delegado para gestionar el negocio. Pendiente de completar permisos y control de acceso.', feature_key: null, modalidades: ['tienda', 'reserva'] },
+        { id: 'soporte_administrativo', nombre: 'Soporte administrativo', descripcion: 'Servicio de asistencia y acompañamiento administrativo.', feature_key: null, modalidades: ['tienda', 'reserva'] }
+    ];
+    const capacidadesActuales = leerCapacidadesPlan();
+    const serviciosActuales = leerServiciosPlan();
+    const idsCapacidad = new Set(capacidadesActuales.map(item => item.id));
+    const idsServicio = new Set(serviciosActuales.map(item => item.id));
+    const nuevasCapacidades = capacidadesBase.filter(item => !idsCapacidad.has(item.id)).map(item => ({
+        ...item, activo: false,
+        niveles: item.niveles.map(level => ({ ...level, precio: 0, precio_configurado: false, activo: false }))
+    }));
+    const nuevosServicios = serviciosBase.filter(item => !idsServicio.has(item.id)).map(item => ({
+        ...item, precio: 0, precio_configurado: false, activo: false
+    }));
+    if (!nuevasCapacidades.length && !nuevosServicios.length) {
+        showToast('El catálogo base ya está cargado. No se modificó ninguna configuración.', 'info');
+        return;
+    }
+    renderizarCapacidadesPlan([...capacidadesActuales, ...nuevasCapacidades]);
+    renderizarServiciosPlan([...serviciosActuales, ...nuevosServicios]);
+    showToast(`Catálogo cargado: ${nuevasCapacidades.length} capacidades y ${nuevosServicios.length} servicios. Todos están desactivados y sin precio.`, 'success');
 }
 
 function normalizarIdsComerciales(items, label) {
@@ -6285,10 +6321,12 @@ async function guardarPlan(accionPublicacion = 'borrador') {
         !Array.isArray(item.niveles) || item.niveles.length < 1 || item.niveles.length > 20 ||
         item.niveles.some(level => !level.nombre || level.nombre.length > 80 ||
             !Number.isSafeInteger(level.cantidad) || level.cantidad < 1 || level.cantidad > 1000000 ||
-            !Number.isFinite(level.precio) || level.precio < 0 || level.precio > 100000000));
+            !Number.isFinite(level.precio) || level.precio < 0 || level.precio > 100000000 ||
+            (item.activo && level.activo && level.precio_configurado !== true)));
     const invalidServices = servicios.length > 50 || servicios.some(item =>
         !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
         !Number.isFinite(item.precio) || item.precio < 0 || item.precio > 100000000 ||
+        (item.activo && item.precio_configurado !== true) ||
         (Array.isArray(item.modalidades) && item.modalidades.length === 0));
     if (invalidCapabilities) {
         showToast('Revisa las capacidades: cada una necesita nombre y al menos un nivel válido con cantidad y precio.', 'error');
