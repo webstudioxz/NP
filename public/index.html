@@ -304,8 +304,6 @@
                         <h4>Selecciona un plan</h4><p>Sus funciones y condiciones aparecerán aquí.</p>
                     </div>
                     <div class="plan-config-section">
-                        <div class="plan-addons-heading"><div><h4>Funciones adicionales</h4><p>Activa solo lo que necesitas. La descripción indica qué habilita y qué no incluye el plan si no lo contratas.</p></div><span>OPCIONAL</span></div>
-                        <div id="planAddonsList" class="plan-addons-list"><p class="text-muted small">Selecciona un plan para consultar sus complementos.</p></div>
                         <div class="plan-config-subsection mt-4"><div class="plan-config-subheading"><div><h5>Capacidades</h5><p>Ajusta las cantidades que necesita tu negocio.</p></div><span>POR NIVEL</span></div><div id="planCapabilitiesList" class="plan-addons-list"></div></div>
                         <div class="plan-config-subsection mt-4"><div class="plan-config-subheading"><div><h5>Servicios opcionales</h5><p>Activa únicamente los servicios que quieras contratar.</p></div><span>INDEPENDIENTES</span></div><div id="planServicesList" class="plan-addons-list"></div></div>
                     </div>
@@ -1173,7 +1171,7 @@
             const modalityButtons = document.querySelectorAll('.plan-modality-option');
             modalityButtons.forEach(button => button.classList.toggle('active', button.dataset.modality === planModalidadSeleccionada));
             renderizarDetallePlanSeleccionado();
-            renderizarComplementosPublicos();
+            renderizarCapacidadesYServiciosPublicos();
             renderizarResumenPlan();
         }
 
@@ -1191,24 +1189,7 @@
 
             const features = document.createElement('ul');
             const characteristics = Array.isArray(plan.caracteristicas) ? plan.caracteristicas : [];
-            const configured = plan.features && typeof plan.features === 'object' && !Array.isArray(plan.features) ? plan.features : {};
-            const selectedAddons = obtenerComplementosActivosPlan(plan).filter(item => planComplementosSeleccionados.has(item.id));
-            const selectedServices = obtenerServiciosActivosPlan(plan).filter(item => planServiciosSeleccionados.has(item.id));
-            const hasFeature = (key, legacyIds) => configured[key] === true ||
-                [...selectedAddons, ...selectedServices].some(item =>
-                    item.feature_key === key || (item.feature_key === undefined && legacyIds.includes(item.id))
-                );
-            const posEnabled = hasFeature('pos', ['pos', 'punto_de_venta']);
-            const whatsappEnabled = hasFeature('whatsapp_agent', ['whatsapp_agent', 'agente_whatsapp']);
-            const featureRows = [
-                ...characteristics.map(value => ({ text: value, included: true })),
-                { text: posEnabled
-                    ? 'Punto de Venta (POS): habilitado en esta configuración para registrar ventas presenciales.'
-                    : 'Sin Punto de Venta: no incluye caja ni registro integrado de ventas presenciales.', included: posEnabled },
-                { text: whatsappEnabled
-                    ? 'Agente WhatsApp: habilitado en esta configuración para automatizar la atención.'
-                    : 'Sin Agente WhatsApp: la atención por WhatsApp se gestiona manualmente.', included: whatsappEnabled }
-            ];
+            const featureRows = characteristics.map(value => ({ text: value, included: true }));
             featureRows.forEach(row => {
                 const li = document.createElement('li');
                 const icon = document.createElement('i');
@@ -1220,57 +1201,9 @@
             container.appendChild(features);
         }
 
-        function renderizarComplementosPublicos() {
-            const container = document.getElementById('planAddonsList');
+        function renderizarCapacidadesYServiciosPublicos() {
             const plan = obtenerPlanConfigurado();
-            if (!container || !plan) return;
-            container.replaceChildren();
-            const addons = obtenerComplementosActivosPlan(plan);
-            if (!addons.length) {
-                const empty = document.createElement('p');
-                empty.className = 'text-muted small mb-0';
-                empty.textContent = 'Este plan no tiene complementos opcionales publicados actualmente.';
-                container.appendChild(empty);
-                planComplementosSeleccionados.clear();
-            }
-
-            const validIds = new Set(addons.map(item => item.id));
-            planComplementosSeleccionados = new Set([...planComplementosSeleccionados].filter(id => validIds.has(id)));
-            addons.forEach(addon => {
-                const row = document.createElement('div');
-                row.className = 'plan-addon-option';
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.id = 'planAddon_' + addon.id;
-                checkbox.checked = planComplementosSeleccionados.has(addon.id);
-                checkbox.addEventListener('change', () => {
-                    if (checkbox.checked) planComplementosSeleccionados.add(addon.id);
-                    else planComplementosSeleccionados.delete(addon.id);
-                    renderizarResumenPlan();
-                });
-                const label = document.createElement('label');
-                label.htmlFor = checkbox.id;
-                const name = document.createElement('strong');
-                name.textContent = addon.nombre || 'Complemento';
-                const feature = document.createElement('small');
-                feature.className = 'plan-addon-feature';
-                feature.textContent = addon.feature_key === 'pos'
-                    ? 'Habilita Punto de Venta (POS)'
-                    : addon.feature_key === 'whatsapp_agent'
-                        ? 'Habilita el Agente WhatsApp'
-                        : '';
-                const description = document.createElement('small');
-                description.textContent = addon.descripcion || 'Función adicional disponible para este plan.';
-                label.append(name);
-                if (feature.textContent) label.appendChild(feature);
-                label.appendChild(description);
-                const price = document.createElement('span');
-                price.className = 'plan-addon-price';
-                price.textContent = formatearPrecioPlan(addon.precio) + ' / mes';
-                row.append(checkbox, label, price);
-                container.appendChild(row);
-            });
-
+            if (!plan) return;
             const capabilitiesContainer = document.getElementById('planCapabilitiesList');
             const capabilities = obtenerCapacidadesActivasPlan(plan);
             const validCapabilityIds = new Set(capabilities.map(item => item.id));
@@ -1378,8 +1311,6 @@
 
             const base = obtenerPrecioBasePlanPublico(plan);
             const baseConfigurada = Number.isFinite(base) && base >= 0;
-            const addons = obtenerComplementosActivosPlan(plan).filter(item => planComplementosSeleccionados.has(item.id));
-            const addonsTotal = addons.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             const capabilities = obtenerCapacidadesActivasPlan(plan).flatMap(capability => {
                 const level = capability.niveles.find(item => item.id === planCapacidadesSeleccionadas[capability.id] && item.activo === true);
                 return level ? [{ nombre: capability.nombre + ' · ' + level.nombre, precio: level.precio }] : [];
@@ -1387,28 +1318,17 @@
             const services = obtenerServiciosActivosPlan(plan).filter(item => planServiciosSeleccionados.has(item.id));
             const modularTotal = capabilities.reduce((sum, item) => sum + Number(item.precio || 0), 0) +
                 services.reduce((sum, item) => sum + Number(item.precio || 0), 0);
-            const monthly = baseConfigurada ? base + addonsTotal + modularTotal : null;
+            const monthly = baseConfigurada ? base + modularTotal : null;
             const isFree = monthly === 0;
             name.textContent = plan.id === 'prueba' ? 'Gratis' : (plan.nombre || plan.id);
             modality.textContent = planModalidadSeleccionada === 'reserva' ? 'Sistema de reservas' : 'Tienda de ventas';
             baseNode.textContent = baseConfigurada ? formatearPrecioPlan(base) : 'Pendiente de configuración';
             addonsNode.replaceChildren();
-            if (!addons.length && capabilities.length === 0 && services.length === 0) {
+            if (capabilities.length === 0 && services.length === 0) {
                 const empty = document.createElement('span');
                 empty.className = 'plan-summary-muted';
-                empty.textContent = 'Sin funciones adicionales';
+                empty.textContent = 'Sin capacidades ni servicios adicionales';
                 addonsNode.appendChild(empty);
-            } else {
-                addons.forEach(addon => {
-                    const line = document.createElement('div');
-                    line.className = 'plan-summary-addon-line';
-                    const label = document.createElement('span');
-                    label.textContent = addon.nombre;
-                    const value = document.createElement('strong');
-                    value.textContent = formatearPrecioPlan(addon.precio);
-                    line.append(label, value);
-                    addonsNode.appendChild(line);
-                });
             }
 
             [...capabilities, ...services].forEach(item => {
@@ -1499,15 +1419,12 @@
             }
             planElegido = planData.id;
             planPrecioBaseMensual = obtenerPrecioBasePlanPublico(planData, planModalidadSeleccionada);
-            const complementosContratados = obtenerComplementosActivosPlan(planData)
-                .filter(item => planComplementosSeleccionados.has(item.id));
             const capacidadesContratadas = obtenerCapacidadesActivasPlan(planData).flatMap(capability => {
                 const level = capability.niveles.find(item => item.id === planCapacidadesSeleccionadas[capability.id] && item.activo === true);
                 return level ? [level] : [];
             });
             const serviciosContratados = obtenerServiciosActivosPlan(planData).filter(item => planServiciosSeleccionados.has(item.id));
             planPrecioMensual = planPrecioBaseMensual +
-                complementosContratados.reduce((sum, item) => sum + Number(item.precio || 0), 0) +
                 capacidadesContratadas.reduce((sum, item) => sum + Number(item.precio || 0), 0) +
                 serviciosContratados.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             planTexto = (planData.id === 'prueba' ? 'Gratis' : (planData.nombre || planData.id)) +
@@ -1624,7 +1541,7 @@
                     body: JSON.stringify({
                         nombre, telefono, plan: planElegido, meses,
                         modalidad: planModalidadSeleccionada,
-                        complemento_ids: [...planComplementosSeleccionados],
+                        complemento_ids: [],
                         seleccion_comercial: { capacidades: { ...planCapacidadesSeleccionadas }, servicios: [...planServiciosSeleccionados] },
                         _website_url: document.getElementById('honeypotPago')?.value || '',
                         _form_ts: document.getElementById('formTsPago')?.value || Date.now()
@@ -1639,7 +1556,7 @@
                     pagoDataTemporal = {
                         plan: planElegido,
                         modalidad: planModalidadSeleccionada,
-                        complemento_ids: [...planComplementosSeleccionados],
+                        complemento_ids: [],
                         seleccion_comercial: { capacidades: { ...planCapacidadesSeleccionadas }, servicios: [...planServiciosSeleccionados] },
                         meses: planMesesSeleccionados,
                         codigo: codigoPago,

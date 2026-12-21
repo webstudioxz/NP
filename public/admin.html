@@ -2666,8 +2666,6 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                             <div class="col-md-6"><label class="form-label" for="planPrecioVentas">Precio base · Tienda de ventas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioVentas" min="0" max="100000000" step="0.01" placeholder="Introduce el precio"></div>
                             <div class="col-md-6"><label class="form-label" for="planPrecioReservas">Precio base · Sistema de reservas (CUP/mes)</label><input type="number" class="form-control" id="planPrecioReservas" min="0" max="100000000" step="0.01" placeholder="Introduce el precio"></div>
                         </div>
-                        <div class="plan-editor-subheading"><div><strong>Complementos opcionales</strong><small>Funciones con precio mensual independiente.</small></div><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarComplementoPlan()"><i class="fas fa-plus me-1"></i> Añadir complemento</button></div>
-                        <div id="planComplementosList" class="d-grid gap-2"></div>
                     </section>
                     <section class="plan-editor-section" id="plan-editor-capacities">
                         <div class="plan-editor-section-heading"><span>03</span><div><h6>Capacidades y límites</h6><p>Define cada capacidad y sus niveles de cantidad y precio mensual.</p></div></div>
@@ -2686,8 +2684,6 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                         <div class="plan-editor-switch-grid">
                             <label class="plan-editor-switch"><input class="form-check-input" type="checkbox" id="planRequierePago"><span><strong>Requiere pago</strong><small>El cliente debe completar el proceso de contratación.</small></span></label>
                             <label class="plan-editor-switch"><input class="form-check-input" type="checkbox" id="planActivo" checked><span><strong>Plan activo</strong><small>Puede ofrecerse si su publicación está habilitada.</small></span></label>
-                            <label class="plan-editor-switch"><input class="form-check-input" type="checkbox" id="planFeatureWhatsappAgent"><span><strong>Agente WhatsApp incluido</strong><small>Permiso incluido en el precio base del plan.</small></span></label>
-                            <label class="plan-editor-switch"><input class="form-check-input" type="checkbox" id="planFeaturePos"><span><strong>Punto de venta (POS) incluido</strong><small>Permiso incluido en el precio base del plan.</small></span></label>
                         </div>
                         <div class="row g-3 mt-1">
                             <div class="col-md-6"><label class="form-label" for="planEstadoPublicacion">Estado de publicación</label><select class="form-select" id="planEstadoPublicacion"><option value="borrador">Borrador</option><option value="publicado">Publicado</option><option value="archivado">Archivado</option></select></div>
@@ -5931,78 +5927,7 @@ function obtenerCondicionesComercialesPlan(plan) {
         condiciones,
         preciosVentas: precios.tienda !== null && precios.tienda !== undefined && Number.isFinite(Number(precios.tienda)) ? Number(precios.tienda) : precioAnterior,
         preciosReservas: precios.reserva !== null && precios.reserva !== undefined && Number.isFinite(Number(precios.reserva)) ? Number(precios.reserva) : precioAnterior,
-        complementos: Array.isArray(condiciones.complementos) ? condiciones.complementos : []
     };
-}
-
-function renderizarComplementosPlan(complementos = []) {
-    const cont = document.getElementById('planComplementosList');
-    if (!cont) return;
-    cont.replaceChildren();
-    if (!complementos.length) {
-        const empty = document.createElement('p');
-        empty.className = 'text-muted small border rounded-2 p-3 mb-0';
-        empty.textContent = 'No hay complementos. Puedes añadir funciones opcionales con precio independiente.';
-        cont.appendChild(empty);
-        return;
-    }
-    complementos.forEach((item, index) => {
-        const row = document.createElement('div');
-        row.className = 'border rounded-3 p-3';
-        row.dataset.index = String(index);
-        row.dataset.id = String(item?.id || '');
-        const inferredFeature = item && Object.prototype.hasOwnProperty.call(item, 'feature_key')
-            ? (item.feature_key || '')
-            : (['pos', 'punto_de_venta'].includes(item?.id) ? 'pos' :
-                ['whatsapp_agent', 'agente_whatsapp'].includes(item?.id) ? 'whatsapp_agent' : '');
-        row.innerHTML = `
-            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                <strong class="small">Complemento ${index + 1}</strong>
-                <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Eliminar complemento ${index + 1}" onclick="eliminarComplementoPlan(this)"><i class="fas fa-trash"></i></button>
-            </div>
-            <div class="row g-2">
-                <div class="col-md-7"><label class="form-label small">Nombre</label><input class="form-control form-control-sm" data-field="nombre" maxlength="80" value="${escapeHtml(item?.nombre || '')}" placeholder="Ej.: Agente WhatsApp"></div>
-                <div class="col-md-5"><label class="form-label small">Precio (CUP)</label><input class="form-control form-control-sm" data-field="precio" type="number" min="0" max="100000000" step="0.01" value="${Number.isFinite(Number(item?.precio)) ? Number(item.precio) : 0}"></div>
-                <div class="col-md-6"><label class="form-label small">Función que habilita</label><select class="form-select form-select-sm" data-field="feature_key">
-                    <option value="" ${!inferredFeature ? 'selected' : ''}>Sin permiso técnico</option>
-                    <option value="pos" ${inferredFeature === 'pos' ? 'selected' : ''}>Punto de Venta (POS)</option>
-                    <option value="whatsapp_agent" ${inferredFeature === 'whatsapp_agent' ? 'selected' : ''}>Agente WhatsApp</option>
-                </select></div>
-                <div class="col-12"><label class="form-label small">Qué activa y qué se pierde si no se contrata</label><textarea class="form-control form-control-sm" data-field="descripcion" maxlength="500" rows="2" placeholder="Explica qué función habilita y qué no estará disponible sin contratarla">${escapeHtml(item?.descripcion || '')}</textarea></div>
-                <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible para contratar</label></div></div>
-            </div>`;
-        cont.appendChild(row);
-    });
-}
-
-function agregarComplementoPlan() {
-    const actual = leerComplementosPlan();
-    actual.push({ id: '', nombre: '', descripcion: '', precio: 0, activo: true, feature_key: null });
-    renderizarComplementosPlan(actual);
-}
-
-function eliminarComplementoPlan(button) {
-    const row = button?.closest('[data-index]');
-    if (!row) return;
-    const actual = leerComplementosPlan();
-    actual.splice(Number(row.dataset.index), 1);
-    renderizarComplementosPlan(actual);
-}
-
-function leerComplementosPlan() {
-    const cont = document.getElementById('planComplementosList');
-    if (!cont) return [];
-    return [...cont.querySelectorAll('[data-index]')].map(row => {
-        const value = field => row.querySelector(`[data-field="${field}"]`);
-        return {
-            id: row.dataset.id || '',
-            nombre: value('nombre')?.value.trim() || '',
-            descripcion: value('descripcion')?.value.trim() || '',
-            precio: Number(value('precio')?.value),
-            activo: value('activo')?.checked === true,
-            feature_key: value('feature_key')?.value || null
-        };
-    });
 }
 
 function crearIdComercialPlan(value, fallback = 'elemento') {
@@ -6151,7 +6076,7 @@ function renderizarServiciosPlan(items = []) {
         card.dataset.serviceIndex = String(index);
         card.dataset.id = String(item?.id || '');
         const modalities = Array.isArray(item?.modalidades) ? item.modalidades : ['tienda', 'reserva'];
-        const operationalState = item?.estado_operativo || (item?.feature_key ? 'no_implementado' : 'operativo');
+        const operationalState = item?.estado_operativo || (item?.feature_key || ['pos', 'punto_de_venta', 'whatsapp_agent', 'agente_whatsapp', 'modo_gestor'].includes(item?.id) ? 'no_implementado' : 'operativo');
         card.innerHTML = `
             <div class="plan-editor-item-head"><strong>Servicio ${index + 1}</strong><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarServicioPlan(this)" aria-label="Eliminar servicio"><i class="fas fa-trash"></i></button></div>
             <div class="row g-2">
@@ -6240,13 +6165,10 @@ function resetPlanEditor() {
     document.getElementById('planOrden').value = 100;
     document.getElementById('planEstadoPublicacion').value = 'borrador';
     document.getElementById('planCaract').value = '';
-    document.getElementById('planFeatureWhatsappAgent').checked = false;
-    document.getElementById('planFeaturePos').checked = false;
     document.getElementById('planFeaturesJson').value = '{}';
     document.getElementById('planCondiciones').value = '{}';
     renderizarCapacidadesPlan([]);
     renderizarServiciosPlan([]);
-    renderizarComplementosPlan([]);
     document.getElementById('planRequierePago').checked = false;
     document.getElementById('planActivo').checked = true;
 }
@@ -6274,8 +6196,6 @@ function editarPlan(encodedId) {
     document.getElementById('planOrden').value = p.id === 'prueba' ? 0 : Number(p.orden ?? 100);
     document.getElementById('planEstadoPublicacion').value = p.estado_publicacion || 'publicado';
     document.getElementById('planCaract').value = (Array.isArray(p.caracteristicas) ? p.caracteristicas : []).join('\n');
-    document.getElementById('planFeatureWhatsappAgent').checked = p.features?.whatsapp_agent === true;
-    document.getElementById('planFeaturePos').checked = p.features?.pos === true;
     document.getElementById('planFeaturesJson').value = JSON.stringify(p.features || {}, null, 2);
     const comercial = obtenerCondicionesComercialesPlan(p);
     document.getElementById('planCondiciones').value = JSON.stringify(comercial.condiciones);
@@ -6283,7 +6203,6 @@ function editarPlan(encodedId) {
     renderizarServiciosPlan(comercial.condiciones.servicios || []);
     document.getElementById('planPrecioVentas').value = comercial.preciosVentas ?? '';
     document.getElementById('planPrecioReservas').value = comercial.preciosReservas ?? '';
-    renderizarComplementosPlan(comercial.complementos);
     document.getElementById('planRequierePago').checked = p.requiere_pago === true;
     document.getElementById('planActivo').checked = p.activo !== false;
     document.getElementById('planModalTitle').innerText = 'Editar plan: ' + (p.nombre || p.id);
@@ -6318,7 +6237,6 @@ async function guardarPlan(accionPublicacion = 'borrador') {
     const precioReservasRaw = document.getElementById('planPrecioReservas').value.trim();
     const precioVentas = Number(precioVentasRaw);
     const precioReservas = Number(precioReservasRaw);
-    const complementos = leerComplementosPlan();
     const invalidCapabilities = capacidades.length > 20 || capacidades.some(item =>
         !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
         !Array.isArray(item.niveles) || item.niveles.length < 1 || item.niveles.length > 20 ||
@@ -6344,31 +6262,13 @@ async function guardarPlan(accionPublicacion = 'borrador') {
         showToast('Configura explícitamente los precios base de ventas y reservas (pueden ser 0).', 'error');
         return;
     }
-    if (complementos.length > 50 || complementos.some(item =>
-        !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
-        !Number.isFinite(item.precio) || item.precio < 0 || item.precio > 100000000)) {
-        showToast('Revisa los complementos: nombre, descripción y precio son obligatorios y deben ser válidos.', 'error');
-        return;
-    }
-    const usedAddonIds = new Set();
-    for (const item of complementos) {
-        const baseId = (item.id || item.nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60) || 'complemento';
-        let candidate = baseId;
-        let suffix = 2;
-        while (usedAddonIds.has(candidate)) candidate = `${baseId}_${suffix++}`;
-        item.id = candidate;
-        usedAddonIds.add(candidate);
-    }
     condiciones.precios_base = {
         ...(condiciones.precios_base && typeof condiciones.precios_base === 'object' && !Array.isArray(condiciones.precios_base) ? condiciones.precios_base : {}),
         tienda: precioVentas,
         reserva: precioReservas
     };
-    condiciones.complementos = complementos;
     condiciones.capacidades = capacidades;
     condiciones.servicios = servicios;
-    features.whatsapp_agent = document.getElementById('planFeatureWhatsappAgent').checked;
-    features.pos = document.getElementById('planFeaturePos').checked;
     const payload = {
         nombre: document.getElementById('planNombre').value.trim() || id,
         descripcion: document.getElementById('planDescripcion').value.trim(),

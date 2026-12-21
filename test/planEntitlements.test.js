@@ -124,3 +124,28 @@ test('una función incluida explícitamente en un plan gratuito permanece dispon
     assert.equal(result.features.pos, true);
     assert.equal(result.features.whatsapp_agent, false);
 });
+
+
+test('una contratación modular no hereda los interruptores históricos del plan', async () => {
+    const store = {
+        ...activeStore,
+        suscripcion_snapshot: { sistema_comercial: 'modular', total_mensual: 2500, modulos: [], capacidades: [], servicios: [] }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, premiumPlan), 'demo-store');
+    assert.equal(result.features.pos, false);
+    assert.equal(result.features.whatsapp_agent, false);
+});
+
+test('una contratación modular habilita solo los servicios seleccionados', async () => {
+    const store = {
+        ...activeStore,
+        suscripcion_snapshot: {
+            sistema_comercial: 'modular', total_mensual: 2700,
+            modulos: [{ id: 'asistente', feature_key: 'whatsapp_agent', precio_mensual: 200 }],
+            capacidades: [], servicios: [{ id: 'asistente', feature_key: 'whatsapp_agent' }]
+        }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, premiumPlan), 'demo-store');
+    assert.equal(result.features.pos, false);
+    assert.equal(result.features.whatsapp_agent, true);
+});

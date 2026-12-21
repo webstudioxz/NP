@@ -81,7 +81,7 @@ test('el catálogo público expone capacidades y servicios activos sin datos int
       dato_interno: 'oculto'
     }],
     servicios: [
-      { id: 'agente', nombre: 'Agente', descripcion: 'WhatsApp', precio: 250, activo: true, feature_key: 'whatsapp_agent' },
+      { id: 'agente', nombre: 'Agente', descripcion: 'WhatsApp', precio: 250, activo: true, estado_operativo: 'operativo', feature_key: 'whatsapp_agent' },
       { id: 'apagado', nombre: 'Desactivado', descripcion: 'No mostrar', precio: 1, activo: false }
     ]
   });
@@ -261,7 +261,7 @@ test('calcula capacidades y servicios opcionales sin imponer dependencia entre P
       }],
       servicios: [
         { id: 'pos', nombre: 'POS', descripcion: 'Punto de venta', precio: 250, activo: true, feature_key: 'pos' },
-        { id: 'asistente', nombre: 'Asistente', descripcion: 'Atención', precio: 300, activo: true, feature_key: 'whatsapp_agent' },
+        { id: 'asistente', nombre: 'Asistente', descripcion: 'Atención', precio: 300, activo: true, estado_operativo: 'operativo', feature_key: 'whatsapp_agent' },
         { id: 'gestor', nombre: 'Modo Gestor', descripcion: 'Gestión', precio: 150, activo: true }
       ]
     }
@@ -285,6 +285,15 @@ test('el catálogo público oculta servicios en mantenimiento o no implementados
     { id: 'pendiente', nombre: 'Pendiente', descripcion: 'No listo', precio: 100, activo: true, estado_operativo: 'no_implementado' }
   ] });
   assert.deepEqual(result.servicios.map(item => item.id), ['activo']);
+});
+
+test('no publica módulos técnicos históricos sin estado operativo explícito', () => {
+  const result = getPublicPlanCommercialConditions({ servicios: [
+    { id: 'agente_ia_whatsapp', nombre: 'Agente', descripcion: 'WhatsApp', precio: 100, activo: true, feature_key: 'whatsapp_agent' },
+    { id: 'modo_gestor', nombre: 'Gestor', descripcion: 'Gestión', precio: 100, activo: true },
+    { id: 'soporte', nombre: 'Soporte', descripcion: 'Ayuda', precio: 100, activo: true }
+  ] });
+  assert.deepEqual(result.servicios.map(item => item.id), ['soporte']);
 });
 
 test('rechaza estados operativos desconocidos en el catálogo', () => {

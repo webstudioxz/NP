@@ -2,8 +2,9 @@ const STORE_MODALITIES = Object.freeze(['tienda', 'reserva']);
 const SERVICE_OPERATIONAL_STATES = Object.freeze(['operativo', 'mantenimiento', 'no_implementado']);
 
 function isServiceOperational(service) {
-  // Compatibilidad: los servicios históricos sin estado explícito conservan su comportamiento.
-  return service?.estado_operativo === undefined || service.estado_operativo === 'operativo';
+  if (service?.estado_operativo !== undefined) return service.estado_operativo === 'operativo';
+  // Los módulos técnicos conocidos requieren habilitación operativa explícita.
+  return !service?.feature_key && !['pos', 'punto_de_venta', 'whatsapp_agent', 'agente_whatsapp', 'modo_gestor'].includes(service?.id);
 }
 
 function resolveAddonFeatureKey(item) {

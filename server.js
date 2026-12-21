@@ -1269,9 +1269,8 @@ app.post('/api/pagos/generar', async (req, res) => {
             return res.status(400).json({ success: false, error: 'El límite de productos del plan no es válido.' });
         }
 
-        const checkoutLegacy = calculatePlanCheckout(planData, modalidad, complementoIds, meses);
-        if (checkoutLegacy.error) {
-            return res.status(400).json({ success: false, error: checkoutLegacy.error });
+        if (usaConfiguracionModular && complementoIds.length) {
+            return res.status(400).json({ success: false, error: 'Las nuevas contrataciones deben utilizar únicamente capacidades y servicios del configurador modular.' });
         }
         const checkoutModular = usaConfiguracionModular
             ? calculateModularPlanCheckout(planData, modalidad, seleccionComercial, meses)
@@ -1279,16 +1278,14 @@ app.post('/api/pagos/generar', async (req, res) => {
         if (checkoutModular?.error) {
             return res.status(400).json({ success: false, error: checkoutModular.error });
         }
+        const checkoutLegacy = usaConfiguracionModular ? null : calculatePlanCheckout(planData, modalidad, complementoIds, meses);
+        if (checkoutLegacy?.error) {
+            return res.status(400).json({ success: false, error: checkoutLegacy.error });
+        }
         const checkout = usaConfiguracionModular ? {
-            precio_base_mensual: checkoutModular.precio_base_mensual,
-            complementos_mensuales: checkoutLegacy.complementos_mensuales,
-            capacidades_mensuales: checkoutModular.capacidades_mensuales,
-            servicios_mensuales: checkoutModular.servicios_mensuales,
-            total_mensual: checkoutModular.total_mensual + checkoutLegacy.complementos_mensuales,
-            total: (checkoutModular.total_mensual + checkoutLegacy.complementos_mensuales) * meses,
-            modulos: [...checkoutLegacy.modulos, ...checkoutModular.servicios],
-            capacidades: checkoutModular.capacidades,
-            servicios: checkoutModular.servicios
+            ...checkoutModular,
+            complementos_mensuales: 0,
+            modulos: [...checkoutModular.servicios]
         } : checkoutLegacy;
         if (!Number.isFinite(checkout.total_mensual) || checkout.total_mensual < 0 || checkout.total_mensual > 100000000 ||
             !Number.isFinite(checkout.total) || checkout.total < 0 || checkout.total > Number.MAX_SAFE_INTEGER) {
@@ -1312,11 +1309,12 @@ app.post('/api/pagos/generar', async (req, res) => {
         const configuracionSnapshot = {
             version: 2,
             origen: 'configurador_comercial',
+            sistema_comercial: usaConfiguracionModular ? 'modular' : 'legacy',
             plan_id: planData.id,
             max_productos_base: maxProductos,
             max_productos: limiteProductosContratado,
             modalidad,
-            complemento_ids: [...complementoIds],
+            complemento_ids: usaConfiguracionModular ? [] : [...complementoIds],
             modulos,
             precio_base_mensual: precioBaseMensual,
             complementos_mensuales: complementosMensuales,
@@ -1333,7 +1331,7 @@ app.post('/api/pagos/generar', async (req, res) => {
                 max_productos: planData.max_productos ?? null,
                 duracion_dias_catalogo: planData.duracion_dias ?? null,
                 caracteristicas: planData.caracteristicas ?? [],
-                permisos: planData.features && typeof planData.features === 'object' ? planData.features : {}
+                permisos: usaConfiguracionModular ? {} : (planData.features && typeof planData.features === 'object' ? planData.features : {})
             },
             duracion_meses: meses,
             moneda: 'CUP',
@@ -2454,22 +2452,21 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         let checkout = null;
         let checkoutModular = null;
         let esPago = Boolean(codigoPago);
-        if (!esPago && seleccion_comercial !== undefined) {
+        const usaConfiguracionModular = seleccion_comercial !== undefined;
+        if (!esPago && usaConfiguracionModular && complementoIds.length) {
+            return res.status(400).json({ success: false, error: 'Las nuevas contrataciones deben utilizar únicamente capacidades y servicios del configurador modular.' });
+        }
+        if (!esPago && usaConfiguracionModular) {
             checkoutModular = calculateModularPlanCheckout(selectedPlan, tipo, seleccion_comercial, 1);
             if (checkoutModular.error) return res.status(400).json({ success: false, error: checkoutModular.error });
         }
         if (!esPago) {
-            const checkoutLegacy = calculatePlanCheckout(selectedPlan, tipo, complementoIds, 1);
-            if (checkoutLegacy.error) return res.status(400).json({ success: false, error: checkoutLegacy.error });
-            checkout = checkoutModular ? {
-                ...checkoutLegacy,
-                capacidades: checkoutModular.capacidades,
-                servicios: checkoutModular.servicios,
-                capacidades_mensuales: checkoutModular.capacidades_mensuales,
-                servicios_mensuales: checkoutModular.servicios_mensuales,
-                modulos: [...checkoutLegacy.modulos, ...checkoutModular.servicios],
-                total_mensual: checkoutLegacy.total_mensual + checkoutModular.capacidades_mensuales + checkoutModular.servicios_mensuales,
-                total: checkoutLegacy.total + checkoutModular.capacidades_mensuales + checkoutModular.servicios_mensuales
+            const checkoutLegacy = usaConfiguracionModular ? null : calculatePlanCheckout(selectedPlan, tipo, complementoIds, 1);
+            if (checkoutLegacy?.error) return res.status(400).json({ success: false, error: checkoutLegacy.error });
+            checkout = usaConfiguracionModular ? {
+                ...checkoutModular,
+                complementos_mensuales: 0,
+                modulos: [...checkoutModular.servicios]
             } : checkoutLegacy;
             if (!Number.isFinite(checkout.total_mensual) || checkout.total_mensual < 0 || checkout.total_mensual > 100000000 ||
                 !Number.isFinite(checkout.total) || checkout.total < 0 || checkout.total > Number.MAX_SAFE_INTEGER) {
@@ -2491,7 +2488,14 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 .maybeSingle();
             if (paymentError) throw paymentError;
 
-            const ticketValidation = validatePaymentSnapshotForStore(payment, plan, tipo, complementoIds, maxProd, seleccion_comercial);
+            const ticketSnapshot = payment?.configuracion_snapshot;
+            const ticketEsModular = ticketSnapshot?.sistema_comercial === 'modular';
+            const ticketValidation = validatePaymentSnapshotForStore(
+                payment, plan, tipo,
+                ticketEsModular ? [] : complementoIds,
+                maxProd,
+                ticketEsModular ? seleccion_comercial : undefined
+            );
             if (ticketValidation.error) {
                 return res.status(400).json({ success: false, error: ticketValidation.error });
             }
@@ -2506,11 +2510,12 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             suscripcionSnapshot = {
                 version: 2,
                 origen: 'registro_gratuito',
+                sistema_comercial: usaConfiguracionModular ? 'modular' : 'legacy',
                 plan_id: selectedPlan.id,
                 max_productos_base: Number(selectedPlan.max_productos),
                 max_productos: maxProd,
                 modalidad: tipo,
-                complemento_ids: [...complementoIds],
+                complemento_ids: usaConfiguracionModular ? [] : [...complementoIds],
                 modulos: checkout.modulos,
                 precio_base_mensual: checkout.precio_base_mensual,
                 complementos_mensuales: checkout.complementos_mensuales,

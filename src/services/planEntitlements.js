@@ -57,7 +57,8 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     (Number.isFinite(Number(snapshot.total_mensual)) && Number(snapshot.total_mensual) > 0) ||
     modules.length > 0;
 
-  const configured = plan.features &&
+  const isModularContract = snapshot.sistema_comercial === 'modular';
+  const configured = !isModularContract && plan.features &&
     typeof plan.features === 'object' &&
     !Array.isArray(plan.features)
       ? plan.features
