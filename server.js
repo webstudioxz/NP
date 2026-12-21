@@ -2483,10 +2483,13 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 return res.status(400).json({ success: false, error: 'Genera primero el ticket de pago de esta configuración.' });
             }
             const { data: payment, error: paymentError } = await supabase.from('pagos_planes')
-                .select('id,codigo,plan,meses,total,estado,store_id,configuracion_snapshot')
+                .select('id,codigo,plan,meses,total,estado,store_id,owner_id,configuracion_snapshot')
                 .eq('codigo', codigoPago)
                 .maybeSingle();
             if (paymentError) throw paymentError;
+            if (payment?.owner_id && payment.owner_id !== user_id) {
+                return res.status(403).json({ success: false, error: 'Este ticket pertenece a otra cuenta.' });
+            }
 
             const ticketSnapshot = payment?.configuracion_snapshot;
             const ticketEsModular = ticketSnapshot?.sistema_comercial === 'modular';
@@ -2619,6 +2622,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 .update({ store_id: slug })
                 .eq('codigo', codigoPago)
                 .eq('estado', 'pendiente')
+                .or(`owner_id.is.null,owner_id.eq.${user_id}`)
                 .is('store_id', null)
                 .select('id')
                 .maybeSingle();
