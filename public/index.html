@@ -973,7 +973,7 @@
 
             // Si el usuario ya tiene sesión y ya creó su tienda, el pago ya no está pendiente
             try {
-                const res = await fetch(`/api/pagos/check/${encodeURIComponent(data.codigo)}`);
+                const res = await authenticatedApiFetch(`/api/pagos/check/${encodeURIComponent(data.codigo)}`);
                 if (!res.ok) { throw new Error('Respuesta no OK'); }
                 const status = await res.json();
 
@@ -1580,7 +1580,7 @@
             btn.disabled = true;
 
             try {
-                const res = await fetch('/api/pagos/generar', {
+                const res = await authenticatedApiFetch('/api/pagos/generar', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         nombre, telefono, plan: planElegido, meses,
