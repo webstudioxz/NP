@@ -1,4 +1,10 @@
 const STORE_MODALITIES = Object.freeze(['tienda', 'reserva']);
+const SERVICE_OPERATIONAL_STATES = Object.freeze(['operativo', 'mantenimiento', 'no_implementado']);
+
+function isServiceOperational(service) {
+  // Compatibilidad: los servicios históricos sin estado explícito conservan su comportamiento.
+  return service?.estado_operativo === undefined || service.estado_operativo === 'operativo';
+}
 
 function resolveAddonFeatureKey(item) {
   if (item?.feature_key !== undefined) return item.feature_key || null;
@@ -77,6 +83,7 @@ export function validatePlanCommercialConditions(conditions) {
           typeof service.descripcion !== 'string' || service.descripcion.length > 500 ||
           !Number.isFinite(service.precio) || service.precio < 0 || service.precio > 100000000 ||
           typeof service.activo !== 'boolean' ||
+          (service.estado_operativo !== undefined && !SERVICE_OPERATIONAL_STATES.includes(service.estado_operativo)) ||
           (service.feature_key !== undefined && service.feature_key !== null && !['pos', 'whatsapp_agent'].includes(service.feature_key)) ||
           (service.modalidades !== undefined && (!Array.isArray(service.modalidades) || service.modalidades.length === 0 || service.modalidades.some(value => !STORE_MODALITIES.includes(value))))) {
         return 'Hay un servicio con datos inválidos o identificadores repetidos.';
@@ -145,7 +152,7 @@ export function getPublicPlanCommercialConditions(conditions) {
       }))
     })).filter(item => item.niveles.length > 0),
     servicios: services.filter(item =>
-      item && item.activo === true &&
+      item && item.activo === true && isServiceOperational(item) &&
       typeof item.id === 'string' && /^[a-z0-9_-]{1,64}$/.test(item.id) &&
       typeof item.nombre === 'string' && item.nombre.trim() &&
       typeof item.descripcion === 'string' &&
@@ -154,7 +161,7 @@ export function getPublicPlanCommercialConditions(conditions) {
       (item.modalidades === undefined || (Array.isArray(item.modalidades) && item.modalidades.length > 0 && item.modalidades.every(value => STORE_MODALITIES.includes(value))))
     ).map(item => ({
       id: item.id, nombre: item.nombre, descripcion: item.descripcion,
-      precio: item.precio, activo: true, feature_key: item.feature_key || null,
+      precio: item.precio, activo: true, estado_operativo: item.estado_operativo || 'operativo', feature_key: item.feature_key || null,
       ...(Array.isArray(item.modalidades) ? { modalidades: [...item.modalidades] } : {})
     }))
   };
@@ -347,7 +354,7 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
 
   const serviceCatalog = Array.isArray(conditions.servicios) ? conditions.servicios : [];
   const services = selectedServiceIds.map(id => serviceCatalog.find(item =>
-    item.id === id && item.activo === true && (!Array.isArray(item.modalidades) || item.modalidades.includes(modality))
+    item.id === id && item.activo === true && isServiceOperational(item) && (!Array.isArray(item.modalidades) || item.modalidades.includes(modality))
   ));
   if (services.some(item => !item)) return { error: 'Uno de los servicios seleccionados ya no está disponible para esta modalidad.' };
 
@@ -380,6 +387,7 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
       nombre: item.nombre,
       descripcion: item.descripcion,
       precio_mensual: item.precio,
+      estado_operativo: item.estado_operativo || 'operativo',
       feature_key: item.feature_key || null
     }))
   };

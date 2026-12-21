@@ -91,7 +91,7 @@ test('el catálogo público expone capacidades y servicios activos sin datos int
   }]);
   assert.deepEqual(result.servicios, [{
     id: 'agente', nombre: 'Agente', descripcion: 'WhatsApp',
-    precio: 250, activo: true, feature_key: 'whatsapp_agent'
+    precio: 250, activo: true, estado_operativo: 'operativo', feature_key: 'whatsapp_agent'
   }]);
 });
 
@@ -278,12 +278,31 @@ test('calcula capacidades y servicios opcionales sin imponer dependencia entre P
   assert.deepEqual(result.servicios.map(item => item.id), ['asistente', 'gestor']);
 });
 
+test('el catálogo público oculta servicios en mantenimiento o no implementados', () => {
+  const result = getPublicPlanCommercialConditions({ servicios: [
+    { id: 'activo', nombre: 'Activo', descripcion: 'Disponible', precio: 100, activo: true, estado_operativo: 'operativo' },
+    { id: 'mantenimiento', nombre: 'Mantenimiento', descripcion: 'Pausado', precio: 100, activo: true, estado_operativo: 'mantenimiento' },
+    { id: 'pendiente', nombre: 'Pendiente', descripcion: 'No listo', precio: 100, activo: true, estado_operativo: 'no_implementado' }
+  ] });
+  assert.deepEqual(result.servicios.map(item => item.id), ['activo']);
+});
+
+test('rechaza estados operativos desconocidos en el catálogo', () => {
+  assert.match(validatePlanCommercialConditions({ servicios: [
+    { id: 'servicio', nombre: 'Servicio', descripcion: 'Prueba', precio: 100, activo: true, estado_operativo: 'inventado' }
+  ] }), /servicio con datos inválidos/i);
+});
+
 test('rechaza servicios inactivos y niveles de capacidad no disponibles', async () => {
   const { calculateModularPlanCheckout } = await import('../src/services/planCommercialConfig.js');
   const plan = { requiere_pago: true, precio: 500, condiciones_comerciales: {
     servicios: [{ id: 'pos', nombre: 'POS', descripcion: 'Caja', precio: 200, activo: false }]
   } };
   assert.match(calculateModularPlanCheckout(plan, 'tienda', { servicios: ['pos'] }, 1).error, /no está disponible/i);
+  const pendingPlan = { requiere_pago: true, precio: 500, condiciones_comerciales: {
+    servicios: [{ id: 'pos', nombre: 'POS', descripcion: 'Caja', precio: 200, activo: true, estado_operativo: 'no_implementado' }]
+  } };
+  assert.match(calculateModularPlanCheckout(pendingPlan, 'tienda', { servicios: ['pos'] }, 1).error, /no está disponible/i);
   assert.match(calculateModularPlanCheckout(plan, 'tienda', { capacidades: { usuarios: 'nivel_inexistente' } }, 1).error, /no está disponible/i);
 });
 

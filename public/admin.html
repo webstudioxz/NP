@@ -6128,6 +6128,7 @@ function leerServiciosPlan() {
             precio_configurado: (field('precio')?.value || '').trim() !== '',
             activo: field('activo')?.checked === true,
             feature_key: field('feature_key')?.value || null,
+            estado_operativo: field('estado_operativo')?.value || 'no_implementado',
             ...(modalidades.length === 2 ? {} : { modalidades })
         };
     });
@@ -6150,6 +6151,7 @@ function renderizarServiciosPlan(items = []) {
         card.dataset.serviceIndex = String(index);
         card.dataset.id = String(item?.id || '');
         const modalities = Array.isArray(item?.modalidades) ? item.modalidades : ['tienda', 'reserva'];
+        const operationalState = item?.estado_operativo || (item?.feature_key ? 'no_implementado' : 'operativo');
         card.innerHTML = `
             <div class="plan-editor-item-head"><strong>Servicio ${index + 1}</strong><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarServicioPlan(this)" aria-label="Eliminar servicio"><i class="fas fa-trash"></i></button></div>
             <div class="row g-2">
@@ -6158,7 +6160,8 @@ function renderizarServiciosPlan(items = []) {
                 <div class="col-12"><label>Descripción</label><textarea class="form-control" data-service-field="descripcion" maxlength="500" rows="2" placeholder="Qué incluye este servicio">${escapeHtml(item?.descripcion || '')}</textarea></div>
                 <div class="col-md-6"><label>Permiso técnico que habilita</label><select class="form-select" data-service-field="feature_key"><option value="" ${!item?.feature_key ? 'selected' : ''}>Servicio comercial sin permiso técnico</option><option value="pos" ${item?.feature_key === 'pos' ? 'selected' : ''}>Punto de venta (POS)</option><option value="whatsapp_agent" ${item?.feature_key === 'whatsapp_agent' ? 'selected' : ''}>Agente WhatsApp</option></select></div>
                 <div class="col-md-6"><label>Modalidades disponibles</label><div class="d-flex flex-wrap gap-3 pt-2"><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="tienda" ${modalities.includes('tienda') ? 'checked' : ''}> <span class="form-check-label small">Ventas</span></label><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="reserva" ${modalities.includes('reserva') ? 'checked' : ''}> <span class="form-check-label small">Reservas</span></label></div></div>
-                <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-service-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible para contratar</label></div></div>
+                <div class="col-md-6"><label>Estado operativo</label><select class="form-select" data-service-field="estado_operativo"><option value="operativo" ${operationalState === 'operativo' ? 'selected' : ''}>Operativo</option><option value="mantenimiento" ${operationalState === 'mantenimiento' ? 'selected' : ''}>En mantenimiento</option><option value="no_implementado" ${operationalState === 'no_implementado' ? 'selected' : ''}>No implementado</option></select></div>
+                <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-service-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible comercialmente para contratar</label></div></div>
             </div>`;
         container.appendChild(card);
     });
@@ -6167,7 +6170,7 @@ function renderizarServiciosPlan(items = []) {
 function agregarServicioPlan() {
     const items = leerServiciosPlan();
     if (items.length >= 50) return;
-    items.push({ id: '', nombre: '', descripcion: '', precio: 0, activo: true, feature_key: null, modalidades: ['tienda', 'reserva'] });
+    items.push({ id: '', nombre: '', descripcion: '', precio: 0, activo: false, feature_key: null, estado_operativo: 'no_implementado', modalidades: ['tienda', 'reserva'] });
     renderizarServiciosPlan(items);
 }
 
@@ -6187,9 +6190,9 @@ function cargarCatalogoBaseNP() {
         { id: 'reservas_mensuales', nombre: 'Reservas mensuales', descripcion: 'Capacidad mensual de solicitudes de reserva.', niveles: [{ id: 'reservas_1', nombre: '1 reserva adicional', cantidad: 1 }] }
     ];
     const serviciosBase = [
-        { id: 'pos', nombre: 'Punto de venta (POS/IPV)', descripcion: 'Módulo de ventas presenciales, caja e inventario. Su disponibilidad operativa debe validarse antes de publicarlo.', feature_key: 'pos', modalidades: ['tienda'] },
-        { id: 'agente_ia_whatsapp', nombre: 'Agente de IA para WhatsApp', descripcion: 'Atención automatizada mediante agente conectado a WhatsApp. Pendiente de habilitación operativa.', feature_key: 'whatsapp_agent', modalidades: ['tienda', 'reserva'] },
-        { id: 'modo_gestor', nombre: 'Modo Gestor', descripcion: 'Acceso delegado para gestionar el negocio. Pendiente de completar permisos y control de acceso.', feature_key: null, modalidades: ['tienda', 'reserva'] },
+        { id: 'pos', nombre: 'Punto de venta (POS/IPV)', descripcion: 'Módulo de ventas presenciales, caja e inventario.', feature_key: 'pos', estado_operativo: 'no_implementado', modalidades: ['tienda'] },
+        { id: 'agente_ia_whatsapp', nombre: 'Agente de IA para WhatsApp', descripcion: 'Atención automatizada mediante el asistente de la tienda por WhatsApp.', feature_key: 'whatsapp_agent', estado_operativo: 'no_implementado', modalidades: ['tienda', 'reserva'] },
+        { id: 'modo_gestor', nombre: 'Modo Gestor', descripcion: 'Acceso delegado para gestionar el negocio.', feature_key: null, estado_operativo: 'no_implementado', modalidades: ['tienda', 'reserva'] },
         { id: 'soporte_administrativo', nombre: 'Soporte administrativo', descripcion: 'Servicio de asistencia y acompañamiento administrativo.', feature_key: null, modalidades: ['tienda', 'reserva'] }
     ];
     const capacidadesActuales = leerCapacidadesPlan();
@@ -6201,7 +6204,7 @@ function cargarCatalogoBaseNP() {
         niveles: item.niveles.map(level => ({ ...level, precio: 0, precio_configurado: false, activo: false }))
     }));
     const nuevosServicios = serviciosBase.filter(item => !idsServicio.has(item.id)).map(item => ({
-        ...item, precio: 0, precio_configurado: false, activo: false
+        ...item, precio: 0, precio_configurado: false, activo: false, estado_operativo: item.estado_operativo || 'no_implementado'
     }));
     if (!nuevasCapacidades.length && !nuevosServicios.length) {
         showToast('El catálogo base ya está cargado. No se modificó ninguna configuración.', 'info');
@@ -6327,6 +6330,7 @@ async function guardarPlan(accionPublicacion = 'borrador') {
         !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
         !Number.isFinite(item.precio) || item.precio < 0 || item.precio > 100000000 ||
         (item.activo && item.precio_configurado !== true) ||
+        !['operativo', 'mantenimiento', 'no_implementado'].includes(item.estado_operativo || 'operativo') ||
         (Array.isArray(item.modalidades) && item.modalidades.length === 0));
     if (invalidCapabilities) {
         showToast('Revisa las capacidades: cada una necesita nombre y al menos un nivel válido con cantidad y precio.', 'error');
