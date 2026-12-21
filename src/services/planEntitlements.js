@@ -12,7 +12,8 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     active: false,
     paid: false,
     planId: null,
-    features: { whatsapp_agent: false, pos: false }
+    features: { whatsapp_agent: false, pos: false },
+    capacidades: []
   };
   if (typeof storeId !== 'string' || !STORE_ID_RE.test(storeId)) return denied;
 
@@ -74,7 +75,7 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     ))
   ]));
 
-  return { exists: true, active, paid, planId: plan.id, features };
+  return { exists: true, active, paid, planId: plan.id, features, capacidades: (Array.isArray(snapshot.capacidades) ? snapshot.capacidades : []).filter(item => item && typeof item === 'object').map(item => ({ ...item })) };
 }
 
 export async function hasStoreFeature(supabase, storeId, feature, ownerId = null) {

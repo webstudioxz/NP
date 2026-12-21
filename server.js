@@ -145,6 +145,35 @@ async function getAccessibleStore(req, slug, columns = 'id') {
     return query.maybeSingle();
 }
 
+function contarImagenesProducto(producto = {}) {
+    const urls = [producto.imagen, producto.imagen_proveedor,
+        ...(Array.isArray(producto.imagenes_servicio) ? producto.imagenes_servicio : [])];
+    return urls.filter(value => typeof value === 'string' && value.trim() &&
+        !value.includes('via.placeholder.com')).length;
+}
+
+async function validarCuotaImagenesTienda(storeId, ownerId, cambios = {}, productId = null) {
+    const entitlements = await getStorePlanEntitlements(supabase, storeId, ownerId);
+    const capacity = (entitlements.capacidades || []).find(item => item.id === 'imagenes_catalogo');
+    // Compatibilidad: tiendas anteriores sin esta capacidad contratada mantienen su comportamiento actual.
+    if (!capacity || !Number.isSafeInteger(capacity.cantidad) || capacity.cantidad < 1) return { allowed: true, unlimitedLegacy: true };
+
+    const { data: products, error } = await supabase.from('products')
+        .select('id,imagen,imagen_proveedor,imagenes_servicio').eq('tienda', storeId);
+    if (error) throw error;
+    let total = (products || []).reduce((sum, product) => sum + contarImagenesProducto(product), 0);
+    if (productId) {
+        const current = (products || []).find(product => String(product.id) === String(productId));
+        if (!current) return { allowed: false, error: 'Producto no encontrado.' };
+        total -= contarImagenesProducto(current);
+        total += contarImagenesProducto({ ...current, ...cambios });
+    } else {
+        total += contarImagenesProducto(cambios);
+    }
+    return { allowed: total <= capacity.cantidad, total, limite: capacity.cantidad,
+        error: total > capacity.cantidad ? `Has alcanzado el límite de ${capacity.cantidad} imágenes contratadas para toda la tienda. Actualmente tienes ${total} imágenes. Amplía tu capacidad desde tu plan.` : null };
+}
+
 function scopeStoreQuery(req, query) {
     return req.isAdminSession ? query : query.eq('owner_id', req.user.id);
 }
@@ -1888,6 +1917,10 @@ app.put('/api/mis-productos/:id', requireOwnerOrAdmin, async (req, res) => {
                 return res.status(400).json({ error: 'Galería de imágenes inválida' });
             }
         }
+        if (['imagen', 'imagen_proveedor', 'imagenes_servicio'].some(key => data[key] !== undefined)) {
+            const quota = await validarCuotaImagenesTienda(tienda, req.isAdminSession ? null : req.user.id, data, id);
+            if (!quota.allowed) return res.status(409).json({ success: false, codigo: 'LIMITE_IMAGENES', error: quota.error, limite: quota.limite, total: quota.total });
+        }
         if (data.imagen !== undefined) {
             try { data.imagen = await storeProductImage(data.imagen, uploadedImages); }
             catch (imageError) { return res.status(400).json({ error: imageError.message }); }
@@ -1967,6 +2000,13 @@ app.post('/api/mis-productos', requireOwnerOrAdmin, async (req, res) => {
              req.body.imagenes_servicio.some(image => typeof image !== 'string' || image.length > 5 * 1024 * 1024))) {
             return res.status(400).json({ error: 'Galería de imágenes inválida' });
         }
+        const quotaImagenes = await validarCuotaImagenesTienda(tiendaId, req.isAdminSession ? null : req.user.id, {
+            imagen: req.body.imagen || null,
+            imagen_proveedor: req.body.imagen_proveedor || null,
+            imagenes_servicio: Array.isArray(req.body.imagenes_servicio) ? req.body.imagenes_servicio : []
+        });
+        if (!quotaImagenes.allowed) return res.status(409).json({ success: false, codigo: 'LIMITE_IMAGENES', error: quotaImagenes.error, limite: quotaImagenes.limite, total: quotaImagenes.total });
+
         const { count, error: countError } = await supabase.from('products')
             .select('id', { count: 'exact', head: true }).eq('tienda', tiendaId);
         if (countError) throw countError;
