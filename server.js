@@ -3356,8 +3356,12 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
                     id, ...planData, activo: false, estado_publicacion: 'borrador',
                     borrador: draftPayload, publicado_at: null, created_at: now, updated_at: now
                 };
-            const { error } = await supabase.from('plans').upsert(storagePayload, { onConflict: 'id' });
-            if (error) throw error;
+            // Un borrador de un plan existente se guarda en la fila actual.
+            // upsert sin id no puede resolver el conflicto de clave primaria.
+            const saveDraft = currentPlan
+                ? await supabase.from('plans').update(storagePayload).eq('id', id)
+                : await supabase.from('plans').insert(storagePayload);
+            if (saveDraft.error) throw saveDraft.error;
             return res.json({ success: true, id, estado_publicacion: 'borrador', publicado: Boolean(currentPlan && currentPlan.estado_publicacion === 'publicado') });
         }
 
