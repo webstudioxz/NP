@@ -3732,7 +3732,17 @@ app.get('/planes', (req, res) => {
         // Esta ruta reutiliza el catálogo y el flujo de selección existentes,
         // pero no monta la interfaz de una tienda detrás del modal de planes.
         html = html.replace('<body>', '<body class="plans-only" style="overflow:hidden">');
-        html = html.replace('<div id="overlayPlans" class="fullscreen-overlay">', '<div id="overlayPlans" class="fullscreen-overlay active">');
+        // Mantener la ruta compatible con clases visuales añadidas al overlay.
+        // La versión anterior exigía que class fuese exactamente fullscreen-overlay,
+        // por lo que dejó de activarlo al introducir plans-reference-shell.
+        let plansOverlayActivated = false;
+        html = html.replace(/(<div\b[^>]*\bid=["']overlayPlans["'][^>]*\bclass=["'])([^"']*)(["'][^>]*>)/, (_match, open, classes, close) => {
+            plansOverlayActivated = true;
+            const tokens = classes.trim().split(/\s+/);
+            if (!tokens.includes('active')) tokens.push('active');
+            return open + tokens.join(' ') + close;
+        });
+        if (!plansOverlayActivated) throw new Error('PLANS_OVERLAY_NOT_FOUND');
         html = html.replace('</head>', `<style id="plans-only-layout">
             body.plans-only { overflow-x: hidden; }
             body.plans-only > *:not(#overlayPlans):not(.modal):not(.modal-backdrop) { display: none !important; }
@@ -3745,6 +3755,10 @@ app.get('/planes', (req, res) => {
     }
 });
 app.get('/', async (req, res) => {
+    // El retorno OAuth de creación usa la URL raíz. Debe volver a la aplicación
+    // de tiendas para completar el formulario, no a la portada institucional.
+    if (req.query.registro === '1') return sendHtml(res, 'index.html');
+
     // La tienda se identifica en el HTML inicial para que el navegador lea su
     // manifiesto antes de evaluar JavaScript o mostrar la opción de instalar.
     const slug = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
