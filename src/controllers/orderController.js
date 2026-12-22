@@ -5,7 +5,7 @@
 import { supabase } from '../config/supabase.js';
 import { generarCodigoUnico } from '../utils/helpers.js';
 import { recordSentinelaBusinessEvent } from '../services/sentinela.js';
-import { isExpiredSubscription } from '../utils/subscription.js';
+import { isStorePubliclyAvailable } from '../utils/subscription.js';
 import { recordSentinelaStage } from '../services/sentinelaTracing.js';
 
 // 🚨 Resuelve el WhatsApp al que debe ir el pedido.
@@ -107,8 +107,7 @@ export const createOrder = async (req, res) => {
         if (storeError) throw storeError;
         if (store) await recordSentinelaStage({ stage: 'order_store_verified', state: 'completed', department: 'orders', storeId: store.id, storeVerified: true, table: 'stores', operation: 'select' });
         if (!store) return rejectOrder(404, 'Tienda no encontrada', 'order_store_not_found');
-        const vencida = isExpiredSubscription(store.fecha_vencimiento);
-        if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || vencida) {
+        if (!isStorePubliclyAvailable(store)) {
             return rejectOrder(403, 'La tienda no está disponible para recibir pedidos', 'order_store_unavailable');
         }
         if (store.configuracion?.tipo === 'reserva') {

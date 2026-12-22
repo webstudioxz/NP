@@ -214,7 +214,7 @@ export async function recordSentinelaEvent(supabase, input) {
     flowState: 'completed',
     department: 'web',
     browserEvent: event,
-    correlationSession: sessionId,
+    correlationSession: traceContext?.visitorSession || sessionId,
     origin: 'browser',
     session: sessionId,
     route,

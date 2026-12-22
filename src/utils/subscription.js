@@ -48,3 +48,8 @@ export function isExpiredSubscription(value, now = Date.now()) {
     const expiry = Date.parse(value);
     return Number.isFinite(expiry) && expiry < current.getTime();
 }
+
+export function isStorePubliclyAvailable(store, now = Date.now()) {
+    return Boolean(store && store.activa === true && store.pausada !== true &&
+        store.estado_pago !== 'cancelado' && !isExpiredSubscription(store.fecha_vencimiento, now));
+}

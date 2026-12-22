@@ -6,11 +6,6 @@
   if (!host || window.__sentinelaFlowTraceLoaded) return;
   window.__sentinelaFlowTraceLoaded = true;
 
-  const departmentNames = {
-    identity: 'Identidad', admin: 'Administración', store: 'Tiendas', stores: 'Tiendas',
-    products: 'Productos', orders: 'Pedidos', communications: 'Comunicaciones',
-    security: 'Seguridad', server: 'Servidor / API', web: 'Entrada web', data: 'Datos', plans: 'Planes'
-  };
   const browserEventLabels = {
     page_view:'Vista de página', page_load:'Carga de página', click:'Clic',
     submit:'Envío de formulario', input:'Entrada de datos', change:'Cambio de campo',
@@ -72,7 +67,22 @@
     user_session_validation_failed:'Error verificando sesión de usuario',
     account_security_check_failed:'Error comprobando seguridad de cuenta',
     account_access_blocked:'Acceso bloqueado por seguridad',
-    account_security_verified:'Seguridad de cuenta verificada'
+    account_security_verified:'Seguridad de cuenta verificada',
+    payment_ticket_request_received:'Solicitud de ticket recibida',
+    payment_configuration_priced:'Configuración y precio validados',
+    payment_ticket_persist_started:'Guardando ticket de pago',
+    payment_ticket_created:'Ticket de pago creado',
+    payment_ticket_generation_failed:'Error creando ticket de pago',
+    store_creation_request_received:'Solicitud de creación de tienda',
+    payment_ticket_verified_for_store:'Ticket verificado para la tienda',
+    store_atomic_creation_started:'Creación atómica de tienda iniciada',
+    store_creation_recovered:'Tienda recuperada de forma idempotente',
+    store_created_pending_admin_review:'Tienda creada; pendiente de revisión administrativa',
+    store_creation_failed:'Error creando tienda',
+    payment_approval_requested:'Solicitud de aprobación recibida',
+    payment_approval_transaction_started:'Validando y aprobando pago',
+    payment_approved_store_activated:'Pago aprobado y tienda activada',
+    payment_approval_failed:'Aprobación rechazada o fallida'
   };
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -88,56 +98,72 @@
       .filter(item => item && (
         item.event === 'url_entry' || item.event === 'url_response' ||
         item.event === 'api_request_started' || item.event === 'api_request' ||
-        item.event === 'db_operation' || item.event === 'flow_stage' || item.browserEvent
+        item.event === 'db_operation' || item.event === 'flow_stage' || item.browserEvent ||
+        ['order_created', 'order_replayed', 'store_registration_pending',
+          'store_approved', 'store_rejected', 'store_deleted'].includes(item.event)
       ));
-    const flows = new Map();
+
+    // Agrupa primero por sesión de visitante y conserva cada petición como
+    // subrecorrido independiente. Así no se mezclan sus respuestas ni sus errores.
+    const sessions = new Map();
     for (const item of apiEvents) {
-      const key = item.flowId || ('event:' + item.id);
-      const flow = flows.get(key) || { id:key, start:null, end:null, steps:[] };
+      const sessionKey = item.correlationSession || item.session || item.flowId || ('event:' + item.id);
+      let session = sessions.get(sessionKey);
+      if (!session) {
+        session = { id: sessionKey, lastSeen: 0, flows: new Map() };
+        sessions.set(sessionKey, session);
+      }
+      const timestamp = Date.parse(item.timestamp) || 0;
+      session.lastSeen = Math.max(session.lastSeen, timestamp);
+
+      const flowKey = item.flowId || ('event:' + item.id);
+      const flow = session.flows.get(flowKey) || { id:flowKey, start:null, end:null, steps:[] };
       flow.steps.push(item);
       if (item.event === 'url_entry' || item.event === 'api_request_started' || item.browserEvent || (!flow.start && !flow.end)) flow.start = item;
-      // La respuesta API enriquecida tiene prioridad sobre la etapa genérica.
-      // Si solo existe una etapa terminal instrumentada, también cierra el ciclo.
       if (item.event === 'url_response' || item.event === 'api_request') flow.end = item;
       else if (item.event === 'flow_stage' && item.flowTerminal === true && !flow.end) flow.end = item;
-      flows.set(key, flow);
+      session.flows.set(flowKey, flow);
     }
-    const recent = [...flows.values()].sort((a,b) =>
-      (Date.parse(b.end?.timestamp || b.start?.timestamp || b.steps[0]?.timestamp) || 0) -
-      (Date.parse(a.end?.timestamp || a.start?.timestamp || a.steps[0]?.timestamp) || 0)
-    ).slice(0,10);
-    const active = recent.filter(flow => {
+
+    const recentSessions = [...sessions.values()]
+      .sort((a,b) => b.lastSeen - a.lastSeen)
+      .slice(0,10);
+
+    const isProcessing = flow => {
       if (flow.end) return false;
       const latest = [...flow.steps].sort((a,b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)).at(-1);
       return Boolean(latest && (
         latest.event === 'api_request_started' || latest.event === 'url_entry' ||
         (latest.event === 'flow_stage' && latest.flowState === 'processing')
       ));
-    }).length;
+    };
+    const active = recentSessions.reduce((total, session) =>
+      total + [...session.flows.values()].filter(isProcessing).length, 0);
+
     if (count) count.textContent = active
       ? active + (active === 1 ? ' SOLICITUD EN CURSO' : ' SOLICITUDES EN CURSO')
-      : 'CICLOS REGISTRADOS · SIN SOLICITUD ACTIVA';
-    if (!recent.length) {
-      host.innerHTML = '<div class="sentinel-flow-empty">No hay ciclos API asociados al ámbito seleccionado en la consulta actual.</div>';
+      : recentSessions.length + (recentSessions.length === 1 ? ' SESIÓN · SIN SOLICITUD ACTIVA' : ' SESIONES · SIN SOLICITUD ACTIVA');
+
+    if (!recentSessions.length) {
+      host.innerHTML = '<div class="sentinel-flow-empty">No hay recorridos asociados al ámbito seleccionado en la consulta actual.</div>';
       return;
     }
-    host.innerHTML = '<div class="sentinel-flow-list">' + recent.map(flow => {
-      const item = flow.end || flow.start;
-      const latestStep = [...flow.steps].sort((a,b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)).at(-1);
-      const processing = Boolean(!flow.end && latestStep && (
-        latestStep.event === 'api_request_started' || latestStep.event === 'url_entry' ||
-        (latestStep.event === 'flow_stage' && latestStep.flowState === 'processing')
-      ));
+
+    function renderFlowCard(flow) {
+      const item = flow.end || flow.start || flow.steps[0];
+      const sortedSteps = [...flow.steps].sort((a,b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+      const processing = isProcessing(flow);
       const state = processing ? 'processing' : (flow.end?.flowState || 'completed');
-      const department = departmentNames[item.department] || (item.event === 'url_entry' || item.event === 'url_response' ? 'Entrada web' : 'Servidor / API');
       const route = safe(item.method || item.browserEvent || item.event || 'HTTP') + ' ' + safe(item.route || '/');
       const identity = flow.end?.identityVerified
         ? safe(flow.end.actorRole || 'Identidad verificada')
         : (flow.end || item.correlationSession) ? 'Visitante / identidad no verificada' : 'Identidad no atribuida';
       const duration = Number.isFinite(flow.end?.durationMs)
         ? ' · ' + flow.end.durationMs + ' ms' : '';
-      const status = flow.end?.httpStatus ? 'HTTP ' + flow.end.httpStatus : item.flowState === 'completed' ? 'Evento registrado' : 'En curso';
-      const sortedSteps = [...flow.steps].sort((a,b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+      const status = flow.end?.httpStatus
+        ? 'HTTP ' + flow.end.httpStatus
+        : (flow.end ? (flow.end.flowState === 'failed' ? 'Error' : flow.end.flowState === 'rejected' ? 'Rechazada' : 'Completada') : 'En curso');
+
       const stageItems = sortedSteps.map(step => {
         if (step.event === 'url_entry') return { name:'Entrada URL', detail:step.route || '/', state:'done' };
         if (step.event === 'url_response') return { name:'Respuesta web', detail:'HTTP ' + (step.httpStatus || '—'), state:(step.httpStatus || 0) >= 400 ? 'error' : 'done' };
@@ -146,7 +172,13 @@
         if (step.event === 'db_operation') return { name:(step.operation || 'query').toUpperCase() + ' · ' + (step.table || 'BD'), detail:(step.dbOutcome === 'error' ? 'Error ' + (step.dbErrorCode || '') : 'Confirmada') + (step.dbDurationMs != null ? ' · ' + step.dbDurationMs + ' ms' : ''), state:step.dbOutcome === 'error' ? 'error' : 'done' };
         if (step.event === 'flow_stage') return { name:stageLabels[step.flowStage] || String(step.flowStage || 'Etapa interna').replaceAll('_',' '), detail:step.flowState === 'rejected' ? 'Rechazada' : step.flowState === 'failed' ? 'Error' : step.flowState === 'processing' ? 'En proceso' : 'Completada', state:step.flowState === 'failed' || step.flowState === 'rejected' ? 'error' : 'done' };
         if (step.browserEvent) return { name:'Navegación · ' + browserEventLabel(step.browserEvent), detail:step.category || step.route || '/', state:'done' };
-        return { name:eventLabel(step.event), detail:step.route || '', state:'done' };
+        const labels = {
+          order_created:'Pedido creado', order_replayed:'Pedido recuperado',
+          store_registration_pending:'Tienda creada · pendiente de revisión',
+          store_approved:'Tienda aprobada', store_rejected:'Tienda rechazada',
+          store_deleted:'Tienda eliminada'
+        };
+        return { name:labels[step.event] || eventLabel(step.event), detail:step.route || step.store || '', state:'done' };
       });
       const stageHtml = stageItems.map((stage,index) => {
         const isLast = index === stageItems.length - 1;
@@ -157,16 +189,30 @@
           (isCurrent ? '<span class="sentinel-flow-pulse"> · En curso</span>' : '') +
           '</div>';
       }).join('');
+
       return '<article class="sentinel-flow-card ' + (processing ? 'is-processing' : 'is-' + safe(state)) + '">' +
         '<div class="sentinel-flow-meta"><strong>' + route + '</strong><span>' + safe(status + duration) + '</span></div>' +
         '<div class="sentinel-flow-meta mt-1"><span>' + safe(identity) + '</span><span>' + safe(formatTime(item.timestamp)) + '</span></div>' +
         '<div class="sentinel-flow-track">' + stageHtml + '</div>' +
-        '<div class="sentinel-flow-meta mt-2"><span>Correlación · ' + safe(String(flow.id).slice(0,12)) + '</span><span>' +
+        '<div class="sentinel-flow-meta mt-2"><span>Petición · ' + safe(String(flow.id).slice(0,12)) + '</span><span>' +
         (flow.end?.store ? 'Tienda · ' + safe(flow.end.storeName || flow.end.store) : (item.correlationSession ? 'Sesión · ' + safe(String(item.correlationSession).slice(0,12)) : 'Tienda no atribuida')) +
         '</span></div></article>';
+    }
+
+    host.innerHTML = '<div class="sentinel-session-list">' + recentSessions.map(session => {
+      const flows = [...session.flows.values()].sort((a,b) => {
+        const at = Date.parse(b.end?.timestamp || b.start?.timestamp || b.steps.at(-1)?.timestamp) || 0;
+        const bt = Date.parse(a.end?.timestamp || a.start?.timestamp || a.steps.at(-1)?.timestamp) || 0;
+        return at - bt;
+      });
+      const activeCount = flows.filter(isProcessing).length;
+      return '<section class="sentinel-session-group">' +
+        '<div class="sentinel-flow-meta sentinel-session-heading"><strong>Sesión · ' + safe(String(session.id).slice(0,16)) +
+        '</strong><span>' + flows.length + ' recorridos · ' + (activeCount ? activeCount + ' en curso' : 'sin actividad pendiente') +
+        ' · ' + safe(formatTime(new Date(session.lastSeen).toISOString())) + '</span></div>' +
+        '<div class="sentinel-flow-list">' + flows.map(renderFlowCard).join('') + '</div></section>';
     }).join('') + '</div>';
   }
-
 
   let latestEvents = [];
   let selectedStore = null;

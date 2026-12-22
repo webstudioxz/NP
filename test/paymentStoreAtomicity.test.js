@@ -105,7 +105,7 @@ test('una carrera concurrente devuelve la tienda ya creada sin duplicar eventos'
     assert.match(route, /typeof creationResult\.created !== 'boolean'/);
     assert.match(route, /creationResult\.store\.configuracion\?\._codigo_pago !== codigoPago/);
     assert.match(route, /\(creationResult\.created && creationResult\.store\.id !== slug\)/);
-    assert.match(route, /slug = store\.id;[\s\S]*?if \(!creationResult\.created\) \{\s+return res\.json\(\{ success: true, slug, store, recuperada: true \}\);/);
+    assert.match(route, /slug = store\.id;[\s\S]*?if \(!creationResult\.created\) \{\s+(?:await recordSentinelaStage\([\s\S]*?\);\s+)?return res\.json\(\{ success: true, slug, store, recuperada: true \}\);/);
     assert.match(route, /select\('id,configuracion'\)[\s\S]*?if \(esPago && exist\.configuracion\?\._codigo_pago === codigoPago\)/);
     assert.match(route, /return res\.json\(\{ success: true, slug: exist\.id, store: exist, recuperada: true \}\)/);
 });

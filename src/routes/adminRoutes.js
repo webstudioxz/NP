@@ -10,7 +10,7 @@ import { getOrders, searchOrder, updateOrderStatus, deleteOrder, deleteAllOrders
 import { createStore, updateStore, deleteStore, getStoresInfo, getStoreById } from '../controllers/storeController.js';
 import { supabase } from '../config/supabase.js';
 import { uploadDataImage, deleteFromSupabase } from '../utils/upload.js';
-import { calculateSubscriptionExpiry, PERMANENT_EXPIRY, isExpiredSubscription } from '../utils/subscription.js';
+import { calculateSubscriptionExpiry, PERMANENT_EXPIRY, isExpiredSubscription, isStorePubliclyAvailable } from '../utils/subscription.js';
 import { isIP } from 'node:net';
 import {
     setSupabaseClient, getSecurityStats, banIp, unbanIp, isBanned
@@ -152,7 +152,7 @@ router.get('/homepage', async (_req, res) => {
         if (homepageError) throw homepageError;
         if (storesError) throw storesError;
         const eligibleStores = (stores || []).filter(store =>
-            store.activa === true && store.pausada !== true && store.estado_pago !== 'cancelado' && !isExpiredSubscription(store.fecha_vencimiento)
+            isStorePubliclyAvailable(store)
         ).map(store => ({
             id: store.id,
             nombre: store.nombre,
@@ -185,7 +185,7 @@ router.put('/homepage', async (req, res) => {
             .select('id,activa,pausada,estado_pago,fecha_vencimiento').in('id', ids);
         if (storesError) throw storesError;
         const eligibleIds = new Set((selectedStores || []).filter(store =>
-            store.activa === true && store.pausada !== true && store.estado_pago !== 'cancelado' && !isExpiredSubscription(store.fecha_vencimiento)
+            isStorePubliclyAvailable(store)
         ).map(store => store.id));
         if (eligibleIds.size !== ids.length || ids.some(id => !eligibleIds.has(id))) {
             return res.status(409).json({ success: false, error: 'Una o más tiendas seleccionadas ya no están activas. Actualiza la lista.' });

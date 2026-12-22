@@ -41,7 +41,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/store.css?v=20261220-plans-configurator-3">
+    <link rel="stylesheet" href="/css/store.css?v=20261222-shared-business-configurator-1">
     <link rel="stylesheet" href="/css/agent-chat.css?v=20261210-storefront-agent-1">
     <script>if(new URLSearchParams(location.search).has('tienda'))document.documentElement.classList.add('store-loading');</script>
     <style id="storeInitialVisibilityFix">
@@ -273,7 +273,7 @@
     <div class="toast-notification" id="toast" role="status" aria-live="polite"><i class="fas fa-check-circle"></i><span id="toastMsg">Operación exitosa</span></div>
 
     <!-- OVERLAY: PLANES -->
-    <div id="overlayPlans" class="fullscreen-overlay">
+    <div id="overlayPlans" class="fullscreen-overlay plans-reference-shell">
         <div class="overlay-header"><button class="overlay-back-btn" onclick="closeOverlay('plans')"><i class="fas fa-arrow-left"></i></button><h2 class="overlay-title">Configura tu plan</h2></div>
         <div class="overlay-body plans-configurator-body">
             <div class="plans-configurator-intro">
@@ -374,9 +374,9 @@
     </div>
 
     <div class="modal fade" id="registroModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable create-store-dialog">
             <div class="modal-content" style="border-radius: 24px; border: none; overflow: hidden;">
-                <div class="modal-body" style="padding: 40px 30px; position: relative;">
+                <div class="modal-body create-store-modal-body" style="padding: 24px; position: relative;">
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" style="position: absolute; top: 16px; right: 16px; z-index: 10;"></button>
                     <div id="regStep1" class="text-center">
                         <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #1E64FF, #1248C7); border-radius: 24px; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center; color: white; font-size: 2.2rem;"><i class="fas fa-store"></i></div>
@@ -384,36 +384,65 @@
                         <p style="color: #6B7A99; margin-bottom: 24px;">Plan: <strong id="planSeleccionadoTexto">Prueba Gratis</strong></p>
                         <button onclick="loginConGoogle()" style="display: flex; align-items: center; justify-content: center; gap: 12px; background: white; border: 2px solid #E2E8F0; padding: 14px; border-radius: 12px; width: 100%; font-weight: 700; color: #1A2B4C; cursor: pointer;"><img src="https://www.google.com/favicon.ico" alt="Google" style="width: 22px;"> Continuar con Google</button>
                     </div>
-                    <div id="regStep2" style="display: none; text-align: left;">
-                        <h2 style="font-weight: 800; color: #1A2B4C; margin-bottom: 20px; text-align: center;">Datos de tu Negocio</h2>
+                    <div id="regStep2" class="create-store-layout" style="display: none; text-align: left;">
                         <input type="hidden" id="regPlan" value="prueba">
-                        <div class="modal-body-scroll">
-                            <div class="row">
-                                <div class="col-md-6 mb-3"><label class="form-label fw-bold">Nombre del Negocio *</label><input type="text" id="regNombreNegocio" class="form-control" placeholder="Ej: Barbería Pacho" required></div>
-                                <div class="col-md-6 mb-3"><label class="form-label fw-bold">Tipo de Negocio *</label><select id="regTipoNegocio" class="form-select"><option value="tienda">🛒 Tienda de Ventas</option><option value="reserva">📅 Sistema de Reservas</option></select></div>
+                        <aside class="create-store-sidebar" aria-label="Secciones de creación">
+                            <div class="create-store-sidebar-brand"><i class="fas fa-store"></i><span>Tu negocio</span></div>
+                            <p>CONFIGURACIÓN</p>
+                            <a href="#createStoreIdentity" class="active" data-create-store-nav="createStoreIdentity" onclick="document.querySelectorAll('[data-create-store-nav]').forEach(item=>item.classList.toggle('active',item===this))"><i class="fas fa-store"></i> Identidad</a>
+                            <a href="#createStoreContact" data-create-store-nav="createStoreContact" onclick="document.querySelectorAll('[data-create-store-nav]').forEach(item=>item.classList.toggle('active',item===this))"><i class="fas fa-address-book"></i> Contacto</a>
+                            <a href="#createStoreSchedule" data-create-store-nav="createStoreSchedule" onclick="document.querySelectorAll('[data-create-store-nav]').forEach(item=>item.classList.toggle('active',item===this))"><i class="fas fa-clock"></i> Horarios y moneda</a>
+                            <a href="#createStoreOperations" data-create-store-nav="createStoreOperations" onclick="document.querySelectorAll('[data-create-store-nav]').forEach(item=>item.classList.toggle('active',item===this))"><i class="fas fa-sliders"></i> Operaciones</a>
+                            <div class="create-store-sidebar-help"><i class="fas fa-shield-alt"></i><span>Tu información se utiliza para configurar tu negocio en Tienda NP.</span></div>
+                        </aside>
+                        <div class="create-store-main">
+                            <div class="create-store-heading"><span>CONFIGURACIÓN INICIAL</span><h2>Prepara tu negocio</h2><p>Completa los datos principales. Podrás ajustar la configuración desde tu panel después de crear la tienda.</p></div>
+                            <div class="create-store-form-scroll">
+                                <section class="create-store-section" id="createStoreIdentity" aria-labelledby="createStoreIdentityTitle">
+                                    <div class="create-store-section-heading"><span><i class="fas fa-store"></i></span><div><h3 id="createStoreIdentityTitle">Identidad del negocio</h3><p>Nombre y modalidad de tu actividad comercial.</p></div></div>
+                                    <div class="row g-3">
+                                        <div class="col-md-6 mb-2"><label class="form-label fw-bold" for="regNombreNegocio">Nombre del negocio *</label><input type="text" id="regNombreNegocio" class="form-control" placeholder="Ej.: Barbería Pacho" maxlength="100" autocomplete="organization" required oninput="document.getElementById('createStorePreviewName').textContent=this.value.trim()||'Tu negocio'"></div>
+                                        <div class="col-md-6 mb-2"><label class="form-label fw-bold" for="regTipoNegocio">Modalidad del negocio *</label><select id="regTipoNegocio" class="form-select" onchange="document.getElementById('createStorePreviewType').textContent=this.value==='reserva'?'Sistema de reservas':'Tienda de ventas'"><option value="tienda">Tienda de ventas</option><option value="reserva">Sistema de reservas</option></select></div>
+                                    </div>
+                                </section>
+                                <section class="create-store-section" id="createStoreContact" aria-labelledby="createStoreContactTitle">
+                                    <div class="create-store-section-heading"><span><i class="fas fa-address-book"></i></span><div><h3 id="createStoreContactTitle">Contacto y ubicación</h3><p>Canales para que tus clientes puedan localizarte.</p></div></div>
+                                    <div class="row g-3">
+                                        <div class="col-md-6 mb-2"><label class="form-label fw-bold" for="regTelefono">WhatsApp / Teléfono *</label><input type="tel" id="regTelefono" class="form-control" placeholder="+53 5XXXXXXX" maxlength="20" autocomplete="tel" required oninput="document.getElementById('createStorePreviewPhone').textContent=this.value.trim()||'Teléfono pendiente'"></div>
+                                        <div class="col-md-6 mb-2"><label class="form-label fw-bold" for="regDireccion">Dirección del negocio</label><input type="text" id="regDireccion" class="form-control" placeholder="Calle, número, municipio..." maxlength="180" autocomplete="street-address"></div>
+                                    </div>
+                                </section>
+                                <section class="create-store-section" id="createStoreSchedule" aria-labelledby="createStoreScheduleTitle">
+                                    <div class="create-store-section-heading"><span><i class="fas fa-clock"></i></span><div><h3 id="createStoreScheduleTitle">Horarios y moneda</h3><p>Parámetros iniciales que podrás modificar más adelante.</p></div></div>
+                                    <div class="row g-3">
+                                        <div class="col-md-6 mb-2"><label class="form-label fw-bold" for="regHoraApertura">Horario de atención</label><div class="d-flex align-items-center gap-2"><input type="time" id="regHoraApertura" class="form-control" value="09:00" aria-label="Hora de apertura"><span>a</span><input type="time" id="regHoraCierre" class="form-control" value="18:00" aria-label="Hora de cierre"></div></div>
+                                        <div class="col-md-6 mb-2"><label class="form-label fw-bold" for="regTasaUSD">Tasa de moneda (1 USD = CUP)</label><input type="number" id="regTasaUSD" class="form-control" value="25" min="0" step="0.01" inputmode="decimal"></div>
+                                    </div>
+                                </section>
+                                <section class="create-store-section" id="createStoreOperations" aria-labelledby="createStoreOperationsTitle">
+                                    <div class="create-store-section-heading"><span><i class="fas fa-sliders"></i></span><div><h3 id="createStoreOperationsTitle">Operaciones del negocio</h3><p>Selecciona las condiciones iniciales de atención.</p></div></div>
+                                    <div class="row g-3">
+                                        <div class="col-md-6 mb-2"><label class="form-label fw-bold">Formas de pago</label><div class="create-store-choice-list"><label class="form-check"><input type="checkbox" id="pagoFisico" checked> Efectivo</label><label class="form-check"><input type="checkbox" id="pagoTransferencia"> Transferencia</label></div></div>
+                                        <div class="col-md-6 mb-2"><label class="form-label fw-bold" for="regGarantia">Garantía</label><select id="regGarantia" class="form-select"><option value="true">Sí, ofrecer garantía</option><option value="false">No ofrecer garantía</option></select></div>
+                                        <div class="col-12 mb-2"><label class="form-label fw-bold" for="regTransporte">Transporte / envío a domicilio</label><select id="regTransporte" class="form-select"><option value="true">Sí, ofrezco envío a domicilio</option><option value="false">No, solo retiro en tienda</option></select></div>
+                                    </div>
+                                </section>
+                                <div aria-hidden="true" class="create-store-honeypot"><label>No llenar este campo<input type="text" id="honeypotReg" tabindex="-1" autocomplete="off"></label></div>
+                                <input type="hidden" id="formTsReg" value="">
+                                <button onclick="crearTiendaCliente()" id="btnCrearTienda" class="create-store-submit"><i class="fas fa-store me-2"></i> Crear mi tienda <i class="fas fa-arrow-right ms-2"></i></button>
                             </div>
-                            <div class="row">
-                                <div class="col-md-6 mb-3"><label class="form-label fw-bold">WhatsApp / Teléfono *</label><input type="tel" id="regTelefono" class="form-control" placeholder="+53 5XXXXXXX" required></div>
-                                <div class="col-md-6 mb-3"><label class="form-label fw-bold">Dirección de la Tienda</label><input type="text" id="regDireccion" class="form-control" placeholder="Calle, número, municipio..."></div>
-                            </div>
-                            <hr class="my-3">
-                            <h6 class="fw-bold text-primary mb-3">Configuración Adicional</h6>
-                            <div class="row">
-                                <div class="col-md-6 mb-3"><label class="form-label fw-bold">Horario de Atención</label><div class="d-flex align-items-center gap-2"><input type="time" id="regHoraApertura" class="form-control" value="09:00"><span>a</span><input type="time" id="regHoraCierre" class="form-control" value="18:00"></div></div>
-                                <div class="col-md-6 mb-3"><label class="form-label fw-bold">Tasa de Moneda (1 USD = CUP)</label><input type="number" id="regTasaUSD" class="form-control" value="25" step="0.01"></div>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6 mb-3"><label class="form-label fw-bold">Forma de Pago</label><div class="d-flex flex-column gap-1 mt-1"><label class="form-check"><input type="checkbox" id="pagoFisico" checked> 💵 Físico / Efectivo</label><label class="form-check"><input type="checkbox" id="pagoTransferencia"> 🏦 Transferencia</label></div></div>
-                                <div class="col-md-6 mb-3"><label class="form-label fw-bold">Garantía</label><select id="regGarantia" class="form-select"><option value="true">✅ Sí, ofrecer garantía</option><option value="false">❌ No ofrecer garantía</option></select></div>
-                            </div>
-                            <div class="mb-3"><label class="form-label fw-bold">Transporte / Envío a Domicilio</label><select id="regTransporte" class="form-select"><option value="true">✅ Sí, ofrezco envío a domicilio</option><option value="false">❌ No, solo retiro en tienda</option></select></div>
                         </div>
-                        <!-- 🛡️ Honeypot anti-bot: campo oculto que los bots rellenan automáticamente. Los humanos no lo ven. -->
-                        <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;">
-                            <label>No llenar este campo<input type="text" id="honeypotReg" tabindex="-1" autocomplete="off"></label>
-                        </div>
-                        <input type="hidden" id="formTsReg" value="">
-                        <button onclick="crearTiendaCliente()" id="btnCrearTienda" style="background: linear-gradient(135deg, #1E64FF, #1248C7); color: white; border: none; padding: 14px; border-radius: 12px; width: 100%; font-weight: 700; margin-top: 15px;">Crear mi Tienda</button>
+                        <aside class="create-store-summary">
+                            <div class="create-store-summary-heading"><i class="fas fa-clipboard-check"></i><h3>Resumen de tu negocio</h3></div>
+                            <div class="create-store-preview-icon"><i class="fas fa-store"></i></div>
+                            <h4 id="createStorePreviewName">Tu negocio</h4>
+                            <p id="createStorePreviewType">Tienda de ventas</p>
+                            <div class="create-store-summary-divider"></div>
+                            <div class="create-store-summary-line"><span>Plan seleccionado</span><strong id="createStorePreviewPlan">Prueba gratuita</strong></div>
+                            <div class="create-store-summary-line"><span>Contacto</span><strong id="createStorePreviewPhone">Teléfono pendiente</strong></div>
+                            <div class="create-store-summary-note"><i class="fas fa-info-circle"></i><span>La creación no activa funciones de pago sin la validación correspondiente del plan y del comprobante.</span></div>
+                            <div class="create-store-secure"><i class="fas fa-lock"></i> Registro protegido</div>
+                        </aside>
                     </div>
                     <div id="regStep3" style="display: none; text-align: center;"></div>
                 </div>
@@ -973,7 +1002,7 @@
 
             // Si el usuario ya tiene sesión y ya creó su tienda, el pago ya no está pendiente
             try {
-                const res = await authenticatedApiFetch(`/api/pagos/check/${encodeURIComponent(data.codigo)}`);
+                const res = await authenticatedApiFetch(`/api/pagos/check/${encodeURIComponent(data.codigo)}`, { cache: 'no-store' });
                 if (!res.ok) { throw new Error('Respuesta no OK'); }
                 const status = await res.json();
 
@@ -1008,7 +1037,38 @@
 
             // Mantener los selectores de upgrade sincronizados con el catálogo oficial.
             await loadPublicPlans();
+            await restaurarCheckoutPlanTrasGoogle();
         });
+
+        async function restaurarCheckoutPlanTrasGoogle() {
+            const raw = sessionStorage.getItem('fg_plan_checkout_draft');
+            if (!raw || !window.supabaseClient) return;
+            let draft;
+            try { draft = JSON.parse(raw); } catch (_) {
+                sessionStorage.removeItem('fg_plan_checkout_draft');
+                return;
+            }
+            const { data: { session } } = await window.supabaseClient.auth.getSession();
+            if (!session?.access_token) return;
+            if (!draft || typeof draft.plan !== 'string' || !planesCatalogoPublico.some(plan => plan.id === draft.plan)) {
+                sessionStorage.removeItem('fg_plan_checkout_draft');
+                alert('El plan seleccionado ya no está disponible. Vuelve a elegirlo.');
+                return;
+            }
+            planModalidadSeleccionada = ['tienda', 'reserva'].includes(draft.modalidad) ? draft.modalidad : 'tienda';
+            planMesesSeleccionados = [1, 3, 6, 12].includes(Number(draft.meses)) ? Number(draft.meses) : 1;
+            planCapacidadesSeleccionadas = draft.capacidades && typeof draft.capacidades === 'object' && !Array.isArray(draft.capacidades) ? { ...draft.capacidades } : {};
+            planServiciosSeleccionados = new Set(Array.isArray(draft.servicios) ? draft.servicios : []);
+            planComplementosSeleccionados = new Set();
+            await elegirPlan(draft.plan);
+            const nameInput = document.getElementById('pagoNombre');
+            const phoneInput = document.getElementById('pagoTelefono');
+            if (!nameInput || !phoneInput) return;
+            nameInput.value = String(draft.nombre || '').slice(0, 60);
+            phoneInput.value = String(draft.telefono || '').slice(0, 20);
+            sessionStorage.removeItem('fg_plan_checkout_draft');
+            await generarPago();
+        }
 
         function discardPendingPayment() {
             if (!confirm('¿Estás seguro de que deseas cancelar este pago? Se perderá el ticket generado.')) return;
@@ -1410,34 +1470,6 @@
             elegirPlan(planElegido);
         }
 
-        function guardarCheckoutPendiente() {
-            const checkout = {
-                version: 1,
-                plan: planElegido,
-                modalidad: planModalidadSeleccionada,
-                meses: planMesesSeleccionados,
-                capacidades: { ...planCapacidadesSeleccionadas },
-                servicios: [...planServiciosSeleccionados]
-            };
-            sessionStorage.setItem('fg_checkout_pending_v1', JSON.stringify(checkout));
-        }
-
-        async function iniciarGoogleCheckout() {
-            try {
-                guardarCheckoutPendiente();
-                await initSupabase();
-                const callbackUrl = new URL('/', window.location.origin);
-                callbackUrl.searchParams.set('pago', '1');
-                const { error } = await window.supabaseClient.auth.signInWithOAuth({
-                    provider: 'google',
-                    options: { redirectTo: callbackUrl.toString(), queryParams: { prompt: 'select_account' } }
-                });
-                if (error) throw error;
-            } catch (error) {
-                alert('No se pudo iniciar el acceso seguro para contratar: ' + error.message);
-            }
-        }
-
         async function elegirPlan(plan) {
             const planData = planesCatalogoPublico.find(item => item.id === plan);
             if (!planData) {
@@ -1474,22 +1506,6 @@
                 modalitySelect.disabled = true;
                 closeAllOverlays();
                 abrirRegistroModal();
-                return;
-            }
-
-            // Las contrataciones pagadas requieren identidad verificada antes de generar un ticket.
-            // La selección se conserva en sessionStorage y se recupera tras Google OAuth.
-            try {
-                await initSupabase();
-                const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
-                if (sessionError) throw sessionError;
-                if (!session?.user) {
-                    await iniciarGoogleCheckout();
-                    return;
-                }
-                currentUser = session.user;
-            } catch (error) {
-                alert('No se pudo verificar tu sesión. Intenta nuevamente.');
                 return;
             }
 
@@ -1567,8 +1583,8 @@
         }
 
         async function generarPago() {
-            const nombre = document.getElementById('pagoNombre').value.trim();
-            const telefono = document.getElementById('pagoTelefono').value.trim();
+            const nombre = document.getElementById('pagoNombre')?.value.trim() || '';
+            const telefono = document.getElementById('pagoTelefono')?.value.trim() || '';
             const meses = planMesesSeleccionados;
 
             if (!nombre || !telefono) {
@@ -1576,10 +1592,23 @@
             }
 
             const btn = document.getElementById('btnGenerarPago');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...';
+            if (!btn) return;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando cuenta...';
             btn.disabled = true;
 
             try {
+                await initSupabase();
+                const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
+                if (sessionError) throw sessionError;
+                if (!session?.access_token) {
+                    await loginConGooglePlanCheckout({
+                        nombre, telefono, plan: planElegido, modalidad: planModalidadSeleccionada,
+                        meses, capacidades: { ...planCapacidadesSeleccionadas },
+                        servicios: [...planServiciosSeleccionados]
+                    });
+                    return;
+                }
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...';
                 const res = await authenticatedApiFetch('/api/pagos/generar', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1709,6 +1738,8 @@
                 ' · ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas');
             document.getElementById('planSeleccionadoTexto').innerText = planTexto;
             document.getElementById('regPlan').value = planElegido;
+            const previewPlan = document.getElementById('createStorePreviewPlan');
+            if (previewPlan) previewPlan.textContent = planElegido === 'prueba' ? 'Prueba gratuita' : (selectedPlan?.nombre || selectedPlan?.id || 'Plan seleccionado');
             const modalitySelect = document.getElementById('regTipoNegocio');
             modalitySelect.value = planModalidadSeleccionada;
             modalitySelect.disabled = true;
@@ -1729,7 +1760,7 @@
                 document.getElementById('regStep3').style.display = 'none';
             } else {
                 document.getElementById('regStep1').style.display = 'none';
-                document.getElementById('regStep2').style.display = 'block';
+                document.getElementById('regStep2').style.display = 'grid';
                 document.getElementById('regStep3').style.display = 'none';
             }
             // 🛡️ Setear timestamp del formulario (anti-bot por timing)
@@ -1772,6 +1803,30 @@
             }
         }
 
+        async function loginConGooglePlanCheckout(draft) {
+            try {
+                await initSupabase();
+                sessionStorage.setItem('fg_plan_checkout_draft', JSON.stringify(draft));
+                sessionStorage.setItem('fg_customer_auth_redirect', '1');
+                sessionStorage.setItem('fg_customer_auth_purpose', 'plan_checkout');
+                sessionStorage.removeItem('fg_checkout_store');
+                const callbackUrl = new URL('/', window.location.origin);
+                callbackUrl.searchParams.set('registro', '1');
+                callbackUrl.searchParams.set('open', 'plans');
+                const { error } = await window.supabaseClient.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: { redirectTo: callbackUrl.toString(), queryParams: { prompt: 'select_account' } }
+                });
+                if (error) throw error;
+            } catch (error) {
+                sessionStorage.removeItem('fg_plan_checkout_draft');
+                sessionStorage.removeItem('fg_customer_auth_redirect');
+                sessionStorage.removeItem('fg_customer_auth_purpose');
+                sessionStorage.removeItem('fg_checkout_store');
+                throw error;
+            }
+        }
+
         async function loginConGoogleMember() {
             try {
                 await initSupabase();
@@ -1804,41 +1859,6 @@
 
                 if (session && session.user) {
                     currentUser = session.user;
-
-                    // Retorno específico del checkout: restaurar la selección validada
-                    // por el catálogo actual antes de volver a mostrar el pago.
-                    if (urlParams.get('pago') === '1') {
-                        let pendingCheckout = null;
-                        try { pendingCheckout = JSON.parse(sessionStorage.getItem('fg_checkout_pending_v1') || 'null'); } catch (_) {}
-                        sessionStorage.removeItem('fg_checkout_pending_v1');
-                        const cleanUrl = new URL(window.location.href);
-                        cleanUrl.searchParams.delete('pago');
-                        window.history.replaceState({}, document.title, cleanUrl.toString());
-                        if (!pendingCheckout || pendingCheckout.version !== 1 ||
-                            typeof pendingCheckout.plan !== 'string' ||
-                            !['tienda', 'reserva'].includes(pendingCheckout.modalidad) ||
-                            ![1, 3, 6, 12].includes(Number(pendingCheckout.meses))) {
-                            alert('No se pudo recuperar la configuración. Selecciona nuevamente tu plan.');
-                            openOverlay('plans');
-                            return;
-                        }
-                        planModalidadSeleccionada = pendingCheckout.modalidad;
-                        planMesesSeleccionados = Number(pendingCheckout.meses);
-                        planElegido = pendingCheckout.plan;
-                        planCapacidadesSeleccionadas = pendingCheckout.capacidades && typeof pendingCheckout.capacidades === 'object'
-                            ? pendingCheckout.capacidades : {};
-                        planServiciosSeleccionados = new Set(Array.isArray(pendingCheckout.servicios) ? pendingCheckout.servicios : []);
-                        await loadPublicPlans();
-                        if (!planesCatalogoPublico.some(item => item.id === planElegido)) {
-                            alert('El plan seleccionado ya no está disponible. Revisa las opciones actuales.');
-                            openOverlay('plans');
-                            return;
-                        }
-                        renderizarConfiguradorPlanes();
-                        await elegirPlan(planElegido);
-                        return;
-                    }
-
                     const customerOAuth = urlParams.get('cliente') === '1' ||
                         sessionStorage.getItem('fg_customer_auth_redirect') === '1';
                     if (customerOAuth) {
@@ -1915,7 +1935,7 @@
                         if (vieneDeOAuth) {
                             abrirRegistroModal();
                             document.getElementById('regStep1').style.display = 'none';
-                            document.getElementById('regStep2').style.display = 'block';
+                            document.getElementById('regStep2').style.display = 'grid';
                             document.getElementById('regStep3').style.display = 'none';
                             window.history.replaceState({}, document.title, "/");
                             // Cuando el registroModal se cierre sin haber creado la tienda:
@@ -1949,7 +1969,7 @@
                                         // Sí continuar: abrir el formulario directamente (no pedir Google otra vez)
                                         abrirRegistroModal();
                                         document.getElementById('regStep1').style.display = 'none';
-                                        document.getElementById('regStep2').style.display = 'block';
+                                        document.getElementById('regStep2').style.display = 'grid';
                                         document.getElementById('regStep3').style.display = 'none';
                                         // Limpiar el flag de abandono si estaba
                                         localStorage.removeItem('fg_registro_abandonado');

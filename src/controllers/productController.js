@@ -3,6 +3,7 @@
 // ============================================================
 
 import { supabase } from '../config/supabase.js';
+import { isStorePubliclyAvailable } from '../utils/subscription.js';
 import { uploadToSupabase, uploadDataImage, deleteFromSupabase } from '../utils/upload.js';
 import { recordSentinelaStage } from '../services/sentinelaTracing.js';
 
@@ -124,13 +125,16 @@ export const getProducts = async (req, res) => {
         const publicFields = 'id, nombre, descripcion, precio, descuento, imagen, disponible, categoria, contacto_nombre, imagenes_servicio, requiere_carnet, duracion_minutos';
         const storeQuery = isAdminRoute
             ? Promise.resolve({ data: null, error: null })
-            : supabase.from('stores').select('configuracion').eq('id', tienda).maybeSingle();
+            : supabase.from('stores').select('configuracion, activa, pausada, estado_pago, fecha_vencimiento').eq('id', tienda).maybeSingle();
         const [storeResult, productsResult] = await Promise.all([
             storeQuery,
             supabase.from('products').select(`${publicFields}, whatsapp_proveedor`)
                 .eq('tienda', tienda).order('created_at', { ascending: false })
         ]);
         if (productsResult.error) throw productsResult.error;
+        if (!isAdminRoute && !isStorePubliclyAvailable(storeResult.data)) {
+            return res.status(404).json({ error: 'Tienda no disponible' });
+        }
         // Si la consulta de preferencias falla, no se publica el WhatsApp del proveedor.
         const includeProviderWhatsapp = isAdminRoute || storeResult.data?.configuracion?.whatsapp_por_producto === true;
         let products = productsResult.data || [];

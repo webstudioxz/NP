@@ -8,9 +8,10 @@ import { getStoreConfig, sanitizePublicConfig } from '../controllers/storeContro
 import { checkRateLimit } from '../middlewares/rateLimit.js';
 import { getClientIp } from '../../security.js';
 import { supabase } from '../config/supabase.js';
-import { isExpiredSubscription } from '../utils/subscription.js';
+import { isExpiredSubscription, isStorePubliclyAvailable } from '../utils/subscription.js';
 import { requireSupabaseAuth } from '../middlewares/supabaseAuth.js';
 import { getAdminSession, getAdminSessionToken } from '../middlewares/auth.js';
+import { getSentinelaTraceContext } from '../services/sentinelaTracing.js';
 
 import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
@@ -156,7 +157,7 @@ router.get('/platform-homepage', async (_req, res) => {
                 .in('id', ids);
             if (storesError) throw storesError;
             const byId = new Map((stores || []).filter(store =>
-                store.activa === true && store.pausada !== true && store.estado_pago !== 'cancelado' && !isExpiredSubscription(store.fecha_vencimiento)
+                isStorePubliclyAvailable(store)
             ).map(store => [store.id, store]));
             featuredStores = ids.map(id => byId.get(id)).filter(Boolean).map(store => ({
                 id: store.id,
@@ -264,13 +265,21 @@ router.post('/sentinela/event', limitSentinelaTelemetry, async (req, res) => {
             }
         }
 
-        // La navegación pública no puede escribir directamente en security_log.
-        // Solo se acepta telemetría ligada a una sesión administrativa o Auth
-        // verificada por el servidor. Nunca se usa el sessionId enviado por el cliente.
-        if (!identity.verified || !identity.sessionId) {
+        // La identidad anónima solo se acepta si el middleware verificó la
+        // cookie firmada del visitante. El sessionId del body nunca autentica.
+        const traceContext = getSentinelaTraceContext();
+        if (!identity.verified && traceContext?.anonymousVisitorHash && traceContext?.visitorSession) {
+            identity = {
+                verified: false,
+                actorUserId: null,
+                actorRole: null,
+                sessionId: traceContext.visitorSession
+            };
+        }
+        if (!identity.sessionId || (!identity.verified && !traceContext?.anonymousVisitorHash)) {
             return res.status(401).json({
                 success: false,
-                error: 'La telemetría requiere una sesión verificada.',
+                error: 'La telemetría requiere una sesión verificada o una identidad anónima firmada.',
                 code: 'SENTINELA_SESSION_REQUIRED'
             });
         }
@@ -278,7 +287,7 @@ router.post('/sentinela/event', limitSentinelaTelemetry, async (req, res) => {
         const result = await recordSentinelaEvent(supabase, {
             ...req.body,
             sessionId: identity.sessionId,
-            identityVerified: true,
+            identityVerified: identity.verified,
             actorUserId: identity.actorUserId,
             actorRole: identity.actorRole
         });
@@ -326,9 +335,9 @@ async function getPublicStorefrontAgentContext(tienda) {
     const entitlements = await getStorePlanEntitlements(supabase, tienda);
     if (!entitlements.exists || entitlements.features?.whatsapp_agent !== true) return null;
     const { data: store, error: storeError } = await supabase.from('stores')
-        .select('id,owner_id,configuracion').eq('id', tienda).maybeSingle();
+        .select('id,owner_id,configuracion,activa,pausada,estado_pago,fecha_vencimiento').eq('id', tienda).maybeSingle();
     if (storeError) throw storeError;
-    if (!store?.owner_id) return null;
+    if (!store?.owner_id || !isStorePubliclyAvailable(store)) return null;
     const { data: agent, error: agentError } = await supabase.from('store_agents')
         .select('agent_id,store_id,status,display_name,web_chat_enabled')
         .eq('store_id', tienda).maybeSingle();
@@ -988,9 +997,7 @@ router.get('/tiendas/info', async (req, res) => {
         }
         const visibles = (data || []).filter(t => {
             if (!t || typeof t.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(t.id)) return false;
-            if (t.pausada === true || t.estado_pago === 'cancelado') return false;
-            if (isExpiredSubscription(t.fecha_vencimiento)) return false;
-            return true;
+            return isStorePubliclyAvailable(t);
         }).map(t => ({
             id: t.id,
             nombre: t.nombre || 'Tienda',
@@ -1028,6 +1035,7 @@ router.get('/tiendas/:id', async (req, res) => {
             return res.status(500).json({ error: 'No se pudo consultar la tienda' });
         }
         if (!data) return res.status(404).json({ error: 'Tienda no encontrada' });
+        if (data.activa !== true) return res.status(404).json({ error: 'Tienda no disponible' });
 
         const ahora = new Date();
         const vencida = isExpiredSubscription(data.fecha_vencimiento, ahora.getTime());
@@ -1076,9 +1084,15 @@ router.get('/productos', getProducts);
 router.get('/categorias', async (req, res) => {
     try {
         if (typeof req.query.tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(req.query.tienda)) return res.status(400).json({ error: 'Identificador de tienda inválido' });
-        const { data } = await supabase.from('stores').select('categorias').eq('id', req.query.tienda).single();
-        res.json(data?.categorias || ['otros']);
-    } catch (e) { res.json(['otros']); }
+        const { data, error } = await supabase.from('stores')
+            .select('categorias, activa, pausada, estado_pago, fecha_vencimiento')
+            .eq('id', req.query.tienda).maybeSingle();
+        if (error) throw error;
+        if (!isStorePubliclyAvailable(data)) return res.status(404).json({ error: 'Tienda no disponible' });
+        return res.json(data.categorias || ['otros']);
+    } catch (e) {
+        return res.status(500).json({ error: 'No se pudieron cargar las categorías' });
+    }
 });
 
 // Valoraciones públicas: los agregados se comparten entre todos los visitantes.
@@ -1090,6 +1104,12 @@ router.get('/product-ratings', async (req, res) => {
         if (typeof tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
             return res.status(400).json({ error: 'Identificador de tienda inválido' });
         }
+
+        const { data: store, error: storeError } = await supabase.from('stores')
+            .select('id, activa, pausada, estado_pago, fecha_vencimiento')
+            .eq('id', tienda).maybeSingle();
+        if (storeError) throw storeError;
+        if (!isStorePubliclyAvailable(store)) return res.status(404).json({ error: 'Tienda no disponible' });
 
         const { data: products, error: productsError } = await supabase
             .from('products').select('id').eq('tienda', tienda).limit(1000);
@@ -1136,13 +1156,13 @@ router.post('/product-ratings', requireSupabaseAuth, limitProductRating, async (
         }
 
         const { data: store, error: storeError } = await supabase
-            .from('stores').select('id, pausada, estado_pago, fecha_vencimiento')
+            .from('stores').select('id, activa, pausada, estado_pago, fecha_vencimiento')
             .eq('id', tienda).maybeSingle();
         if (storeError) throw storeError;
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
 
         const expired = isExpiredSubscription(store.fecha_vencimiento);
-        if (store.pausada === true || store.estado_pago === 'cancelado' || expired) {
+        if (store.activa !== true || store.pausada === true || store.estado_pago === 'cancelado' || expired) {
             return res.status(403).json({ success: false, error: 'Esta tienda no admite valoraciones ahora' });
         }
 

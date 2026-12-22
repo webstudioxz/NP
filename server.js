@@ -18,10 +18,10 @@ import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
 import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody, getClientIp, isPublicClientIp } from './security.js';
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
-import { instrumentSupabaseClient, sentinelaRequestContext, getSentinelaTraceContext } from './src/services/sentinelaTracing.js';
+import { instrumentSupabaseClient, sentinelaRequestContext, getSentinelaTraceContext, recordSentinelaStage } from './src/services/sentinelaTracing.js';
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
 import { validatePlanCommercialConditions, calculatePlanCheckout, calculateModularPlanCheckout, validatePaymentSnapshotForStore, getPublicPlanCommercialConditions, getContractedProductLimit } from './src/services/planCommercialConfig.js';
-import { addCalendarMonths, calculateSubscriptionExpiry, getSubscriptionDaysRemaining, isExpiredSubscription, isPermanentExpiry, PERMANENT_EXPIRY } from './src/utils/subscription.js';
+import { addCalendarMonths, calculateSubscriptionExpiry, getSubscriptionDaysRemaining, isExpiredSubscription, isPermanentExpiry, PERMANENT_EXPIRY, isStorePubliclyAvailable } from './src/utils/subscription.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
 import { runtimeConfig } from './src/config/runtime.js';
 
@@ -901,8 +901,7 @@ async function getPublicShareStore(slug) {
         .select('id,nombre,descripcion,icono,configuracion,activa,pausada,estado_pago,fecha_vencimiento')
         .eq('id', slug)
         .maybeSingle();
-    if (error || !data || data.activa === false || data.pausada === true || data.estado_pago === 'cancelado') return null;
-    if (isExpiredSubscription(data.fecha_vencimiento, Date.now())) return null;
+    if (error || !isStorePubliclyAvailable(data)) return null;
     const branding = data.configuracion?.branding || {};
     const publicImage = candidates => {
         for (const candidate of candidates) {
@@ -1229,6 +1228,7 @@ setInterval(() => {
 
 app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
     try {
+        await recordSentinelaStage({ stage: 'payment_ticket_request_received', state: 'processing', department: 'plans' });
         const ip = getClientIp(req);
         if (!allowRequest(paymentAttempts, ip, 5, 15 * 60 * 1000)) {
             return res.status(429).json({ success: false, error: 'Demasiadas solicitudes de pago. Intenta más tarde.' });
@@ -1339,15 +1339,20 @@ app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
             creado_at: new Date().toISOString()
         };
 
+        await recordSentinelaStage({ stage: 'payment_configuration_priced', state: 'completed', department: 'plans' });
         const codigo = 'PAY-' + crypto.randomBytes(8).toString('hex').toUpperCase();
-        const { error } = await supabase.from('pagos_planes').insert({
+        await recordSentinelaStage({ stage: 'payment_ticket_persist_started', state: 'processing', department: 'plans', table: 'pagos_planes', operation: 'insert' });
+        const { data: paymentTicket, error } = await supabase.from('pagos_planes').insert({
             codigo, owner_id: req.user.id, nombre_cliente: nombre, telefono, plan, meses, total,
             configuracion_snapshot: configuracionSnapshot,
-            estado: 'pendiente'
-        });
+            estado: 'pendiente',
+            comprobante_estado: 'pendiente_envio'
+        }).select('id').single();
         if (error) throw error;
+        await recordSentinelaStage({ stage: 'payment_ticket_created', state: 'completed', department: 'plans', paymentId: paymentTicket?.id, table: 'pagos_planes', operation: 'insert', terminal: true });
         res.json({ success: true, codigo, total });
     } catch (error) {
+        await recordSentinelaStage({ stage: 'payment_ticket_generation_failed', state: 'failed', department: 'plans', errorCode: /^[A-Z0-9_]{1,48}$/.test(String(error?.code || '')) ? error.code : 'PAYMENT_TICKET_GENERATION_FAILED', terminal: true });
         console.error('Error generando ticket de pago:', error);
         res.status(500).json({ success: false, error: 'No se pudo generar el ticket de pago' });
     }
@@ -2135,7 +2140,7 @@ app.get('/api/reservas/disponibles', checkAvailabilityRateLimit, async (req, res
             .from('stores').select('configuracion, activa, pausada, estado_pago, fecha_vencimiento').eq('id', tienda).maybeSingle();
         if (storeError) throw storeError;
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
-        if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || isExpiredSubscription(store.fecha_vencimiento)) {
+        if (!isStorePubliclyAvailable(store)) {
             return res.status(403).json({ success: false, error: 'La tienda no está disponible' });
         }
         if (store.configuracion?.tipo !== 'reserva') {
@@ -2238,7 +2243,7 @@ app.post('/api/reservas', checkReservationRateLimit, async (req, res) => {
             .eq('id', tienda).maybeSingle();
         if (storeError) throw storeError;
         if (!store) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
-        if (store.activa === false || store.pausada === true || store.estado_pago === 'cancelado' || isExpiredSubscription(store.fecha_vencimiento)) {
+        if (!isStorePubliclyAvailable(store)) {
             return res.status(403).json({ success: false, error: 'La tienda no está disponible' });
         }
         const cfg = store.configuracion || {};
@@ -2420,6 +2425,7 @@ app.delete('/api/reservas/:id', requireOwnerOrAdmin, async (req, res) => {
 // porque la base de datos podría no tener esas columnas. 'configuracion' es JSON y seguro existe.
 app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
     try {
+        await recordSentinelaStage({ stage: 'store_creation_request_received', state: 'processing', department: 'stores' });
         const { nombre_dueno, nombre_negocio, tipo, telefono, plan, fecha_vencimiento, direccion, hora_apertura, hora_cierre, tasa_usd, metodos_pago, garantia, transporte, dias_laborables, notificaciones_modo, codigo_pago, complemento_ids, seleccion_comercial, device_id } = req.body;
         const user_id = req.user.id;
         const email = req.user.email || '';
@@ -2521,6 +2527,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             if (ticketValidation.error) {
                 return res.status(400).json({ success: false, error: ticketValidation.error });
             }
+            await recordSentinelaStage({ stage: 'payment_ticket_verified_for_store', state: 'completed', department: 'plans', table: 'pagos_planes', operation: 'select' });
 
             maxProd = ticketValidation.max_productos;
             modalidadFinal = ticketValidation.modalidad;
@@ -2645,6 +2652,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             delete rpcStoreData.created_at;
             delete rpcStoreData.updated_at;
 
+            await recordSentinelaStage({ stage: 'store_atomic_creation_started', state: 'processing', department: 'stores', table: 'stores', operation: 'rpc' });
             const { data: creationResult, error: creationError } = await supabase.rpc(
                 'create_store_from_payment_ticket',
                 {
@@ -2669,6 +2677,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             // A concurrent request may have completed this exact ticket first.
             // Return its store without repeating registration events or notifications.
             if (!creationResult.created) {
+                await recordSentinelaStage({ stage: 'store_creation_recovered', state: 'completed', department: 'stores', storeId: slug, storeVerified: true, table: 'stores', operation: 'select', terminal: true });
                 return res.json({ success: true, slug, store, recuperada: true });
             }
         } else {
@@ -2694,6 +2703,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             if (!store) throw new Error('FREE_STORE_CREATION_EMPTY_RESULT');
         }
 
+        await recordSentinelaStage({ stage: 'store_created_pending_admin_review', state: 'completed', department: 'stores', storeId: slug, storeVerified: true, table: 'stores', operation: esPago ? 'rpc' : 'insert', terminal: true });
         try {
             await logStoreFlowEvent({ event: 'store_registration_pending', storeId: slug, storeName: nombre_negocio, sessionId: req.body?._sentinelaSessionId, actorUserId: user_id, actorRole: 'store_owner' });
         } catch (eventError) {
@@ -2703,6 +2713,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
 
         res.json({ success: true, slug, store });
     } catch (error) {
+        await recordSentinelaStage({ stage: 'store_creation_failed', state: 'failed', department: 'stores', errorCode: /^[A-Z0-9_]{1,48}$/.test(String(error?.code || '')) ? error.code : 'STORE_CREATION_FAILED', terminal: true });
         // La restricción UNIQUE de stores.owner_id es la autoridad final ante
         // solicitudes simultáneas; la comprobación previa solo mejora el mensaje.
         if (error?.code === '23505' && /owner_id|idx_stores_owner_unique/i.test(error.message || '')) {
@@ -3265,12 +3276,79 @@ app.post('/api/admin/liberar-tienda/:slug', async (req, res) => {
 
 // ============ ADMIN: PAGOS Y DATOS DE PAGO ============
 // Lista todos los tickets de pago (para el panel de "Pagos Pendientes" del admin)
-app.get('/api/admin/pagos', async (req, res) => {
+app.get('/api/admin/pagos', async (_req, res) => {
     try {
-        const { data, error } = await supabase.from('pagos_planes').select('*').order('created_at', { ascending: false });
+        const fields = 'id,codigo,owner_id,nombre_cliente,telefono,plan,meses,total,estado,store_id,configuracion_snapshot,created_at,aprobado_at,comprobante_estado,comprobante_motivo_rechazo,comprobante_recibido_at,comprobante_validado_at,comprobante_actualizado_at,comprobante_actualizado_por';
+        const { data, error } = await supabase.from('pagos_planes')
+            .select(fields).order('created_at', { ascending: false }).limit(200);
         if (error) throw error;
-        res.json(data || []);
-    } catch (error) { res.status(500).json({ error: error.message }); }
+        const paymentIds = (data || []).map(payment => payment.id).filter(Number.isSafeInteger);
+        let eventsByPayment = new Map();
+        if (paymentIds.length) {
+            const { data: events, error: eventsError } = await supabase.from('payment_receipt_review_events')
+                .select('id,payment_id,event,reason,actor_role,created_at')
+                .in('payment_id', paymentIds).order('created_at', { ascending: true }).order('id', { ascending: true });
+            if (eventsError) throw eventsError;
+            eventsByPayment = new Map();
+            for (const event of events || []) {
+                if (!eventsByPayment.has(event.payment_id)) eventsByPayment.set(event.payment_id, []);
+                eventsByPayment.get(event.payment_id).push(event);
+            }
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json((data || []).map(payment => ({
+            ...payment,
+            eventos_comprobante: eventsByPayment.get(payment.id) || []
+        })));
+    } catch (error) {
+        console.error('[Admin] No se pudieron consultar los pagos:', error?.code || 'PAYMENTS_LIST_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron consultar los pagos.' });
+    }
+});
+
+// Admin registra manualmente las acciones realizadas sobre el comprobante recibido por WhatsApp.
+app.post('/api/admin/pagos/:id/comprobante', async (req, res) => {
+    const paymentId = Number(req.params.id);
+    const action = String(req.body?.action || '');
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!Number.isSafeInteger(paymentId) || paymentId < 1 ||
+        !['received', 'reject', 'resubmitted', 'validate'].includes(action) ||
+        (action === 'reject' && (reason.length < 8 || reason.length > 500))) {
+        return res.status(400).json({ success: false, error: action === 'reject'
+            ? 'El motivo del rechazo es obligatorio y debe tener entre 8 y 500 caracteres.'
+            : 'La acción o el ticket no son válidos.' });
+    }
+
+    try {
+        const { data, error } = await supabase.rpc('review_plan_payment_receipt', {
+            p_payment_id: paymentId,
+            p_action: action,
+            p_reason: action === 'reject' ? reason : null
+        });
+        if (error) throw error;
+        const stageByAction = {
+            received: 'payment_receipt_received',
+            reject: 'payment_receipt_rejected',
+            resubmitted: 'payment_receipt_resubmitted',
+            validate: 'payment_receipt_validated'
+        };
+        await recordSentinelaStage({
+            stage: stageByAction[action], state: action === 'reject' ? 'rejected' : 'completed',
+            department: 'plans', paymentId, table: 'pagos_planes', operation: 'rpc', terminal: action === 'validate' || action === 'reject'
+        });
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, review: data });
+    } catch (error) {
+        const message = String(error?.message || '');
+        const code = message.includes('PAYMENT_NOT_FOUND') ? 'PAYMENT_NOT_FOUND'
+            : message.includes('PAYMENT_NOT_PENDING') ? 'PAYMENT_NOT_PENDING'
+                : message.includes('REJECTION_REASON_REQUIRED') ? 'REJECTION_REASON_REQUIRED'
+                    : message.includes('RECEIPT_STATE_TRANSITION_INVALID') ? 'RECEIPT_STATE_TRANSITION_INVALID'
+                        : 'PAYMENT_RECEIPT_REVIEW_FAILED';
+        await recordSentinelaStage({ stage: 'payment_receipt_review_failed', state: 'failed', department: 'plans', paymentId, errorCode: code, terminal: true });
+        const status = code === 'PAYMENT_NOT_FOUND' ? 404 : code === 'PAYMENT_NOT_PENDING' || code === 'RECEIPT_STATE_TRANSITION_INVALID' ? 409 : code === 'REJECTION_REASON_REQUIRED' ? 400 : 503;
+        return res.status(status).json({ success: false, code, error: status === 503 ? 'No se pudo actualizar la revisión del comprobante.' : 'No se puede realizar esta transición del comprobante.' });
+    }
 });
 
 // Aprueba el pago y activa la tienda en una única transacción de PostgreSQL.
@@ -3283,6 +3361,8 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
     }
 
     try {
+        await recordSentinelaStage({ stage: 'payment_approval_requested', state: 'processing', department: 'plans', paymentId, storeId: slug });
+        await recordSentinelaStage({ stage: 'payment_approval_transaction_started', state: 'processing', department: 'plans', paymentId, storeId: slug, table: 'pagos_planes', operation: 'rpc' });
         const { data, error } = await supabase.rpc('approve_plan_payment', {
             p_payment_id: paymentId,
             p_store_id: slug
@@ -3290,6 +3370,7 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
         if (error) throw error;
 
         const result = data && typeof data === 'object' ? data : {};
+        await recordSentinelaStage({ stage: 'payment_approved_store_activated', state: 'completed', department: 'stores', paymentId, storeId: slug, storeVerified: true, table: 'pagos_planes', operation: 'rpc', terminal: true });
         if (result.was_pending === true) {
             await logStoreFlowEvent({
                 event: 'store_approved',
@@ -3314,6 +3395,19 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
         });
     } catch (error) {
         const message = String(error?.message || '');
+        const approvalErrorCode = message.includes('PAYMENT_RECEIPT_NOT_VALIDATED') ? 'PAYMENT_RECEIPT_NOT_VALIDATED'
+            : message.includes('PAYMENT_NOT_PENDING') ? 'PAYMENT_NOT_PENDING'
+            : message.includes('PAYMENT_NOT_FOUND') ? 'PAYMENT_NOT_FOUND'
+                : message.includes('STORE_NOT_FOUND') ? 'STORE_NOT_FOUND'
+                    : message.includes('PAYMENT_STORE_MISMATCH') ? 'PAYMENT_STORE_MISMATCH'
+                        : message.includes('PAYMENT_STORE_NOT_LINKED') ? 'PAYMENT_STORE_NOT_LINKED'
+                            : message.includes('PAYMENT_CODE_MISMATCH') ? 'PAYMENT_CODE_MISMATCH'
+                                : message.includes('PAYMENT_OWNER_MISMATCH') ? 'PAYMENT_OWNER_MISMATCH'
+                                    : 'PAYMENT_APPROVAL_FAILED';
+        await recordSentinelaStage({ stage: 'payment_approval_failed', state: approvalErrorCode === 'PAYMENT_OWNER_MISMATCH' || approvalErrorCode === 'PAYMENT_STORE_MISMATCH' || approvalErrorCode === 'PAYMENT_STORE_NOT_LINKED' || approvalErrorCode === 'PAYMENT_CODE_MISMATCH' || approvalErrorCode === 'PAYMENT_NOT_PENDING' ? 'rejected' : 'failed', department: 'plans', paymentId, storeId: slug, errorCode: approvalErrorCode, terminal: true });
+        if (message.includes('PAYMENT_RECEIPT_NOT_VALIDATED')) {
+            return res.status(409).json({ success: false, code: 'PAYMENT_RECEIPT_NOT_VALIDATED', error: 'Debes validar el comprobante antes de aprobar el pago.' });
+        }
         if (message.includes('PAYMENT_NOT_PENDING')) {
             return res.status(409).json({ success: false, error: 'Este pago ya fue procesado o no está pendiente.' });
         }

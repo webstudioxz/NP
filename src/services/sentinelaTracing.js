@@ -352,6 +352,7 @@ export async function recordSentinelaStage(input = {}) {
   const department = ALLOWED_TRACE_DEPARTMENTS.has(input.department) ? input.department : 'server';
   const storeId = typeof input.storeId === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(input.storeId) ? input.storeId : null;
   const orderId = Number.isSafeInteger(input.orderId) && input.orderId > 0 ? input.orderId : null;
+  const paymentId = Number.isSafeInteger(input.paymentId) && input.paymentId > 0 ? input.paymentId : null;
   const details = JSON.stringify({
     origin: 'server',
     flowId: context.flowId,
@@ -368,6 +369,7 @@ export async function recordSentinelaStage(input = {}) {
     store: storeId,
     storeVerified: Boolean(storeId && input.storeVerified === true),
     orderId,
+    paymentId,
     table: typeof input.table === 'string' && SAFE_TABLE_RE.test(input.table) ? input.table : null,
     operation: ['select','insert','upsert','update','delete','rpc'].includes(input.operation) ? input.operation : null,
     errorCode: typeof input.errorCode === 'string' && /^[a-zA-Z0-9_]{1,48}$/.test(input.errorCode) ? input.errorCode.toUpperCase() : null

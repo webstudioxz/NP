@@ -321,6 +321,7 @@
         .sentinel-flow-trace-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:11px;font-size:.76rem}
         .sentinel-flow-trace-head i{color:#59D7E8;margin-right:7px}.sentinel-flow-trace-head span{color:#75D9C3;font-size:.58rem;font-weight:800;letter-spacing:.08em}
         .sentinel-flow-list{display:grid;gap:9px}
+        .sentinel-session-list{display:grid;gap:12px}.sentinel-session-group{display:grid;gap:9px;padding:10px;border:1px solid rgba(120,173,205,.22);border-radius:10px;background:rgba(3,14,27,.42)}.sentinel-session-heading{padding:0 2px 7px;border-bottom:1px solid rgba(120,173,205,.15)}.sentinel-session-heading strong{letter-spacing:.035em}
         .sentinel-flow-card{padding:11px 12px;border:1px solid rgba(120,173,205,.18);border-radius:9px;background:rgba(4,17,31,.7)}
         .sentinel-flow-card.is-processing{border-color:rgba(67,219,192,.55);box-shadow:inset 0 0 22px rgba(67,219,192,.06)}
         .sentinel-flow-card.is-failed,.sentinel-flow-card.is-rejected{border-color:rgba(255,99,120,.4)}
@@ -1743,6 +1744,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                             <th>Meses</th>
                             <th>Total</th>
                             <th>Estado</th>
+                            <th>Comprobante</th>
                             <th class="text-end">Acciones</th>
                         </tr>
                     </thead>
@@ -5246,57 +5248,117 @@ function enviarWhatsAppClienteGlobal(id) {
 async function loadPagos() {
     const tbody = document.getElementById('pagosList');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x" style="color:var(--primary);"></i></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x" style="color:var(--primary);"></i></td></tr>';
     try {
         const res = await api('/api/admin/pagos');
         const data = await res.json();
-        if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted"><i class="fas fa-inbox fa-2x mb-2 d-block"></i> No hay pagos registrados.</td></tr>';
+        if (!res.ok || !Array.isArray(data)) throw new Error(data?.error || 'No se pudieron cargar los pagos');
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted"><i class="fas fa-inbox fa-2x mb-2 d-block"></i> No hay pagos registrados.</td></tr>';
             return;
         }
         tbody.innerHTML = data.map(p => {
             const code = escapeHtml(p.codigo || '');
             const name = escapeHtml(p.nombre_cliente || '');
             const phone = escapeHtml(p.telefono || '');
-            const snapshot = p.configuracion_snapshot && typeof p.configuracion_snapshot === 'object'
-                ? p.configuracion_snapshot : {};
+            const snapshot = p.configuracion_snapshot && typeof p.configuracion_snapshot === 'object' ? p.configuracion_snapshot : {};
             const planName = escapeHtml(snapshot.plan?.nombre || p.plan || 'Plan');
             const modality = snapshot.modalidad === 'reserva' ? 'Reservas' : 'Ventas';
             const addonNames = Array.isArray(snapshot.modulos)
                 ? snapshot.modulos.map(item => escapeHtml(item?.nombre || item?.id || '')).filter(Boolean).join(', ')
                 : '';
             const storeId = typeof p.store_id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(p.store_id) ? p.store_id : '';
-            const state = p.estado === 'pendiente' ? 'pendiente' : 'aprobado';
+            const paymentPending = p.estado === 'pendiente';
             const id = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
             const months = Number(p.meses || 0);
             const total = Number(p.total || 0);
-            return `
-            <tr>
-                <td data-label="Ticket"><span class="badge bg-dark font-monospace">${code}</span></td>
-                <td data-label="Cliente" class="fw-bold">${name}</td>
-                <td data-label="Teléfono">${phone}</td>
-                <td data-label="Plan">
-                    <span class="badge bg-primary">${planName}</span>
-                    <small class="d-block text-muted mt-1">${modality}${addonNames ? ' · ' + addonNames : ''}</small>
-                    ${storeId ? `<small class="d-block text-muted">Tienda: ${escapeHtml(storeId)}</small>` : '<small class="d-block text-muted">Tienda aún no vinculada</small>'}
-                </td>
-                <td data-label="Meses">${months} mes(es)</td>
-                <td data-label="Total" class="fw-bold text-success">${total.toFixed(2)} CUP</td>
-                <td data-label="Estado"><span class="badge bg-${state === 'pendiente' ? 'warning text-dark' : 'success'}">${state}</span></td>
-                <td data-label="Acciones" class="text-end">
-                    ${state === 'pendiente'
-                        ? (storeId
-                            ? `<button class="btn btn-sm btn-outline-primary" onclick="aprobarPago(${id}, '${storeId}')"><i class="fas fa-check"></i> Aprobar</button>`
-                            : (p.owner_id == null
-                                ? `<button class="btn btn-sm btn-outline-primary" onclick="aprobarPago(${id}, '', true)"><i class="fas fa-check"></i> Aprobar histórico</button>`
-                                : '<button class="btn btn-sm btn-outline-secondary" disabled title="La tienda debe quedar vinculada durante su creación">Tienda no vinculada</button>'))
-                        : '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Aprobado</span>'}
-                </td>
-            </tr>`;
+            const receipt = p.comprobante_estado || (p.owner_id == null ? 'historico' : 'pendiente_envio');
+            const receiptLabels = {
+                pendiente_envio: 'Pendiente de recepción',
+                recibido: 'Recibido · revisar',
+                rechazado: 'Rechazado',
+                reenviado: 'Nuevo comprobante recibido',
+                validado: 'Validado',
+                historico: 'Histórico · no requiere revisión'
+            };
+            const receiptColors = { pendiente_envio: 'secondary', recibido: 'warning text-dark', rechazado: 'danger', reenviado: 'warning text-dark', validado: 'success', historico: 'secondary' };
+            const events = Array.isArray(p.eventos_comprobante) ? p.eventos_comprobante : [];
+            const eventHistory = events.slice(-3).reverse().map(ev => {
+                const when = ev.created_at ? new Date(ev.created_at).toLocaleString() : '';
+                const reason = ev.reason ? ' · ' + escapeHtml(ev.reason) : '';
+                return '<small class="d-block text-muted">' + escapeHtml(ev.event || '') + ' · ' + escapeHtml(when) + reason + '</small>';
+            }).join('');
+            const rejection = p.comprobante_motivo_rechazo
+                ? '<small class="d-block text-danger mt-1">Motivo: ' + escapeHtml(p.comprobante_motivo_rechazo) + '</small>' : '';
+            let reviewActions = '';
+            if (paymentPending && receipt === 'pendiente_envio') {
+                reviewActions = '<button class="btn btn-sm btn-outline-primary" onclick="revisarComprobante(' + id + ', \'received\')"><i class="fas fa-inbox"></i> Registrar recibido</button>';
+            } else if (paymentPending && ['recibido', 'reenviado'].includes(receipt)) {
+                reviewActions = '<button class="btn btn-sm btn-outline-danger me-1" onclick="revisarComprobante(' + id + ', \'reject\')">Rechazar</button><button class="btn btn-sm btn-outline-success" onclick="revisarComprobante(' + id + ', \'validate\')">Validar</button>';
+            } else if (paymentPending && receipt === 'rechazado') {
+                reviewActions = '<button class="btn btn-sm btn-outline-primary" onclick="revisarComprobante(' + id + ', \'resubmitted\')">Registrar nuevo comprobante</button>';
+            } else if (receipt === 'validado') {
+                reviewActions = '<span class="text-success small fw-bold">Comprobante validado</span>';
+            } else if (receipt === 'historico') {
+                reviewActions = '<span class="text-muted small">Flujo histórico</span>';
+            }
+            let approvalAction = '';
+            if (paymentPending && (receipt === 'validado' || receipt === 'historico')) {
+                approvalAction = storeId
+                    ? '<button class="btn btn-sm btn-primary mt-1" onclick="aprobarPago(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;)"><i class="fas fa-check"></i> Aprobar</button>'
+                    : (p.owner_id == null
+                        ? '<button class="btn btn-sm btn-outline-primary mt-1" onclick="aprobarPago(' + id + ', \'\', true)">Aprobar histórico</button>'
+                        : '<span class="d-block small text-muted mt-1">Tienda no vinculada</span>');
+            }
+            const state = paymentPending ? 'pendiente' : 'aprobado';
+            return '<tr>' +
+                '<td data-label="Ticket"><span class="badge bg-dark font-monospace">' + code + '</span></td>' +
+                '<td data-label="Cliente" class="fw-bold">' + name + '</td>' +
+                '<td data-label="Teléfono">' + phone + '</td>' +
+                '<td data-label="Plan"><span class="badge bg-primary">' + planName + '</span><small class="d-block text-muted mt-1">' + modality + (addonNames ? ' · ' + addonNames : '') + '</small>' + (storeId ? '<small class="d-block text-muted">Tienda: ' + escapeHtml(storeId) + '</small>' : '<small class="d-block text-muted">Tienda aún no vinculada</small>') + '</td>' +
+                '<td data-label="Meses">' + months + ' mes(es)</td>' +
+                '<td data-label="Total" class="fw-bold text-success">' + total.toFixed(2) + ' CUP</td>' +
+                '<td data-label="Estado"><span class="badge bg-' + (paymentPending ? 'warning text-dark' : 'success') + '">' + state + '</span></td>' +
+                '<td data-label="Comprobante"><span class="badge bg-' + (receiptColors[receipt] || 'secondary') + '">' + (receiptLabels[receipt] || 'Estado desconocido') + '</span>' + rejection + eventHistory + '</td>' +
+                '<td data-label="Acciones" class="text-end"><div class="d-flex flex-column align-items-end gap-1">' + reviewActions + approvalAction + (state === 'aprobado' ? '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Aprobado</span>' : '') + '</div></td>' +
+                '</tr>';
         }).join('');
     } catch (e) {
         console.error(e);
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-danger">Error cargando pagos</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-danger">Error cargando pagos</td></tr>';
+    }
+}
+
+async function revisarComprobante(id, action) {
+    const labels = {
+        received: 'Registrar que el comprobante llegó por WhatsApp',
+        reject: 'Rechazar el comprobante',
+        resubmitted: 'Registrar la recepción del nuevo comprobante',
+        validate: 'Validar el comprobante recibido'
+    };
+    if (!labels[action]) return;
+    let reason = '';
+    if (action === 'reject') {
+        reason = (prompt('Indica el motivo del rechazo (entre 8 y 500 caracteres):') || '').trim();
+        if (reason.length < 8 || reason.length > 500) {
+            showToast('El motivo debe tener entre 8 y 500 caracteres.', 'error');
+            return;
+        }
+    } else if (!confirm(labels[action] + '?')) {
+        return;
+    }
+    try {
+        const res = await api('/api/admin/pagos/' + id + '/comprobante', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, reason })
+        });
+        const result = await res.json();
+        if (!res.ok || !result.success) throw new Error(result.error || 'No se pudo actualizar el comprobante');
+        showToast('Revisión del comprobante actualizada.');
+        await loadPagos();
+    } catch (error) {
+        showToast(error.message || 'Error de conexión al revisar el comprobante.', 'error');
     }
 }
 

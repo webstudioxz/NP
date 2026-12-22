@@ -3,6 +3,7 @@
 // ============================================================
 
 import { supabase } from '../config/supabase.js';
+import { isStorePubliclyAvailable } from '../utils/subscription.js';
 
 // 🚨 Merge profundo: preserva claves anidadas que no vengan en el payload
 function mergeProfundo(target = {}, source = {}) {
@@ -148,9 +149,16 @@ export const getStoreConfig = async (req, res) => {
     res.setHeader('Pragma', 'no-cache');
     try {
         if (typeof req.params.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(req.params.id)) return res.status(400).json({ error: 'Identificador de tienda inválido' });
-        const { data } = await supabase.from('stores').select('configuracion').eq('id', req.params.id).maybeSingle();
-        res.json(sanitizePublicConfig(data?.configuracion || {}));
-    } catch (error) { res.json({}); }
+        const { data, error } = await supabase.from('stores')
+            .select('configuracion, activa, pausada, estado_pago, fecha_vencimiento')
+            .eq('id', req.params.id).maybeSingle();
+        if (error) throw error;
+        if (!data || !isStorePubliclyAvailable(data)) return res.status(404).json({ error: 'Tienda no disponible' });
+        return res.json(sanitizePublicConfig(data.configuracion || {}));
+    } catch (error) {
+        console.error('[GET /api/tiendas/:id/config] Error consultando tienda:', error?.code || 'SUPABASE_ERROR');
+        return res.status(500).json({ error: 'No se pudo cargar la configuración de la tienda' });
+    }
 };
 
 export const createStore = async (req, res) => {
