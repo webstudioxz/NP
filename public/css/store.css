@@ -1268,6 +1268,65 @@ body.modo-reserva #overlayPlans .btn-plan-filled{background:#76213f;color:#fff}
 @media(max-width:1120px){#overlayPlans .plans-configurator{grid-template-columns:minmax(210px,.8fr) minmax(0,1.45fr)}#overlayPlans .plans-configurator-summary{grid-column:1/-1}}
 @media(max-width:760px){#overlayPlans .plans-configurator-body{padding:13px 10px calc(22px + env(safe-area-inset-bottom))}#overlayPlans .plans-configurator-intro{padding:20px 17px;border-radius:15px}#overlayPlans .plans-configurator{grid-template-columns:minmax(0,1fr);gap:11px}#overlayPlans .plans-configurator-plans,#overlayPlans .plans-configurator-options,#overlayPlans .plans-configurator-summary{padding:14px;border-radius:15px}#overlayPlans .plans-configurator-summary{grid-column:auto}#overlayPlans .plan-options-list{grid-template-columns:1fr}#overlayPlans .plan-option{min-height:0}#overlayPlans .plan-summary-card{display:block}#overlayPlans .plan-trust-strip{grid-template-columns:1fr}#overlayPlans .plan-modality-options{grid-template-columns:1fr}}
 
+/* Primera iteración fiel a la referencia visual del configurador NP. */
+#overlayPlans{background:#edf3f9}
+#overlayPlans .overlay-header{min-height:68px;flex:0 0 auto;padding:10px clamp(14px,3vw,42px);background:linear-gradient(105deg,#061c32,#0b2e4d 72%,#0b3c63);box-shadow:0 4px 18px rgba(3,22,40,.16)}
+#overlayPlans .overlay-title{color:#fff;font-size:clamp(1rem,1.8vw,1.2rem)}
+#overlayPlans .plans-header-status{margin-left:auto;display:flex;align-items:center;gap:7px;color:#d8eafa;font-size:.72rem;font-weight:750}
+#overlayPlans .plans-header-status i{color:#59c8ef}
+#overlayPlans .plans-configurator-body{width:min(100%,1580px);padding:18px clamp(12px,1.7vw,26px) calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#f2f6fb,#e8f0f8)}
+#overlayPlans .plans-configurator-intro{position:relative;overflow:hidden;max-width:none;margin:0 0 16px;padding:clamp(20px,2.4vw,32px);border:1px solid rgba(255,255,255,.14);border-radius:18px;background:linear-gradient(108deg,#071f38 0%,#0c3457 68%,#075080 100%);box-shadow:0 12px 28px rgba(7,31,56,.16);text-align:left}
+#overlayPlans .plans-configurator-intro:after{content:"NP";position:absolute;right:clamp(18px,5vw,76px);top:50%;transform:translateY(-50%);color:rgba(255,255,255,.055);font-size:clamp(5rem,13vw,10rem);font-weight:950;letter-spacing:-.1em;pointer-events:none}
+#overlayPlans .plans-configurator-intro>span{position:relative;z-index:1;color:#66d0f2;font-size:.64rem;letter-spacing:.14em}
+#overlayPlans .plans-configurator-intro h2{position:relative;z-index:1;max-width:900px;margin:5px 0 4px;color:#fff;font-size:clamp(1.7rem,3.4vw,2.65rem);letter-spacing:-.045em}
+#overlayPlans .plans-configurator-intro p{position:relative;z-index:1;max-width:850px;margin:0;color:#e1edf7;font-size:clamp(.8rem,1.15vw,.98rem)}
+#overlayPlans .plans-hero-benefits{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:20px}
+#overlayPlans .plans-hero-benefits span{display:inline-flex;align-items:center;gap:8px;color:#f2f7fc;font-size:.72rem;font-weight:750}
+#overlayPlans .plans-hero-benefits i{color:#63c9ec;font-size:1rem}
+#overlayPlans .plans-configurator{grid-template-columns:minmax(245px,.82fr) minmax(420px,1.65fr) minmax(285px,.96fr);align-items:stretch;gap:14px}
+#overlayPlans .plans-configurator-plans,#overlayPlans .plans-configurator-options,#overlayPlans .plans-configurator-summary{min-width:0;padding:0;overflow:hidden;border:1px solid #d4e1ed;border-radius:17px;background:#fff;box-shadow:0 7px 22px rgba(12,45,72,.075)}
+#overlayPlans .plans-configurator-plans{border-top:0;background:#fff}
+#overlayPlans .plans-configurator-options{border-top:0}
+#overlayPlans .plans-configurator-summary{border-top:0;background:#fff}
+#overlayPlans .plans-configurator-column-heading{min-height:58px;margin:0;padding:12px 16px;background:linear-gradient(105deg,#09243e,#0b3458);color:#fff}
+#overlayPlans .plans-configurator-column-heading>span{width:32px;height:32px;flex-basis:32px;border-radius:9px;background:rgba(255,255,255,.13);color:#fff;font-size:.9rem}
+#overlayPlans .plans-configurator-column-heading h3{color:#fff;font-size:.95rem}
+#overlayPlans .plans-configurator-column-heading p{color:#c5d8e8;font-size:.65rem}
+#overlayPlans .plans-configurator-plans>.plan-options-list,#overlayPlans .plans-configurator-plans>.plan-selected-details{margin:13px 14px}
+#overlayPlans .plan-option{min-height:64px;padding:11px 12px;border-color:#d8e5ef;border-radius:11px}
+#overlayPlans .plan-option.active{border:1.5px solid #0785d1;background:#eaf6fd;box-shadow:inset 0 0 0 1px #0785d1}
+#overlayPlans .plan-option-copy strong{font-size:.8rem}
+#overlayPlans .plan-option-copy small{font-size:.65rem}
+#overlayPlans .plan-selected-details{margin-top:14px!important;padding:15px;border:1px solid #dce8f0;border-radius:13px;background:linear-gradient(180deg,#f3f9fd,#fff 45%)}
+#overlayPlans .plan-selected-details h4{color:#0c2d48;font-size:1.25rem}
+#overlayPlans .plan-selected-details p{color:#18384f;font-size:.8rem}
+#overlayPlans .plan-selected-details ul{grid-template-columns:1fr;gap:9px;margin-top:15px}
+#overlayPlans .plan-selected-details li{color:#1a3449;font-size:.76rem;font-weight:650}
+#overlayPlans .plan-selected-details li i{color:#087fc2}
+#overlayPlans .plans-configurator-options>.plans-configurator-column-heading+ .plan-config-section{padding:15px 17px 10px}
+#overlayPlans .plans-configurator-options>.plan-config-section,#overlayPlans .plans-configurator-options>#planSelectedDetails{margin-right:16px;margin-left:16px}
+#overlayPlans .plans-configurator-options .plan-config-section{padding-top:13px;padding-bottom:13px}
+#overlayPlans .plans-configurator-options .plan-config-section h4{font-size:.86rem;color:#0c2d48}
+#overlayPlans .plan-modality-option{min-height:54px;border-radius:11px;background:#f8fbfe}
+#overlayPlans .plan-modality-option.active{background:#eaf5fd;border-color:#0785d1}
+#overlayPlans .plan-config-subsection{padding-top:12px}
+#overlayPlans .plan-addon-option{padding:9px 10px;border-color:#e1eaf1;border-radius:10px;background:#fbfdff}
+#overlayPlans .plan-capability-option{grid-template-columns:minmax(0,1fr) auto auto;gap:7px 10px}
+#overlayPlans .plan-capability-price{grid-column:auto;min-width:78px}
+#overlayPlans .plans-configurator-summary .plan-summary-card{margin:14px;padding:15px;border:0;border-radius:0;background:#fff}
+#overlayPlans .plan-summary-eyebrow{color:#7c91a2}
+#overlayPlans .plan-summary-card h4{font-size:1.05rem}
+#overlayPlans .plan-summary-line{color:#19364d;font-size:.76rem}
+#overlayPlans .plan-summary-line strong{color:#0c2d48}
+#overlayPlans .plan-summary-total{display:grid;justify-items:center;gap:4px;padding:15px;border-radius:12px;background:linear-gradient(110deg,#0877b8,#07518a);text-align:center}
+#overlayPlans .plan-summary-total span{color:#e2f2fc}
+#overlayPlans .plan-summary-total strong{font-size:1.65rem}
+#overlayPlans .plan-config-continue{min-height:48px;border-radius:30px;background:linear-gradient(110deg,#087fc2,#079be0);font-size:.88rem}
+#overlayPlans .plan-trust-strip{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;padding:13px 16px;border-color:#d4e3f0;border-radius:14px;background:#e2effb}
+#overlayPlans .plan-trust-strip>div>i{background:#fff;color:#087fc2}
+@media(max-width:1120px){#overlayPlans .plans-configurator{grid-template-columns:minmax(220px,.82fr) minmax(0,1.5fr)}#overlayPlans .plans-configurator-summary{grid-column:1/-1}}
+@media(max-width:760px){#overlayPlans .overlay-header{min-height:58px;padding:9px 12px}#overlayPlans .plans-header-status{font-size:.62rem}#overlayPlans .plans-configurator-body{padding:11px 9px calc(18px + env(safe-area-inset-bottom))}#overlayPlans .plans-configurator-intro{padding:19px 16px;border-radius:14px}#overlayPlans .plans-configurator-intro:after{right:10px;font-size:5rem}#overlayPlans .plans-hero-benefits{gap:9px 14px;margin-top:14px}#overlayPlans .plans-hero-benefits span{font-size:.64rem}#overlayPlans .plans-configurator{grid-template-columns:1fr;gap:10px}#overlayPlans .plans-configurator-plans,#overlayPlans .plans-configurator-options,#overlayPlans .plans-configurator-summary{border-radius:14px}#overlayPlans .plans-configurator-summary{grid-column:auto}#overlayPlans .plans-configurator-options>.plan-config-section,#overlayPlans .plans-configurator-options>#planSelectedDetails{margin-right:12px;margin-left:12px}#overlayPlans .plans-configurator-options>.plans-configurator-column-heading+ .plan-config-section{padding:13px 12px 8px}#overlayPlans .plan-selected-details ul{grid-template-columns:1fr}#overlayPlans .plan-capability-option{grid-template-columns:minmax(0,1fr) auto}#overlayPlans .plan-capability-price{grid-column:1/-1;text-align:right}#overlayPlans .plan-trust-strip{grid-template-columns:1fr;gap:9px}}
+
 /* Creación de tienda: la misma plantilla visual, con navegación contextual. */
 #create-store-placeholder{display:none}
 #createStoreModal{}

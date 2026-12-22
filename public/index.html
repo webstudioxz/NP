@@ -274,20 +274,21 @@
 
     <!-- OVERLAY: PLANES -->
     <div id="overlayPlans" class="fullscreen-overlay plans-reference-shell">
-        <div class="overlay-header"><button class="overlay-back-btn" onclick="closeOverlay('plans')"><i class="fas fa-arrow-left"></i></button><h2 class="overlay-title">Configura tu plan</h2></div>
+        <div class="overlay-header"><button class="overlay-back-btn" onclick="closeOverlay('plans')" aria-label="Volver"><i class="fas fa-arrow-left"></i></button><h2 class="overlay-title">NP · Planes y servicios</h2><span class="plans-header-status"><i class="fas fa-shield-alt"></i> Contratación segura</span></div>
         <div class="overlay-body plans-configurator-body">
             <div class="plans-configurator-intro">
-                <span>PLANES Y SERVICIOS</span>
-                <h2>Construye el servicio que necesita tu negocio</h2>
-                <p>Comienza con la prueba gratuita o configura una modalidad y añade únicamente los servicios y capacidades que necesitas.</p>
+                <span>TIENDA &amp; RESERVAS · CONFIGURADOR MODULAR</span>
+                <h2>Construye tu plan ideal</h2>
+                <p>Selecciona las funciones que necesitas y paga solo por lo que usas.</p>
+                <div class="plans-hero-benefits" aria-label="Ventajas de NP"><span><i class="fas fa-shield-alt"></i> Seguro y confiable</span><span><i class="fas fa-bolt"></i> Activación tras aprobación</span><span><i class="fas fa-headset"></i> Soporte</span><span><i class="fas fa-star"></i> Tecnología de vanguardia</span></div>
             </div>
             <div class="plans-configurator" id="plansConfigurator" aria-live="polite">
                 <aside class="plans-configurator-plans">
-                    <div class="plans-configurator-column-heading"><span>01</span><div><h3>Tu contratación</h3><p>Prueba gratuita o configuración personalizada</p></div></div>
+                    <div class="plans-configurator-column-heading"><span><i class="fas fa-gem"></i></span><div><h3>Tu plan</h3><p>Selecciona la modalidad de contratación</p></div></div>
                     <div id="planOptionsList" class="plan-options-list"><p class="text-muted small">Cargando planes disponibles…</p></div>
                 </aside>
                 <section class="plans-configurator-options">
-                    <div class="plans-configurator-column-heading"><span>02</span><div><h3>Personaliza tu servicio</h3><p>Define cómo funcionará tu negocio</p></div></div>
+                    <div class="plans-configurator-column-heading"><span><i class="fas fa-cog"></i></span><div><h3>Configura tu plan</h3><p>Adapta las funciones a tu negocio</p></div></div>
                     <div class="plan-config-section">
                         <h4>Modalidad del negocio</h4>
                         <div class="plan-modality-options">
@@ -309,7 +310,7 @@
                     </div>
                 </section>
                 <aside class="plans-configurator-summary">
-                    <div class="plans-configurator-column-heading"><span>03</span><div><h3>Tu resumen</h3><p>Precio transparente</p></div></div>
+                    <div class="plans-configurator-column-heading"><span><i class="fas fa-shopping-cart"></i></span><div><h3>Resumen de tu plan</h3><p>Importes detallados antes de continuar</p></div></div>
                     <div class="plan-summary-card">
                         <span class="plan-summary-eyebrow">CONFIGURACIÓN SELECCIONADA</span>
                         <h4 id="planSummaryName">Sin seleccionar</h4>
