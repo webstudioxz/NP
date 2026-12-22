@@ -5285,7 +5285,11 @@ async function loadPagos() {
                 <td data-label="Estado"><span class="badge bg-${state === 'pendiente' ? 'warning text-dark' : 'success'}">${state}</span></td>
                 <td data-label="Acciones" class="text-end">
                     ${state === 'pendiente'
-                        ? `<button class="btn btn-sm btn-outline-primary" onclick="aprobarPago(${id}, '${storeId}')"><i class="fas fa-check"></i> Aprobar</button>`
+                        ? (storeId
+                            ? `<button class="btn btn-sm btn-outline-primary" onclick="aprobarPago(${id}, '${storeId}')"><i class="fas fa-check"></i> Aprobar</button>`
+                            : (p.owner_id == null
+                                ? `<button class="btn btn-sm btn-outline-primary" onclick="aprobarPago(${id}, '', true)"><i class="fas fa-check"></i> Aprobar histórico</button>`
+                                : '<button class="btn btn-sm btn-outline-secondary" disabled title="La tienda debe quedar vinculada durante su creación">Tienda no vinculada</button>'))
                         : '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Aprobado</span>'}
                 </td>
             </tr>`;
@@ -5296,8 +5300,10 @@ async function loadPagos() {
     }
 }
 
-async function aprobarPago(id, storeIdVinculado = '') {
-    const slug = storeIdVinculado || prompt('Ingresa el ID (slug) de la tienda que pertenece a este pago para activarla:');
+async function aprobarPago(id, storeIdVinculado = '', permitirVinculacionHistorica = false) {
+    const slug = storeIdVinculado || (permitirVinculacionHistorica
+        ? prompt('Ticket histórico: ingresa el ID (slug) de la tienda que pertenece a este pago:')
+        : '');
     if (!slug) return;
     try {
         const res = await api(`/api/admin/aprobar-pago/${id}`, {

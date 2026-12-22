@@ -2428,13 +2428,18 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             return res.status(400).json({ success: false, error: 'La modalidad o el plan seleccionado no son válidos.' });
         }
 
-        const { data: selectedPlan, error: selectedPlanError } = await supabase.from('plans')
-            .select('id,precio,max_productos,duracion_dias,condiciones_comerciales,activo,estado_publicacion,requiere_pago')
-            .eq('id', plan)
-            .maybeSingle();
-        if (selectedPlanError) throw selectedPlanError;
-        if (!selectedPlan || selectedPlan.activo !== true || selectedPlan.estado_publicacion !== 'publicado') {
-            return res.status(400).json({ success: false, error: 'El plan seleccionado ya no está disponible.' });
+        const codigoPago = typeof codigo_pago === 'string' ? codigo_pago.trim() : '';
+        let selectedPlan = null;
+        if (!codigoPago) {
+            const { data, error: selectedPlanError } = await supabase.from('plans')
+                .select('id,precio,max_productos,duracion_dias,condiciones_comerciales,activo,estado_publicacion,requiere_pago')
+                .eq('id', plan)
+                .maybeSingle();
+            if (selectedPlanError) throw selectedPlanError;
+            selectedPlan = data;
+            if (!selectedPlan || selectedPlan.activo !== true || selectedPlan.estado_publicacion !== 'publicado') {
+                return res.status(400).json({ success: false, error: 'El plan seleccionado ya no está disponible.' });
+            }
         }
         const complementoIds = complemento_ids === undefined ? [] : complemento_ids;
         if (!Array.isArray(complementoIds) || complementoIds.length > 50 ||
@@ -2443,12 +2448,11 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             return res.status(400).json({ success: false, error: 'La selección de complementos no es válida.' });
         }
 
-        let maxProd = Number(selectedPlan.max_productos);
-        if (!Number.isSafeInteger(maxProd) || maxProd < 1 || maxProd > 1000000) {
+        let maxProd = selectedPlan ? Number(selectedPlan.max_productos) : 0;
+        if (selectedPlan && (!Number.isSafeInteger(maxProd) || maxProd < 1 || maxProd > 1000000)) {
             return res.status(400).json({ success: false, error: 'El límite de productos del plan no es válido.' });
         }
 
-        const codigoPago = typeof codigo_pago === 'string' ? codigo_pago.trim() : '';
         let checkout = null;
         let checkoutModular = null;
         let esPago = Boolean(codigoPago);
@@ -2487,11 +2491,26 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 .eq('codigo', codigoPago)
                 .maybeSingle();
             if (paymentError) throw paymentError;
-            if (payment?.owner_id && payment.owner_id !== user_id) {
+            // Los tickets nuevos siempre tienen owner_id. Se conserva el flujo
+            // histórico solo para tickets anteriores a esa columna (owner_id NULL).
+            if (!payment || (payment.owner_id && payment.owner_id !== user_id)) {
                 return res.status(403).json({ success: false, error: 'Este ticket pertenece a otra cuenta.' });
             }
 
-            const ticketSnapshot = payment?.configuracion_snapshot;
+            if (payment.store_id) {
+                const { data: linkedStore, error: linkedStoreError } = await supabase.from('stores')
+                    .select('*')
+                    .eq('id', payment.store_id)
+                    .eq('owner_id', user_id)
+                    .maybeSingle();
+                if (linkedStoreError) throw linkedStoreError;
+                if (linkedStore && linkedStore.configuracion?._codigo_pago === codigoPago) {
+                    return res.json({ success: true, slug: linkedStore.id, store: linkedStore, recuperada: true });
+                }
+                return res.status(409).json({ success: false, error: 'Este ticket ya fue utilizado o vinculado a otra tienda.' });
+            }
+
+            const ticketSnapshot = payment.configuracion_snapshot;
             const ticketEsModular = ticketSnapshot?.sistema_comercial === 'modular';
             const ticketValidation = validatePaymentSnapshotForStore(
                 payment, plan, tipo,
@@ -2538,8 +2557,23 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
 
         // FIX: Una tienda por cuenta (verificar si el usuario ya tiene tienda)
         if (!esSuperadmin) {
-            const { data: exist } = await supabase.from('stores').select('id').eq('owner_id', user_id).maybeSingle();
-            if (exist) return res.status(400).json({ success: false, error: 'Ya tienes una tienda registrada con esta cuenta. Solo se permite una tienda por usuario.', codigo: 'TIENDA_EXISTENTE' });
+            const { data: exist, error: existingStoreError } = await supabase.from('stores')
+                .select('id,configuracion')
+                .eq('owner_id', user_id)
+                .maybeSingle();
+            if (existingStoreError) throw existingStoreError;
+            if (exist) {
+                // Una petición paralela puede haber terminado el mismo ticket
+                // después de nuestra primera lectura del pago.
+                if (esPago && exist.configuracion?._codigo_pago === codigoPago) {
+                    return res.json({ success: true, slug: exist.id, store: exist, recuperada: true });
+                }
+                return res.status(400).json({
+                    success: false,
+                    error: 'Ya tienes una tienda registrada con esta cuenta. Solo se permite una tienda por usuario.',
+                    codigo: 'TIENDA_EXISTENTE'
+                });
+            }
         }
 
         // FIX: Una tienda por dispositivo — buscar device_id dentro del JSON configuracion
@@ -2601,36 +2635,63 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             updated_at: new Date()
         };
 
-        // Intentar incluir pausada_por y pausada_mensaje (pueden no existir como columnas)
-        let { data, error } = await supabase.from('stores').insert({
-            ...insertData,
-            pausada_por: null,
-            pausada_mensaje: null
-        }).select();
-
-        if (error && (error.message.includes('pausada_por') || error.message.includes('pausada_mensaje') || error.message.includes('column'))) {
-            // Reintentar sin las columnas que no existen
-            const retry = await supabase.from('stores').insert(insertData).select();
-            data = retry.data;
-            error = retry.error;
-        }
-
-        if (error) throw error;
+        let store;
 
         if (esPago) {
-            const { data: linkedPayment, error: linkPaymentError } = await supabase.from('pagos_planes')
-                .update({ store_id: slug })
-                .eq('codigo', codigoPago)
-                .eq('estado', 'pendiente')
-                .or(`owner_id.is.null,owner_id.eq.${user_id}`)
-                .is('store_id', null)
-                .select('id')
-                .maybeSingle();
-            if (linkPaymentError || !linkedPayment) {
-                await supabase.from('stores').delete().eq('id', slug);
-                if (linkPaymentError) throw linkPaymentError;
-                return res.status(409).json({ success: false, error: 'El ticket ya fue vinculado a otra tienda. Genera uno nuevo.' });
+            // Atomic DB operation: create store + link payment ticket. The RPC
+            // accepts only allowlisted store fields and receives the verified owner.
+            const rpcStoreData = { ...insertData };
+            delete rpcStoreData.owner_id;
+            delete rpcStoreData.created_at;
+            delete rpcStoreData.updated_at;
+
+            const { data: creationResult, error: creationError } = await supabase.rpc(
+                'create_store_from_payment_ticket',
+                {
+                    p_owner_id: user_id,
+                    p_payment_code: codigoPago,
+                    p_store_data: rpcStoreData
+                }
+            );
+
+            if (creationError) throw creationError;
+            if (!creationResult?.store ||
+                creationResult.store.owner_id !== user_id ||
+                creationResult.store.configuracion?._codigo_pago !== codigoPago ||
+                !/^[a-z0-9-]{1,100}$/.test(creationResult.store.id || '') ||
+                typeof creationResult.created !== 'boolean' ||
+                (creationResult.created && creationResult.store.id !== slug)) {
+                throw new Error('ATOMIC_STORE_CREATION_INVALID_RESULT');
             }
+            store = creationResult.store;
+            slug = store.id;
+
+            // A concurrent request may have completed this exact ticket first.
+            // Return its store without repeating registration events or notifications.
+            if (!creationResult.created) {
+                return res.json({ success: true, slug, store, recuperada: true });
+            }
+        } else {
+            // Free registrations do not have a payment ticket to link.
+            let { data: createdStores, error: createError } = await supabase.from('stores').insert({
+                ...insertData,
+                pausada_por: null,
+                pausada_mensaje: null
+            }).select();
+
+            if (createError && (
+                createError.message.includes('pausada_por') ||
+                createError.message.includes('pausada_mensaje') ||
+                createError.message.includes('column')
+            )) {
+                const retry = await supabase.from('stores').insert(insertData).select();
+                createdStores = retry.data;
+                createError = retry.error;
+            }
+
+            if (createError) throw createError;
+            store = createdStores?.[0];
+            if (!store) throw new Error('FREE_STORE_CREATION_EMPTY_RESULT');
         }
 
         try {
@@ -2640,7 +2701,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         }
         import('./src/utils/pushNotifications.js').then(m => { m.sendPushToAll({ title: '🏪 Nueva tienda pendiente de aprobación', body: `${nombre_negocio}`, url: `${APP_URL}/admin`, tienda: null }).catch(console.error); }).catch(console.error);
 
-        res.json({ success: true, slug, store: data[0] });
+        res.json({ success: true, slug, store });
     } catch (error) {
         // La restricción UNIQUE de stores.owner_id es la autoridad final ante
         // solicitudes simultáneas; la comprobación previa solo mejora el mensaje.
@@ -3259,8 +3320,16 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
         if (message.includes('PAYMENT_NOT_FOUND') || message.includes('STORE_NOT_FOUND')) {
             return res.status(404).json({ success: false, error: 'No se encontró el pago o la tienda indicada.' });
         }
-        if (message.includes('PAYMENT_STORE_MISMATCH')) {
-            return res.status(409).json({ success: false, error: 'Este pago ya está vinculado a otra tienda.' });
+        if (message.includes('PAYMENT_STORE_MISMATCH') ||
+            message.includes('PAYMENT_STORE_NOT_LINKED') ||
+            message.includes('PAYMENT_CODE_MISMATCH')) {
+            return res.status(409).json({
+                success: false,
+                error: 'La tienda no coincide con el ticket o todavía no está vinculada. Verifica la creación de la tienda antes de aprobar.'
+            });
+        }
+        if (message.includes('PAYMENT_OWNER_MISMATCH')) {
+            return res.status(403).json({ success: false, error: 'El ticket no pertenece al propietario de esta tienda.' });
         }
         console.error('[admin:aprobar-pago] No se pudo completar la transacción:', error?.code || 'PAYMENT_APPROVAL_FAILED');
         return res.status(500).json({ success: false, error: 'No se pudo completar la aprobación del pago.' });
