@@ -1227,7 +1227,7 @@ setInterval(() => {
     }
 }, 5 * 60 * 1000);
 
-app.post('/api/pagos/generar', async (req, res) => {
+app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
     try {
         const ip = getClientIp(req);
         if (!allowRequest(paymentAttempts, ip, 5, 15 * 60 * 1000)) {
@@ -1341,7 +1341,7 @@ app.post('/api/pagos/generar', async (req, res) => {
 
         const codigo = 'PAY-' + crypto.randomBytes(8).toString('hex').toUpperCase();
         const { error } = await supabase.from('pagos_planes').insert({
-            codigo, nombre_cliente: nombre, telefono, plan, meses, total,
+            codigo, owner_id: req.user.id, nombre_cliente: nombre, telefono, plan, meses, total,
             configuracion_snapshot: configuracionSnapshot,
             estado: 'pendiente'
         });
@@ -1355,7 +1355,7 @@ app.post('/api/pagos/generar', async (req, res) => {
 
 // Verifica si un ticket sigue pendiente (lo usa el index.html al recargar la página).
 // Solo devuelve valido:true si el ticket existe y está en estado 'pendiente'.
-app.get('/api/pagos/check/:codigo', async (req, res) => {
+app.get('/api/pagos/check/:codigo', requireSupabaseAuth, async (req, res) => {
     try {
         const ip = getClientIp(req);
         if (!allowRequest(paymentCheckAttempts, ip, 30, 5 * 60 * 1000)) {
@@ -1364,7 +1364,7 @@ app.get('/api/pagos/check/:codigo', async (req, res) => {
         const codigo = String(req.params.codigo || '').toUpperCase();
         if (!/^PAY-(?:[A-F0-9]{16}|[A-Z0-9]{8})$/.test(codigo)) return res.json({ valido: false });
         const { data, error } = await supabase.from('pagos_planes')
-            .select('estado').eq('codigo', codigo).maybeSingle();
+            .select('estado').eq('codigo', codigo).eq('owner_id', req.user.id).maybeSingle();
         if (error || !data) return res.json({ valido: false });
         res.json({ valido: data.estado === 'pendiente' });
     } catch (error) {
@@ -2483,10 +2483,13 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 return res.status(400).json({ success: false, error: 'Genera primero el ticket de pago de esta configuración.' });
             }
             const { data: payment, error: paymentError } = await supabase.from('pagos_planes')
-                .select('id,codigo,plan,meses,total,estado,store_id,configuracion_snapshot')
+                .select('id,codigo,plan,meses,total,estado,store_id,owner_id,configuracion_snapshot')
                 .eq('codigo', codigoPago)
                 .maybeSingle();
             if (paymentError) throw paymentError;
+            if (payment?.owner_id && payment.owner_id !== user_id) {
+                return res.status(403).json({ success: false, error: 'Este ticket pertenece a otra cuenta.' });
+            }
 
             const ticketSnapshot = payment?.configuracion_snapshot;
             const ticketEsModular = ticketSnapshot?.sistema_comercial === 'modular';
@@ -2619,6 +2622,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 .update({ store_id: slug })
                 .eq('codigo', codigoPago)
                 .eq('estado', 'pendiente')
+                .or(`owner_id.is.null,owner_id.eq.${user_id}`)
                 .is('store_id', null)
                 .select('id')
                 .maybeSingle();
