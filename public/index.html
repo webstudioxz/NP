@@ -379,11 +379,16 @@
             <div class="modal-content" style="border-radius: 24px; border: none; overflow: hidden;">
                 <div class="modal-body create-store-modal-body" style="padding: 24px; position: relative;">
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" style="position: absolute; top: 16px; right: 16px; z-index: 10;"></button>
-                    <div id="regStep1" class="text-center">
-                        <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #1E64FF, #1248C7); border-radius: 24px; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center; color: white; font-size: 2.2rem;"><i class="fas fa-store"></i></div>
-                        <h2 style="font-weight: 800; color: #1A2B4C; margin-bottom: 8px;">Crea tu tienda</h2>
-                        <p style="color: #6B7A99; margin-bottom: 24px;">Plan: <strong id="planSeleccionadoTexto">Prueba Gratis</strong></p>
-                        <button onclick="loginConGoogle()" style="display: flex; align-items: center; justify-content: center; gap: 12px; background: white; border: 2px solid #E2E8F0; padding: 14px; border-radius: 12px; width: 100%; font-weight: 700; color: #1A2B4C; cursor: pointer;"><img src="https://www.google.com/favicon.ico" alt="Google" style="width: 22px;"> Continuar con Google</button>
+                    <div id="regStep1" class="create-store-auth-step">
+                        <div class="np-cover-frame create-store-auth-cover"><img data-platform-hero-image alt="Imagen institucional de Tienda NP"></div>
+                        <div class="create-store-auth-content">
+                            <span class="create-store-auth-eyebrow">ACCESO SEGURO · TIENDA NP</span>
+                            <h2>Prepara tu nueva tienda</h2>
+                            <p>Inicia sesión para continuar con la configuración de tu negocio.</p>
+                            <div class="create-store-auth-plan"><i class="fas fa-gem"></i><span>Plan seleccionado</span><strong id="planSeleccionadoTexto">Prueba Gratis</strong></div>
+                            <button type="button" class="create-store-google-btn" onclick="loginConGoogle()"><img src="https://www.google.com/favicon.ico" alt="" width="22" height="22"> Continuar con Google <i class="fas fa-arrow-right"></i></button>
+                            <div class="create-store-auth-note"><i class="fas fa-shield-alt"></i> Tu cuenta protege el acceso y la administración de tu tienda.</div>
+                        </div>
                     </div>
                     <div id="regStep2" class="create-store-layout" style="display: none; text-align: left;">
                         <input type="hidden" id="regPlan" value="prueba">
@@ -933,6 +938,37 @@
             return true;
         }
 
+        let platformHeroImagePromise = null;
+        async function aplicarImagenInstitucionalPago() {
+            const images = [...document.querySelectorAll('[data-platform-hero-image]')];
+            if (!images.length) return;
+            try {
+                if (!platformHeroImagePromise) {
+                    platformHeroImagePromise = fetch('/api/platform-homepage', {
+                        credentials: 'same-origin', cache: 'no-store',
+                        headers: { 'Accept': 'application/json' }
+                    }).then(async response => {
+                        if (!response.ok) throw new Error('No se pudo cargar la portada institucional');
+                        const data = await response.json();
+                        return data?.homepage?.heroImageUrl || '';
+                    }).catch(() => '');
+                }
+                const rawUrl = await platformHeroImagePromise;
+                if (!rawUrl) return;
+                const parsedUrl = new URL(rawUrl, window.location.origin);
+                if (parsedUrl.protocol !== 'https:' && parsedUrl.origin !== window.location.origin) return;
+                images.forEach(image => {
+                    const cover = image.closest('.np-cover-frame');
+                    if (!cover) return;
+                    image.src = parsedUrl.href;
+                    image.onload = () => cover.classList.add('is-visible');
+                    image.onerror = () => cover.remove();
+                });
+            } catch (_) {
+                document.querySelectorAll('.np-cover-frame').forEach(cover => cover.remove());
+            }
+        }
+
         // FIX: Helpers para mostrar/ocultar el modal de pago usando la API de Bootstrap
         // (antes se manipulaba style.display directamente, lo que rompía el backdrop y la interacción)
         function mostrarPagoModal() {
@@ -947,19 +983,35 @@
             }
         }
         function cerrarPagoModal() {
-            var modalEl = document.getElementById('pagoPlanModal');
-            if (!modalEl) return;
-            try {
-                var inst = bootstrap.Modal.getInstance(modalEl);
-                if (inst) { inst.hide(); }
-                else { modalEl.style.display = 'none'; modalEl.classList.remove('show'); }
-            } catch (e) {
-                modalEl.style.display = 'none';
-                modalEl.classList.remove('show');
-            }
-            // Limpieza del backdrop si quedó colgado
-            document.querySelectorAll('.modal-backdrop').forEach(function(b){ b.remove(); });
-            document.body.classList.remove('modal-open');
+            const modalEl = document.getElementById('pagoPlanModal');
+            if (!modalEl) return Promise.resolve();
+
+            return new Promise(resolve => {
+                const limpiarEstadoModal = () => {
+                    const anotherModalIsOpen = document.querySelector('.modal.show');
+                    if (!anotherModalIsOpen) {
+                        document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+                        document.body.classList.remove('modal-open');
+                    }
+                    resolve();
+                };
+
+                try {
+                    const instance = bootstrap.Modal.getInstance(modalEl);
+                    if (!instance || !modalEl.classList.contains('show')) {
+                        modalEl.style.display = 'none';
+                        modalEl.classList.remove('show');
+                        limpiarEstadoModal();
+                        return;
+                    }
+                    modalEl.addEventListener('hidden.bs.modal', limpiarEstadoModal, { once: true });
+                    instance.hide();
+                } catch (_) {
+                    modalEl.style.display = 'none';
+                    modalEl.classList.remove('show');
+                    limpiarEstadoModal();
+                }
+            });
         }
 
         // FIX: mostrar banner solo cuando hay pago pendiente real, usando display:flex
@@ -1518,6 +1570,7 @@
 
             document.getElementById('pagoModalBody').innerHTML = `
                 <div class="spm-top">
+                    <div class="spm-cover np-cover-frame"><img data-platform-hero-image alt="Imagen institucional de Tienda NP"></div>
                     <div class="spm-brand-mark"><i class="fas fa-shield-halved"></i></div>
                     <span class="spm-eyebrow">PAGO SEGURO · TIENDA-FG</span>
                     <h3>Activa tu suscripción</h3>
@@ -1569,6 +1622,7 @@
             
             closeAllOverlays();
             mostrarPagoModal();
+            aplicarImagenInstitucionalPago();
             actualizarTotalPago();
             // 🛡️ Setear timestamp del formulario de pago (anti-bot por timing)
             const tsPago = document.getElementById('formTsPago');
@@ -1671,49 +1725,37 @@
             // El usuario pidió: solo opción de WhatsApp para enviar la factura de la transferencia,
             // explicación de que debe enviar la factura para verificar su pago, y botón de continuar.
             document.getElementById('pagoModalBody').innerHTML = `
-                <div style="width: 72px; height: 72px; background: linear-gradient(135deg, #E6F9F0, #D1FAE5); color: #10B981; border-radius: 50%; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; font-size: 2.1rem; box-shadow: 0 8px 20px rgba(16,185,129,0.25);"><i class="fas fa-check-circle"></i></div>
-                <h3 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; color: #1A2B4C; margin-bottom: 6px; font-size: 1.5rem;">¡Ticket Generado!</h3>
-                <p style="color: #6B7A99; margin-bottom: 18px; font-size: 0.92rem;">Tu código de pago es:</p>
-                <div style="background: linear-gradient(135deg, #1E64FF, #1248C7); color: #fff; border-radius: 14px; padding: 14px 18px; margin: 0 auto 22px; max-width: 260px; text-align: center; box-shadow: 0 10px 28px rgba(30,100,255,0.35);">
-                    <div style="font-family: monospace; font-size: 1.5rem; font-weight: 800; letter-spacing: 2px;">${codigoPago}</div>
-                </div>
-
-                <div style="background:#F8FAFF;border:1px solid #E2E8F0;border-radius:12px;padding:13px 15px;margin-bottom:18px;text-align:left;color:#526D82;font-size:.8rem;line-height:1.65;">
-                    <div><strong>Plan:</strong> ${escapePlanText(planName)}</div>
-                    <div><strong>Modalidad:</strong> ${escapePlanText(modalityName)}</div>
-                    <div><strong>Duración:</strong> ${escapePlanText(durationName)}</div>
-                    <div><strong>Complementos:</strong> ${escapePlanText(addonSummary)}</div>
-                </div>
-
-                <div style="background: #F8FAFF; border: 1.5px solid #E2E8F0; border-radius: 14px; padding: 18px; margin-bottom: 18px;">
-                    <div style="font-size: 0.78rem; color: #6B7A99; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; margin-bottom: 10px;">Datos para tu transferencia</div>
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background: #fff; border-radius: 10px; padding: 12px 14px; border: 1px solid #E2E8F0;">
-                        <div style="text-align:left;">
-                            <div style="font-size: 0.7rem; color: #6B7A99; margin-bottom: 2px;">Tarjeta / Cuenta</div>
-                            <div style="font-family: monospace; font-size: 1.05rem; font-weight: 800; color: #1A2B4C;">${bankNumber}</div>
-                        </div>
-                        ${esTarjetaValida ? `<button onclick="copiarTarjeta('${bankNumber}')" class="btn btn-sm" style="border-radius:8px; padding:8px 12px; background: var(--brand-tint, #EAF1FF); color: #0284C7; border: 1px solid #1E64FF; font-weight:700;" title="Copiar tarjeta"><i class="fas fa-copy me-1"></i> Copiar</button>` : ''}
+                <div class="spm-cover spm-cover-ticket np-cover-frame" id="spmCover"><img data-platform-hero-image alt="Imagen institucional de Tienda NP"></div>
+                <section class="spm-success-wrap">
+                    <div class="spm-success-heading">
+                        <span class="spm-success-mark"><i class="fas fa-check"></i></span>
+                        <span class="spm-eyebrow">SOLICITUD REGISTRADA</span>
+                        <h3>Ticket generado</h3>
+                        <p>Conserva este código y completa la transferencia para continuar.</p>
                     </div>
-                    <div style="margin-top: 10px; font-size: 0.82rem; color: #1A2B4C; font-weight: 700;">Total a transferir: <span style="color: #0284C7;">${totalPago} CUP</span></div>
-                </div>
-
-                <div style="background: #FFF7ED; border: 1.5px solid #FED7AA; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; text-align: left;">
-                    <div style="display: flex; gap: 10px; align-items: flex-start;">
-                        <i class="fas fa-info-circle" style="color: #F59E0B; font-size: 1.1rem; margin-top: 2px;"></i>
-                        <div>
-                            <div style="font-weight: 800; color: #92400E; font-size: 0.88rem; margin-bottom: 4px;">Verificación de tu pago</div>
-                            <div style="color: #78350F; font-size: 0.82rem; line-height: 1.5;">Para verificar tu pago y activar tu tienda, debes enviar la <strong>factura o comprobante de tu transferencia</strong> por WhatsApp. Sin el comprobante no podremos activar tu suscripción.</div>
-                        </div>
+                    <div class="spm-ticket-code"><span>CÓDIGO DE PAGO</span><strong>${escapePlanText(codigoPago)}</strong></div>
+                    <div class="spm-ticket-summary">
+                        <div><span>Plan</span><strong>${escapePlanText(planName)}</strong></div>
+                        <div><span>Modalidad</span><strong>${escapePlanText(modalityName)}</strong></div>
+                        <div><span>Duración</span><strong>${escapePlanText(durationName)}</strong></div>
+                        <div><span>Complementos</span><strong>${escapePlanText(addonSummary)}</strong></div>
                     </div>
-                </div>
-
-                <a href="${waLink}" target="_blank" rel="noopener" id="btnEnviarWhatsApp" class="btn w-100 mb-3" style="padding: 16px; border-radius: 14px; font-weight: 800; background: linear-gradient(135deg, #25D366, #128C7E); border: none; color: #fff; font-size: 1rem; box-shadow: 0 10px 28px rgba(37,211,102,0.4); display: flex; align-items: center; justify-content: center; gap: 10px;"><i class="fab fa-whatsapp" style="font-size: 1.3rem;"></i> Enviar factura por WhatsApp</a>
-
-                <button class="btn w-100" onclick="continuarRegistro()" style="padding: 14px; border-radius: 14px; font-weight: 700; background: transparent; border: 2px solid #E2E8F0; color: #1A2B4C; font-size: 0.95rem; transition: all 0.2s;">Continuar <i class="fas fa-arrow-right ms-1"></i></button>
-
-                <p style="margin-top: 14px; font-size: 0.76rem; color: #9CA3AF; text-align: center;">Al continuar aceptas nuestros términos. Tu tienda se activará cuando verifiquemos tu comprobante.</p>
+                    <div class="spm-ticket-bank">
+                        <span class="spm-section-kicker"><i class="fas fa-building-columns"></i> DATOS DE TRANSFERENCIA</span>
+                        <div class="spm-bank-row">
+                            <div class="spm-bank-copy"><span>Tarjeta / cuenta bancaria</span><strong>${escapePlanText(bankNumber)}</strong></div>
+                            ${esTarjetaValida ? `<button type="button" onclick="copiarTarjeta(this.dataset.card)" data-card="${escapePlanText(bankNumber)}" class="spm-copy-btn" title="Copiar tarjeta" aria-label="Copiar número de tarjeta"><i class="fas fa-copy"></i></button>` : ''}
+                        </div>
+                        <div class="spm-ticket-total"><span>Total a transferir</span><strong>${escapePlanText(totalPago)} CUP</strong></div>
+                    </div>
+                    <div class="spm-ticket-warning"><i class="fas fa-info-circle"></i><div><strong>Verificación de tu pago</strong><p>Envía la factura o el comprobante de tu transferencia por WhatsApp. La tienda se activará únicamente después de que la Administración Central verifique el pago.</p></div></div>
+                    <a href="${waLink}" target="_blank" rel="noopener" id="btnEnviarWhatsApp" class="spm-whatsapp-btn"><i class="fab fa-whatsapp"></i> Enviar comprobante por WhatsApp</a>
+                    <button type="button" class="spm-continue-btn" onclick="continuarRegistro()">Continuar <i class="fas fa-arrow-right"></i></button>
+                    <p class="spm-success-foot">La solicitud queda pendiente de validación administrativa. Generar el ticket no activa automáticamente la tienda.</p>
+                </section>
             `;
             mostrarPagoModal();
+            aplicarImagenInstitucionalPago();
         }
 
         // FIX: Revelar el botón de registro con Google después de que el usuario confirma que envió el comprobante
@@ -1732,8 +1774,8 @@
             });
         }
 
-        function continuarRegistro() {
-            cerrarPagoModal();
+        async function continuarRegistro() {
+            await cerrarPagoModal();
             const selectedPlan = planesCatalogoPublico.find(item => item.id === planElegido);
             planTexto = (selectedPlan?.nombre || (planElegido === 'prueba' ? 'Gratis' : planElegido)) +
                 ' · ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas');
@@ -1770,6 +1812,7 @@
             const hpReg = document.getElementById('honeypotReg');
             if (hpReg) hpReg.value = '';
             new bootstrap.Modal(document.getElementById('registroModal')).show();
+            aplicarImagenInstitucionalPago();
         }
 
         async function loginConGoogle() {
