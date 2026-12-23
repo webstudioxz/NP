@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { supabase } from '../config/supabase.js';
 import { sendPushToAll } from '../utils/pushNotifications.js';
+import { buildSubscriptionReminderNotification } from './subscriptionReminder.js';
 
 const POLL_INTERVAL_MS = 2000;
 const LEASE_SECONDS = 120;
@@ -67,14 +68,15 @@ async function processNextEvent() {
 
   const isOrderEvent = event.event_type === 'order.created';
   const isAgentMessageEvent = event.event_type === 'agent.message.received';
+  const isSubscriptionReminder = event.event_type === 'subscription.renewal.reminder';
   const isNotificationTest = isAgentMessageEvent && event.payload?.notification_test === true;
-  if (!isOrderEvent && !isAgentMessageEvent) {
+  if (!isOrderEvent && !isAgentMessageEvent && !isSubscriptionReminder) {
     await failClaim(event, 'UNSUPPORTED_EVENT_TYPE', false);
     return true;
   }
   if (!STORE_ID_RE.test(String(event.store_id || '')) ||
       (isOrderEvent && (!Number.isSafeInteger(Number(event.order_id)) || Number(event.order_id) <= 0)) ||
-      (isAgentMessageEvent && event.order_id !== null)) {
+      ((isAgentMessageEvent || isSubscriptionReminder) && event.order_id !== null)) {
     await failClaim(event, 'INVALID_EVENT_REFERENCE', false);
     return true;
   }
@@ -94,16 +96,30 @@ async function processNextEvent() {
     }
 
     const { data: store, error: storeError } = await supabase.from('stores')
-      .select('id,configuracion').eq('id', event.store_id).maybeSingle();
+      .select('id,configuracion,fecha_vencimiento').eq('id', event.store_id).maybeSingle();
     if (storeError) throw storeError;
     if (!store) {
       await failClaim(event, 'STORE_NOT_FOUND', false);
       return true;
     }
 
+    const subscriptionNotification = isSubscriptionReminder
+      ? buildSubscriptionReminderNotification(event, store)
+      : null;
+    if (isSubscriptionReminder && !subscriptionNotification) {
+      const { data: completed, error: completeError } = await supabase.rpc('complete_communication_outbox_event', {
+        p_event_id: event.id, p_worker_id: WORKER_ID
+      });
+      if (completeError) throw completeError;
+      if (completed !== true) console.warn('[communication-worker] recordatorio obsoleto sin completar', { eventId: event.id, storeId: event.store_id });
+      else console.info('[communication-worker] recordatorio omitido porque el vencimiento cambió o la fecha ya pasó', { eventId: event.id, storeId: event.store_id });
+      return true;
+    }
+
     const configuredMode = store.configuracion?.notificaciones_modo;
     const notificationMode = ['admin', 'whatsapp', 'ambos'].includes(configuredMode) ? configuredMode : 'admin';
-    const shouldPush = notificationMode === 'admin' || notificationMode === 'ambos';
+    // Los avisos de facturación son esenciales y no dependen del modo de avisos de pedidos.
+    const shouldPush = isSubscriptionReminder || notificationMode === 'admin' || notificationMode === 'ambos';
 
     const deliveryKey = `outbox:${event.id}:owner_push`;
     let deliveryAlreadyExisted = false;
@@ -170,15 +186,15 @@ async function processNextEvent() {
 
     if (shouldPush && !['sent', 'partial', 'skipped', 'uncertain'].includes(delivery.status)) {
       const result = await sendPushToAll({
-        title: isNotificationTest
+        title: isSubscriptionReminder ? subscriptionNotification.title : isNotificationTest
           ? 'Prueba de notificaciones'
           : isOrderEvent ? 'Nuevo pedido recibido' : 'Nuevo mensaje para tu agente',
-        body: isNotificationTest
+        body: isSubscriptionReminder ? subscriptionNotification.body : isNotificationTest
           ? 'La conexión de avisos de esta tienda funciona correctamente.'
           : isOrderEvent
             ? `Pedido #${order.id} · Total: ${Number(order.total || 0).toFixed(2)} ${String(order.moneda || 'CUP').slice(0, 3)}`
             : 'Un cliente ha enviado un mensaje a la atención de tu tienda.',
-        url: `/admin-cliente?tienda=${event.store_id}`,
+        url: isSubscriptionReminder ? subscriptionNotification.url : `/admin-cliente?tienda=${event.store_id}`,
         tienda: event.store_id
       });
 
