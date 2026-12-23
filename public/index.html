@@ -1965,6 +1965,9 @@
                     // activamente, es decir, viene del flujo de Google OAuth con ?registro=1.
                     if (tieneTienda) {
                         if (vieneDeOAuth) {
+                            // No conservar un checkout de una segunda tienda si la cuenta
+                            // ya tiene una. Evita generar un ticket que nunca podrá vincularse.
+                            sessionStorage.removeItem('fg_plan_checkout_draft');
                             // Intentó crear otra tienda: aquí sí mostramos el aviso de límite.
                             new bootstrap.Modal(document.getElementById('limiteModal')).show();
                             window.history.replaceState({}, document.title, "/");
@@ -1976,7 +1979,16 @@
                     // FIX: Si NO tiene tienda pero ya tiene sesión (se registró con Google pero no creó la tienda)
                     if (!tieneTienda) {
                         // Si viene de Google OAuth (?registro=1), abrir el formulario directamente
-                        if (vieneDeOAuth) {
+                        const pendingPlanCheckoutDraft = Boolean(sessionStorage.getItem('fg_plan_checkout_draft'));
+                        if (vieneDeOAuth && pendingPlanCheckoutDraft) {
+                            // El checkout pendiente debe restaurarse primero. Abrir aquí
+                            // registroModal provocaría dos modales Bootstrap superpuestos.
+                            const cleanUrl = new URL(window.location.href);
+                            cleanUrl.searchParams.delete('registro');
+                            cleanUrl.searchParams.delete('open');
+                            window.history.replaceState({}, document.title, cleanUrl.toString());
+                            document.documentElement.classList.remove('registro-mode');
+                        } else if (vieneDeOAuth) {
                             abrirRegistroModal();
                             document.getElementById('regStep1').style.display = 'none';
                             document.getElementById('regStep2').style.display = 'grid';
