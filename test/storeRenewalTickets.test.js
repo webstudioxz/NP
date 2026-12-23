@@ -11,7 +11,7 @@ test('la renovación exige autenticación, límite de solicitudes y propiedad de
   assert.match(routes, /router\.post\('\/renovar-plan', requireSupabaseAuth, checkRateLimit/);
   assert.match(routes, /\.eq\('id', storeId\)\.eq\('owner_id', req\.user\.id\)/);
   assert.match(server, /ownerRenewalRequest = req\.method === 'POST' && pathname === '\/api\/renovar-plan'/);
-  assert.match(server, /ownerRenewalRequest \|\| pushOperations/);
+  assert.match(server, /ownerRenewalRequest[\s\S]*ownerRenewalReceiptUpload[\s\S]*pushOperations/);
 });
 
 test('el importe de renovación se calcula en servidor desde el precio vigente del plan', () => {
@@ -40,5 +40,5 @@ test('el panel del propietario permite generar un ticket y muestra datos bancari
   assert.match(panel, /ownerApiFetch\('\/api\/renovar-plan'/);
   assert.match(panel, /ownerApiFetch\('\/api\/payment-methods'/);
   assert.match(panel, /paymentMethods\.bank/);
-  assert.match(panel, /La suscripción no se ampliará hasta que Administración Central valide el comprobante/);
+  assert.match(panel, /adjuntar el comprobante desde el apartado de renovaciones/);
 });

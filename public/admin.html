@@ -5621,6 +5621,9 @@ async function loadPagos() {
             }).join('');
             const rejection = p.comprobante_motivo_rechazo
                 ? '<small class="d-block text-danger mt-1">Motivo: ' + escapeHtml(p.comprobante_motivo_rechazo) + '</small>' : '';
+            const receiptFileLink = p.comprobante_url
+                ? '<a class="d-block small mt-1" href="' + escapeHtml(p.comprobante_url) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-paperclip me-1"></i>' + escapeHtml(p.comprobante_nombre_archivo || 'Abrir comprobante') + '</a>'
+                : '';
             let reviewActions = '';
             if (paymentPending && receipt === 'pendiente_envio') {
                 reviewActions = '<button class="btn btn-sm btn-outline-primary" onclick="revisarComprobante(' + id + ', \'received\')"><i class="fas fa-inbox"></i> Registrar recibido</button>';
@@ -5650,7 +5653,7 @@ async function loadPagos() {
                 '<td data-label="Meses">' + months + ' mes(es)</td>' +
                 '<td data-label="Total" class="fw-bold text-success">' + total.toFixed(2) + ' CUP</td>' +
                 '<td data-label="Estado"><span class="badge bg-' + (paymentPending ? 'warning text-dark' : 'success') + '">' + state + '</span></td>' +
-                '<td data-label="Comprobante"><span class="badge bg-' + (receiptColors[receipt] || 'secondary') + '">' + (receiptLabels[receipt] || 'Estado desconocido') + '</span>' + rejection + eventHistory + '</td>' +
+                '<td data-label="Comprobante"><span class="badge bg-' + (receiptColors[receipt] || 'secondary') + '">' + (receiptLabels[receipt] || 'Estado desconocido') + '</span>' + receiptFileLink + rejection + eventHistory + '</td>' +
                 '<td data-label="Acciones" class="text-end"><div class="d-flex flex-column align-items-end gap-1">' + reviewActions + approvalAction + (state === 'aprobado' ? '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Aprobado</span>' : '') + '</div></td>' +
                 '</tr>';
         }).join('');

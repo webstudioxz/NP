@@ -1,6 +1,7 @@
 // =====================================================// src/routes/apiRoutes.js — CORREGIDO v2
 // =====================================================
 import express from 'express';
+import multer from 'multer';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { getProducts } from '../controllers/productController.js';
 import { createOrder } from '../controllers/orderController.js';
@@ -24,6 +25,43 @@ async function getAgentAccessibleStore(req, storeId, columns = 'id') {
     if (req.isCentralAdmin !== true) query = query.eq('owner_id', req.user.id);
     return query.maybeSingle();
 }
+
+
+const renewalReceiptUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 2, parts: 3 },
+    fileFilter: (_req, file, cb) => {
+        const allowed = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+        cb(allowed.has(file.mimetype) ? null : new Error('UNSUPPORTED_RECEIPT_TYPE'), allowed.has(file.mimetype));
+    }
+});
+
+function parseRenewalReceiptUpload(req, res, next) {
+    renewalReceiptUpload.single('comprobante')(req, res, error => {
+        if (!error) return next();
+        if (error.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ success: false, error: 'El comprobante supera el límite de 8 MB.' });
+        if (error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE' ||
+            error.code === 'LIMIT_FIELD_COUNT' || error.code === 'LIMIT_PART_COUNT') {
+            return res.status(400).json({ success: false, error: 'La solicitud contiene campos o archivos no permitidos.' });
+        }
+        if (error.message === 'UNSUPPORTED_RECEIPT_TYPE') return res.status(415).json({ success: false, error: 'Formato no permitido. Envía JPG, PNG, WEBP o PDF.' });
+        return res.status(400).json({ success: false, error: 'No se pudo procesar el comprobante.' });
+    });
+}
+
+function detectRenewalReceiptType(file) {
+    const buffer = file?.buffer;
+    if (!Buffer.isBuffer(buffer) || !buffer.length) return null;
+    const signatures = [
+        { mime: 'image/jpeg', ext: 'jpg', ok: buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff },
+        { mime: 'image/png', ext: 'png', ok: buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) },
+        { mime: 'image/webp', ext: 'webp', ok: buffer.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP' },
+        { mime: 'application/pdf', ext: 'pdf', ok: buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-' }
+    ];
+    return signatures.find(item => item.mime === file.mimetype && item.ok) || null;
+}
+
+const PAYMENT_RECEIPT_BUCKET = 'payment-receipts';
 
 const router = express.Router();
 
@@ -1294,6 +1332,105 @@ router.post('/renovar-plan', requireSupabaseAuth, checkRateLimit, async (req, re
     } catch (error) {
         console.error('[StoreRenewal] No se pudo crear el ticket:', error?.code || 'RENEWAL_TICKET_FAILED');
         return res.status(503).json({ success: false, error: 'No se pudo generar el ticket de renovación. Inténtalo nuevamente.' });
+    }
+});
+
+
+router.get('/renovaciones', requireSupabaseAuth, async (req, res) => {
+    const storeId = typeof req.query?.tienda_slug === 'string' ? req.query.tienda_slug.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) return res.status(400).json({ success: false, error: 'La tienda no es válida.' });
+    try {
+        const { data: store, error: storeError } = await supabase.from('stores')
+            .select('id').eq('id', storeId).eq('owner_id', req.user.id).maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ success: false, error: 'No tienes acceso a esta tienda.' });
+
+        const { data: payments, error } = await supabase.from('pagos_planes')
+            .select('id,codigo,plan,meses,total,estado,created_at,comprobante_estado,comprobante_motivo_rechazo,comprobante_storage_path,comprobante_mime_type,comprobante_size_bytes,comprobante_nombre_archivo,comprobante_recibido_at,comprobante_validado_at')
+            .eq('owner_id', req.user.id).eq('store_id', storeId)
+            .eq('configuracion_snapshot->>tipo_operacion', 'renovacion')
+            .order('created_at', { ascending: false }).limit(10);
+        if (error) throw error;
+
+        const result = await Promise.all((payments || []).map(async payment => {
+            let receiptUrl = null;
+            if (payment.comprobante_storage_path) {
+                const { data: signed, error: signedError } = await supabase.storage
+                    .from(PAYMENT_RECEIPT_BUCKET).createSignedUrl(payment.comprobante_storage_path, 300);
+                if (!signedError) receiptUrl = signed?.signedUrl || null;
+            }
+            return { ...payment, comprobante_url: receiptUrl };
+        }));
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, payments: result });
+    } catch (error) {
+        console.error('[StoreRenewal] No se pudo consultar el historial:', error?.code || 'RENEWAL_HISTORY_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo consultar el estado de las renovaciones.' });
+    }
+});
+
+router.post('/renovaciones/:id/comprobante', requireSupabaseAuth, checkRateLimit, parseRenewalReceiptUpload, async (req, res) => {
+    const paymentId = Number(req.params.id);
+    const file = req.file;
+    const detected = detectRenewalReceiptType(file);
+    if (!Number.isSafeInteger(paymentId) || paymentId < 1) return res.status(400).json({ success: false, error: 'El ticket no es válido.' });
+    if (!file || !detected) return res.status(415).json({ success: false, error: 'El archivo no coincide con un JPG, PNG, WEBP o PDF válido.' });
+
+    let storagePath = null;
+    try {
+        const { data: payment, error: paymentError } = await supabase.from('pagos_planes')
+            .select('id,owner_id,store_id,estado,comprobante_estado,comprobante_storage_path,configuracion_snapshot')
+            .eq('id', paymentId).eq('owner_id', req.user.id).maybeSingle();
+        if (paymentError) throw paymentError;
+        if (!payment || payment.configuracion_snapshot?.tipo_operacion !== 'renovacion') {
+            return res.status(404).json({ success: false, error: 'No se encontró un ticket de renovación de tu cuenta.' });
+        }
+        if (payment.estado !== 'pendiente' || !['pendiente_envio', 'rechazado'].includes(payment.comprobante_estado)) {
+            return res.status(409).json({ success: false, error: 'Este ticket no admite un comprobante nuevo en su estado actual.' });
+        }
+        const { data: store, error: storeError } = await supabase.from('stores')
+            .select('id').eq('id', payment.store_id).eq('owner_id', req.user.id).maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ success: false, error: 'No tienes acceso a la tienda de este ticket.' });
+
+        const safeName = String(file.originalname || 'comprobante')
+            .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+            .replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'comprobante';
+        storagePath = req.user.id + '/' + payment.store_id + '/' + paymentId + '/' + randomUUID() + '.' + detected.ext;
+        const { error: uploadError } = await supabase.storage.from(PAYMENT_RECEIPT_BUCKET).upload(storagePath, file.buffer, {
+            contentType: detected.mime,
+            cacheControl: '3600',
+            upsert: false
+        });
+        if (uploadError) throw uploadError;
+
+        const { data: submission, error: submissionError } = await supabase.rpc('submit_plan_payment_receipt', {
+            p_payment_id: paymentId,
+            p_owner_id: req.user.id,
+            p_storage_path: storagePath,
+            p_mime_type: detected.mime,
+            p_size_bytes: file.size,
+            p_file_name: safeName
+        });
+        if (submissionError) {
+            await supabase.storage.from(PAYMENT_RECEIPT_BUCKET).remove([storagePath]).catch(() => {});
+            const message = String(submissionError.message || '');
+            const code = message.includes('PAYMENT_OWNER_MISMATCH') || message.includes('PAYMENT_STORE_OWNER_MISMATCH') ? 'PAYMENT_OWNER_MISMATCH'
+                : message.includes('RECEIPT_STATE_TRANSITION_INVALID') ? 'RECEIPT_STATE_TRANSITION_INVALID'
+                    : 'RECEIPT_SUBMISSION_FAILED';
+            const status = code === 'PAYMENT_OWNER_MISMATCH' ? 403 : code === 'RECEIPT_STATE_TRANSITION_INVALID' ? 409 : 503;
+            return res.status(status).json({ success: false, code, error: status === 503 ? 'No se pudo registrar el comprobante.' : 'El estado del ticket cambió. Actualiza el panel e inténtalo nuevamente.' });
+        }
+        if (payment.comprobante_estado === 'rechazado' && payment.comprobante_storage_path) {
+            await supabase.storage.from(PAYMENT_RECEIPT_BUCKET)
+                .remove([payment.comprobante_storage_path]).catch(() => {});
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(201).json({ success: true, submission });
+    } catch (error) {
+        if (storagePath) await supabase.storage.from(PAYMENT_RECEIPT_BUCKET).remove([storagePath]).catch(() => {});
+        console.error('[StoreRenewal] No se pudo guardar el comprobante:', error?.code || 'RECEIPT_UPLOAD_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo guardar el comprobante. Inténtalo nuevamente.' });
     }
 });
 

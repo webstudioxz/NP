@@ -779,6 +779,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                         <i class="fas fa-crown me-1"></i> Solicitar upgrade de plan
                     </button>
                 </div>
+                <div id="renewalTicketsList" class="mt-4" aria-live="polite"></div>
             </div>
         </div>
 
@@ -1688,6 +1689,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                 : 'Límite sin configurar';
             document.getElementById('fechaVencimiento').innerText = formatOwnerSubscriptionExpiry(myStore.fecha_vencimiento);
             actualizarAvisoSuscripcionPropietario();
+            void cargarRenovaciones();
 
             actualizarEstadoPausa();
             actualizarBadgeEstado();
@@ -3381,9 +3383,83 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                 paymentMethods.bank || 'Los datos bancarios no están configurados. Contacta con Administración Central.',
                 paymentMethods.whatsapp ? 'WhatsApp de contacto: ' + paymentMethods.whatsapp : ''
             ].filter(Boolean).join('\n');
-            alert('Ticket de renovación creado.\n\n' + details + '\n\nLa suscripción no se ampliará hasta que Administración Central valide el comprobante y apruebe el pago.');
+            await cargarRenovaciones();
+            alert('Ticket de renovación creado.\n\n' + details + '\n\nAhora puedes adjuntar el comprobante desde el apartado de renovaciones. La suscripción no se ampliará hasta la aprobación administrativa.');
         } catch (error) {
             alert(error.message || 'No se pudo conectar con el servicio de renovación.');
+        }
+    }
+
+    async function cargarRenovaciones() {
+        const container = document.getElementById('renewalTicketsList');
+        if (!container || !myStore?.id || window.__centralAdminSession) return;
+        container.innerHTML = '<div class="small text-muted">Consultando renovaciones...</div>';
+        try {
+            const response = await ownerApiFetch('/api/renovaciones?tienda_slug=' + encodeURIComponent(myStore.id), { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok || !data.success || !Array.isArray(data.payments)) throw new Error(data.error || 'No se pudo consultar el estado.');
+            if (!data.payments.length) {
+                container.innerHTML = '<div class="small text-muted">Todavía no tienes renovaciones registradas.</div>';
+                return;
+            }
+            const labels = {
+                pendiente_envio: 'Esperando comprobante',
+                recibido: 'Comprobante recibido · en revisión',
+                reenviado: 'Nuevo comprobante recibido · en revisión',
+                rechazado: 'Comprobante rechazado',
+                validado: 'Comprobante validado',
+            };
+            container.innerHTML = '<h6 class="fw-bold mb-3"><i class="fas fa-file-invoice-dollar me-2"></i>Renovaciones y comprobantes</h6>' +
+                data.payments.map(payment => {
+                    const status = labels[payment.comprobante_estado] || 'Estado no disponible';
+                    const canUpload = payment.estado === 'pendiente' && ['pendiente_envio', 'rechazado'].includes(payment.comprobante_estado);
+                    const fileLink = payment.comprobante_url
+                        ? '<a class="small d-inline-block mt-2" href="' + escapeHtml(payment.comprobante_url) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-arrow-up me-1"></i>Ver comprobante enviado</a>'
+                        : '';
+                    const rejection = payment.comprobante_motivo_rechazo
+                        ? '<div class="small text-danger mt-2">Motivo: ' + escapeHtml(payment.comprobante_motivo_rechazo) + '</div>'
+                        : '';
+                    const uploadForm = canUpload
+                        ? '<div class="mt-3"><label class="form-label small fw-semibold" for="renewalReceiptFile-' + payment.id + '">Adjuntar comprobante (JPG, PNG, WEBP o PDF · máximo 8 MB)</label><div class="d-flex flex-wrap gap-2"><input class="form-control form-control-sm" style="max-width:340px" type="file" id="renewalReceiptFile-' + payment.id + '" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"><button class="btn btn-sm btn-outline-primary" type="button" onclick="enviarComprobanteRenovacion(' + payment.id + ')">Enviar comprobante</button></div></div>'
+                        : '';
+                    return '<article class="border rounded-3 p-3 mb-2" style="background:#fbfdff">' +
+                        '<div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="fw-bold font-monospace">' + escapeHtml(payment.codigo || '') + '</div><div class="small text-muted">' + escapeHtml(payment.plan || myStore.plan) + ' · ' + Number(payment.meses || 0) + ' mes(es)</div></div><div class="text-end"><div class="fw-bold text-success">' + Number(payment.total || 0).toLocaleString('es-ES') + ' CUP</div><span class="badge bg-' + (payment.comprobante_estado === 'validado' ? 'success' : payment.comprobante_estado === 'rechazado' ? 'danger' : 'warning text-dark') + '">' + escapeHtml(status) + '</span></div></div>' +
+                        rejection + fileLink + uploadForm +
+                        (payment.estado === 'aprobado' ? '<div class="small text-success mt-2"><i class="fas fa-check-circle me-1"></i>Pago aprobado por Administración Central.</div>' : '') +
+                        '</article>';
+                }).join('');
+        } catch (error) {
+            container.innerHTML = '<div class="small text-danger">No se pudo cargar el estado de las renovaciones. ' + escapeHtml(error.message || '') + '</div>';
+        }
+    }
+
+    async function enviarComprobanteRenovacion(paymentId) {
+        const input = document.getElementById('renewalReceiptFile-' + paymentId);
+        const file = input?.files?.[0];
+        if (!file) {
+            alert('Selecciona primero el comprobante.');
+            return;
+        }
+        if (file.size < 1 || file.size > 8 * 1024 * 1024) {
+            alert('El archivo debe pesar como máximo 8 MB.');
+            return;
+        }
+        const form = new FormData();
+        form.append('comprobante', file, file.name);
+        const button = input.parentElement.querySelector('button');
+        if (button) { button.disabled = true; button.textContent = 'Enviando...'; }
+        try {
+            const response = await ownerApiFetch('/api/renovaciones/' + encodeURIComponent(paymentId) + '/comprobante', {
+                method: 'POST',
+                body: form
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo enviar el comprobante.');
+            await cargarRenovaciones();
+            alert('Comprobante enviado. El ticket quedó pendiente de revisión administrativa.');
+        } catch (error) {
+            if (button) { button.disabled = false; button.textContent = 'Enviar comprobante'; }
+            alert(error.message || 'No se pudo enviar el comprobante.');
         }
     }
 

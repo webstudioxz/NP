@@ -831,6 +831,7 @@ app.use(async (req, res, next) => {
     const ownerOrAdminOperations = /^\/api\/(?:mi-tienda|mis-productos|mis-pedidos|reservas)(?:\/|$)/.test(pathname);
     const ownerUpgradeRequest = req.method === 'POST' && pathname === '/api/solicitar-upgrade-plan';
     const ownerRenewalRequest = req.method === 'POST' && pathname === '/api/renovar-plan';
+    const ownerRenewalReceiptUpload = req.method === 'POST' && /^\/api\/renovaciones\/[0-9]{1,12}\/comprobante$/.test(pathname);
     const pushOperations = (req.method === 'POST' && ['/api/push/subscribe', '/api/push/test'].includes(pathname)) ||
         (req.method === 'DELETE' && pathname === '/api/push/subscribe');
     const createStore = req.method === 'POST' && pathname === '/api/crear-tienda-cliente';
@@ -844,7 +845,7 @@ app.use(async (req, res, next) => {
     );
     const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
 
-    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || ownerRenewalRequest || pushOperations || createStore || posOperations || adminOperation) return next();
+    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || ownerRenewalRequest || ownerRenewalReceiptUpload || pushOperations || createStore || posOperations || adminOperation) return next();
 
     const ip = getClientIp(req);
     await logSecurityEvent({
@@ -3311,7 +3312,7 @@ app.post('/api/admin/liberar-tienda/:slug', async (req, res) => {
 // Lista todos los tickets de pago (para el panel de "Pagos Pendientes" del admin)
 app.get('/api/admin/pagos', async (_req, res) => {
     try {
-        const fields = 'id,codigo,owner_id,nombre_cliente,telefono,plan,meses,total,estado,store_id,configuracion_snapshot,created_at,aprobado_at,comprobante_estado,comprobante_motivo_rechazo,comprobante_recibido_at,comprobante_validado_at,comprobante_actualizado_at,comprobante_actualizado_por';
+        const fields = 'id,codigo,owner_id,nombre_cliente,telefono,plan,meses,total,estado,store_id,configuracion_snapshot,created_at,aprobado_at,comprobante_estado,comprobante_motivo_rechazo,comprobante_recibido_at,comprobante_validado_at,comprobante_actualizado_at,comprobante_actualizado_por,comprobante_storage_path,comprobante_mime_type,comprobante_size_bytes,comprobante_nombre_archivo';
         const { data, error } = await supabase.from('pagos_planes')
             .select(fields).order('created_at', { ascending: false }).limit(200);
         if (error) throw error;
@@ -3329,10 +3330,20 @@ app.get('/api/admin/pagos', async (_req, res) => {
             }
         }
         res.setHeader('Cache-Control', 'no-store');
-        return res.json((data || []).map(payment => ({
-            ...payment,
-            eventos_comprobante: eventsByPayment.get(payment.id) || []
-        })));
+        const paymentsWithReceipts = await Promise.all((data || []).map(async payment => {
+            let comprobanteUrl = null;
+            if (payment.comprobante_storage_path) {
+                const { data: signed, error: signedError } = await supabase.storage
+                    .from('payment-receipts').createSignedUrl(payment.comprobante_storage_path, 300);
+                if (!signedError) comprobanteUrl = signed?.signedUrl || null;
+            }
+            return {
+                ...payment,
+                comprobante_url: comprobanteUrl,
+                eventos_comprobante: eventsByPayment.get(payment.id) || []
+            };
+        }));
+        return res.json(paymentsWithReceipts);
     } catch (error) {
         console.error('[Admin] No se pudieron consultar los pagos:', error?.code || 'PAYMENTS_LIST_FAILED');
         return res.status(503).json({ success: false, error: 'No se pudieron consultar los pagos.' });
