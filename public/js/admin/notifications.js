@@ -32,9 +32,9 @@ window.AdminNotifications = {
             if (adminToken) return { Authorization: `Bearer ${adminToken}` };
             throw new Error('La sesión del panel ha caducado. Inicia sesión nuevamente.');
         }
-        const token = localStorage.getItem('superadminToken');
-        if (!token) throw new Error('Sesión de administrador no válida');
-        return { Authorization: `Bearer ${token}` };
+        // Admin Central autentica mediante la cookie HttpOnly tienda_admin_session.
+        // No existe superadminToken en localStorage y no debe exponerse la cookie al JS.
+        return {};
     },
 
     getTiendaId() {
@@ -87,7 +87,7 @@ window.AdminNotifications = {
             const params = new URLSearchParams({ tienda: tiendaId || '', endpoint: subscription.endpoint });
             const headers = await this.getAuthHeaders();
             const response = await fetch(`/api/push/check?${params.toString()}`, {
-                headers, cache: 'no-store'
+                headers, credentials: 'same-origin', cache: 'no-store'
             });
             if (!response.ok) return { subscribed: false, known: false, checkFailed: true };
             return await response.json();
@@ -106,6 +106,7 @@ window.AdminNotifications = {
         const response = await fetch('/api/push/subscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...headers },
+            credentials: 'same-origin',
             body: JSON.stringify({
                 endpoint: subscription.endpoint,
                 keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
