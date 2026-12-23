@@ -34,3 +34,18 @@ test('los precios base no configurados se muestran como pendientes y no como pre
   assert.match(admin, /salesBase === null \? 'Sin configurar'/);
   assert.match(admin, /reservationBase === null \? 'Sin configurar'/);
 });
+
+
+test('la página principal muestra por separado los precios de Ventas y Reservas sin usar precios históricos', () => {
+  assert.match(index, /\['tienda', 'reserva'\]\.forEach\(modality/);
+  assert.match(index, /modalityLabel \+ ': ' \+ \(modalityPrice === null \? 'Sin configurar'/);
+  assert.match(index, /return Number\.isFinite\(configured\) && configured >= 0 \? configured : null/);
+  assert.doesNotMatch(index, /const legacy = Number\(plan\?\.precio\)/);
+});
+
+test('la contratación Pago se bloquea también en las funciones de navegación y en el servidor', () => {
+  assert.match(index, /function continuarConfiguracionPlan\(\)[\s\S]*?obtenerPrecioBasePlanPublico\(selectedPlan\) === null/);
+  assert.match(index, /const basePrice = obtenerPrecioBasePlanPublico\(planData, planModalidadSeleccionada\);[\s\S]*?basePrice === null/);
+  assert.match(server, /if \(!usaConfiguracionModular\)[\s\S]*?configurador comercial vigente/);
+  assert.match(server, /selectedPlan\?\.id === 'basico' && !usaConfiguracionModular/);
+});

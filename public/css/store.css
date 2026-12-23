@@ -1161,7 +1161,7 @@ body.modo-reserva #overlayPlans .btn-plan-filled{background:#76213f;color:#fff}
 .plan-option-copy{min-width:0;display:grid;gap:4px}
 .plan-option-copy strong{color:#16384e;font-size:.83rem;font-weight:900}
 .plan-option-copy small{color:#7890A3;font-size:.68rem;line-height:1.4}
-.plan-option-price{flex:0 0 auto;color:#0284C7;font-size:.75rem;font-weight:900;text-align:right}
+.plan-option-price{flex:0 0 auto;color:#0284C7;font-size:.75rem;font-weight:900;text-align:right;display:flex;flex-direction:column;gap:3px}.plan-option-price-line{display:block;font-size:.68rem;font-weight:800;white-space:nowrap}
 .plan-option-tag{display:inline-flex;width:max-content;padding:3px 7px;border-radius:20px;background:#E5F7EF;color:#13845E;font-size:.58rem;font-weight:900;letter-spacing:.04em}
 .plan-config-section{padding:15px 0;border-top:1px solid #E8EFF4}
 .plan-config-section:first-of-type{padding-top:0;border-top:0}

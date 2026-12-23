@@ -1275,7 +1275,10 @@ app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
             return res.status(400).json({ success: false, error: 'El límite de productos del plan no es válido.' });
         }
 
-        if (usaConfiguracionModular && complementoIds.length) {
+        if (!usaConfiguracionModular) {
+            return res.status(400).json({ success: false, error: 'Actualiza la página y utiliza el configurador comercial vigente para contratar Pago.' });
+        }
+        if (complementoIds.length) {
             return res.status(400).json({ success: false, error: 'Las nuevas contrataciones deben utilizar únicamente capacidades y servicios del configurador modular.' });
         }
         const checkoutModular = usaConfiguracionModular
@@ -2475,6 +2478,9 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         let checkoutModular = null;
         let esPago = Boolean(codigoPago);
         const usaConfiguracionModular = seleccion_comercial !== undefined;
+        if (!esPago && selectedPlan?.id === 'basico' && !usaConfiguracionModular) {
+            return res.status(400).json({ success: false, error: 'La contratación Pago requiere el configurador comercial vigente y un precio base configurado.' });
+        }
         if (!esPago && usaConfiguracionModular && complementoIds.length) {
             return res.status(400).json({ success: false, error: 'Las nuevas contrataciones deben utilizar únicamente capacidades y servicios del configurador modular.' });
         }

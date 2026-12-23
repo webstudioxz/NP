@@ -1162,10 +1162,7 @@
         function obtenerPrecioBasePlanPublico(plan, modalidad = planModalidadSeleccionada) {
             if (plan?.requiere_pago !== true) return 0;
             const configured = plan?.condiciones_comerciales?.precios_base?.[modalidad];
-            if (Number.isFinite(configured) && configured >= 0) return configured;
-            if (plan?.id === 'basico') return null;
-            const legacy = Number(plan?.precio);
-            return Number.isFinite(legacy) && legacy >= 0 ? legacy : 0;
+            return Number.isFinite(configured) && configured >= 0 ? configured : null;
         }
 
         function obtenerComplementosActivosPlan(plan) {
@@ -1255,7 +1252,6 @@
             }
 
             opcionesContratacion.forEach(plan => {
-                const price = obtenerPrecioBasePlanPublico(plan);
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'plan-option' + (plan.id === planElegido ? ' active' : '');
@@ -1277,7 +1273,18 @@
                 }
                 const priceNode = document.createElement('span');
                 priceNode.className = 'plan-option-price';
-                priceNode.textContent = plan.id === 'prueba' ? 'Gratis' : (price === null ? 'Precio por configurar' : formatearPrecioPlan(price) + ' / mes');
+                if (plan.id === 'prueba') {
+                    priceNode.textContent = 'Gratis';
+                } else {
+                    ['tienda', 'reserva'].forEach(modality => {
+                        const line = document.createElement('small');
+                        line.className = 'plan-option-price-line';
+                        const modalityLabel = modality === 'tienda' ? 'Ventas' : 'Reservas';
+                        const modalityPrice = obtenerPrecioBasePlanPublico(plan, modality);
+                        line.textContent = modalityLabel + ': ' + (modalityPrice === null ? 'Sin configurar' : formatearPrecioPlan(modalityPrice) + ' / mes');
+                        priceNode.appendChild(line);
+                    });
+                }
                 button.append(copy, priceNode);
                 list.appendChild(button);
             });
@@ -1298,7 +1305,7 @@
             const title = document.createElement('h4');
             title.textContent = plan.id === 'prueba' ? 'Gratis' : 'Pago';
             const description = document.createElement('p');
-            description.textContent = plan.descripcion || ('Incluye hasta ' + Number(plan.max_productos || 0) + ' productos y ' + Number(plan.duracion_dias || 30) + ' días de servicio.');
+            description.textContent = plan.descripcion || ('Incluye hasta ' + Number(plan.max_productos || 0) + ' productos publicados y ' + Number(plan.duracion_dias || 30) + ' días de servicio. El paquete de imágenes se contrata por separado.');
             container.append(title, description);
 
             const features = document.createElement('ul');
@@ -1519,7 +1526,7 @@
                             const days = Number(item.duracion_dias || 30);
                             option.textContent = 'Pago — ' +
                                 (Number.isSafeInteger(limit) && limit > 0 ? limit : 'Límite pendiente') +
-                                ' productos · ' + days + ' días';
+                                ' productos · imágenes según paquete · ' + days + ' días';
                             upgradeSelect.appendChild(option);
                         });
                     if ([...upgradeSelect.options].some(option => option.value === currentChoice)) upgradeSelect.value = currentChoice;
@@ -1540,7 +1547,13 @@
         }
 
         function continuarConfiguracionPlan() {
-            if (!obtenerPlanConfigurado()) return;
+            const selectedPlan = obtenerPlanConfigurado();
+            if (!selectedPlan) return;
+            if (selectedPlan.requiere_pago === true && obtenerPrecioBasePlanPublico(selectedPlan) === null) {
+                alert('No se puede continuar: Administración debe configurar el precio base de ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas') + '.');
+                return;
+            }
+            if (!validarPaqueteImagenesContratado()) return;
             elegirPlan(planElegido);
         }
 
@@ -1551,8 +1564,14 @@
                 await loadPublicPlans();
                 return;
             }
+            const basePrice = obtenerPrecioBasePlanPublico(planData, planModalidadSeleccionada);
+            if (planData.requiere_pago === true && basePrice === null) {
+                alert('No se puede continuar: Administración debe configurar el precio base de ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas') + '.');
+                renderizarResumenPlan();
+                return;
+            }
             planElegido = planData.id;
-            planPrecioBaseMensual = obtenerPrecioBasePlanPublico(planData, planModalidadSeleccionada);
+            planPrecioBaseMensual = basePrice;
             const capacidadesContratadas = obtenerCapacidadesActivasPlan(planData).flatMap(capability => {
                 const level = capability.niveles.find(item => item.id === planCapacidadesSeleccionadas[capability.id] && item.activo === true);
                 return level ? [level] : [];
