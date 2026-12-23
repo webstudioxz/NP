@@ -78,10 +78,14 @@
     store_atomic_creation_started:'Creación atómica de tienda iniciada',
     store_creation_recovered:'Tienda recuperada de forma idempotente',
     store_created_pending_admin_review:'Tienda creada; pendiente de revisión administrativa',
+    store_release_requested:'Solicitud de liberación de tienda',
+    store_trial_started:'Prueba gratuita de 30 días iniciada',
+    store_released:'Tienda liberada; período previo conservado',
+    store_release_failed:'Error al liberar tienda',
     store_creation_failed:'Error creando tienda',
     payment_approval_requested:'Solicitud de aprobación recibida',
     payment_approval_transaction_started:'Validando y aprobando pago',
-    payment_approved_store_activated:'Pago aprobado y tienda activada',
+    payment_approved_store_updated:'Pago aprobado y datos de tienda actualizados',
     payment_approval_failed:'Aprobación rechazada o fallida'
   };
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({

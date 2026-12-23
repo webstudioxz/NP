@@ -3216,61 +3216,89 @@ app.put('/api/superadmin/tiendas/:id/contexto', requireAuth, async (req, res) =>
 });
 
 // ============ ADMIN: LIBERAR TIENDA ============
-// FIX: El admin central libera una tienda para que sea visible públicamente.
-// Todas las tiendas nuevas se crean con activa=false; este endpoint la activa.
+// La liberación y el inicio de la prueba gratuita ocurren en una sola transacción.
 app.post('/api/admin/liberar-tienda/:slug', async (req, res) => {
     try {
-        const { slug } = req.params;
-        const { data: storeData, error: readError } = await supabase.from('stores')
-            .select('id,nombre,activa,estado_pago,configuracion')
-            .eq('id', slug).maybeSingle();
-        if (readError) throw readError;
-        if (!storeData) return res.status(404).json({ success: false, error: 'Tienda no encontrada' });
-        if (storeData.activa === true && storeData.estado_pago === 'activo') {
-            return res.json({ success: true, alreadyActive: true });
+        const slug = String(req.params.slug || '').trim();
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(slug)) {
+            return res.status(400).json({ success: false, error: 'Identificador de tienda inválido.' });
         }
 
-        const cfg = storeData.configuracion || {};
-        cfg._pausa_mensaje = null;
-        const updateBase = {
-            activa: true,
-            pausada: false,
-            estado_pago: 'activo',
-            updated_at: new Date(),
-            configuracion: cfg
-        };
+        await recordSentinelaStage({
+            stage: 'store_release_requested',
+            state: 'processing',
+            department: 'stores',
+            storeId: slug,
+            table: 'stores',
+            operation: 'rpc'
+        });
 
-        let { data: updated, error } = await supabase.from('stores').update({
-            ...updateBase,
-            pausada_por: null,
-            pausada_mensaje: null
-        }).eq('id', slug).select('id,activa').maybeSingle();
-
-        if (error && (error.message.includes('pausada_por') || error.message.includes('pausada_mensaje') || error.message.includes('column'))) {
-            const retry = await supabase.from('stores').update(updateBase)
-                .eq('id', slug).select('id,activa').maybeSingle();
-            updated = retry.data;
-            error = retry.error;
-        }
+        const { data, error } = await supabase.rpc('release_store_with_trial', {
+            p_store_id: slug
+        });
         if (error) throw error;
-        if (!updated || updated.activa !== true) {
-            return res.status(409).json({ success: false, error: 'No se pudo confirmar la liberación de la tienda' });
+        if (!data?.success) {
+            return res.status(409).json({ success: false, error: 'No se pudo confirmar la liberación de la tienda.' });
         }
 
-        await logStoreFlowEvent({ event: 'store_approved', storeId: slug, storeName: storeData.nombre, actorRole: 'superadmin' });
-        import('./src/utils/pushNotifications.js').then(m => {
-            m.sendPushToAll({
-                title: 'Tienda aprobada',
-                body: 'Tu tienda ya fue aprobada y está publicada.',
-                url: `${APP_URL}/admin-cliente?tienda=${encodeURIComponent(slug)}`,
-                tienda: slug
-            }).catch(console.error);
-        }).catch(console.error);
+        await recordSentinelaStage({
+            stage: data.trial_started_now ? 'store_trial_started' : 'store_released',
+            state: 'completed',
+            department: 'stores',
+            storeId: slug,
+            storeVerified: true,
+            table: 'stores',
+            operation: 'rpc',
+            terminal: true
+        });
 
-        return res.json({ success: true, approved: true });
+        if (data.trial_started_now) {
+            await logStoreFlowEvent({
+                event: 'store_approved',
+                storeId: slug,
+                storeName: data.store_name || slug,
+                actorRole: 'superadmin'
+            });
+            import('./src/utils/pushNotifications.js').then(m => {
+                m.sendPushToAll({
+                    title: 'Tienda aprobada',
+                    body: 'Tu tienda ya fue aprobada y comenzó tu período gratuito de 30 días.',
+                    url: `${APP_URL}/admin-cliente?tienda=${encodeURIComponent(slug)}`,
+                    tienda: slug
+                }).catch(console.error);
+            }).catch(console.error);
+        }
+
+        return res.json({
+            success: true,
+            approved: true,
+            trial_started_now: data.trial_started_now === true,
+            trial_started_at: data.trial_started_at || null,
+            trial_ends_at: data.trial_ends_at || null,
+            fecha_vencimiento: data.fecha_vencimiento || null
+        });
     } catch (error) {
+        const message = String(error?.message || '');
+        const status = message.includes('STORE_NOT_FOUND') ? 404
+            : message.includes('INVALID_STORE_ID') ? 400
+                : message.includes('STORE_PAYMENT_PENDING') ? 409 : 500;
+        await recordSentinelaStage({
+            stage: 'store_release_failed',
+            state: 'failed',
+            department: 'stores',
+            storeId: req.params.slug,
+            errorCode: message.includes('STORE_NOT_FOUND') ? 'STORE_NOT_FOUND'
+                : message.includes('INVALID_STORE_ID') ? 'INVALID_STORE_ID'
+                    : message.includes('STORE_PAYMENT_PENDING') ? 'STORE_PAYMENT_PENDING' : 'STORE_RELEASE_FAILED',
+            terminal: true
+        });
         console.error('[Admin] No se pudo liberar la tienda:', error.code || 'STORE_RELEASE_FAILED');
-        return res.status(500).json({ success: false, error: 'No se pudo completar la aprobación de la tienda' });
+        return res.status(status).json({
+            success: false,
+            error: status === 500 ? 'No se pudo completar la aprobación de la tienda.'
+                : message.includes('STORE_PAYMENT_PENDING') ? 'El pago inicial debe aprobarse antes de liberar la tienda.'
+                    : 'No se encontró una tienda válida.'
+        });
     }
 });
 
@@ -3370,7 +3398,7 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
         if (error) throw error;
 
         const result = data && typeof data === 'object' ? data : {};
-        await recordSentinelaStage({ stage: 'payment_approved_store_activated', state: 'completed', department: 'stores', paymentId, storeId: slug, storeVerified: true, table: 'pagos_planes', operation: 'rpc', terminal: true });
+        await recordSentinelaStage({ stage: 'payment_approved_store_updated', state: 'completed', department: 'stores', paymentId, storeId: slug, storeVerified: true, table: 'pagos_planes', operation: 'rpc', terminal: true });
         if (result.was_pending === true) {
             await logStoreFlowEvent({
                 event: 'store_approved',

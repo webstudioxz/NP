@@ -45,7 +45,7 @@ test('la contratación registra las etapas críticas de ticket, tienda y aprobac
         'store_creation_failed',
         'payment_approval_requested',
         'payment_approval_transaction_started',
-        'payment_approved_store_activated',
+        'payment_approved_store_updated',
         'payment_approval_failed'
     ]) {
         assert.ok(server.includes("stage: '" + stage + "'"), 'Falta etapa: ' + stage);
