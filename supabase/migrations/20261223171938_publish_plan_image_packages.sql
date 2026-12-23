@@ -50,7 +50,7 @@ BEGIN
   LOOP
     IF v_level->>'cantidad' NOT IN ('5', '20', '40', '80', '100')
        OR (v_level->>'id') IS DISTINCT FROM ('imagenes_' || (v_level->>'cantidad'))
-       OR (v_level->>'nombre') IS DISTINCT FROM ('Paquete de ' || (v_level->>'cantidad') || ' imágenes adicionales')
+       OR (v_level->>'nombre') IS DISTINCT FROM ('Paquete de ' || (v_level->>'cantidad') || ' imágenes/productos')
        OR jsonb_typeof(v_level->'precio') IS DISTINCT FROM 'number'
        OR (v_level->>'precio')::numeric <= 0
        OR (v_level->>'precio')::numeric > 100000000
@@ -81,8 +81,14 @@ BEGIN
     SELECT jsonb_agg(
       CASE WHEN capability->>'id' = 'imagenes_catalogo'
         THEN jsonb_set(
-          jsonb_set(capability, '{niveles}', p_levels, true),
-          '{activo}', 'true'::jsonb, true
+          jsonb_set(
+            jsonb_set(
+              jsonb_set(capability, '{niveles}', p_levels, true),
+              '{activo}', 'true'::jsonb, true
+            ),
+            '{nombre}', '"Paquetes de imágenes/productos"'::jsonb, true
+          ),
+          '{descripcion}', '"Cada imagen equivale a un producto. La cantidad seleccionada define el límite total inicial de imágenes y productos; las 5 imágenes de prueba no se suman."'::jsonb, true
         )
         ELSE capability
       END
@@ -93,8 +99,8 @@ BEGIN
   ELSE
     v_capabilities := v_capabilities || jsonb_build_array(jsonb_build_object(
       'id', 'imagenes_catalogo',
-      'nombre', 'Paquetes adicionales de imágenes',
-      'descripcion', 'La cantidad seleccionada define la cuota total de imágenes del contrato inicial; las ampliaciones posteriores se suman. Cada paquete se cobra una sola vez por todo el período contratado.',
+      'nombre', 'Paquetes de imágenes/productos',
+      'descripcion', 'Cada imagen equivale a un producto. La cantidad seleccionada define el límite total inicial de imágenes y productos; las 5 imágenes de prueba no se suman.',
       'activo', true,
       'niveles', p_levels
     ));

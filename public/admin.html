@@ -6408,15 +6408,15 @@ function leerCapacidadesPlan() {
 function capacidadPaquetesImagenesBase() {
     return {
         id: 'imagenes_catalogo',
-        nombre: 'Paquetes adicionales de imágenes',
-        descripcion: 'La cantidad seleccionada define el total de imágenes del contrato inicial. Las 5 imágenes de prueba no se suman; las ampliaciones posteriores sí aumentan esta cuota.',
+        nombre: 'Paquetes de imágenes/productos',
+        descripcion: 'Cada imagen equivale a un producto. La cantidad seleccionada define el límite total inicial de imágenes y productos; las 5 imágenes de prueba no se suman.',
         activo: true,
         niveles: [
-            { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes adicionales', cantidad: 5, precio: 1000, precio_configurado: true, activo: true },
-            { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes adicionales', cantidad: 20, precio: 4000, precio_configurado: true, activo: true },
-            { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes adicionales', cantidad: 40, precio: 8000, precio_configurado: true, activo: true },
-            { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes adicionales', cantidad: 80, precio: 16000, precio_configurado: true, activo: true },
-            { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes adicionales', cantidad: 100, precio: 20000, precio_configurado: true, activo: true }
+            { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes/productos', cantidad: 5, precio: 1000, precio_configurado: true, activo: true },
+            { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes/productos', cantidad: 20, precio: 5000, precio_configurado: true, activo: true },
+            { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes/productos', cantidad: 40, precio: 8000, precio_configurado: true, activo: true },
+            { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes/productos', cantidad: 80, precio: 16000, precio_configurado: true, activo: true },
+            { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes/productos', cantidad: 100, precio: 20000, precio_configurado: true, activo: true }
         ]
     };
 }
@@ -6445,17 +6445,17 @@ function renderizarCapacidadesPlan(items = []) {
                 <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-capability-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible para contratar</label></div></div>
             </div>
             <div class="plan-editor-levels">
-                ${item?.id === 'imagenes_catalogo' ? '<div class="image-package-editor-note"><strong>Prueba gratuita: 5 imágenes solo antes de contratar</strong><span>Al contratar, la cuota pasa a ser exactamente el paquete elegido: 5, 20, 40, 80 o 100 imágenes. Las 5 de prueba no se suman.</span><span>Precios iniciales: 1.000, 4.000, 8.000, 16.000 y 20.000 CUP, respectivamente. Cada precio se puede ajustar aquí.</span><span>Más de 100 imágenes requiere un contrato exclusivo con Administración.</span><span>El paquete se cobra una sola vez por todo el período contratado (1, 3, 6 o 12 meses), no cada mes.</span></div>' : ''}
-                <div class="plan-editor-item-head mb-0"><strong>${item?.id === 'imagenes_catalogo' ? 'Paquetes oficiales · pago único por período' : 'Niveles y precios mensuales'}</strong>${item?.id === 'imagenes_catalogo' ? '<button type="button" class="btn btn-sm btn-primary" onclick="publicarPaquetesImagenes(this)"><i class="fas fa-cloud-arrow-up me-1"></i> Publicar solo paquetes</button>' : '<button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarNivelCapacidadPlan(this)"><i class="fas fa-plus me-1"></i> Añadir nivel</button>'}</div>
+                ${item?.id === 'imagenes_catalogo' ? '<div class="image-package-editor-note"><strong>Una imagen equivale a un producto</strong><span>Al contratar, la cuota pasa a ser exactamente el paquete elegido: 5, 20, 40, 80 o 100 imágenes/productos. Las 5 de prueba no se suman.</span><span>Precio mensual editable para cada paquete. El importe se multiplica por la duración contratada y se aplica igual a Ventas y Reservas.</span><span>Más de 100 imágenes requiere un contrato exclusivo con Administración.</span></div>' : ''}
+                <div class="plan-editor-item-head mb-0"><strong>${item?.id === 'imagenes_catalogo' ? 'Paquetes oficiales · precio mensual (CUP)' : 'Niveles y precios mensuales'}</strong>${item?.id === 'imagenes_catalogo' ? '<button type="button" class="btn btn-sm btn-primary" onclick="publicarPaquetesImagenes(this)"><i class="fas fa-cloud-arrow-up me-1"></i> Publicar solo paquetes</button>' : '<button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarNivelCapacidadPlan(this)"><i class="fas fa-plus me-1"></i> Añadir nivel</button>'}</div>
                 <div class="plan-editor-level-list d-grid gap-2"></div>
             </div>`;
         const isImagePackages = item?.id === 'imagenes_catalogo';
         const imagePackageDefaults = [
-            { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes adicionales', cantidad: 5, precio: 1000 },
-            { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes adicionales', cantidad: 20, precio: 4000 },
-            { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes adicionales', cantidad: 40, precio: 8000 },
-            { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes adicionales', cantidad: 80, precio: 16000 },
-            { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes adicionales', cantidad: 100, precio: 20000 }
+            { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes/productos', cantidad: 5, precio: 1000 },
+            { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes/productos', cantidad: 20, precio: 5000 },
+            { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes/productos', cantidad: 40, precio: 8000 },
+            { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes/productos', cantidad: 80, precio: 16000 },
+            { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes/productos', cantidad: 100, precio: 20000 }
         ];
         const storedLevels = Array.isArray(item?.niveles) ? item.niveles : [];
         const levelsToRender = isImagePackages
@@ -6467,7 +6467,7 @@ function renderizarCapacidadesPlan(items = []) {
                     id: defaultLevel.id,
                     nombre: defaultLevel.nombre,
                     cantidad: defaultLevel.cantidad,
-                    precio: stored && Number.isFinite(Number(stored.precio)) ? Number(stored.precio) : defaultLevel.precio,
+                    precio: stored && Number.isFinite(Number(stored.precio)) ? (defaultLevel.cantidad === 20 && Number(stored.precio) === 4000 ? 5000 : Number(stored.precio)) : defaultLevel.precio,
                     precio_configurado: true,
                     activo: stored ? stored.activo !== false : true
                 };
@@ -6481,8 +6481,8 @@ function renderizarCapacidadesPlan(items = []) {
             row.dataset.id = String(level?.id || '');
             row.innerHTML = `
                 <div><label>${isImagePackages ? 'Paquete' : 'Nombre del nivel'}</label><input class="form-control" data-level-field="nombre" maxlength="80" value="${escapeHtml(level?.nombre || '')}" ${isImagePackages ? 'readonly' : ''} placeholder="Ej.: Hasta 20"></div>
-                <div><label>${isImagePackages ? 'Imágenes adicionales' : 'Cantidad'}</label><input class="form-control" data-level-field="cantidad" type="number" min="${isImagePackages ? 5 : 1}" max="${isImagePackages ? 100 : 1000000}" step="${isImagePackages ? 1 : 1}" value="${Number.isSafeInteger(Number(level?.cantidad)) ? Number(level.cantidad) : 1}" ${isImagePackages ? 'readonly' : ''}></div>
-                <div><label>${isImagePackages ? 'Pago único por período (CUP)' : 'Precio mensual (CUP)'}</label><input class="form-control" data-level-field="precio" type="number" min="${isImagePackages ? 1 : 0}" max="100000000" step="0.01" value="${level?.precio_configurado === false ? '' : (Number.isFinite(Number(level?.precio)) ? Number(level.precio) : 0)}"></div>
+                <div><label>${isImagePackages ? 'Imágenes/productos' : 'Cantidad'}</label><input class="form-control" data-level-field="cantidad" type="number" min="${isImagePackages ? 5 : 1}" max="${isImagePackages ? 100 : 1000000}" step="${isImagePackages ? 1 : 1}" value="${Number.isSafeInteger(Number(level?.cantidad)) ? Number(level.cantidad) : 1}" ${isImagePackages ? 'readonly' : ''}></div>
+                <div><label>Precio mensual (CUP)</label><input class="form-control" data-level-field="precio" type="number" min="${isImagePackages ? 1 : 0}" max="100000000" step="0.01" value="${level?.precio_configurado === false ? '' : (Number.isFinite(Number(level?.precio)) ? Number(level.precio) : 0)}"></div>
                 <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-level-field="activo" ${level?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Activo</label></div>
                 ${isImagePackages ? '' : '<button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarNivelCapacidadPlan(this)" aria-label="Eliminar nivel"><i class="fas fa-times"></i></button>'}`;
             levelsContainer.appendChild(row);
@@ -6597,12 +6597,12 @@ function eliminarServicioPlan(button) {
 function cargarCatalogoBaseNP() {
     const capacidadesBase = [
         { id: 'productos_publicados', nombre: 'Productos publicados', descripcion: 'Límite de productos que la tienda puede mantener publicados.', niveles: [{ id: 'productos_5', nombre: 'Hasta 5 productos adicionales', cantidad: 5 }] },
-        { id: 'imagenes_catalogo', nombre: 'Paquetes adicionales de imágenes', descripcion: 'La cantidad seleccionada define el total de imágenes del contrato inicial. Las 5 imágenes de prueba no se suman; las ampliaciones posteriores sí aumentan esta cuota.', niveles: [
-            { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes adicionales', cantidad: 5, precio: 1000 },
-            { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes adicionales', cantidad: 20, precio: 4000 },
-            { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes adicionales', cantidad: 40, precio: 8000 },
-            { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes adicionales', cantidad: 80, precio: 16000 },
-            { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes adicionales', cantidad: 100, precio: 20000 }
+        { id: 'imagenes_catalogo', nombre: 'Paquetes de imágenes/productos', descripcion: 'Cada imagen equivale a un producto. La cantidad seleccionada define el límite total inicial de imágenes y productos; las 5 imágenes de prueba no se suman.', niveles: [
+            { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes/productos', cantidad: 5, precio: 1000 },
+            { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes/productos', cantidad: 20, precio: 5000 },
+            { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes/productos', cantidad: 40, precio: 8000 },
+            { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes/productos', cantidad: 80, precio: 16000 },
+            { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes/productos', cantidad: 100, precio: 20000 }
         ] },
         { id: 'usuarios_gestores', nombre: 'Usuarios gestores', descripcion: 'Cantidad de usuarios adicionales con acceso de gestión.', niveles: [{ id: 'gestores_1', nombre: '1 usuario gestor', cantidad: 1 }] },
         { id: 'reservas_mensuales', nombre: 'Reservas mensuales', descripcion: 'Capacidad mensual de solicitudes de reserva.', niveles: [{ id: 'reservas_1', nombre: '1 reserva adicional', cantidad: 1 }] }
@@ -6727,7 +6727,6 @@ async function publicarPaquetesImagenes(button) {
     }
     const capability = leerCapacidadesPlan().find(item => item.id === 'imagenes_catalogo');
     const required = [5, 20, 40, 80, 100];
-    const expectedPrices = [1000, 4000, 8000, 16000, 20000];
     if (!capability || capability.activo !== true || capability.niveles.length !== required.length ||
         required.some((quantity, index) => {
             const level = capability.niveles.find(item => item.cantidad === quantity);
@@ -6741,7 +6740,7 @@ async function publicarPaquetesImagenes(button) {
         const level = capability.niveles.find(item => item.cantidad === quantity);
         return {
             id: ['imagenes_5', 'imagenes_20', 'imagenes_40', 'imagenes_80', 'imagenes_100'][index],
-            nombre: ['Paquete de 5 imágenes adicionales', 'Paquete de 20 imágenes adicionales', 'Paquete de 40 imágenes adicionales', 'Paquete de 80 imágenes adicionales', 'Paquete de 100 imágenes adicionales'][index],
+            nombre: ['Paquete de 5 imágenes/productos', 'Paquete de 20 imágenes/productos', 'Paquete de 40 imágenes/productos', 'Paquete de 80 imágenes/productos', 'Paquete de 100 imágenes/productos'][index],
             cantidad: quantity,
             precio: level.precio,
             activo: true

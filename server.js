@@ -3649,11 +3649,11 @@ app.put('/api/superadmin/planes/:id/paquetes-imagenes', async (req, res) => {
     const required = [5, 20, 40, 80, 100];
     const expectedIds = ['imagenes_5', 'imagenes_20', 'imagenes_40', 'imagenes_80', 'imagenes_100'];
     const expectedNames = [
-        'Paquete de 5 imágenes adicionales',
-        'Paquete de 20 imágenes adicionales',
-        'Paquete de 40 imágenes adicionales',
-        'Paquete de 80 imágenes adicionales',
-        'Paquete de 100 imágenes adicionales'
+        'Paquete de 5 imágenes/productos',
+        'Paquete de 20 imágenes/productos',
+        'Paquete de 40 imágenes/productos',
+        'Paquete de 80 imágenes/productos',
+        'Paquete de 100 imágenes/productos'
     ];
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(planId) || !Array.isArray(levels) || levels.length !== 5) {
         return res.status(400).json({ success: false, error: 'El plan o los cinco paquetes oficiales no son válidos.' });

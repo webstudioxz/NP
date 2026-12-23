@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
-const migration = readFileSync(new URL('../supabase/migrations/20261223200000_publish_plan_image_packages.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261223171938_publish_plan_image_packages.sql', import.meta.url), 'utf8');
 
 test('la API publica únicamente los cinco niveles de imágenes', () => {
   assert.match(server, /\/api\/superadmin\/planes\/:id\/paquetes-imagenes/);

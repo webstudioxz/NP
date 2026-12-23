@@ -718,7 +718,6 @@
         let codigoPago = null;
 
         let planPrecioMensual = 0;
-        let planPrecioPeriodoUnico = 0;
         let planPrecioBaseMensual = 0;
         let planModalidadSeleccionada = 'tienda';
         let planComplementosSeleccionados = new Set();
@@ -1360,9 +1359,11 @@
                 const label = document.createElement('div');
                 label.className = 'plan-capability-copy';
                 const title = document.createElement('strong');
-                title.textContent = capability.nombre || 'Capacidad';
+                title.textContent = capability.id === 'imagenes_catalogo' ? 'Imágenes/productos' : (capability.nombre || 'Capacidad');
                 const description = document.createElement('small');
-                description.textContent = capability.descripcion || 'Selecciona la cantidad que necesitas.';
+                description.textContent = capability.id === 'imagenes_catalogo'
+                    ? 'Cada imagen equivale a un producto. La cantidad elegida será el límite total.'
+                    : (capability.descripcion || 'Selecciona la cantidad que necesitas.');
                 label.append(title, description);
                 const control = document.createElement('div');
                 control.className = 'plan-quantity-control';
@@ -1384,9 +1385,10 @@
                     const current = levels.find(level => level.id === planCapacidadesSeleccionadas[capability.id]);
                     const index = current ? levels.indexOf(current) : -1;
                     value.textContent = current ? String(current.cantidad) : '0';
-                    const precioPeriodo = capability.id === 'imagenes_catalogo';
-                    value.title = current ? current.nombre + ' · ' + formatearPrecioPlan(current.precio) + (precioPeriodo ? ' / período' : ' / mes') : 'No contratado';
-                    price.textContent = current ? formatearPrecioPlan(current.precio) + (precioPeriodo ? ' / período' : ' / mes') : 'No contratado';
+                    value.title = current
+                        ? current.cantidad + ' imágenes/productos · ' + formatearPrecioPlan(current.precio) + ' / mes'
+                        : 'No contratado';
+                    price.textContent = current ? formatearPrecioPlan(current.precio) + ' / mes' : 'No contratado';
                     decrease.disabled = index < 0;
                     increase.disabled = index >= levels.length - 1;
                 };
@@ -1452,14 +1454,13 @@
             const baseConfigurada = Number.isFinite(base) && base >= 0;
             const capabilities = obtenerCapacidadesActivasPlan(plan).flatMap(capability => {
                 const level = capability.niveles.find(item => item.id === planCapacidadesSeleccionadas[capability.id] && item.activo === true);
-                return level ? [{ nombre: capability.nombre + ' · ' + level.nombre, precio: level.precio, periodo: capability.id === 'imagenes_catalogo' }] : [];
+                return level ? [{ nombre: capability.id === 'imagenes_catalogo' ? level.cantidad + ' imágenes/productos' : capability.nombre + ' · ' + level.nombre, precio: level.precio }] : [];
             });
             const services = obtenerServiciosActivosPlan(plan).filter(item => planServiciosSeleccionados.has(item.id));
-            const capabilitiesMonthly = capabilities.filter(item => !item.periodo).reduce((sum, item) => sum + Number(item.precio || 0), 0);
-            const capabilitiesPeriod = capabilities.filter(item => item.periodo).reduce((sum, item) => sum + Number(item.precio || 0), 0);
+            const capabilitiesMonthly = capabilities.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             const servicesMonthly = services.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             const monthly = baseConfigurada ? base + capabilitiesMonthly + servicesMonthly : null;
-            const isFree = monthly === 0 && capabilitiesPeriod === 0;
+            const isFree = monthly === 0;
             name.textContent = plan.id === 'prueba' ? 'Gratis' : 'Pago';
             modality.textContent = planModalidadSeleccionada === 'reserva' ? 'Sistema de reservas' : 'Tienda de ventas';
             baseNode.textContent = baseConfigurada ? formatearPrecioPlan(base) : 'Pendiente de configuración';
@@ -1471,11 +1472,11 @@
                 addonsNode.appendChild(empty);
             }
 
-            [...capabilities, ...services.map(item => ({ ...item, periodo: false }))].forEach(item => {
+            [...capabilities, ...services].forEach(item => {
                 const line = document.createElement('div');
                 line.className = 'plan-summary-addon-line';
                 const label = document.createElement('span');
-                label.textContent = item.nombre + (item.periodo ? ' · pago único' : ' · mensual');
+                label.textContent = item.nombre + ' · mensual';
                 const value = document.createElement('strong');
                 value.textContent = formatearPrecioPlan(item.precio);
                 line.append(label, value);
@@ -1491,7 +1492,7 @@
             monthlyNode.textContent = baseConfigurada ? formatearPrecioPlan(monthly) : 'Pendiente';
             totalNode.textContent = isFree
                 ? 'Gratis · ' + Number(plan.duracion_dias || 30) + ' días'
-                : (baseConfigurada ? formatearPrecioPlan(monthly * planMesesSeleccionados + capabilitiesPeriod) : 'Configurar precio en Panel Central');
+                : (baseConfigurada ? formatearPrecioPlan(monthly * planMesesSeleccionados) : 'Configurar precio en Panel Central');
             const requierePaqueteImagenes = plan.requiere_pago === true && plan.id !== 'prueba';
             const paqueteImagenesSeleccionado = !requierePaqueteImagenes || Boolean(obtenerPaqueteImagenesSeleccionado(plan));
             if (continueButton) {
@@ -1587,12 +1588,10 @@
                 return level ? [level] : [];
             });
             const serviciosContratados = obtenerServiciosActivosPlan(planData).filter(item => planServiciosSeleccionados.has(item.id));
-            planPrecioPeriodoUnico = capacidadesContratadas
-                .filter(item => item.id === 'imagenes_catalogo')
-                .reduce((sum, item) => sum + Number(item.precio || 0), 0);
-            planPrecioMensual = planPrecioBaseMensual +
-                capacidadesContratadas.filter(item => item.id !== 'imagenes_catalogo').reduce((sum, item) => sum + Number(item.precio || 0), 0) +
-                serviciosContratados.reduce((sum, item) => sum + Number(item.precio || 0), 0);
+            const precioCapacidadesMensual = capacidadesContratadas.reduce((sum, item) => sum + Number(item.precio || 0), 0);
+            const precioServiciosMensual = serviciosContratados.reduce((sum, item) => sum + Number(item.precio || 0), 0);
+            const paqueteImagenesContratado = capacidadesContratadas.find(item => item.id === 'imagenes_catalogo');
+            planPrecioMensual = planPrecioBaseMensual + precioCapacidadesMensual + precioServiciosMensual;
             planTexto = (planData.id === 'prueba' ? 'Gratis' : 'Pago') +
                 ' · ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas') +
                 (planPrecioMensual > 0 ? ' (' + formatearPrecioPlan(planPrecioMensual) + ' / mes)' : '');
@@ -1604,7 +1603,7 @@
                 return;
             }
 
-            if (planPrecioMensual * planMesesSeleccionados + planPrecioPeriodoUnico <= 0) {
+            if (planPrecioMensual * planMesesSeleccionados <= 0) {
                 document.getElementById('planSeleccionadoTexto').innerText = planTexto;
                 document.getElementById('regPlan').value = plan;
                 const modalitySelect = document.getElementById('regTipoNegocio');
@@ -1659,8 +1658,15 @@
                 </div>
 
                 <div class="spm-total-card">
-                    <div><span>IMPORTE TOTAL</span><small>Precio según el plan y duración elegidos</small></div>
-                    <strong id="pagoTotal">1000 CUP</strong>
+                    <div><span>DESGLOSE DEL CONTRATO</span><small>Precio mensual × duración contratada</small></div>
+                    <div class="spm-price-breakdown">
+                        <div><span>Precio base mensual</span><strong>${formatearPrecioPlan(planPrecioBaseMensual)}</strong></div>
+                        ${paqueteImagenesContratado ? `<div><span>${Number(paqueteImagenesContratado.cantidad)} imágenes/productos · mensual</span><strong>${formatearPrecioPlan(paqueteImagenesContratado.precio)}</strong></div>` : ''}
+                        ${precioServiciosMensual > 0 ? `<div><span>Servicios opcionales · mensual</span><strong>${formatearPrecioPlan(precioServiciosMensual)}</strong></div>` : ''}
+                        <div><span>Subtotal mensual</span><strong>${formatearPrecioPlan(planPrecioMensual)}</strong></div>
+                        <div><span>Duración</span><strong>${planMesesSeleccionados} ${planMesesSeleccionados === 1 ? 'mes' : 'meses'}</strong></div>
+                        <div class="spm-price-total"><span>TOTAL DEL PERÍODO</span><strong id="pagoTotal">${formatearPrecioPlan(planPrecioMensual * planMesesSeleccionados)}</strong></div>
+                    </div>
                 </div>
 
                 <div aria-hidden="true" class="spm-honeypot">
@@ -1685,7 +1691,7 @@
         }
 
         function actualizarTotalPago() {
-            totalPago = planPrecioMensual * planMesesSeleccionados + planPrecioPeriodoUnico;
+            totalPago = planPrecioMensual * planMesesSeleccionados;
             const totalNode = document.getElementById('pagoTotal');
             if (totalNode) totalNode.textContent = formatearPrecioPlan(totalPago);
         }

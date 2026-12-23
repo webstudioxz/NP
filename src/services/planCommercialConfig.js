@@ -265,6 +265,14 @@ export function getContractedImageLimit(snapshot) {
 
 export function getContractedProductLimit(baseLimit, capacities = []) {
   if (!Number.isSafeInteger(baseLimit) || baseLimit < 1 || baseLimit > 1000000 || !Array.isArray(capacities)) return null;
+  const imagePackages = capacities.filter(item => item && item.id === 'imagenes_catalogo');
+  if (imagePackages.length > 1) return null;
+  // En el contrato comercial actual, imágenes y productos representan la misma cuota total.
+  if (imagePackages.length === 1) {
+    const quantity = imagePackages[0].cantidad;
+    return Number.isSafeInteger(quantity) && [5, 20, 40, 80, 100].includes(quantity) ? quantity : null;
+  }
+  // Compatibilidad con contratos históricos que usaban productos_publicados como ampliación.
   const selected = capacities.filter(item => item && item.id === 'productos_publicados');
   if (selected.length > 1) return null;
   if (!selected.length) return baseLimit;
@@ -394,9 +402,7 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
       nivel_id: level.id,
       nivel: level.nombre,
       cantidad: level.cantidad,
-      ...(capability.id === 'imagenes_catalogo'
-        ? { precio_periodo: level.precio }
-        : { precio_mensual: level.precio })
+      precio_mensual: level.precio
     });
   }
 
@@ -412,13 +418,11 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
     return { error: 'El precio base de esta modalidad todavía no está configurado por administración.' };
   }
   const basePrice = plan.requiere_pago === true ? getPlanBasePrice(plan, modality) : 0;
-  const monthlyCapabilities = capabilities.filter(item => item.id !== 'imagenes_catalogo');
-  const periodCapabilities = capabilities.filter(item => item.id === 'imagenes_catalogo');
-  const capabilitiesPrice = monthlyCapabilities.reduce((sum, item) => sum + Number(item.precio_mensual || 0), 0);
-  const periodCapabilitiesPrice = periodCapabilities.reduce((sum, item) => sum + Number(item.precio_periodo || 0), 0);
+  const capabilitiesPrice = capabilities.reduce((sum, item) => sum + Number(item.precio_mensual || 0), 0);
+  const periodCapabilitiesPrice = 0;
   const servicesPrice = services.reduce((sum, item) => sum + item.precio, 0);
   const monthlyTotal = basePrice + capabilitiesPrice + servicesPrice;
-  const total = monthlyTotal * Number(months) + periodCapabilitiesPrice;
+  const total = monthlyTotal * Number(months);
   if (![basePrice, capabilitiesPrice, periodCapabilitiesPrice, servicesPrice, monthlyTotal, total].every(Number.isFinite) ||
       [basePrice, capabilitiesPrice, periodCapabilitiesPrice, servicesPrice, monthlyTotal].some(value => value < 0 || value > 100000000) ||
       total < 0 || total > Number.MAX_SAFE_INTEGER) {

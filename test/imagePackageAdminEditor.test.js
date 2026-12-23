@@ -5,26 +5,26 @@ import { readFileSync } from 'node:fs';
 const admin = readFileSync(new URL('../public/admin.html', import.meta.url), 'utf8');
 
 test('el editor aclara que las cinco imágenes gratuitas solo existen antes de contratar', () => {
-  assert.match(admin, /Prueba gratuita: 5 imágenes solo antes de contratar/);
+  assert.match(admin, /Una imagen equivale a un producto/);
   assert.match(admin, /Las 5 de prueba no se suman/);
 });
 
-test('el editor presenta solo los cinco paquetes oficiales y sus precios iniciales', () => {
-  for (const [quantity, price] of [[5, 1000], [20, 4000], [40, 8000], [80, 16000], [100, 20000]]) {
+test('el editor presenta los cinco paquetes oficiales con precio mensual editable', () => {
+  for (const [quantity, price] of [[5, 1000], [20, 5000], [40, 8000], [80, 16000], [100, 20000]]) {
     assert.match(admin, new RegExp('cantidad: ' + quantity + ', precio: ' + price));
   }
-  assert.match(admin, /Paquete de 5 imágenes adicionales/);
-  assert.match(admin, /Paquete de 20 imágenes adicionales/);
-  assert.match(admin, /Paquete de 40 imágenes adicionales/);
-  assert.match(admin, /Paquete de 80 imágenes adicionales/);
-  assert.match(admin, /Paquete de 100 imágenes adicionales/);
+  assert.match(admin, /Paquete de 5 imágenes\/productos/);
+  assert.match(admin, /Paquete de 20 imágenes\/productos/);
+  assert.match(admin, /Paquete de 40 imágenes\/productos/);
+  assert.match(admin, /Paquete de 80 imágenes\/productos/);
+  assert.match(admin, /Paquete de 100 imágenes\/productos/);
   assert.doesNotMatch(admin, /5, 10, 15/);
 });
 
-test('los precios se cobran una sola vez por todo el período contratado', () => {
-  assert.match(admin, /Pago único por período \(CUP\)/);
-  assert.match(admin, /no cada mes/);
-  assert.match(admin, /1, 3, 6 o 12 meses/);
+test('los paquetes se cobran mensualmente y el precio es editable en Administración Central', () => {
+  assert.match(admin, /Paquetes oficiales · precio mensual \(CUP\)/);
+  assert.match(admin, /Precio mensual \(CUP\)/);
+  assert.match(admin, /se multiplica por la duración contratada/);
 });
 
 test('la publicación de paquetes tiene una acción independiente del plan completo', () => {
@@ -41,7 +41,7 @@ test('los paquetes publicados se validan contra las cantidades oficiales', () =>
 });
 
 test('el catálogo base carga los cinco paquetes con sus importes oficiales', () => {
-  assert.match(admin, /nombre: 'Paquetes adicionales de imágenes'/);
+  assert.match(admin, /nombre: 'Paquetes de imágenes\/productos'/);
   assert.match(admin, /imagenes_20/);
   assert.match(admin, /imagenes_40/);
   assert.match(admin, /imagenes_80/);

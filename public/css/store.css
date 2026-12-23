@@ -604,6 +604,14 @@ body.modo-reserva .booking-hero-copy{position:relative;z-index:1;max-width:54%}
 .spm-total-card span{display:block;color:#58718A;font-size:.64rem;font-weight:850;letter-spacing:.11em}
 .spm-total-card small{display:block;margin-top:3px;color:#7A8FA5;font-size:.66rem}
 .spm-total-card strong{color:#135FC8;font-family:'Plus Jakarta Sans',sans-serif;font-size:1.45rem;font-weight:850;white-space:nowrap}
+.spm-total-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.spm-price-breakdown{display:grid;gap:8px;width:100%;margin-top:10px}
+.spm-price-breakdown>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.spm-price-breakdown>div span{font-size:.76rem;font-weight:650;letter-spacing:0;color:#526B84}
+.spm-price-breakdown>div strong{font-size:.88rem;color:#174F91}
+.spm-price-breakdown .spm-price-total{border-top:1px solid #C6D9EF;padding-top:10px;margin-top:2px}
+.spm-price-breakdown .spm-price-total span{font-size:.72rem;font-weight:850;color:#174F91}
+.spm-price-breakdown .spm-price-total strong{font-size:1.3rem;color:#135FC8}
 .spm-honeypot{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden}
 .spm-submit-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 48px);min-height:51px;margin:0 24px 9px;border:0;border-radius:12px;background:linear-gradient(110deg,#1769E8,#124DB4);color:#fff;font-size:.88rem;font-weight:800;box-shadow:0 9px 22px rgba(23,105,232,.24);transition:transform .18s ease,box-shadow .18s ease}
 .spm-submit-btn:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(23,105,232,.3)}

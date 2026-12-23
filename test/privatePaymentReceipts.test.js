@@ -7,7 +7,7 @@ const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const ownerPanel = readFileSync(new URL('../public/admin-cliente.html', import.meta.url), 'utf8');
 const adminPanel = readFileSync(new URL('../public/admin.html', import.meta.url), 'utf8');
 const storageMigration = readFileSync(new URL('../supabase/migrations/20261223143000_add_private_payment_receipts.sql', import.meta.url), 'utf8');
-const migration = readFileSync(new URL('../supabase/migrations/20261223180000_allow_image_package_receipts.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261223171904_allow_image_package_receipts.sql', import.meta.url), 'utf8');
 
 test('los comprobantes usan un bucket privado con tamaño y formatos limitados', () => {
   assert.match(storageMigration, /'payment-receipts',[\s\S]*false,[\s\S]*8388608/);

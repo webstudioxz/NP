@@ -280,15 +280,15 @@ test('calcula capacidades y servicios opcionales sin imponer dependencia entre P
   }, 3);
   assert.equal(result.error, undefined);
   assert.equal(result.precio_base_mensual, 500);
-  assert.equal(result.capacidades_mensuales, 100);
-  assert.equal(result.capacidades_periodo, 1000);
+  assert.equal(result.capacidades_mensuales, 1100);
+  assert.equal(result.capacidades_periodo, 0);
   assert.equal(result.servicios_mensuales, 450);
-  assert.equal(result.total_mensual, 1050);
-  assert.equal(result.total, 4150);
+  assert.equal(result.total_mensual, 2050);
+  assert.equal(result.total, 6150);
   assert.deepEqual(result.servicios.map(item => item.id), ['asistente', 'gestor']);
 });
 
-test('cobra los paquetes de imágenes una sola vez por el período contratado', async () => {
+test('cobra los paquetes de imágenes mensualmente y multiplica por la duración contratada', async () => {
   const { calculateModularPlanCheckout } = await import('../src/services/planCommercialConfig.js');
   const plan = {
     id: 'basico',
@@ -298,11 +298,11 @@ test('cobra los paquetes de imágenes una sola vez por el período contratado', 
       capacidades: [{
         id: 'imagenes_catalogo', nombre: 'Imágenes', descripcion: 'Paquetes de imágenes', activo: true,
         niveles: [
-          { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes adicionales', cantidad: 5, precio: 1000, activo: true },
-          { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes adicionales', cantidad: 20, precio: 4000, activo: true },
-          { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes adicionales', cantidad: 40, precio: 8000, activo: true },
-          { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes adicionales', cantidad: 80, precio: 16000, activo: true },
-          { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes adicionales', cantidad: 100, precio: 20000, activo: true }
+          { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes/productos', cantidad: 5, precio: 1000, activo: true },
+          { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes/productos', cantidad: 20, precio: 4000, activo: true },
+          { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes/productos', cantidad: 40, precio: 8000, activo: true },
+          { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes/productos', cantidad: 80, precio: 16000, activo: true },
+          { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes/productos', cantidad: 100, precio: 20000, activo: true }
         ]
       }]
     }
@@ -314,17 +314,44 @@ test('cobra los paquetes de imágenes una sola vez por el período contratado', 
     }, months);
     assert.equal(result.error, undefined);
     assert.equal(result.precio_base_mensual, 2000);
-    assert.equal(result.capacidades_mensuales, 0);
-    assert.equal(result.capacidades_periodo, 1000);
-    assert.equal(result.total_mensual, 2000);
-    assert.equal(result.total, 2000 * months + 1000);
-    assert.equal(result.capacidades[0].precio_periodo, 1000);
-    assert.equal(result.capacidades[0].precio_mensual, undefined);
+    assert.equal(result.capacidades_mensuales, 1000);
+    assert.equal(result.capacidades_periodo, 0);
+    assert.equal(result.total_mensual, 3000);
+    assert.equal(result.total, 3000 * months);
+    assert.equal(result.capacidades[0].precio_mensual, 1000);
+    assert.equal(result.capacidades[0].precio_periodo, undefined);
   }
   const threeMonths = calculateModularPlanCheckout(plan, 'tienda', {
     capacidades: { imagenes_catalogo: 'imagenes_5' }, servicios: []
   }, 3);
-  assert.equal(threeMonths.total, 7000);
+  assert.equal(threeMonths.total, 9000);
+});
+
+test('calcula Ventas y Reservas con paquete mensual editable y cuota idéntica de imágenes/productos', async () => {
+  const { calculateModularPlanCheckout, getContractedProductLimit } = await import('../src/services/planCommercialConfig.js');
+  const plan = { id: 'basico', requiere_pago: true, condiciones_comerciales: {
+    precios_base: { tienda: 1000, reserva: 1200 },
+    capacidades: [{ id: 'imagenes_catalogo', nombre: 'Imágenes/productos', descripcion: 'Cuota total', activo: true,
+      niveles: [
+        { id: 'imagenes_5', nombre: '5 imágenes/productos', cantidad: 5, precio: 1000, activo: true },
+        { id: 'imagenes_20', nombre: '20 imágenes/productos', cantidad: 20, precio: 5000, activo: true },
+        { id: 'imagenes_40', nombre: '40 imágenes/productos', cantidad: 40, precio: 8000, activo: true },
+        { id: 'imagenes_80', nombre: '80 imágenes/productos', cantidad: 80, precio: 16000, activo: true },
+        { id: 'imagenes_100', nombre: '100 imágenes/productos', cantidad: 100, precio: 20000, activo: true }
+      ] }],
+    servicios: []
+  }};
+  for (const modality of ['tienda', 'reserva']) {
+    const result = calculateModularPlanCheckout(plan, modality, {
+      capacidades: { imagenes_catalogo: 'imagenes_20' }, servicios: []
+    }, 3);
+    assert.equal(result.error, undefined);
+    assert.equal(result.capacidades_mensuales, 5000);
+    assert.equal(result.total_mensual, (modality === 'tienda' ? 6000 : 6200));
+    assert.equal(result.total, (modality === 'tienda' ? 18000 : 18600));
+    assert.equal(getContractedProductLimit(5, result.capacidades), 20);
+    assert.equal(result.capacidades[0].precio_mensual, 5000);
+  }
 });
 
 test('el catálogo público oculta servicios en mantenimiento o no implementados', () => {
@@ -482,7 +509,7 @@ test('un plan de pago con catálogo de imágenes exige seleccionar uno de los pa
 test('suma la capacidad adicional de productos al límite base contratado', () => {
   assert.equal(getContractedProductLimit(10, [{ id: 'productos_publicados', cantidad: 5 }]), 15);
   assert.equal(getContractedProductLimit(10, []), 10);
-  assert.equal(getContractedProductLimit(10, [{ id: 'imagenes_catalogo', cantidad: 20 }]), 10);
+  assert.equal(getContractedProductLimit(10, [{ id: 'imagenes_catalogo', cantidad: 20 }]), 20);
   assert.equal(getContractedProductLimit(10, [{ id: 'productos_publicados', cantidad: 0 }]), null);
 });
 
