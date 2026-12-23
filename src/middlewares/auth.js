@@ -8,7 +8,11 @@ function getSigningKey() {
     return secret ? crypto.createHash('sha256').update('tienda-fg:admin-session:v1:' + secret, 'utf8').digest() : null;
 }
 
-export function getAdminAuthFingerprint() {
+export function getAdminAuthFingerprint(auth = {}) {
+    if (auth.authMethod === 'google') {
+        const email = String(auth.email || '').trim().toLowerCase();
+        return email ? crypto.createHash('sha256').update('google:' + email, 'utf8').digest('hex') : null;
+    }
     const secret = runtimeConfig.adminPassword;
     return secret ? crypto.createHash('sha256').update(secret, 'utf8').digest('hex') : null;
 }
@@ -50,14 +54,17 @@ export function isTrustedAdminOrigin(req) {
     }
 }
 
-export function createAdminSessionToken() {
+export function createAdminSessionToken(auth = {}) {
     const key = getSigningKey();
-    const authFingerprint = getAdminAuthFingerprint();
-    if (!key || !authFingerprint) return null;
+    const authMethod = auth.authMethod === 'google' ? 'google' : 'password';
+    const email = authMethod === 'google' ? String(auth.email || '').trim().toLowerCase() : null;
+    const authFingerprint = getAdminAuthFingerprint({ authMethod, email });
+    if (!key || !authFingerprint || (authMethod === 'google' && !email)) return null;
     const issuedAt = Date.now();
     const expiry = issuedAt + (30 * 24 * 60 * 60 * 1000);
     const payload = Buffer.from(JSON.stringify({
-        role: 'superadmin', authFingerprint, issuedAt, expiry,
+        role: 'superadmin', authMethod, ...(email ? { email } : {}),
+        authFingerprint, issuedAt, expiry,
         nonce: crypto.randomBytes(16).toString('hex')
     })).toString('base64url');
     const signature = crypto.createHmac('sha256', key).update(payload).digest('base64url');
@@ -78,8 +85,7 @@ export async function getAdminSession(token) {
     const parts = token.split('.');
     if (parts.length !== 2 || !/^[A-Za-z0-9_-]+$/.test(parts[0]) || !/^[A-Za-z0-9_-]+$/.test(parts[1])) return null;
     const key = getSigningKey();
-    const fingerprint = getAdminAuthFingerprint();
-    if (!key || !fingerprint) return null;
+    if (!key) return null;
     const expected = crypto.createHmac('sha256', key).update(parts[0]).digest();
     let supplied;
     try { supplied = Buffer.from(parts[1], 'base64url'); } catch (_) { return null; }
@@ -87,7 +93,10 @@ export async function getAdminSession(token) {
 
     let session;
     try { session = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch (_) { return null; }
-    if (session.role !== 'superadmin' || session.authFingerprint !== fingerprint ||
+    const authMethod = session.authMethod === 'google' ? 'google' : 'password';
+    if (authMethod === 'google' && !runtimeConfig.superadminEmails.includes(String(session.email || '').trim().toLowerCase())) return null;
+    const fingerprint = getAdminAuthFingerprint({ authMethod, email: session.email });
+    if (session.role !== 'superadmin' || !fingerprint || session.authFingerprint !== fingerprint ||
         !Number.isFinite(session.expiry) || session.expiry <= Date.now() ||
         !Number.isFinite(session.issuedAt) || session.issuedAt > Date.now() + 30000 ||
         typeof session.nonce !== 'string') return null;
@@ -126,7 +135,11 @@ export const requireAuth = (req, res, next) => {
             });
             return res.status(401).json({ success: false, error: 'No autorizado' });
         }
-        req.admin = Object.freeze({ role: 'superadmin' });
+        req.admin = Object.freeze({
+            role: 'superadmin',
+            authMethod: session.authMethod === 'google' ? 'google' : 'password',
+            ...(session.email ? { email: session.email } : {})
+        });
         // La consulta periódica del panel Sentinela ya verifica esta sesión.
         // No persistir una fila por cada lectura correcta; los rechazos y fallos
         // de autenticación continúan registrándose en recordSentinelaStage.

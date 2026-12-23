@@ -82,6 +82,76 @@ export const login = async (req, res) => {
     }
 };
 
+export const googleLogin = async (req, res) => {
+    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 64);
+
+    try {
+        if (!isTrustedAdminOrigin(req)) {
+            return res.status(403).json({ success: false, error: 'Origen no autorizado.', code: 'ADMIN_CSRF_BLOCKED' });
+        }
+
+        const accessToken = typeof req.body?.access_token === 'string' ? req.body.access_token : '';
+        let user = null;
+        if (accessToken.length >= 20 && accessToken.length <= 8192) {
+            const { data, error } = await supabase.auth.getUser(accessToken);
+            if (!error && data?.user?.id) user = data.user;
+        }
+
+        const email = String(user?.email || '').trim().toLowerCase();
+        const providers = new Set([
+            user?.app_metadata?.provider,
+            ...(Array.isArray(user?.identities) ? user.identities.map(identity => identity?.provider) : [])
+        ].filter(Boolean));
+        const emailConfirmed = Boolean(user?.email_confirmed_at || user?.confirmed_at);
+        const authorized = Boolean(
+            user && email && emailConfirmed && providers.has('google') &&
+            runtimeConfig.superadminEmails.includes(email)
+        );
+
+        const { data, error } = await supabase.rpc('record_admin_login_attempt', {
+            p_ip: ip,
+            p_password_valid: authorized,
+            p_details: { route: '/api/admin/google-login', method: 'google' }
+        });
+        if (error) {
+            console.error('[security] Control de intentos de Google Admin:', error.code || 'DB_ERROR');
+            return res.status(503).json({ success: false, error: 'Servicio de autenticación temporalmente no disponible.' });
+        }
+
+        const decision = Array.isArray(data) ? data[0] : data;
+        if (!decision || typeof decision.allowed !== 'boolean') {
+            console.error('[security] Respuesta inválida del control de Google Admin');
+            return res.status(503).json({ success: false, error: 'Servicio de autenticación temporalmente no disponible.' });
+        }
+        if (!decision.allowed) {
+            const retryAfter = Math.max(1, Number.parseInt(decision.retry_after_seconds, 10) || 60);
+            res.setHeader('Retry-After', String(retryAfter));
+            return res.status(429).json({ success: false, error: 'Demasiados intentos. Intenta más tarde.' });
+        }
+        if (!authorized) {
+            return res.status(403).json({ success: false, error: 'Esta cuenta de Google no está autorizada para Administración Central.' });
+        }
+
+        const session = createAdminSessionToken({ authMethod: 'google', email });
+        if (!session) return res.status(503).json({ success: false, error: 'No se pudo preparar una sesión administrativa segura.' });
+        try {
+            await persistAdminSession(session.token, session.expiry, ip);
+        } catch (sessionError) {
+            console.error('[security] No se pudo persistir la sesión Google:', sessionError?.code || 'SESSION_STORE_ERROR');
+            return res.status(503).json({ success: false, error: 'No se pudo iniciar una sesión segura. Intenta nuevamente.' });
+        }
+
+        setAdminSessionCookieValue(res, session.token, session.expiry, req);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, expires: session.expiry });
+    } catch (error) {
+        console.error('[security] Error inesperado en Google Admin:', error?.code || 'GOOGLE_ADMIN_LOGIN_ERROR');
+        if (!res.headersSent) {
+            return res.status(503).json({ success: false, error: 'Servicio de autenticación temporalmente no disponible.' });
+        }
+    }
+};
+
 export const verifySession = async (req, res) => {
     const token = getAdminSessionToken(req);
     try {

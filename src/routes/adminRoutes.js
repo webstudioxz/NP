@@ -4,7 +4,7 @@
 
 import express from 'express';
 import multer from 'multer';
-import { login, verifySession, logout } from '../controllers/authController.js';
+import { login, googleLogin, verifySession, logout } from '../controllers/authController.js';
 import { createProduct, updateProduct, deleteProduct, getProducts } from '../controllers/productController.js';
 import { getOrders, searchOrder, updateOrderStatus, deleteOrder, deleteAllOrders } from '../controllers/orderController.js';
 import { createStore, updateStore, deleteStore, getStoresInfo, getStoreById } from '../controllers/storeController.js';
@@ -226,6 +226,7 @@ router.put('/homepage', async (req, res) => {
 
 // ============ AUTENTICACIÓN ============
 router.post('/login', login);
+router.post('/google-login', googleLogin);
 router.get('/verify-session', verifySession);
 router.post('/logout', logout);
 

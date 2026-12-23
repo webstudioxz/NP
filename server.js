@@ -807,7 +807,7 @@ app.use(async (req, res, next) => {
 // El login y la gestión de sesión deben permanecer accesibles sin token.
 app.use('/api/superadmin', requireAuth);
 app.use('/api/admin', (req, res, next) => {
-    const publicSessionRoutes = new Set(['/login', '/verify-session', '/logout']);
+    const publicSessionRoutes = new Set(['/login', '/google-login', '/verify-session', '/logout']);
     if (publicSessionRoutes.has(req.path)) return next();
     return requireAuth(req, res, next);
 });
@@ -3035,6 +3035,10 @@ app.get('/api/public/auth-config', (req, res) => {
 });
 
 app.get('/owner-auth-callback', (req, res) => sendHtml(res, 'owner-auth-callback.html'));
+app.get('/admin-auth-callback', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return sendHtml(res, 'admin-auth-callback.html');
+});
 
 app.post('/api/superadmin/crear-tienda', requireAuth, async (req, res) => {
     try {

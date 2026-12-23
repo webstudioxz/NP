@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Verificando acceso · ZIOM-SERVER</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 0,#123c70 0,#06152b 48%,#020817 100%);color:#f8fbff}
+main{width:min(100%,440px);padding:34px 28px;border:1px solid rgba(31,174,255,.55);border-radius:22px;background:rgba(3,15,34,.94);box-shadow:0 0 55px rgba(0,145,255,.18);text-align:center}
+.mark{width:48px;height:48px;margin:0 auto 18px;border:1px solid #079cf4;border-radius:15px;display:grid;place-items:center;color:#22baff;font-size:25px}
+h1{font-size:21px;margin:0 0 10px;letter-spacing:.02em}
+p{color:#b9cbe0;line-height:1.55;margin:0}
+.spinner{width:32px;height:32px;margin:24px auto 0;border:3px solid #24415f;border-top-color:#13baff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#error{color:#ffb4b4}
+</style>
+</head>
+<body>
+<main>
+<div class="mark" aria-hidden="true">Z</div>
+<h1>ZIOM-SERVER · Acceso administrativo</h1>
+<p id="status" role="status" aria-live="polite">Verificando la identidad de Google y los permisos de Administración Central…</p>
+<div class="spinner" id="spinner"></div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const status = document.getElementById('status');
+const spinner = document.getElementById('spinner');
+let authClient = null;
+
+function reportToOpener(payload) {
+  if (window.opener && !window.opener.closed) {
+    window.opener.postMessage({ type: 'NP_ADMIN_GOOGLE_AUTH', ...payload }, window.location.origin);
+    return true;
+  }
+  return false;
+}
+
+try {
+  const configResponse = await fetch('/api/public/auth-config', { cache: 'no-store' });
+  const config = await configResponse.json();
+  if (!configResponse.ok || !config.url || !config.anonKey) {
+    throw new Error(config.error || 'La autenticación no está configurada.');
+  }
+
+  authClient = createClient(config.url, config.anonKey, {
+    auth: { storageKey: 'np-admin-google-auth', flowType: 'pkce', persistSession: true, autoRefreshToken: false, detectSessionInUrl: true }
+  });
+  const { data, error } = await authClient.auth.getSession();
+  if (error) throw error;
+
+  const accessToken = data?.session?.access_token;
+  if (!accessToken) throw new Error('Google no devolvió una sesión válida. Cierra esta ventana e inténtalo otra vez.');
+
+  const loginResponse = await fetch('/api/admin/google-login', {
+    method: 'POST',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ access_token: accessToken })
+  });
+  const result = await loginResponse.json();
+  if (!loginResponse.ok || result.success !== true) {
+    throw new Error(result.error || 'Esta cuenta no tiene autorización para Administración Central.');
+  }
+
+  await authClient.auth.signOut({ scope: 'local' }).catch(() => {});
+  status.textContent = 'Identidad y permisos verificados. Regresa al panel para continuar.';
+  spinner.style.display = 'none';
+  if (reportToOpener({ success: true })) {
+    setTimeout(() => window.close(), 700);
+  } else {
+    window.location.replace('/admin');
+  }
+} catch (error) {
+  if (authClient) await authClient.auth.signOut({ scope: 'local' }).catch(() => {});
+  status.id = 'error';
+  status.textContent = error?.message || 'No se pudo completar el acceso seguro.';
+  spinner.style.display = 'none';
+  reportToOpener({ success: false, error: status.textContent });
+}
+</script>
+</body>
+</html>

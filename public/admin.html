@@ -109,16 +109,79 @@
         .filter-bar .search-wrap i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-muted); }
         .filter-bar select { padding:10px 14px; border-radius:var(--radius-sm); border:1.5px solid #E2E8F0; font-size:0.88rem; background:#fff; }
 
-        #loginScreen { position:fixed; inset:0; background:linear-gradient(135deg,#0F172A,#1E64FF,#0F172A); z-index:2000; display:none; align-items:center; justify-content:center; }
-        #authCheckScreen { position:fixed; inset:0; background:#0F172A; z-index:2100; display:flex; align-items:center; justify-content:center; color:#fff; text-align:center; padding:24px; }
-        #authCheckScreen .auth-check-card { max-width:340px; }
-        #authCheckScreen .auth-check-spinner { width:38px; height:38px; border:3px solid rgba(255,255,255,.2); border-top-color:#38BDF8; border-radius:50%; margin:0 auto 18px; animation:authSpin .8s linear infinite; }
-        @keyframes authSpin { to { transform:rotate(360deg); } }
-        .login-card { background:#fff; padding:44px 36px; border-radius:26px; width:90%; max-width:380px; text-align:center; box-shadow:0 25px 60px rgba(0,0,0,0.3); }
-        .login-card .login-icon { width:68px; height:68px; background:var(--primary-gradient); border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:1.9rem; color:#fff; margin:0 auto 18px; box-shadow:0 10px 25px rgba(30,100,255,0.35); }
-        .login-card h2 { font-family:var(--font-display); font-weight:800; margin-bottom:4px; }
-        .login-card .subtitle { color:var(--text-secondary); margin-bottom:24px; font-size:0.88rem; }
+        #loginScreen { position:fixed; inset:0; z-index:2000; display:none; flex-direction:column; overflow:auto; color:#F4F8FF; background:radial-gradient(ellipse at 72% 40%,rgba(0,104,214,.2),transparent 42%),linear-gradient(115deg,#020817,#06152B 55%,#020817); font-family:Inter,system-ui,sans-serif; }
+        .ziom-login-header { min-height:86px; display:flex; align-items:center; justify-content:space-between; gap:22px; padding:14px 3.2%; border-bottom:1px solid rgba(0,166,255,.55); background:rgba(2,10,25,.8); }
+        .ziom-login-brand { display:flex; align-items:center; gap:14px; min-width:260px; }
+        .ziom-login-brand-mark { width:58px; height:58px; display:grid; place-items:center; color:#05B9FF; font-size:2.8rem; filter:drop-shadow(0 0 12px rgba(0,174,255,.6)); }
+        .ziom-login-brand-name { font-size:clamp(1.2rem,2vw,2rem); line-height:1; font-weight:900; letter-spacing:-.04em; white-space:nowrap; }
+        .ziom-login-brand-name span { color:#08AFFF; }
+        .ziom-login-brand small { display:block; color:#C5D6E9; font-size:.76rem; letter-spacing:.02em; margin-top:5px; text-align:center; }
+        .ziom-login-nav { display:flex; align-items:center; justify-content:center; gap:clamp(12px,2.5vw,38px); flex:1; }
+        .ziom-login-nav span { color:#C6D6E8; font-size:.88rem; white-space:nowrap; }
+        .ziom-login-nav span:first-child { color:#11B8FF; border-bottom:3px solid #11B8FF; padding:12px 0 16px; }
+        .ziom-login-nav span i { margin-right:7px; }
+        .ziom-login-session { border:1px solid #47729D; border-radius:24px; padding:10px 20px; color:#F1F7FF; background:transparent; white-space:nowrap; }
+        .ziom-login-main { flex:1; min-height:560px; display:grid; grid-template-columns:minmax(0,1.65fr) minmax(340px,.9fr); align-items:center; gap:2.5%; padding:38px 3.3% 28px; }
+        .ziom-login-hero { position:relative; min-width:0; min-height:480px; display:flex; flex-direction:column; justify-content:center; overflow:hidden; }
+        .ziom-login-kicker { align-self:flex-start; border:1px solid #087BC4; border-radius:30px; padding:8px 16px; color:#0CC1FF; background:rgba(0,113,207,.12); font-size:.83rem; font-weight:700; }
+        .ziom-login-hero h1 { margin:24px 0 10px; font-size:clamp(2.5rem,5vw,5.2rem); line-height:.98; letter-spacing:-.055em; font-weight:900; }
+        .ziom-login-hero h1 span { color:#08AFFF; }
+        .ziom-login-hero h2 { max-width:650px; font-size:clamp(1.2rem,2.2vw,2rem); line-height:1.25; color:#F5F8FE; font-weight:750; }
+        .ziom-login-hero h2 span { color:#0BB8FF; }
+        .ziom-login-hero-copy { max-width:540px; color:#B8CDE3; line-height:1.55; font-size:.96rem; }
+        .ziom-login-features { display:grid; gap:14px; margin-top:22px; }
+        .ziom-login-feature { display:flex; align-items:center; gap:13px; color:#F1F7FF; }
+        .ziom-login-feature-icon { width:42px; height:42px; flex:0 0 42px; border:1px solid #008DDF; border-radius:50%; display:grid; place-items:center; color:#0AB7FF; box-shadow:0 0 14px rgba(0,164,255,.24); }
+        .ziom-login-feature strong { display:block; font-size:.9rem; }
+        .ziom-login-feature small { color:#AFC4D9; font-size:.78rem; }
+        .ziom-login-art { position:absolute; right:1%; bottom:0; width:min(48%,520px); height:72%; pointer-events:none; opacity:.92; }
+        .ziom-art-globe { position:absolute; width:76%; aspect-ratio:1; right:-12%; top:-20%; border:2px solid rgba(0,163,255,.45); border-radius:50%; box-shadow:inset 0 0 35px #0064C8,0 0 35px rgba(0,137,255,.25); background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(0,155,255,.16) 24px 25px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(0,155,255,.13) 24px 25px); }
+        .ziom-art-cloud { position:absolute; top:4%; left:40%; color:#05B8FF; font-size:5rem; filter:drop-shadow(0 0 16px #007DFF); }
+        .ziom-art-server { position:absolute; bottom:23%; width:16%; height:44%; border:2px solid #078DE4; border-radius:8px; background:linear-gradient(90deg,#061B35,#0C3764,#061B35); box-shadow:0 0 22px rgba(0,147,255,.6); }
+        .ziom-art-server:before { content:''; position:absolute; inset:12px 7px; background:repeating-linear-gradient(to bottom, #0876C5 0 4px,transparent 4px 17px); opacity:.8; }
+        .ziom-art-server.one { left:8%; height:35%; }
+        .ziom-art-server.two { right:8%; height:49%; }
+        .ziom-art-laptop { position:absolute; z-index:2; left:24%; bottom:12%; width:52%; height:40%; border:3px solid #0AB5FF; border-radius:13px 13px 5px 5px; transform:perspective(500px) rotateX(-5deg); background:linear-gradient(145deg,#0B3159,#020C1D); box-shadow:0 0 35px rgba(0,154,255,.7); display:grid; place-items:center; text-align:center; color:#10BFFF; }
+        .ziom-art-laptop i { font-size:3rem; filter:drop-shadow(0 0 12px #008CFF); }
+        .ziom-art-laptop strong { display:block; color:white; font-size:1rem; }
+        .ziom-art-base { position:absolute; z-index:3; left:17%; bottom:7%; width:66%; height:8%; border-radius:50%; border:3px solid #08AFFF; background:rgba(0,91,180,.2); box-shadow:0 0 25px #008BFF; }
+        .ziom-login-card { align-self:center; width:100%; max-width:490px; padding:30px clamp(22px,3vw,42px); border:1px solid #078BD7; border-radius:22px; background:linear-gradient(145deg,rgba(2,17,39,.98),rgba(2,10,25,.98)); box-shadow:0 18px 55px rgba(0,0,0,.45),0 0 28px rgba(0,141,255,.15); text-align:center; }
+        .ziom-login-card-icon { color:#0BAFFF; font-size:3rem; margin-bottom:12px; }
+        .ziom-login-card h2 { font-size:clamp(1.5rem,2.5vw,2rem); font-weight:850; margin:0 0 8px; }
+        .ziom-login-card .subtitle { color:#C2D4E8; line-height:1.5; margin:0 auto 22px; max-width:320px; }
+        .ziom-login-divider { height:1px; background:linear-gradient(90deg,transparent,#078DEB,#0ABEFF,#078DEB,transparent); margin:22px 0 26px; box-shadow:0 0 8px #007DFF; }
+        .ziom-google-button { display:flex; width:100%; min-height:58px; align-items:center; justify-content:center; gap:14px; border:0; border-radius:30px; background:#fff; color:#111827; font-size:1rem; font-weight:750; cursor:pointer; transition:transform .18s,box-shadow .18s; }
+        .ziom-google-button:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,154,255,.28); }
+        .ziom-google-button:disabled { opacity:.65; cursor:wait; transform:none; }
+        .ziom-google-g { font-size:1.65rem; font-weight:900; background:conic-gradient(from -45deg,#4285F4 0 25%,#34A853 25% 48%,#FBBC05 48% 72%,#EA4335 72%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+        .ziom-login-or { display:flex; align-items:center; gap:16px; color:#D8E7F7; margin:22px 0; }
+        .ziom-login-or:before,.ziom-login-or:after { content:''; height:1px; flex:1; background:linear-gradient(90deg,transparent,#7892AC); }
+        .ziom-login-or:after { background:linear-gradient(90deg,#7892AC,transparent); }
+        .ziom-login-legal { color:#AFC4D9; font-size:.76rem; line-height:1.5; }
+        .ziom-login-legal a { color:#08B9FF; text-decoration:none; }
+        .ziom-login-error { color:#FFB7B7; min-height:20px; margin-top:12px; font-size:.83rem; }
+        .ziom-legacy-panel { display:none; margin-top:20px; padding-top:18px; border-top:1px solid rgba(83,139,188,.4); text-align:left; }
+        .ziom-legacy-panel.is-open { display:block; }
+        .ziom-legacy-panel label { display:block; color:#C9D9EA; font-size:.8rem; margin-bottom:7px; }
+        .ziom-legacy-panel input { width:100%; padding:12px; border:1px solid #45617D; border-radius:9px; background:#06152A; color:#fff; }
+        .ziom-legacy-panel button { width:100%; margin-top:10px; padding:11px; border:0; border-radius:9px; background:#087DD1; color:#fff; font-weight:700; }
+        .ziom-login-bottom { display:grid; grid-template-columns:repeat(5,1fr); margin:0 2.5% 24px; border:1px solid #075C9A; border-radius:17px; background:rgba(2,16,36,.88); }
+        .ziom-login-bottom-item { min-height:76px; display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 14px; border-right:1px solid #31506E; }
+        .ziom-login-bottom-item:last-child { border:0; }
+        .ziom-login-bottom-item i { color:#09B7FF; font-size:1.8rem; }
+        .ziom-login-bottom-item strong { display:block; font-size:.82rem; }
+        .ziom-login-bottom-item small { display:block; color:#AFC4D9; font-size:.7rem; margin-top:4px; }
+        .ziom-login-bottom-slogan { color:#16BFFF; font-style:italic; text-align:center; font-weight:800; }
+        .ziom-login-footer { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px 3%; border-top:1px solid #075C9A; color:#B6C9DE; font-size:.75rem; }
+        .ziom-login-footer strong { color:#EAF5FF; }
+        .ziom-login-footer-center { border-left:1px solid #45617D; padding-left:20px; }
+        .ziom-login-social { display:flex; align-items:center; gap:18px; }
+        .ziom-login-social i { color:#C5D8EA; font-size:1rem; }
+        .ziom-login-social .ziom-login-site { border-left:1px solid #45617D; padding-left:18px; color:#E2EDF8; }
         .login-error { color:var(--danger); font-size:0.84rem; margin-top:8px; min-height:22px; font-weight:500; }
+        @media(max-width:1050px){.ziom-login-nav{gap:12px}.ziom-login-nav span{font-size:.76rem}.ziom-login-art{opacity:.38;width:58%}.ziom-login-main{grid-template-columns:minmax(0,1.2fr) minmax(320px,.9fr)}}
+        @media(max-width:760px){.ziom-login-header{min-height:70px;padding:10px 16px}.ziom-login-brand{min-width:0}.ziom-login-brand-mark{width:42px;height:42px;font-size:2rem}.ziom-login-brand small{font-size:.62rem}.ziom-login-nav{display:none}.ziom-login-session{padding:8px 12px;font-size:.75rem}.ziom-login-main{display:flex;flex-direction:column;gap:22px;padding:30px 16px 22px}.ziom-login-hero{min-height:0;width:100%;padding-bottom:8px}.ziom-login-hero h1{font-size:2.8rem;margin-top:18px}.ziom-login-hero h2{font-size:1.18rem}.ziom-login-hero-copy{font-size:.84rem}.ziom-login-features{grid-template-columns:1fr 1fr;gap:10px}.ziom-login-feature{gap:8px}.ziom-login-feature-icon{width:34px;height:34px;flex-basis:34px;font-size:.8rem}.ziom-login-feature strong{font-size:.75rem}.ziom-login-feature small{font-size:.67rem}.ziom-login-art{display:none}.ziom-login-card{max-width:520px;padding:26px 22px}.ziom-login-bottom{grid-template-columns:1fr 1fr;margin:0 16px 18px}.ziom-login-bottom-item{justify-content:flex-start;min-height:64px;border-bottom:1px solid #31506E}.ziom-login-bottom-item:nth-child(2n){border-right:0}.ziom-login-bottom-item:last-child{grid-column:1/-1}.ziom-login-footer{flex-wrap:wrap;justify-content:center;text-align:center}.ziom-login-footer>span{width:100%}.ziom-login-footer-center{border:0;padding:0}.ziom-login-social{justify-content:center;flex-wrap:wrap}}
+        @media(max-width:380px){.ziom-login-hero h1{font-size:2.25rem}.ziom-login-features{grid-template-columns:1fr}.ziom-login-session{font-size:.68rem}}
 
         .mobile-menu-btn { display:none; position:fixed; top:14px; left:14px; z-index:1100; background:var(--primary-gradient); color:#fff; border:none; width:44px; height:44px; border-radius:12px; align-items:center; justify-content:center; box-shadow:0 4px 15px rgba(30,100,255,0.35); }
         .admin-toast { position:fixed; top:20px; right:20px; background:#fff; padding:14px 20px; border-radius:var(--radius); box-shadow:var(--shadow-lg); border-left:5px solid var(--success); display:flex; align-items:center; gap:12px; z-index:9999; transform:translateX(120%); transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1); font-family:var(--font-display); font-weight:600; font-size:0.88rem; min-width:280px; max-width:400px; }
@@ -1674,19 +1737,74 @@ body {
 
 <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
 
-<div id="authCheckScreen"><div class="auth-check-card"><div class="auth-check-spinner"></div><strong>Verificando acceso seguro</strong><p id="authCheckMessage" style="color:#CBD5E1;margin:10px 0 0;font-size:.9rem;">Restaurando tu sesión administrativa…</p><button id="authRetryButton" type="button" onclick="bootstrapAdminPanel()" style="display:none;margin-top:16px;padding:9px 16px;border:1px solid #64748B;border-radius:9px;background:transparent;color:#fff;">Reintentar verificación</button><button id="authLoginFallbackButton" type="button" onclick="openAdminLogin()" style="display:none;margin:10px 0 0 8px;padding:9px 16px;border:1px solid #64748B;border-radius:9px;background:transparent;color:#fff;">Ir al inicio de sesión</button></div></div>
+<div id="loginScreen" style="display:flex;" aria-label="Acceso seguro a ZIOM-SERVER">
+    <header class="ziom-login-header">
+        <div class="ziom-login-brand">
+            <div class="ziom-login-brand-mark"><i class="fas fa-brain"></i></div>
+            <div><div class="ziom-login-brand-name">ZIOM-<span>SERVER</span></div><small>Desarrolla · Gestiona · Colabora</small></div>
+        </div>
+        <nav class="ziom-login-nav" aria-label="Navegación">
+            <span><i class="fas fa-home"></i> Inicio</span>
+            <span><i class="fas fa-cog"></i> Características</span>
+            <span><i class="fas fa-layer-group"></i> Tecnología</span>
+            <span><i class="fas fa-headset"></i> Soporte</span>
+            <span><i class="fas fa-info-circle"></i> Acerca de</span>
+        </nav>
+        <button class="ziom-login-session" type="button" onclick="toggleLegacyAdminLogin()"><i class="far fa-user me-2"></i>Iniciar Sesión</button>
+    </header>
 
-<div id="loginScreen">
-    <div class="login-card">
-        <div class="login-icon"><i class="fas fa-crown"></i></div>
-        <h2>Panel de Control</h2>
-        <p class="subtitle">Tienda-fg · Super Admin</p>
-        <form id="loginForm">
-            <div class="mb-3"><input type="password" id="passInput" class="form-control" placeholder="Ingresa la contraseña" required style="padding:12px;text-align:center;" autofocus></div>
-            <button class="btn btn-primary w-100" id="loginBtn" style="padding:12px;font-size:0.95rem;"><i class="fas fa-arrow-right me-2"></i> Ingresar</button>
-            <div class="login-error" id="loginError"></div>
-        </form>
-    </div>
+    <main class="ziom-login-main">
+        <section class="ziom-login-hero">
+            <div class="ziom-login-kicker"><i class="fas fa-bolt me-2"></i> Plataforma de Desarrollo y Gestión</div>
+            <h1>ZIOM-<span>SERVER</span></h1>
+            <h2>Administra, protege y escala<br>tu plataforma en un <span>entorno profesional</span></h2>
+            <p class="ziom-login-hero-copy">Centro de control de Tienda NP. Acceso exclusivo para administradores autorizados, con identidad verificada y sesiones protegidas.</p>
+            <div class="ziom-login-features">
+                <div class="ziom-login-feature"><span class="ziom-login-feature-icon"><i class="fas fa-code"></i></span><div><strong>Control centralizado</strong><small>Gestiona tu plataforma desde un solo lugar</small></div></div>
+                <div class="ziom-login-feature"><span class="ziom-login-feature-icon"><i class="fas fa-cloud"></i></span><div><strong>Infraestructura en la nube</strong><small>Servicios conectados y supervisados</small></div></div>
+                <div class="ziom-login-feature"><span class="ziom-login-feature-icon"><i class="fas fa-chart-line"></i></span><div><strong>Seguridad y monitoreo</strong><small>Identidad, sesiones y actividad auditadas</small></div></div>
+            </div>
+            <div class="ziom-login-art" aria-hidden="true">
+                <div class="ziom-art-globe"></div><i class="fas fa-cloud-upload-alt ziom-art-cloud"></i>
+                <div class="ziom-art-server one"></div><div class="ziom-art-server two"></div>
+                <div class="ziom-art-laptop"><div><i class="fas fa-brain"></i><strong>ZIOM-SERVER</strong></div></div><div class="ziom-art-base"></div>
+            </div>
+        </section>
+
+        <section class="ziom-login-card" aria-labelledby="adminLoginTitle">
+            <div class="ziom-login-card-icon"><i class="fas fa-user-shield"></i></div>
+            <h2 id="adminLoginTitle">Acceso Administrativo</h2>
+            <p class="subtitle">Continúa con tu cuenta Google autorizada para entrar a Administración Central.</p>
+            <div class="ziom-login-divider"></div>
+            <button class="ziom-google-button" id="adminGoogleLoginButton" type="button" onclick="startAdminGoogleLogin()">
+                <span class="ziom-google-g" aria-hidden="true">G</span><span>Continuar con Google</span>
+            </button>
+            <div class="ziom-login-error" id="adminGoogleLoginError" role="alert" aria-live="polite"></div>
+            <div class="ziom-login-or"><span>o</span></div>
+            <p class="ziom-login-legal">Acceso restringido a las cuentas autorizadas por el administrador del sistema. La identidad se verifica directamente en el servidor.</p>
+
+            <form id="loginForm" class="ziom-legacy-panel">
+                <label for="passInput">Acceso alternativo con contraseña actual</label>
+                <input type="password" id="passInput" placeholder="Ingresa la contraseña" autocomplete="current-password" required>
+                <button type="submit" id="loginBtn"><i class="fas fa-arrow-right me-2"></i>Ingresar</button>
+                <div class="login-error" id="loginError"></div>
+            </form>
+        </section>
+    </main>
+
+    <section class="ziom-login-bottom" aria-label="Características de la plataforma">
+        <div class="ziom-login-bottom-item"><i class="fas fa-shield-alt"></i><div><strong>Seguridad Avanzada</strong><small>Identidad y sesiones protegidas</small></div></div>
+        <div class="ziom-login-bottom-item"><i class="fas fa-bolt"></i><div><strong>Alto Rendimiento</strong><small>Velocidad y estabilidad</small></div></div>
+        <div class="ziom-login-bottom-item"><i class="fas fa-cloud"></i><div><strong>Escalabilidad</strong><small>Crece sin límites</small></div></div>
+        <div class="ziom-login-bottom-item"><i class="fas fa-headset"></i><div><strong>Soporte Profesional</strong><small>Control y asistencia</small></div></div>
+        <div class="ziom-login-bottom-item ziom-login-bottom-slogan">Construye el futuro<br>con ZIOM-SERVER</div>
+    </section>
+
+    <footer class="ziom-login-footer">
+        <span>© 2026 <strong>ZIOM-SERVER</strong>. Todos los derechos reservados.</span>
+        <span class="ziom-login-footer-center">Innovación · Tecnología · Desarrollo</span>
+        <span class="ziom-login-social" aria-label="Redes sociales y sitio institucional"><i class="fab fa-github" aria-hidden="true"></i><i class="fab fa-youtube" aria-hidden="true"></i><i class="fab fa-linkedin-in" aria-hidden="true"></i><i class="fab fa-x-twitter" aria-hidden="true"></i><span class="ziom-login-site">www.ziom-server.com</span></span>
+    </footer>
 </div>
 
 <div class="sidebar" id="sidebar">
@@ -3074,6 +3192,100 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     finally { btn.innerHTML = '<i class="fas fa-arrow-right me-2"></i> Ingresar'; btn.disabled = false; }
 });
 
+let adminGooglePopup = null;
+
+window.addEventListener('message', async (event) => {
+    if (event.origin !== window.location.origin || event.source !== adminGooglePopup) return;
+    if (event.data?.type !== 'NP_ADMIN_GOOGLE_AUTH') return;
+
+    adminGooglePopup = null;
+    const button = document.getElementById('adminGoogleLoginButton');
+    const error = document.getElementById('adminGoogleLoginError');
+    if (event.data.success === true) {
+        error.textContent = '';
+        try {
+            const validSession = await verifySession();
+            if (validSession !== true) throw new Error('No se pudo confirmar la sesión administrativa.');
+            await showApp();
+        } catch (loginError) {
+            document.getElementById('app').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'flex';
+            error.textContent = 'La cuenta fue verificada, pero no se pudo abrir el panel. Vuelve a intentarlo.';
+            button.disabled = false;
+            button.innerHTML = '<span class="ziom-google-g" aria-hidden="true">G</span><span>Continuar con Google</span>';
+        }
+        return;
+    }
+
+    error.textContent = event.data.error || 'La cuenta no está autorizada para Administración Central.';
+    button.disabled = false;
+    button.innerHTML = '<span class="ziom-google-g" aria-hidden="true">G</span><span>Continuar con Google</span>';
+});
+
+async function startAdminGoogleLogin() {
+    const button = document.getElementById('adminGoogleLoginButton');
+    const error = document.getElementById('adminGoogleLoginError');
+    if (adminGooglePopup && !adminGooglePopup.closed) {
+        adminGooglePopup.focus();
+        return;
+    }
+
+    error.textContent = '';
+    adminGooglePopup = window.open('about:blank', 'np-admin-google', 'popup,width=520,height=680');
+    if (!adminGooglePopup) {
+        error.textContent = 'El navegador bloqueó la ventana emergente. Permite las ventanas emergentes y vuelve a intentarlo.';
+        return;
+    }
+
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Conectando con Google…</span>';
+
+    try {
+        const configResponse = await fetch('/api/public/auth-config', { cache: 'no-store' });
+        const config = await configResponse.json();
+        if (!configResponse.ok || !config.url || !config.anonKey) {
+            throw new Error(config.error || 'La autenticación Google no está configurada.');
+        }
+
+        const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+        const authClient = createClient(config.url, config.anonKey, {
+            auth: {
+                storageKey: 'np-admin-google-auth',
+                flowType: 'pkce',
+                persistSession: true,
+                autoRefreshToken: false,
+                detectSessionInUrl: true
+            }
+        });
+        const { data, error: oauthError } = await authClient.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+                redirectTo: window.location.origin + '/admin-auth-callback',
+                skipBrowserRedirect: true,
+                queryParams: { prompt: 'select_account' }
+            }
+        });
+        if (oauthError || !data?.url) throw oauthError || new Error('Google no devolvió una dirección de acceso.');
+        adminGooglePopup.location.href = data.url;
+    } catch (loginError) {
+        adminGooglePopup?.close();
+        adminGooglePopup = null;
+        error.textContent = loginError.message || 'No se pudo iniciar el acceso con Google.';
+        button.disabled = false;
+        button.innerHTML = '<span class="ziom-google-g" aria-hidden="true">G</span><span>Continuar con Google</span>';
+    }
+}
+
+function toggleLegacyAdminLogin() {
+    const form = document.getElementById('loginForm');
+    if (!form) return;
+    form.classList.toggle('is-open');
+    if (form.classList.contains('is-open')) {
+        document.getElementById('passInput')?.focus();
+        form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+
 async function verifySession() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
@@ -3100,32 +3312,21 @@ async function verifySession() {
 }
 
 function openAdminLogin() {
-    document.getElementById('authCheckScreen').style.display = 'none';
     document.getElementById('app').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
-    document.getElementById('passInput')?.focus();
 }
 
 async function bootstrapAdminPanel() {
-    // Acceso manual explícito: permite abrir el formulario de contraseña
-    // sin ejecutar primero la restauración automática de sesión.
+    // La pantalla ZIOM-SERVER permanece visible mientras se comprueba
+    // en segundo plano si existe una sesión administrativa válida.
     if (new URLSearchParams(window.location.search).get('login') === '1') {
         openAdminLogin();
         return;
     }
 
-    const check = document.getElementById('authCheckScreen');
-    const message = document.getElementById('authCheckMessage');
-    const retry = document.getElementById('authRetryButton');
-    const loginFallback = document.getElementById('authLoginFallbackButton');
-    check.style.display = 'flex';
-    retry.style.display = 'none';
-    loginFallback.style.display = 'none';
-    message.textContent = 'Restaurando tu sesión administrativa…';
-
+    document.getElementById('loginScreen').style.display = 'flex';
     const valid = await verifySession();
     if (valid === true) {
-        check.style.display = 'none';
         await showApp();
         return;
     }
@@ -3134,9 +3335,8 @@ async function bootstrapAdminPanel() {
         return;
     }
 
-    message.textContent = 'El servidor no respondió a tiempo o no pudo verificar la sesión. Puedes reintentar o iniciar sesión nuevamente.';
-    retry.style.display = 'inline-block';
-    loginFallback.style.display = 'inline-block';
+    const error = document.getElementById('adminGoogleLoginError');
+    error.textContent = 'No se pudo comprobar la sesión con el servidor. Comprueba tu conexión y vuelve a intentarlo.';
 }
 
 async function showApp() {
@@ -6590,16 +6790,14 @@ async function guardarPrivacidad() {
         if (typeof window.bootstrapAdminPanel === 'function') {
             window.bootstrapAdminPanel().catch(error => {
                 console.error('[Admin bootstrap] No se pudo iniciar el panel:', error);
-                const message = document.getElementById('authCheckMessage');
-                const retry = document.getElementById('authRetryButton');
-                const fallback = document.getElementById('authLoginFallbackButton');
-                if (message) message.textContent = 'No se pudo iniciar el panel. Puedes reintentar o volver al inicio de sesión.';
-                if (retry) retry.style.display = 'inline-block';
-                if (fallback) fallback.style.display = 'inline-block';
+                document.getElementById('app').style.display = 'none';
+                document.getElementById('loginScreen').style.display = 'flex';
+                const loginError = document.getElementById('adminGoogleLoginError');
+                if (loginError) loginError.textContent = 'No se pudo iniciar la verificación. Recarga la página e inténtalo nuevamente.';
             });
         } else {
-            const message = document.getElementById('authCheckMessage');
-            if (message) message.textContent = 'No se pudo cargar el módulo de administración. Recarga la página.';
+            const loginError = document.getElementById('adminGoogleLoginError');
+            if (loginError) loginError.textContent = 'No se pudo cargar el módulo de administración. Recarga la página.';
             console.error('[Admin bootstrap] bootstrapAdminPanel no está disponible.');
         }
     };
