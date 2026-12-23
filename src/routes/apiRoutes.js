@@ -15,6 +15,7 @@ import { getSentinelaTraceContext } from '../services/sentinelaTracing.js';
 
 import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
+import { getPlanBasePrice } from '../services/planCommercialConfig.js';
 import { runtimeConfig } from '../config/runtime.js';
 import { generateCatalogReply, generateReservationReply, generatePlatformReply } from '../services/agentConversationEngine.js';
 
@@ -1232,6 +1233,69 @@ router.post('/product-ratings', requireSupabaseAuth, limitProductRating, async (
 // Verificar identidad antes de consumir la cuota de pedidos: solicitudes anónimas
 // o con sesión inválida no deben agotar el límite de compradores legítimos.
 router.post('/pedidos', requireSupabaseAuth, checkRateLimit, createOrder);
+
+router.post('/renovar-plan', requireSupabaseAuth, checkRateLimit, async (req, res) => {
+    const storeId = typeof req.body?.tienda_slug === 'string' ? req.body.tienda_slug.trim() : '';
+    const months = Number(req.body?.meses);
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId) || ![1, 3, 6, 12].includes(months)) {
+        return res.status(400).json({ success: false, error: 'La tienda o la duración seleccionada no son válidas.' });
+    }
+    try {
+        const { data: store, error: storeError } = await supabase.from('stores')
+            .select('id,nombre,plan,owner_id,fecha_vencimiento,configuracion,activa,pausada')
+            .eq('id', storeId).eq('owner_id', req.user.id).maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ success: false, error: 'No tienes acceso a esta tienda.' });
+        if (!store.fecha_vencimiento || String(store.fecha_vencimiento).startsWith('9999')) {
+            return res.status(409).json({ success: false, error: 'Esta tienda tiene una suscripción permanente o no tiene vencimiento renovable.' });
+        }
+        if (!store.plan || !/^[a-zA-Z0-9_-]{1,80}$/.test(store.plan)) {
+            return res.status(409).json({ success: false, error: 'No se pudo identificar el plan contratado.' });
+        }
+        const modality = store.configuracion?.tipo === 'reserva' ? 'reserva' : 'tienda';
+        const { data: plan, error: planError } = await supabase.from('plans')
+            .select('id,nombre,precio,condiciones_comerciales,activo,requiere_pago,estado_publicacion')
+            .eq('id', store.plan).maybeSingle();
+        if (planError) throw planError;
+        if (!plan || plan.activo !== true || plan.estado_publicacion !== 'publicado' || plan.requiere_pago !== true) {
+            return res.status(409).json({ success: false, error: 'El plan actual no está disponible para renovación. Contacta con Administración Central.' });
+        }
+        const monthlyPrice = getPlanBasePrice(plan, modality);
+        const total = monthlyPrice * months;
+        if (!Number.isFinite(monthlyPrice) || monthlyPrice <= 0 ||
+            !Number.isFinite(total) || total <= 0 || total > Number.MAX_SAFE_INTEGER) {
+            return res.status(409).json({ success: false, error: 'El precio vigente del plan no permite generar un ticket de renovación.' });
+        }
+        const code = 'PAY-' + randomBytes(8).toString('hex').toUpperCase();
+        const snapshot = {
+            version: 1, tipo_operacion: 'renovacion', origen: 'panel_propietario',
+            plan_id: plan.id, plan_nombre: plan.nombre || plan.id, modalidad: modality,
+            precio_base_mensual: monthlyPrice, duracion_meses: months,
+            moneda: 'CUP', total, creado_at: new Date().toISOString()
+        };
+        const { data: ticket, error: ticketError } = await supabase.rpc('create_store_renewal_payment_ticket', {
+            p_store_id: store.id, p_owner_id: req.user.id, p_code: code,
+            p_months: months, p_total: total, p_snapshot: snapshot
+        });
+        if (ticketError) {
+            const message = String(ticketError.message || '');
+            if (message.includes('RENEWAL_PAYMENT_ALREADY_PENDING')) {
+                return res.status(409).json({ success: false, code: 'RENEWAL_PAYMENT_ALREADY_PENDING', error: 'Esta tienda ya tiene una renovación pendiente de revisión.' });
+            }
+            if (message.includes('PERMANENT_SUBSCRIPTION_CANNOT_RENEW')) {
+                return res.status(409).json({ success: false, error: 'Las suscripciones permanentes no necesitan renovación.' });
+            }
+            if (message.includes('STORE_OWNER_MISMATCH')) {
+                return res.status(403).json({ success: false, error: 'No tienes acceso a esta tienda.' });
+            }
+            throw ticketError;
+        }
+        return res.status(201).json({ success: true, ticket: Array.isArray(ticket) ? ticket[0] : ticket });
+    } catch (error) {
+        console.error('[StoreRenewal] No se pudo crear el ticket:', error?.code || 'RENEWAL_TICKET_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo generar el ticket de renovación. Inténtalo nuevamente.' });
+    }
+});
 
 router.post('/solicitar-upgrade-plan', requireSupabaseAuth, async (req, res) => {
     const tiendaSlug = typeof req.body?.tienda_slug === 'string' ? req.body.tienda_slug.trim() : '';

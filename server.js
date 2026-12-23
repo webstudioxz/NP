@@ -830,6 +830,7 @@ app.use(async (req, res, next) => {
         ['/api/pedidos', '/api/reservas', '/api/product-ratings'].includes(pathname);
     const ownerOrAdminOperations = /^\/api\/(?:mi-tienda|mis-productos|mis-pedidos|reservas)(?:\/|$)/.test(pathname);
     const ownerUpgradeRequest = req.method === 'POST' && pathname === '/api/solicitar-upgrade-plan';
+    const ownerRenewalRequest = req.method === 'POST' && pathname === '/api/renovar-plan';
     const pushOperations = (req.method === 'POST' && ['/api/push/subscribe', '/api/push/test'].includes(pathname)) ||
         (req.method === 'DELETE' && pathname === '/api/push/subscribe');
     const createStore = req.method === 'POST' && pathname === '/api/crear-tienda-cliente';
@@ -843,7 +844,7 @@ app.use(async (req, res, next) => {
     );
     const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
 
-    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || pushOperations || createStore || posOperations || adminOperation) return next();
+    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || ownerRenewalRequest || pushOperations || createStore || posOperations || adminOperation) return next();
 
     const ip = getClientIp(req);
     await logSecurityEvent({
