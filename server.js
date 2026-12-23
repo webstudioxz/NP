@@ -1354,6 +1354,55 @@ app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
         };
 
         await recordSentinelaStage({ stage: 'payment_configuration_priced', state: 'completed', department: 'plans' });
+        // Ejecuta la caducidad antes de consultar tickets activos: un ticket vencido
+        // no debe bloquear una nueva contratación mientras espera el cron horario.
+        const { error: expiryError } = await supabase.rpc('expire_unpaid_payment_tickets');
+        if (expiryError) throw expiryError;
+
+        const { data: existingTickets, error: existingTicketsError } = await supabase.from('pagos_planes')
+            .select('id,codigo,total,comprobante_estado,comprobante_storage_path')
+            .eq('owner_id', req.user.id)
+            .is('store_id', null)
+            .eq('estado', 'pendiente')
+            .order('created_at', { ascending: false })
+            .limit(1);
+        if (existingTicketsError) throw existingTicketsError;
+        const existingTicket = existingTickets?.[0];
+        if (existingTicket) {
+            if (!existingTicket.comprobante_storage_path &&
+                [null, 'pendiente_envio'].includes(existingTicket.comprobante_estado)) {
+                return res.json({ success: true, codigo: existingTicket.codigo, total: Number(existingTicket.total), reused: true });
+            }
+            return res.status(409).json({
+                success: false,
+                code: 'PAYMENT_TICKET_ALREADY_UNDER_REVIEW',
+                error: 'Ya existe un ticket inicial enviado o en revisión. Espera la respuesta de Administración.'
+            });
+        }
+
+        // Límite persistente por cuenta: como máximo 3 tickets iniciales en 24 horas.
+        const accountSecret = runtimeConfig.sentinelaVisitorSecret || '';
+        if (!/^[a-f0-9]{64}$/i.test(accountSecret)) {
+            return res.status(503).json({ success: false, error: 'Protección temporalmente no disponible. Intenta nuevamente.' });
+        }
+        const accountBucketHash = crypto.createHmac('sha256', accountSecret)
+            .update('sentinela-rate-limit:payment-ticket:account:' + req.user.id)
+            .digest('hex');
+        const { data: accountLimitData, error: accountLimitError } = await supabase.rpc('consume_security_rate_limit', {
+            p_bucket_hash: accountBucketHash,
+            p_action: 'payment-ticket:account',
+            p_window_seconds: 86400,
+            p_max_requests: 3
+        });
+        if (accountLimitError) throw accountLimitError;
+        const accountLimit = Array.isArray(accountLimitData) ? accountLimitData[0] : accountLimitData;
+        if (!accountLimit || typeof accountLimit.allowed !== 'boolean') throw new Error('INVALID_PAYMENT_ACCOUNT_LIMIT_RESPONSE');
+        if (!accountLimit.allowed) {
+            const retryAfter = Math.max(1, Number.parseInt(accountLimit.retry_after_seconds, 10) || 1);
+            res.setHeader('Retry-After', String(retryAfter));
+            return res.status(429).json({ success: false, error: 'Has alcanzado el límite de 3 tickets en 24 horas. Intenta más tarde.', retry_after: retryAfter });
+        }
+
         const codigo = 'PAY-' + crypto.randomBytes(8).toString('hex').toUpperCase();
         await recordSentinelaStage({ stage: 'payment_ticket_persist_started', state: 'processing', department: 'plans', table: 'pagos_planes', operation: 'insert' });
         const { data: paymentTicket, error } = await supabase.from('pagos_planes').insert({
@@ -1376,6 +1425,8 @@ app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
 // Solo devuelve valido:true si el ticket existe y está en estado 'pendiente'.
 app.get('/api/pagos/check/:codigo', requireSupabaseAuth, async (req, res) => {
     try {
+        const { error: expiryError } = await supabase.rpc('expire_unpaid_payment_tickets');
+        if (expiryError) throw expiryError;
         const ip = getClientIp(req);
         if (!allowRequest(paymentCheckAttempts, ip, 30, 5 * 60 * 1000)) {
             return res.status(429).json({ valido: false });

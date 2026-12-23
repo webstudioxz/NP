@@ -38,3 +38,31 @@ test('la búsqueda visual distingue cancelados y no los presenta como aprobados'
     assert.match(loadPayments, /paymentStateLabel/);
     assert.match(loadPayments, /paymentPending &&/);
 });
+
+const expiryMigration = readFileSync(new URL('../supabase/migrations/20261223230000_expire_unpaid_payment_tickets.sql', import.meta.url), 'utf8');
+
+test('los tickets sin comprobante caducan a las 72 horas y conservan los que tienen evidencia de recepción', () => {
+    assert.match(expiryMigration, /created_at <= pg_catalog\.now\(\) - interval '72 hours'/);
+    assert.match(expiryMigration, /comprobante_storage_path IS NULL/);
+    assert.match(expiryMigration, /COALESCE\(payment\.comprobante_estado, 'pendiente_envio'\) = 'pendiente_envio'/);
+    assert.match(expiryMigration, /NOT EXISTS \([\s\S]*?payment_receipt_review_events/);
+    assert.match(expiryMigration, /cron\.schedule\([\s\S]*?'0 \* \* \* \*'/);
+});
+
+test('la aprobación rechaza tickets vencidos incluso antes de la próxima ejecución horaria', () => {
+    assert.match(expiryMigration, /CREATE TRIGGER trg_guard_payment_ticket_expiry/);
+    assert.match(expiryMigration, /OLD\.estado = 'pendiente'[\s\S]*?NEW\.estado = 'aprobado'/);
+    assert.match(expiryMigration, /MESSAGE = 'PAYMENT_TICKET_EXPIRED'/);
+});
+
+test('la generación reutiliza un ticket inicial y limita nuevas emisiones por cuenta', () => {
+    const routeStart = server.indexOf("app.post('/api/pagos/generar'");
+    const routeEnd = server.indexOf("\n});", routeStart);
+    const route = server.slice(routeStart, routeEnd);
+    assert.match(route, /expire_unpaid_payment_tickets/);
+    assert.match(route, /\.is\('store_id', null\)/);
+    assert.match(route, /reused: true/);
+    assert.match(route, /p_action: 'payment-ticket:account'/);
+    assert.match(route, /p_window_seconds: 86400/);
+    assert.match(route, /p_max_requests: 3/);
+});
