@@ -1255,7 +1255,7 @@ app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
             telefono.replace(/\D/g, '').length < 7 || telefono.replace(/\D/g, '').length > 15) {
             return res.status(400).json({ success: false, error: 'Nombre o teléfono inválido' });
         }
-        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(plan) || !mesesPermitidos.includes(meses) ||
+        if (plan !== 'basico' || !mesesPermitidos.includes(meses) ||
             !['tienda', 'reserva'].includes(modalidad) || !Array.isArray(complementoIds) ||
             complementoIds.length > 50 || complementoIds.some(id => typeof id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(id)) ||
             new Set(complementoIds).size !== complementoIds.length) {
@@ -2454,8 +2454,9 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 .maybeSingle();
             if (selectedPlanError) throw selectedPlanError;
             selectedPlan = data;
-            if (!selectedPlan || selectedPlan.activo !== true || selectedPlan.estado_publicacion !== 'publicado') {
-                return res.status(400).json({ success: false, error: 'El plan seleccionado ya no está disponible.' });
+            if (!selectedPlan || selectedPlan.activo !== true || selectedPlan.estado_publicacion !== 'publicado' ||
+                !['prueba', 'basico'].includes(selectedPlan.id)) {
+                return res.status(400).json({ success: false, error: 'La modalidad seleccionada ya no está disponible para nuevas tiendas.' });
             }
         }
         const complementoIds = complemento_ids === undefined ? [] : complemento_ids;
@@ -3602,6 +3603,7 @@ app.get('/api/planes', async (req, res) => {
             .select('id,nombre,descripcion,precio,max_productos,duracion_dias,caracteristicas,features,condiciones_comerciales,requiere_pago,activo,orden')
             .eq('activo', true)
             .eq('estado_publicacion', 'publicado')
+            .in('id', ['prueba', 'basico'])
             .order('orden', { ascending: true })
             .order('precio', { ascending: true });
         if (error) throw error;
@@ -3689,8 +3691,8 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
     try {
         const id = String(req.params.id || '').trim();
         const body = req.body || {};
-        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id)) {
-            return res.status(400).json({ success: false, error: 'Identificador de plan inválido.' });
+        if (!['prueba', 'basico'].includes(id)) {
+            return res.status(400).json({ success: false, error: 'Solo se pueden administrar las modalidades Gratis y Pago. Los planes históricos no admiten nuevas configuraciones.' });
         }
 
         const { data: currentPlan, error: currentPlanError } = await supabase.from('plans')

@@ -4471,7 +4471,7 @@ async function cargarPlanesParaNuevaTienda() {
         if (!response.ok) throw new Error('No se pudo consultar el catálogo central.');
         const data = await response.json();
         const plans = (Array.isArray(data) ? data : [])
-            .filter(plan => plan && plan.activo === true && plan.estado_publicacion === 'publicado')
+            .filter(plan => plan && ['prueba', 'basico'].includes(plan.id) && plan.activo === true && plan.estado_publicacion === 'publicado')
             .sort((a, b) => Number(a.requiere_pago === true) - Number(b.requiere_pago === true) || (Number(a.orden) - Number(b.orden)));
         if (!plans.length) throw new Error('No hay planes activos y publicados.');
         plans.forEach(plan => {
@@ -4479,11 +4479,11 @@ async function cargarPlanesParaNuevaTienda() {
             option.value = String(plan.id);
             const limit = Number(plan.max_productos);
             const days = Number(plan.duracion_dias || 30);
-            option.textContent = (plan.nombre || plan.id) + ' — ' +
+            option.textContent = (plan.id === 'prueba' ? 'Gratis' : 'Pago') + ' — ' +
                 (Number.isSafeInteger(limit) && limit > 0 ? limit : 'Límite pendiente') + ' productos · ' + days + ' días';
             select.appendChild(option);
         });
-        const preferred = plans.find(plan => plan.id === 'pro') || plans.find(plan => plan.id === 'prueba') || plans[0];
+        const preferred = plans.find(plan => plan.id === 'prueba') || plans[0];
         select.value = String(preferred.id);
         select.disabled = false;
         return true;
@@ -6311,8 +6311,11 @@ async function loadPlanes() {
         const res = await api('/api/superadmin/planes');
         if (!res.ok) throw new Error('No se pudo cargar el catálogo.');
         const planesData = await res.json();
-        window.allPlanes = Array.isArray(planesData) ? planesData : [];
-        window.allPlanes.sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : (Number(a.orden) - Number(b.orden)) || (Number(a.precio) - Number(b.precio))));
+        const planesHistoricos = Array.isArray(planesData) ? planesData : [];
+        window.allPlanesHistoricos = planesHistoricos;
+        window.allPlanes = planesHistoricos
+            .filter(plan => ['prueba', 'basico'].includes(plan.id))
+            .sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : 0));
         if (!window.allPlanes.length) {
             cont.innerHTML = '<div class="alert alert-info">No hay planes configurados.</div>';
             return;
@@ -6320,11 +6323,11 @@ async function loadPlanes() {
         cont.innerHTML = window.allPlanes.map(p => {
             const draft = p.borrador && typeof p.borrador === 'object' ? p.borrador : null;
             const current = draft ? { ...p, ...draft } : p;
-            const name = escapeHtml(current.nombre || p.nombre || p.id);
+            const name = p.id === 'prueba' ? 'Gratis' : 'Pago';
             const status = draft ? 'Borrador pendiente' : escapeHtml(p.estado_publicacion || 'publicado');
             const basePrices = current.condiciones_comerciales?.precios_base;
-            const salesBase = basePrices?.tienda !== null && basePrices?.tienda !== undefined && Number.isFinite(Number(basePrices.tienda)) ? Number(basePrices.tienda) : Number(current.precio || 0);
-            const reservationBase = basePrices?.reserva !== null && basePrices?.reserva !== undefined && Number.isFinite(Number(basePrices.reserva)) ? Number(basePrices.reserva) : Number(current.precio || 0);
+            const salesBase = basePrices?.tienda !== null && basePrices?.tienda !== undefined && Number.isFinite(Number(basePrices.tienda)) ? Number(basePrices.tienda) : null;
+            const reservationBase = basePrices?.reserva !== null && basePrices?.reserva !== undefined && Number.isFinite(Number(basePrices.reserva)) ? Number(basePrices.reserva) : null;
             const features = [
                 current.features?.whatsapp_agent === true ? 'Agente WhatsApp' : '',
                 current.features?.pos === true ? 'POS' : ''
@@ -6340,7 +6343,7 @@ async function loadPlanes() {
                         ${features ? '<small class="text-muted d-block mt-1">' + features + '</small>' : ''}
                     </div>
                     <div class="d-flex align-items-center gap-3">
-                        <div class="text-end"><div class="plan-price">Ventas: ${salesBase.toLocaleString('es-ES')} CUP</div><small class="text-muted d-block">Reservas: ${reservationBase.toLocaleString('es-ES')} CUP</small>${draft ? '<small class="text-warning">Borrador pendiente</small>' : ''}</div>
+                        <div class="text-end"><div class="plan-price">Ventas: ${p.id === 'prueba' ? 'Gratis' : (salesBase === null ? 'Sin configurar' : salesBase.toLocaleString('es-ES') + ' CUP/mes')}</div><small class="text-muted d-block">Reservas: ${p.id === 'prueba' ? 'Gratis' : (reservationBase === null ? 'Sin configurar' : reservationBase.toLocaleString('es-ES') + ' CUP/mes')}</small>${draft ? '<small class="text-warning">Borrador pendiente</small>' : ''}</div>
                         <button class="btn btn-sm btn-outline-primary" onclick="editarPlan('${encodeURIComponent(p.id)}')"><i class="fas fa-edit"></i> Editar</button>
                     </div>
                 </div>`;
@@ -6680,7 +6683,7 @@ function editarPlan(encodedId) {
     resetPlanEditor();
     document.getElementById('planId').value = p.id;
     document.getElementById('planId').readOnly = true;
-    document.getElementById('planNombre').value = p.nombre || '';
+    document.getElementById('planNombre').value = p.id === 'prueba' ? 'Gratis' : 'Pago';
     document.getElementById('planDescripcion').value = p.descripcion || '';
     document.getElementById('planPrecio').value = Number(p.precio || 0);
     document.getElementById('planMaxProd').value = Number(p.max_productos || 5);
@@ -6702,7 +6705,7 @@ function editarPlan(encodedId) {
     document.getElementById('planPrecioReservas').value = comercial.preciosReservas ?? '';
     document.getElementById('planRequierePago').checked = p.requiere_pago === true;
     document.getElementById('planActivo').checked = p.activo !== false;
-    document.getElementById('planModalTitle').innerText = 'Editar plan: ' + (p.nombre || p.id);
+    document.getElementById('planModalTitle').innerText = 'Editar modalidad: ' + (p.id === 'prueba' ? 'Gratis' : 'Pago');
     bootstrap.Modal.getOrCreateInstance(document.getElementById('planModal')).show();
 }
 
@@ -6758,8 +6761,8 @@ async function publicarPaquetesImagenes(button) {
 
 async function guardarPlan(accionPublicacion = 'borrador') {
     const id = document.getElementById('planId').value.trim();
-    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id)) {
-        showToast('El ID debe contener solo letras, números, guion o guion bajo.', 'error');
+    if (!['prueba', 'basico'].includes(id)) {
+        showToast('Solo se pueden guardar las modalidades Gratis y Pago.', 'error');
         return;
     }
     let features, condiciones;
