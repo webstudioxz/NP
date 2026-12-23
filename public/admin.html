@@ -5615,7 +5615,14 @@ async function loadPagos(codigo = '') {
                 ? snapshot.modulos.map(item => escapeHtml(item?.nombre || item?.id || '')).filter(Boolean).join(', ')
                 : '';
             const storeId = typeof p.store_id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(p.store_id) ? p.store_id : '';
-            const paymentPending = p.estado === 'pendiente';
+            const paymentState = String(p.estado || 'desconocido');
+            const paymentPending = paymentState === 'pendiente';
+            const paymentApproved = paymentState === 'aprobado';
+            const paymentCancelled = paymentState === 'cancelado';
+            const paymentStateLabels = { pendiente: 'Pendiente', aprobado: 'Aprobado', cancelado: 'Cancelado', rechazado: 'Rechazado' };
+            const paymentStateColors = { pendiente: 'warning text-dark', aprobado: 'success', cancelado: 'secondary', rechazado: 'danger' };
+            const paymentStateLabel = paymentStateLabels[paymentState] || paymentState;
+            const paymentStateColor = paymentStateColors[paymentState] || 'secondary';
             const id = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
             const months = Number(p.meses || 0);
             const packageQuantity = Number.isSafeInteger(snapshot.cantidad) ? snapshot.cantidad : 0;
@@ -5642,7 +5649,9 @@ async function loadPagos(codigo = '') {
                 ? '<a class="d-block small mt-1" href="' + escapeHtml(p.comprobante_url) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-paperclip me-1"></i>' + escapeHtml(p.comprobante_nombre_archivo || 'Abrir comprobante') + '</a>'
                 : '';
             let reviewActions = '';
-            if (paymentPending && receipt === 'pendiente_envio') {
+            if (paymentCancelled) {
+                reviewActions = '<span class="text-muted small">Ticket cancelado: la tienda fue eliminada. Este código ya no puede activarla.</span>';
+            } else if (paymentPending && receipt === 'pendiente_envio') {
                 reviewActions = '<button class="btn btn-sm btn-outline-primary" onclick="revisarComprobante(' + id + ', \'received\')"><i class="fas fa-inbox"></i> Registrar recibido</button>';
             } else if (paymentPending && ['recibido', 'reenviado'].includes(receipt)) {
                 reviewActions = '<button class="btn btn-sm btn-outline-danger me-1" onclick="revisarComprobante(' + id + ', \'reject\')">Rechazar</button><button class="btn btn-sm btn-outline-success" onclick="revisarComprobante(' + id + ', \'validate\')">Validar</button>';
@@ -5667,7 +5676,6 @@ async function loadPagos(codigo = '') {
                             : '<span class="d-block small text-muted mt-1">Tienda no vinculada</span>');
                 }
             }
-            const state = paymentPending ? 'pendiente' : 'aprobado';
             return '<tr>' +
                 '<td data-label="Ticket"><span class="badge bg-dark font-monospace">' + code + '</span></td>' +
                 '<td data-label="Cliente" class="fw-bold">' + name + '</td>' +
@@ -5675,9 +5683,9 @@ async function loadPagos(codigo = '') {
                 '<td data-label="Plan"><span class="badge bg-primary">' + planName + '</span><small class="d-block text-muted mt-1">' + modality + (addonNames ? ' · ' + addonNames : '') + '</small>' + (storeId ? '<small class="d-block text-muted">Tienda: ' + escapeHtml(storeId) + '</small>' : '<small class="d-block text-muted">Tienda aún no vinculada</small>') + '</td>' +
                 '<td data-label="Cantidad / período">' + (isImagePackage ? '+' + packageQuantity + ' imágenes' : months + ' mes(es)') + (isImagePackage ? '<small class="d-block text-muted">' + months + ' mes(es)</small>' : '') + '</td>' +
                 '<td data-label="Total" class="fw-bold text-success">' + total.toFixed(2) + ' CUP</td>' +
-                '<td data-label="Estado"><span class="badge bg-' + (paymentPending ? 'warning text-dark' : 'success') + '">' + state + '</span></td>' +
+                '<td data-label="Estado"><span class="badge bg-' + paymentStateColor + '">' + escapeHtml(paymentStateLabel) + '</span></td>' +
                 '<td data-label="Comprobante"><span class="badge bg-' + (receiptColors[receipt] || 'secondary') + '">' + (receiptLabels[receipt] || 'Estado desconocido') + '</span>' + receiptFileLink + rejection + eventHistory + '</td>' +
-                '<td data-label="Acciones" class="text-end"><div class="d-flex flex-column align-items-end gap-1">' + reviewActions + approvalAction + (state === 'aprobado' ? '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Aprobado</span>' : '') + '</div></td>' +
+                '<td data-label="Acciones" class="text-end"><div class="d-flex flex-column align-items-end gap-1">' + reviewActions + approvalAction + (paymentApproved ? '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Aprobado</span>' : '') + '</div></td>' +
                 '</tr>';
         }).join('');
     } catch (e) {

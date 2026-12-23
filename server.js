@@ -3338,9 +3338,12 @@ app.get('/api/admin/pagos', async (_req, res) => {
         }
         let paymentsQuery = supabase.from('pagos_planes').select(fields);
         if (codigo) {
+            // La búsqueda exacta permite consultar también tickets cancelados o ya aprobados.
             paymentsQuery = paymentsQuery.eq('codigo', codigo).limit(1);
         } else {
-            paymentsQuery = paymentsQuery.order('created_at', { ascending: false }).limit(200);
+            // La bandeja operativa solo muestra pagos que todavía requieren acción.
+            paymentsQuery = paymentsQuery.eq('estado', 'pendiente')
+                .order('created_at', { ascending: false }).limit(200);
         }
         const { data, error } = await paymentsQuery;
         if (error) throw error;
@@ -3919,6 +3922,20 @@ async function borrarTodoDeTienda(slug) {
             failure.code = 'STORE_CLEANUP_FAILED';
             throw failure;
         }
+    }
+
+    // Invalidar primero todos los tickets pendientes vinculados a esta tienda.
+    // Un ticket inicial todavía sin store_id no se toca: puede estar esperando
+    // que el propietario termine de crear su tienda.
+    const { error: cancelPaymentsError } = await supabase.from('pagos_planes')
+        .update({ estado: 'cancelado' })
+        .eq('store_id', slug)
+        .eq('estado', 'pendiente');
+    if (cancelPaymentsError) {
+        console.error('[Admin] No se pudieron invalidar los tickets de la tienda:', cancelPaymentsError.code || 'DB_ERROR');
+        const failure = new Error('No se pudo invalidar el pago pendiente de la tienda. La tienda se conservó para evitar una activación posterior.');
+        failure.code = 'STORE_PAYMENT_TICKETS_CANCEL_FAILED';
+        throw failure;
     }
 
     const { data: deleted, error: deleteError } = await supabase
