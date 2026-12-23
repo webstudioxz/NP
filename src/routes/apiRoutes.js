@@ -1336,6 +1336,48 @@ router.post('/renovar-plan', requireSupabaseAuth, checkRateLimit, async (req, re
 });
 
 
+router.post('/paquetes-imagenes', requireSupabaseAuth, checkRateLimit, async (req, res) => {
+    const storeId = typeof req.body?.tienda_slug === 'string' ? req.body.tienda_slug.trim() : '';
+    const levelId = typeof req.body?.nivel_id === 'string' ? req.body.nivel_id.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId) || !/^[a-z0-9_-]{1,64}$/.test(levelId)) {
+        return res.status(400).json({ success: false, error: 'La tienda o el paquete seleccionado no son válidos.' });
+    }
+
+    try {
+        // El precio, la cantidad y el período se resuelven dentro de PostgreSQL
+        // desde el catálogo publicado. El navegador solo envía tienda y nivel.
+        const code = 'PAY-' + randomBytes(8).toString('hex').toUpperCase();
+        const { data: ticket, error: ticketError } = await supabase.rpc('create_store_image_package_payment_ticket', {
+            p_store_id: storeId,
+            p_owner_id: req.user.id,
+            p_code: code,
+            p_level_id: levelId
+        });
+        if (ticketError) {
+            const message = String(ticketError.message || '');
+            if (message.includes('IMAGE_PACKAGE_PAYMENT_ALREADY_PENDING')) {
+                return res.status(409).json({ success: false, code: 'IMAGE_PACKAGE_PAYMENT_ALREADY_PENDING', error: 'Esta tienda ya tiene una compra de imágenes pendiente de revisión.' });
+            }
+            if (message.includes('NO_PAID_CONTRACT_PERIOD')) {
+                return res.status(409).json({ success: false, code: 'NO_PAID_CONTRACT_PERIOD', error: 'Debes tener un período de plan contratado antes de comprar paquetes de imágenes.' });
+            }
+            if (message.includes('IMAGE_CAPACITY_NOT_AVAILABLE') || message.includes('IMAGE_PACKAGE_LEVEL_UNAVAILABLE') || message.includes('PLAN_NOT_PUBLISHED')) {
+                return res.status(409).json({ success: false, code: 'IMAGE_PACKAGE_UNAVAILABLE', error: 'Este paquete ya no está disponible. Actualiza la información comercial e inténtalo nuevamente.' });
+            }
+            if (message.includes('STORE_OWNER_MISMATCH')) {
+                return res.status(403).json({ success: false, code: 'STORE_OWNER_MISMATCH', error: 'No tienes acceso a esta tienda.' });
+            }
+            throw ticketError;
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(201).json({ success: true, ticket: Array.isArray(ticket) ? ticket[0] : ticket });
+    } catch (error) {
+        console.error('[ImagePackages] No se pudo crear el ticket:', error?.code || 'IMAGE_PACKAGE_TICKET_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo generar el ticket del paquete de imágenes. Inténtalo nuevamente.' });
+    }
+});
+
+
 router.get('/renovaciones', requireSupabaseAuth, async (req, res) => {
     const storeId = typeof req.query?.tienda_slug === 'string' ? req.query.tienda_slug.trim() : '';
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) return res.status(400).json({ success: false, error: 'La tienda no es válida.' });
@@ -1346,10 +1388,10 @@ router.get('/renovaciones', requireSupabaseAuth, async (req, res) => {
         if (!store) return res.status(403).json({ success: false, error: 'No tienes acceso a esta tienda.' });
 
         const { data: payments, error } = await supabase.from('pagos_planes')
-            .select('id,codigo,plan,meses,total,estado,created_at,comprobante_estado,comprobante_motivo_rechazo,comprobante_storage_path,comprobante_mime_type,comprobante_size_bytes,comprobante_nombre_archivo,comprobante_recibido_at,comprobante_validado_at')
+            .select('id,codigo,plan,meses,total,estado,created_at,comprobante_estado,comprobante_motivo_rechazo,comprobante_storage_path,comprobante_recibido_at,comprobante_validado_at,configuracion_snapshot')
             .eq('owner_id', req.user.id).eq('store_id', storeId)
-            .eq('configuracion_snapshot->>tipo_operacion', 'renovacion')
-            .order('created_at', { ascending: false }).limit(10);
+            .in('configuracion_snapshot->>tipo_operacion', ['renovacion', 'paquete_imagenes'])
+            .order('created_at', { ascending: false }).limit(20);
         if (error) throw error;
 
         const result = await Promise.all((payments || []).map(async payment => {
@@ -1359,7 +1401,28 @@ router.get('/renovaciones', requireSupabaseAuth, async (req, res) => {
                     .from(PAYMENT_RECEIPT_BUCKET).createSignedUrl(payment.comprobante_storage_path, 300);
                 if (!signedError) receiptUrl = signed?.signedUrl || null;
             }
-            return { ...payment, comprobante_url: receiptUrl };
+            const snapshot = payment.configuracion_snapshot && typeof payment.configuracion_snapshot === 'object'
+                ? payment.configuracion_snapshot : {};
+            return {
+                id: payment.id,
+                codigo: payment.codigo,
+                plan: payment.plan,
+                meses: payment.meses,
+                total: payment.total,
+                estado: payment.estado,
+                created_at: payment.created_at,
+                comprobante_estado: payment.comprobante_estado,
+                comprobante_motivo_rechazo: payment.comprobante_motivo_rechazo,
+                comprobante_recibido_at: payment.comprobante_recibido_at,
+                comprobante_validado_at: payment.comprobante_validado_at,
+                tipo_operacion: snapshot.tipo_operacion,
+                paquete_imagenes: snapshot.tipo_operacion === 'paquete_imagenes' ? {
+                    nivel_nombre: snapshot.nivel_nombre || null,
+                    cantidad: Number.isSafeInteger(snapshot.cantidad) ? snapshot.cantidad : null,
+                    duracion_meses: Number.isSafeInteger(snapshot.duracion_meses) ? snapshot.duracion_meses : payment.meses
+                } : null,
+                comprobante_url: receiptUrl
+            };
         }));
         res.setHeader('Cache-Control', 'no-store');
         return res.json({ success: true, payments: result });
@@ -1382,8 +1445,9 @@ router.post('/renovaciones/:id/comprobante', requireSupabaseAuth, checkRateLimit
             .select('id,owner_id,store_id,estado,comprobante_estado,comprobante_storage_path,configuracion_snapshot')
             .eq('id', paymentId).eq('owner_id', req.user.id).maybeSingle();
         if (paymentError) throw paymentError;
-        if (!payment || payment.configuracion_snapshot?.tipo_operacion !== 'renovacion') {
-            return res.status(404).json({ success: false, error: 'No se encontró un ticket de renovación de tu cuenta.' });
+        const operationType = payment?.configuracion_snapshot?.tipo_operacion;
+        if (!payment || !['renovacion', 'paquete_imagenes'].includes(operationType)) {
+            return res.status(404).json({ success: false, error: 'No se encontró un ticket de pago compatible de tu cuenta.' });
         }
         if (payment.estado !== 'pendiente' || !['pendiente_envio', 'rechazado'].includes(payment.comprobante_estado)) {
             return res.status(409).json({ success: false, error: 'Este ticket no admite un comprobante nuevo en su estado actual.' });
@@ -1417,8 +1481,9 @@ router.post('/renovaciones/:id/comprobante', requireSupabaseAuth, checkRateLimit
             const message = String(submissionError.message || '');
             const code = message.includes('PAYMENT_OWNER_MISMATCH') || message.includes('PAYMENT_STORE_OWNER_MISMATCH') ? 'PAYMENT_OWNER_MISMATCH'
                 : message.includes('RECEIPT_STATE_TRANSITION_INVALID') ? 'RECEIPT_STATE_TRANSITION_INVALID'
-                    : 'RECEIPT_SUBMISSION_FAILED';
-            const status = code === 'PAYMENT_OWNER_MISMATCH' ? 403 : code === 'RECEIPT_STATE_TRANSITION_INVALID' ? 409 : 503;
+                    : message.includes('PAYMENT_NOT_RECEIPT_ELIGIBLE') ? 'PAYMENT_NOT_RECEIPT_ELIGIBLE'
+                        : 'RECEIPT_SUBMISSION_FAILED';
+            const status = code === 'PAYMENT_OWNER_MISMATCH' ? 403 : ['RECEIPT_STATE_TRANSITION_INVALID', 'PAYMENT_NOT_RECEIPT_ELIGIBLE'].includes(code) ? 409 : 503;
             return res.status(status).json({ success: false, code, error: status === 503 ? 'No se pudo registrar el comprobante.' : 'El estado del ticket cambió. Actualiza el panel e inténtalo nuevamente.' });
         }
         if (payment.comprobante_estado === 'rechazado' && payment.comprobante_storage_path) {
@@ -1429,7 +1494,7 @@ router.post('/renovaciones/:id/comprobante', requireSupabaseAuth, checkRateLimit
         return res.status(201).json({ success: true, submission });
     } catch (error) {
         if (storagePath) await supabase.storage.from(PAYMENT_RECEIPT_BUCKET).remove([storagePath]).catch(() => {});
-        console.error('[StoreRenewal] No se pudo guardar el comprobante:', error?.code || 'RECEIPT_UPLOAD_FAILED');
+        console.error('[StorePayment] No se pudo guardar el comprobante:', error?.code || 'RECEIPT_UPLOAD_FAILED');
         return res.status(503).json({ success: false, error: 'No se pudo guardar el comprobante. Inténtalo nuevamente.' });
     }
 });

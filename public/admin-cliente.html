@@ -775,6 +775,9 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     <button class="btn btn-success btn-sm" type="button" onclick="renovarPlan()">
                         <i class="fas fa-rotate me-1"></i> Renovar plan
                     </button>
+                    <button id="buyImagePackageButton" class="btn btn-outline-primary btn-sm" type="button" onclick="comprarPaqueteImagenes()">
+                        <i class="fas fa-images me-1"></i> Ampliar imágenes
+                    </button>
                     <button class="btn btn-primary btn-sm" type="button" onclick="solicitarUpgradePlan()" style="background: linear-gradient(135deg, #1E64FF, #1248C7); border: none;">
                         <i class="fas fa-crown me-1"></i> Solicitar upgrade de plan
                     </button>
@@ -1690,6 +1693,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             document.getElementById('fechaVencimiento').innerText = formatOwnerSubscriptionExpiry(myStore.fecha_vencimiento);
             actualizarAvisoSuscripcionPropietario();
             void cargarRenovaciones();
+            const imagePackageButton = document.getElementById('buyImagePackageButton');
+            if (imagePackageButton) imagePackageButton.hidden = !currentUser || window.__centralAdminSession;
 
             actualizarEstadoPausa();
             actualizarBadgeEstado();
@@ -3393,13 +3398,13 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
     async function cargarRenovaciones() {
         const container = document.getElementById('renewalTicketsList');
         if (!container || !myStore?.id || window.__centralAdminSession) return;
-        container.innerHTML = '<div class="small text-muted">Consultando renovaciones...</div>';
+        container.innerHTML = '<div class="small text-muted">Consultando pagos...</div>';
         try {
             const response = await ownerApiFetch('/api/renovaciones?tienda_slug=' + encodeURIComponent(myStore.id), { cache: 'no-store' });
             const data = await response.json();
             if (!response.ok || !data.success || !Array.isArray(data.payments)) throw new Error(data.error || 'No se pudo consultar el estado.');
             if (!data.payments.length) {
-                container.innerHTML = '<div class="small text-muted">Todavía no tienes renovaciones registradas.</div>';
+                container.innerHTML = '<div class="small text-muted">Todavía no tienes renovaciones ni paquetes pendientes o recientes.</div>';
                 return;
             }
             const labels = {
@@ -3409,7 +3414,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                 rechazado: 'Comprobante rechazado',
                 validado: 'Comprobante validado',
             };
-            container.innerHTML = '<h6 class="fw-bold mb-3"><i class="fas fa-file-invoice-dollar me-2"></i>Renovaciones y comprobantes</h6>' +
+            container.innerHTML = '<h6 class="fw-bold mb-3"><i class="fas fa-file-invoice-dollar me-2"></i>Historial de pagos y comprobantes</h6>' +
                 data.payments.map(payment => {
                     const status = labels[payment.comprobante_estado] || 'Estado no disponible';
                     const canUpload = payment.estado === 'pendiente' && ['pendiente_envio', 'rechazado'].includes(payment.comprobante_estado);
@@ -3419,11 +3424,16 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     const rejection = payment.comprobante_motivo_rechazo
                         ? '<div class="small text-danger mt-2">Motivo: ' + escapeHtml(payment.comprobante_motivo_rechazo) + '</div>'
                         : '';
+                    const isImagePackage = payment.tipo_operacion === 'paquete_imagenes';
+                    const heading = isImagePackage ? 'Paquete adicional de imágenes' : 'Renovación del plan';
+                    const detail = isImagePackage
+                        ? escapeHtml(payment.paquete_imagenes?.nivel_nombre || 'Paquete') + ' · ' + Number(payment.paquete_imagenes?.cantidad || 0) + ' imágenes · ' + Number(payment.paquete_imagenes?.duracion_meses || payment.meses || 0) + ' mes(es)'
+                        : escapeHtml(payment.plan || myStore.plan) + ' · ' + Number(payment.meses || 0) + ' mes(es)';
                     const uploadForm = canUpload
                         ? '<div class="mt-3"><label class="form-label small fw-semibold" for="renewalReceiptFile-' + payment.id + '">Adjuntar comprobante (JPG, PNG, WEBP o PDF · máximo 8 MB)</label><div class="d-flex flex-wrap gap-2"><input class="form-control form-control-sm" style="max-width:340px" type="file" id="renewalReceiptFile-' + payment.id + '" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"><button class="btn btn-sm btn-outline-primary" type="button" onclick="enviarComprobanteRenovacion(' + payment.id + ')">Enviar comprobante</button></div></div>'
                         : '';
                     return '<article class="border rounded-3 p-3 mb-2" style="background:#fbfdff">' +
-                        '<div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="fw-bold font-monospace">' + escapeHtml(payment.codigo || '') + '</div><div class="small text-muted">' + escapeHtml(payment.plan || myStore.plan) + ' · ' + Number(payment.meses || 0) + ' mes(es)</div></div><div class="text-end"><div class="fw-bold text-success">' + Number(payment.total || 0).toLocaleString('es-ES') + ' CUP</div><span class="badge bg-' + (payment.comprobante_estado === 'validado' ? 'success' : payment.comprobante_estado === 'rechazado' ? 'danger' : 'warning text-dark') + '">' + escapeHtml(status) + '</span></div></div>' +
+                        '<div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="small fw-semibold text-primary">' + heading + '</div><div class="fw-bold font-monospace">' + escapeHtml(payment.codigo || '') + '</div><div class="small text-muted">' + detail + '</div></div><div class="text-end"><div class="fw-bold text-success">' + Number(payment.total || 0).toLocaleString('es-ES') + ' CUP</div><span class="badge bg-' + (payment.comprobante_estado === 'validado' ? 'success' : payment.comprobante_estado === 'rechazado' ? 'danger' : 'warning text-dark') + '">' + escapeHtml(status) + '</span></div></div>' +
                         rejection + fileLink + uploadForm +
                         (payment.estado === 'aprobado' ? '<div class="small text-success mt-2"><i class="fas fa-check-circle me-1"></i>Pago aprobado por Administración Central.</div>' : '') +
                         '</article>';
@@ -3460,6 +3470,126 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         } catch (error) {
             if (button) { button.disabled = false; button.textContent = 'Enviar comprobante'; }
             alert(error.message || 'No se pudo enviar el comprobante.');
+        }
+    }
+
+    async function comprarPaqueteImagenes() {
+        if (!currentUser || !myStore?.id) {
+            alert('Inicia sesión como propietario para contratar un paquete.');
+            return;
+        }
+
+        const button = document.getElementById('buyImagePackageButton');
+        if (button) { button.disabled = true; button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Consultando catálogo...'; }
+        try {
+            const catalogResponse = await ownerApiFetch('/api/planes', { cache: 'no-store' });
+            if (!catalogResponse.ok) throw new Error('No se pudo consultar el catálogo comercial de Administración Central.');
+            const catalog = await catalogResponse.json();
+            const currentPlan = (Array.isArray(catalog) ? catalog : []).find(plan =>
+                plan && String(plan.id) === String(myStore.plan) &&
+                plan.activo === true && plan.requiere_pago === true
+            );
+            const imageCapacity = currentPlan?.condiciones_comerciales?.capacidades?.find(capacity =>
+                capacity && capacity.id === 'imagenes_catalogo' && capacity.activo === true
+            );
+            const levels = Array.isArray(imageCapacity?.niveles)
+                ? imageCapacity.niveles.filter(level =>
+                    level && level.activo === true &&
+                    typeof level.id === 'string' && /^[a-z0-9_-]{1,64}$/.test(level.id) &&
+                    [5, 20, 40, 80, 100].includes(level.cantidad) &&
+                    level.id === 'imagenes_' + level.cantidad &&
+                    Number.isFinite(level.precio) && level.precio > 0
+                )
+                : [];
+
+            if (!levels.length) {
+                alert('Administración Central no tiene paquetes adicionales de imágenes publicados para este plan.');
+                return;
+            }
+
+            const dialog = document.createElement('dialog');
+            dialog.className = 'owner-upgrade-dialog';
+            dialog.setAttribute('aria-labelledby', 'imagePackageTitle');
+            dialog.innerHTML = [
+                '<form id="imagePackageForm" class="owner-upgrade-form">',
+                '<div class="owner-upgrade-heading"><span class="owner-upgrade-icon"><i class="fas fa-images" aria-hidden="true"></i></span><div><span class="owner-upgrade-eyebrow">CAPACIDAD DEL CATÁLOGO</span><h3 id="imagePackageTitle">Ampliar imágenes</h3></div></div>',
+                '<p class="small text-muted">Tu plan incluye 5 imágenes de catálogo. Selecciona uno de los cinco paquetes oficiales publicados por Administración Central (5, 20, 40, 80 o 100 imágenes).</p>',
+                '<p class="small text-muted">¿Necesitas más de 100 imágenes? Contacta con Administración para solicitar un contrato exclusivo.</p>',
+                '<label for="imagePackageChoice">Paquete adicional</label>',
+                '<select id="imagePackageChoice" class="form-select" required></select>',
+                '<div class="rounded-3 p-3 mb-3" style="background:#f5f8fd;border:1px solid #e5ecf5;"><div class="small text-muted">Pago único por todo el período contratado.</div><div id="imagePackagePrice" class="fw-bold mt-1"></div><div id="imagePackageDuration" class="small text-muted mt-1"></div></div>',
+                '<p class="small text-muted">El paquete conservará la duración del período de tu plan. La ampliación se activará cuando Administración Central verifique el comprobante.</p>',
+                '<div class="owner-upgrade-actions"><button id="cancelImagePackage" type="button" class="btn btn-light">Cancelar</button><button type="submit" class="btn btn-primary">Generar ticket</button></div>',
+                '</form>'
+            ].join('');
+            const select = dialog.querySelector('#imagePackageChoice');
+            levels.forEach(level => {
+                const option = document.createElement('option');
+                option.value = level.id;
+                option.textContent = level.nombre + ' · +' + level.cantidad + ' imágenes · ' + Number(level.precio).toLocaleString('es-ES') + ' CUP';
+                select.appendChild(option);
+            });
+            const updateSummary = () => {
+                const level = levels.find(item => item.id === select.value);
+                dialog.querySelector('#imagePackagePrice').textContent = level
+                    ? Number(level.precio).toLocaleString('es-ES') + ' CUP · pago único' : '';
+                dialog.querySelector('#imagePackageDuration').textContent = 'Duración: período contratado vigente';
+            };
+            select.addEventListener('change', updateSummary);
+            updateSummary();
+            document.body.appendChild(dialog);
+            dialog.querySelector('#cancelImagePackage').addEventListener('click', () => dialog.close('cancel'));
+            const result = await new Promise(resolve => {
+                dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true });
+                dialog.querySelector('#imagePackageForm').addEventListener('submit', event => {
+                    event.preventDefault();
+                    dialog.close('submit');
+                });
+                dialog.showModal();
+            });
+            if (result !== 'submit') { dialog.remove(); return; }
+            const levelId = select.value;
+            const selectedLevel = levels.find(level => level.id === levelId);
+            dialog.remove();
+            if (!selectedLevel) throw new Error('El paquete seleccionado ya no es válido.');
+
+            const response = await ownerApiFetch('/api/paquetes-imagenes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tienda_slug: myStore.id, nivel_id: levelId })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success || !data.ticket) {
+                throw new Error(data.error || 'No se pudo generar el ticket del paquete.');
+            }
+
+            let paymentMethods = {};
+            try {
+                const methodsResponse = await ownerApiFetch('/api/payment-methods', { cache: 'no-store' });
+                if (methodsResponse.ok) paymentMethods = await methodsResponse.json();
+            } catch (_) {}
+            const ticket = Array.isArray(data.ticket) ? data.ticket[0] : data.ticket;
+            const details = [
+                'Ticket: ' + (ticket.codigo || '—'),
+                'Paquete: +' + Number(ticket.cantidad ?? selectedLevel.cantidad) + ' imágenes',
+                'Duración: ' + Number(ticket.duracion_meses || 0) + ' mes(es)',
+                'Importe único: ' + Number(ticket.total ?? selectedLevel.precio).toLocaleString('es-ES') + ' CUP',
+                '',
+                'Estado: pendiente de comprobante y verificación administrativa.',
+                '',
+                'Datos de pago:',
+                paymentMethods.bank || 'Los datos bancarios no están configurados. Contacta con Administración Central.',
+                paymentMethods.whatsapp ? 'WhatsApp de contacto: ' + paymentMethods.whatsapp : ''
+            ].filter(Boolean).join('\n');
+            await cargarRenovaciones();
+            alert('Ticket de paquete creado.\n\n' + details + '\n\nAdjunta el comprobante desde el historial de pagos. El paquete no se activa hasta su aprobación.');
+        } catch (error) {
+            alert(error.message || 'No se pudo contratar el paquete de imágenes.');
+        } finally {
+            if (button) {
+                button.disabled = false;
+                button.innerHTML = '<i class="fas fa-images me-1"></i> Ampliar imágenes';
+            }
         }
     }
 

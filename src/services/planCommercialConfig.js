@@ -58,6 +58,14 @@ export function validatePlanCommercialConditions(conditions) {
         return 'Hay una capacidad con datos inválidos o identificadores repetidos.';
       }
       capabilityIds.add(capability.id);
+      if (capability.id === 'imagenes_catalogo') {
+        const allowedQuantities = [5, 20, 40, 80, 100];
+        if (capability.niveles.length !== allowedQuantities.length ||
+            allowedQuantities.some(quantity => !capability.niveles.some(level => level?.cantidad === quantity)) ||
+            capability.niveles.some(level => !Number.isFinite(level?.precio) || level.precio <= 0)) {
+          return 'Los paquetes de imágenes deben ser exactamente 5, 20, 40, 80 y 100, con precios mayores que cero.';
+        }
+      }
       const levelIds = new Set();
       for (const level of capability.niveles) {
         if (!level || typeof level !== 'object' || Array.isArray(level) ||
@@ -222,6 +230,39 @@ export function calculatePlanCheckout(plan, modality, addonIds, months) {
   };
 }
 
+// Cuota de imágenes para contratos nuevos. Los contratos históricos no llevan
+// este identificador y conservan su comportamiento anterior.
+export function getContractedImageLimit(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return null;
+  const model = snapshot.modelo_imagenes;
+  if (!['trial_5_only', 'contracted_packages', 'base_5_mas_paquetes'].includes(model)) return null;
+  if (!Array.isArray(snapshot.capacidades) || !Array.isArray(snapshot.paquetes_imagenes ?? [])) return 0;
+
+  const imageCapacities = snapshot.capacidades.filter(item => item && item.id === 'imagenes_catalogo');
+  if (imageCapacities.length > 1) return 0;
+  const purchasedPackages = snapshot.paquetes_imagenes ?? [];
+  if (purchasedPackages.length > 1000 || purchasedPackages.some(item =>
+    !item || typeof item !== 'object' || !Number.isSafeInteger(item.cantidad) ||
+    item.cantidad < 1 || item.cantidad > 1000000)) return 0;
+
+  if (model === 'trial_5_only') {
+    return snapshot.imagenes_incluidas === 5 && imageCapacities.length === 0 && purchasedPackages.length === 0 ? 5 : 0;
+  }
+
+  const initialQuantity = imageCapacities.length ? imageCapacities[0].cantidad : 0;
+  if (!Number.isSafeInteger(initialQuantity) || initialQuantity < 0 || initialQuantity > 1000000) return 0;
+  if (model === 'contracted_packages') {
+    if (snapshot.imagenes_incluidas !== 0 || ![5, 20, 40, 80, 100].includes(initialQuantity) ||
+        purchasedPackages.some(item => ![5, 20, 40, 80, 100].includes(item.cantidad))) return 0;
+  } else if (snapshot.imagenes_incluidas !== 5) {
+    return 0;
+  }
+
+  const additional = purchasedPackages.reduce((sum, item) => sum + item.cantidad, initialQuantity);
+  const limit = (model === 'base_5_mas_paquetes' ? 5 : 0) + additional;
+  return Number.isSafeInteger(limit) && limit <= 1000000 ? limit : 0;
+}
+
 export function getContractedProductLimit(baseLimit, capacities = []) {
   if (!Number.isSafeInteger(baseLimit) || baseLimit < 1 || baseLimit > 1000000 || !Array.isArray(capacities)) return null;
   const selected = capacities.filter(item => item && item.id === 'productos_publicados');
@@ -338,6 +379,10 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
   if (validationError) return { error: validationError };
 
   const capabilityCatalog = Array.isArray(conditions.capacidades) ? conditions.capacidades : [];
+  if (plan.requiere_pago === true && typeof plan.id === 'string' && plan.id !== 'prueba' &&
+      !Object.hasOwn(selectedCapabilities, 'imagenes_catalogo')) {
+    return { error: 'Selecciona el paquete de imágenes que define la capacidad total de tu contrato.' };
+  }
   const capabilities = [];
   for (const [id, levelId] of Object.entries(selectedCapabilities)) {
     const capability = capabilityCatalog.find(item => item.id === id && item.activo === true);

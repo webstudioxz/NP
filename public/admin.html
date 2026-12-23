@@ -1139,6 +1139,9 @@
         #planModal .plan-editor-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
         #planModal .plan-editor-item-head strong{color:#243B5A;font-size:.78rem}
         #planModal .plan-editor-levels{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #E8EDF3;border-radius:10px;background:#fff}
+        #planModal .image-package-editor-note{display:grid;gap:4px;padding:11px 12px;border:1px solid #BFDBFE;border-radius:9px;background:#EFF6FF;color:#1E3A5F;font-size:.7rem;line-height:1.45}
+        #planModal .image-package-editor-note strong{font-size:.74rem;color:#1D4ED8}
+        #planModal .image-package-editor-note span{display:block}
         #planModal .plan-editor-level{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(90px,.7fr) minmax(110px,.8fr) auto auto;align-items:end;gap:8px}
         #planModal .plan-editor-level label,#planModal .plan-editor-item label{display:block;margin-bottom:5px;color:#53647A;font-size:.68rem;font-weight:700}
         #planModal .plan-editor-item .form-control,#planModal .plan-editor-item .form-select{font-size:.76rem}
@@ -2961,10 +2964,10 @@ body {
                         </div>
                     </section>
                     <section class="plan-editor-section" id="plan-editor-capacities">
-                        <div class="plan-editor-section-heading"><span>03</span><div><h6>Capacidades y límites</h6><p>Define cada capacidad y sus niveles de cantidad y precio mensual.</p></div></div>
+                        <div class="plan-editor-section-heading"><span>03</span><div><h6>Capacidades y límites</h6><p>Configura límites y complementos contratables. Cada capacidad indica si su precio es mensual o por período.</p></div></div>
                         <div class="plan-editor-subheading"><div><strong>Capacidades contratables</strong><small>Cada capacidad puede tener varios niveles de cantidad y precio.</small></div><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarCapacidadPlan()"><i class="fas fa-plus me-1"></i> Añadir capacidad</button></div>
                         <div id="planCapacidadesEditor" class="plan-editor-items" aria-live="polite"></div>
-                        <small class="form-text">Ejemplos: productos publicados, empleados, reservas mensuales, sucursales y usuarios.</small>
+                        <small class="form-text">Las capacidades controlan límites o complementos del plan. En la contratación inicial, el paquete de imágenes define la cuota total; las 5 imágenes de prueba no se suman. Las ampliaciones posteriores sí se agregan y se cobran una sola vez por el período contratado.</small>
                     </section>
                     <section class="plan-editor-section" id="plan-editor-services">
                         <div class="plan-editor-section-heading"><span>04</span><div><h6>Servicios opcionales</h6><p>Servicios contratables por separado, sin obligar a adquirir otros módulos.</p></div></div>
@@ -5593,8 +5596,9 @@ async function loadPagos() {
             const name = escapeHtml(p.nombre_cliente || '');
             const phone = escapeHtml(p.telefono || '');
             const snapshot = p.configuracion_snapshot && typeof p.configuracion_snapshot === 'object' ? p.configuracion_snapshot : {};
-            const planName = escapeHtml(snapshot.plan?.nombre || p.plan || 'Plan');
-            const modality = snapshot.modalidad === 'reserva' ? 'Reservas' : 'Ventas';
+            const isImagePackage = snapshot.tipo_operacion === 'paquete_imagenes';
+            const planName = escapeHtml(isImagePackage ? 'Paquete adicional de imágenes' : (snapshot.plan?.nombre || p.plan || 'Plan'));
+            const modality = isImagePackage ? 'Ampliación de catálogo' : (snapshot.modalidad === 'reserva' ? 'Reservas' : 'Ventas');
             const addonNames = Array.isArray(snapshot.modulos)
                 ? snapshot.modulos.map(item => escapeHtml(item?.nombre || item?.id || '')).filter(Boolean).join(', ')
                 : '';
@@ -5602,6 +5606,7 @@ async function loadPagos() {
             const paymentPending = p.estado === 'pendiente';
             const id = Number.isSafeInteger(Number(p.id)) ? Number(p.id) : 0;
             const months = Number(p.meses || 0);
+            const packageQuantity = Number.isSafeInteger(snapshot.cantidad) ? snapshot.cantidad : 0;
             const total = Number(p.total || 0);
             const receipt = p.comprobante_estado || (p.owner_id == null ? 'historico' : 'pendiente_envio');
             const receiptLabels = {
@@ -5638,11 +5643,17 @@ async function loadPagos() {
             }
             let approvalAction = '';
             if (paymentPending && (receipt === 'validado' || receipt === 'historico')) {
-                approvalAction = storeId
-                    ? '<button class="btn btn-sm btn-primary mt-1" onclick="aprobarPago(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;)"><i class="fas fa-check"></i> Aprobar</button>'
-                    : (p.owner_id == null
-                        ? '<button class="btn btn-sm btn-outline-primary mt-1" onclick="aprobarPago(' + id + ', \'\', true)">Aprobar histórico</button>'
-                        : '<span class="d-block small text-muted mt-1">Tienda no vinculada</span>');
+                if (isImagePackage) {
+                    approvalAction = receipt === 'validado'
+                        ? '<button class="btn btn-sm btn-primary mt-1" onclick="aprobarPaqueteImagenes(' + id + ')"><i class="fas fa-images"></i> Aprobar paquete</button>'
+                        : '<span class="d-block small text-muted mt-1">El paquete requiere comprobante validado</span>';
+                } else {
+                    approvalAction = storeId
+                        ? '<button class="btn btn-sm btn-primary mt-1" onclick="aprobarPago(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;)"><i class="fas fa-check"></i> Aprobar</button>'
+                        : (p.owner_id == null
+                            ? '<button class="btn btn-sm btn-outline-primary mt-1" onclick="aprobarPago(' + id + ', \'\', true)">Aprobar histórico</button>'
+                            : '<span class="d-block small text-muted mt-1">Tienda no vinculada</span>');
+                }
             }
             const state = paymentPending ? 'pendiente' : 'aprobado';
             return '<tr>' +
@@ -5650,7 +5661,7 @@ async function loadPagos() {
                 '<td data-label="Cliente" class="fw-bold">' + name + '</td>' +
                 '<td data-label="Teléfono">' + phone + '</td>' +
                 '<td data-label="Plan"><span class="badge bg-primary">' + planName + '</span><small class="d-block text-muted mt-1">' + modality + (addonNames ? ' · ' + addonNames : '') + '</small>' + (storeId ? '<small class="d-block text-muted">Tienda: ' + escapeHtml(storeId) + '</small>' : '<small class="d-block text-muted">Tienda aún no vinculada</small>') + '</td>' +
-                '<td data-label="Meses">' + months + ' mes(es)</td>' +
+                '<td data-label="Cantidad / período">' + (isImagePackage ? '+' + packageQuantity + ' imágenes' : months + ' mes(es)') + (isImagePackage ? '<small class="d-block text-muted">' + months + ' mes(es)</small>' : '') + '</td>' +
                 '<td data-label="Total" class="fw-bold text-success">' + total.toFixed(2) + ' CUP</td>' +
                 '<td data-label="Estado"><span class="badge bg-' + (paymentPending ? 'warning text-dark' : 'success') + '">' + state + '</span></td>' +
                 '<td data-label="Comprobante"><span class="badge bg-' + (receiptColors[receipt] || 'secondary') + '">' + (receiptLabels[receipt] || 'Estado desconocido') + '</span>' + receiptFileLink + rejection + eventHistory + '</td>' +
@@ -5718,6 +5729,28 @@ async function aprobarPago(id, storeIdVinculado = '', permitirVinculacionHistori
     } catch (e) { showToast('❌ Error de conexión', 'error'); }
 }
 
+
+async function aprobarPaqueteImagenes(id) {
+    if (!Number.isSafeInteger(Number(id)) || Number(id) < 1) return;
+    if (!confirm('¿Confirmas que el comprobante fue verificado y deseas acreditar este paquete de imágenes?')) return;
+    try {
+        const response = await api('/api/admin/aprobar-paquete-imagenes/' + encodeURIComponent(id), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || 'No se pudo aprobar el paquete.');
+        }
+        const quantity = Number(result.approval?.cantidad_agregada || 0);
+        showToast('Paquete aprobado: +' + quantity + ' imágenes acreditadas. El plan y su vencimiento no cambiaron.');
+        await loadPagos();
+        await loadTiendas();
+    } catch (error) {
+        showToast(error.message || 'Error al aprobar el paquete de imágenes.', 'error');
+    }
+}
 
 async function loadPlatformContact() {
     try {
@@ -6280,12 +6313,11 @@ async function loadPlanes() {
         const planesData = await res.json();
         window.allPlanes = Array.isArray(planesData) ? planesData : [];
         window.allPlanes.sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : (Number(a.orden) - Number(b.orden)) || (Number(a.precio) - Number(b.precio))));
-        const opcionesComerciales = window.allPlanes.filter(plan => ['prueba', 'basico'].includes(plan.id));
-        if (!opcionesComerciales.length) {
+        if (!window.allPlanes.length) {
             cont.innerHTML = '<div class="alert alert-info">No hay planes configurados.</div>';
             return;
         }
-        cont.innerHTML = opcionesComerciales.map(p => {
+        cont.innerHTML = window.allPlanes.map(p => {
             const draft = p.borrador && typeof p.borrador === 'object' ? p.borrador : null;
             const current = draft ? { ...p, ...draft } : p;
             const name = escapeHtml(current.nombre || p.nombre || p.id);
@@ -6364,6 +6396,22 @@ function leerCapacidadesPlan() {
     });
 }
 
+function capacidadPaquetesImagenesBase() {
+    return {
+        id: 'imagenes_catalogo',
+        nombre: 'Paquetes adicionales de imágenes',
+        descripcion: 'La cantidad seleccionada define el total de imágenes del contrato inicial. Las 5 imágenes de prueba no se suman; las ampliaciones posteriores sí aumentan esta cuota.',
+        activo: true,
+        niveles: [
+            { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes adicionales', cantidad: 5, precio: 1000, precio_configurado: true, activo: true },
+            { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes adicionales', cantidad: 20, precio: 4000, precio_configurado: true, activo: true },
+            { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes adicionales', cantidad: 40, precio: 8000, precio_configurado: true, activo: true },
+            { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes adicionales', cantidad: 80, precio: 16000, precio_configurado: true, activo: true },
+            { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes adicionales', cantidad: 100, precio: 20000, precio_configurado: true, activo: true }
+        ]
+    };
+}
+
 function renderizarCapacidadesPlan(items = []) {
     const container = document.getElementById('planCapacidadesEditor');
     if (!container) return;
@@ -6387,19 +6435,47 @@ function renderizarCapacidadesPlan(items = []) {
                 <div class="col-md-7"><label>Descripción</label><input class="form-control" data-capability-field="descripcion" maxlength="500" value="${escapeHtml(item?.descripcion || '')}" placeholder="Qué cantidad controla esta capacidad"></div>
                 <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-capability-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible para contratar</label></div></div>
             </div>
-            <div class="plan-editor-levels"><div class="plan-editor-item-head mb-0"><strong>Niveles y precios ${item?.id === 'imagenes_catalogo' ? 'por período' : 'mensuales'}</strong><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarNivelCapacidadPlan(this)"><i class="fas fa-plus me-1"></i> Añadir nivel</button></div><div class="plan-editor-level-list d-grid gap-2"></div></div>`;
+            <div class="plan-editor-levels">
+                ${item?.id === 'imagenes_catalogo' ? '<div class="image-package-editor-note"><strong>Prueba gratuita: 5 imágenes solo antes de contratar</strong><span>Al contratar, la cuota pasa a ser exactamente el paquete elegido: 5, 20, 40, 80 o 100 imágenes. Las 5 de prueba no se suman.</span><span>Precios iniciales: 1.000, 4.000, 8.000, 16.000 y 20.000 CUP, respectivamente. Cada precio se puede ajustar aquí.</span><span>Más de 100 imágenes requiere un contrato exclusivo con Administración.</span><span>El paquete se cobra una sola vez por todo el período contratado (1, 3, 6 o 12 meses), no cada mes.</span></div>' : ''}
+                <div class="plan-editor-item-head mb-0"><strong>${item?.id === 'imagenes_catalogo' ? 'Paquetes oficiales · pago único por período' : 'Niveles y precios mensuales'}</strong>${item?.id === 'imagenes_catalogo' ? '<button type="button" class="btn btn-sm btn-primary" onclick="publicarPaquetesImagenes(this)"><i class="fas fa-cloud-arrow-up me-1"></i> Publicar solo paquetes</button>' : '<button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarNivelCapacidadPlan(this)"><i class="fas fa-plus me-1"></i> Añadir nivel</button>'}</div>
+                <div class="plan-editor-level-list d-grid gap-2"></div>
+            </div>`;
+        const isImagePackages = item?.id === 'imagenes_catalogo';
+        const imagePackageDefaults = [
+            { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes adicionales', cantidad: 5, precio: 1000 },
+            { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes adicionales', cantidad: 20, precio: 4000 },
+            { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes adicionales', cantidad: 40, precio: 8000 },
+            { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes adicionales', cantidad: 80, precio: 16000 },
+            { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes adicionales', cantidad: 100, precio: 20000 }
+        ];
+        const storedLevels = Array.isArray(item?.niveles) ? item.niveles : [];
+        const levelsToRender = isImagePackages
+            ? imagePackageDefaults.map(defaultLevel => {
+                const stored = storedLevels.find(level => Number(level?.cantidad) === defaultLevel.cantidad);
+                return {
+                    ...defaultLevel,
+                    ...(stored || {}),
+                    id: defaultLevel.id,
+                    nombre: defaultLevel.nombre,
+                    cantidad: defaultLevel.cantidad,
+                    precio: stored && Number.isFinite(Number(stored.precio)) ? Number(stored.precio) : defaultLevel.precio,
+                    precio_configurado: true,
+                    activo: stored ? stored.activo !== false : true
+                };
+            })
+            : storedLevels;
         const levelsContainer = card.querySelector('.plan-editor-level-list');
-        (Array.isArray(item?.niveles) ? item.niveles : []).forEach((level, levelIndex) => {
+        levelsToRender.forEach((level, levelIndex) => {
             const row = document.createElement('div');
             row.className = 'plan-editor-level';
             row.dataset.levelIndex = String(levelIndex);
             row.dataset.id = String(level?.id || '');
             row.innerHTML = `
-                <div><label>Nombre del nivel</label><input class="form-control" data-level-field="nombre" maxlength="80" value="${escapeHtml(level?.nombre || '')}" placeholder="Ej.: Hasta 20"></div>
-                <div><label>Cantidad</label><input class="form-control" data-level-field="cantidad" type="number" min="1" max="1000000" step="1" value="${Number.isSafeInteger(Number(level?.cantidad)) ? Number(level.cantidad) : 1}"></div>
-                <div><label>${item?.id === 'imagenes_catalogo' ? 'Precio por período (CUP)' : 'Precio mensual (CUP)'}</label><input class="form-control" data-level-field="precio" type="number" min="0" max="100000000" step="0.01" value="${level?.precio_configurado === false ? '' : (Number.isFinite(Number(level?.precio)) ? Number(level.precio) : 0)}"></div>
+                <div><label>${isImagePackages ? 'Paquete' : 'Nombre del nivel'}</label><input class="form-control" data-level-field="nombre" maxlength="80" value="${escapeHtml(level?.nombre || '')}" ${isImagePackages ? 'readonly' : ''} placeholder="Ej.: Hasta 20"></div>
+                <div><label>${isImagePackages ? 'Imágenes adicionales' : 'Cantidad'}</label><input class="form-control" data-level-field="cantidad" type="number" min="${isImagePackages ? 5 : 1}" max="${isImagePackages ? 100 : 1000000}" step="${isImagePackages ? 1 : 1}" value="${Number.isSafeInteger(Number(level?.cantidad)) ? Number(level.cantidad) : 1}" ${isImagePackages ? 'readonly' : ''}></div>
+                <div><label>${isImagePackages ? 'Pago único por período (CUP)' : 'Precio mensual (CUP)'}</label><input class="form-control" data-level-field="precio" type="number" min="${isImagePackages ? 1 : 0}" max="100000000" step="0.01" value="${level?.precio_configurado === false ? '' : (Number.isFinite(Number(level?.precio)) ? Number(level.precio) : 0)}"></div>
                 <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-level-field="activo" ${level?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Activo</label></div>
-                <button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarNivelCapacidadPlan(this)" aria-label="Eliminar nivel"><i class="fas fa-times"></i></button>`;
+                ${isImagePackages ? '' : '<button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarNivelCapacidadPlan(this)" aria-label="Eliminar nivel"><i class="fas fa-times"></i></button>'}`;
             levelsContainer.appendChild(row);
         });
         container.appendChild(card);
@@ -6414,7 +6490,7 @@ function agregarCapacidadPlan() {
 
 function eliminarCapacidadPlan(button) {
     const card = button?.closest('[data-capability-index]');
-    if (!card) return;
+    if (!card || card.dataset.id === 'imagenes_catalogo') return;
     const items = leerCapacidadesPlan();
     items.splice(Number(card.dataset.capabilityIndex), 1);
     renderizarCapacidadesPlan(items);
@@ -6425,7 +6501,7 @@ function agregarNivelCapacidadPlan(button) {
     if (!card) return;
     const items = leerCapacidadesPlan();
     const item = items[Number(card.dataset.capabilityIndex)];
-    if (!item || item.niveles.length >= 20) return;
+    if (!item || item.id === 'imagenes_catalogo' || item.niveles.length >= 20) return;
     item.niveles.push({ id: '', nombre: '', cantidad: 1, precio: 0, activo: true });
     renderizarCapacidadesPlan(items);
 }
@@ -6436,7 +6512,7 @@ function eliminarNivelCapacidadPlan(button) {
     if (!card || !row) return;
     const items = leerCapacidadesPlan();
     const capability = items[Number(card.dataset.capabilityIndex)];
-    if (!capability) return;
+    if (!capability || capability.id === 'imagenes_catalogo') return;
     capability.niveles.splice(Number(row.dataset.levelIndex), 1);
     renderizarCapacidadesPlan(items);
 }
@@ -6512,7 +6588,13 @@ function eliminarServicioPlan(button) {
 function cargarCatalogoBaseNP() {
     const capacidadesBase = [
         { id: 'productos_publicados', nombre: 'Productos publicados', descripcion: 'Límite de productos que la tienda puede mantener publicados.', niveles: [{ id: 'productos_5', nombre: 'Hasta 5 productos adicionales', cantidad: 5 }] },
-        { id: 'imagenes_catalogo', nombre: 'Imágenes del catálogo', descripcion: 'Límite total de imágenes que puede utilizar toda la tienda, sumando productos y servicios.', niveles: [{ id: 'imagenes_1', nombre: 'Hasta 1 imagen en toda la tienda', cantidad: 1 }] },
+        { id: 'imagenes_catalogo', nombre: 'Paquetes adicionales de imágenes', descripcion: 'La cantidad seleccionada define el total de imágenes del contrato inicial. Las 5 imágenes de prueba no se suman; las ampliaciones posteriores sí aumentan esta cuota.', niveles: [
+            { id: 'imagenes_5', nombre: 'Paquete de 5 imágenes adicionales', cantidad: 5, precio: 1000 },
+            { id: 'imagenes_20', nombre: 'Paquete de 20 imágenes adicionales', cantidad: 20, precio: 4000 },
+            { id: 'imagenes_40', nombre: 'Paquete de 40 imágenes adicionales', cantidad: 40, precio: 8000 },
+            { id: 'imagenes_80', nombre: 'Paquete de 80 imágenes adicionales', cantidad: 80, precio: 16000 },
+            { id: 'imagenes_100', nombre: 'Paquete de 100 imágenes adicionales', cantidad: 100, precio: 20000 }
+        ] },
         { id: 'usuarios_gestores', nombre: 'Usuarios gestores', descripcion: 'Cantidad de usuarios adicionales con acceso de gestión.', niveles: [{ id: 'gestores_1', nombre: '1 usuario gestor', cantidad: 1 }] },
         { id: 'reservas_mensuales', nombre: 'Reservas mensuales', descripcion: 'Capacidad mensual de solicitudes de reserva.', niveles: [{ id: 'reservas_1', nombre: '1 reserva adicional', cantidad: 1 }] }
     ];
@@ -6526,10 +6608,18 @@ function cargarCatalogoBaseNP() {
     const serviciosActuales = leerServiciosPlan();
     const idsCapacidad = new Set(capacidadesActuales.map(item => item.id));
     const idsServicio = new Set(serviciosActuales.map(item => item.id));
-    const nuevasCapacidades = capacidadesBase.filter(item => !idsCapacidad.has(item.id)).map(item => ({
-        ...item, activo: false,
-        niveles: item.niveles.map(level => ({ ...level, precio: 0, precio_configurado: false, activo: false }))
-    }));
+    const nuevasCapacidades = capacidadesBase.filter(item => !idsCapacidad.has(item.id)).map(item => {
+        const isImagePackages = item.id === 'imagenes_catalogo';
+        return {
+            ...item,
+            activo: isImagePackages,
+            niveles: item.niveles.map(level => ({
+                ...level,
+                precio_configurado: isImagePackages,
+                activo: isImagePackages
+            }))
+        };
+    });
     const nuevosServicios = serviciosBase.filter(item => !idsServicio.has(item.id)).map(item => ({
         ...item, precio: 0, precio_configurado: false, activo: false, estado_operativo: item.estado_operativo || 'no_implementado'
     }));
@@ -6569,7 +6659,7 @@ function resetPlanEditor() {
     document.getElementById('planCaract').value = '';
     document.getElementById('planFeaturesJson').value = '{}';
     document.getElementById('planCondiciones').value = '{}';
-    renderizarCapacidadesPlan([]);
+    renderizarCapacidadesPlan([capacidadPaquetesImagenesBase()]);
     renderizarServiciosPlan([]);
     document.getElementById('planRequierePago').checked = false;
     document.getElementById('planActivo').checked = true;
@@ -6601,7 +6691,12 @@ function editarPlan(encodedId) {
     document.getElementById('planFeaturesJson').value = JSON.stringify(p.features || {}, null, 2);
     const comercial = obtenerCondicionesComercialesPlan(p);
     document.getElementById('planCondiciones').value = JSON.stringify(comercial.condiciones);
-    renderizarCapacidadesPlan(comercial.condiciones.capacidades || []);
+    const planCapacities = Array.isArray(comercial.condiciones.capacidades)
+        ? [...comercial.condiciones.capacidades] : [];
+    if (!planCapacities.some(item => item?.id === 'imagenes_catalogo')) {
+        planCapacities.push(capacidadPaquetesImagenesBase());
+    }
+    renderizarCapacidadesPlan(planCapacities);
     renderizarServiciosPlan(comercial.condiciones.servicios || []);
     document.getElementById('planPrecioVentas').value = comercial.preciosVentas ?? '';
     document.getElementById('planPrecioReservas').value = comercial.preciosReservas ?? '';
@@ -6609,6 +6704,56 @@ function editarPlan(encodedId) {
     document.getElementById('planActivo').checked = p.activo !== false;
     document.getElementById('planModalTitle').innerText = 'Editar plan: ' + (p.nombre || p.id);
     bootstrap.Modal.getOrCreateInstance(document.getElementById('planModal')).show();
+}
+
+async function publicarPaquetesImagenes(button) {
+    const planId = document.getElementById('planId')?.value.trim();
+    if (!planId) {
+        showToast('Guarda primero el plan para poder publicar sus paquetes.', 'error');
+        return;
+    }
+    if (planId === 'prueba') {
+        showToast('El plan de prueba conserva las 5 imágenes gratuitas iniciales y no vende paquetes comerciales.', 'info');
+        return;
+    }
+    const capability = leerCapacidadesPlan().find(item => item.id === 'imagenes_catalogo');
+    const required = [5, 20, 40, 80, 100];
+    const expectedPrices = [1000, 4000, 8000, 16000, 20000];
+    if (!capability || capability.activo !== true || capability.niveles.length !== required.length ||
+        required.some((quantity, index) => {
+            const level = capability.niveles.find(item => item.cantidad === quantity);
+            return !level || !level.nombre || !Number.isFinite(level.precio) || level.precio <= 0 ||
+                level.precio > 100000000 || level.activo !== true;
+        }) || new Set(capability.niveles.map(item => item.cantidad)).size !== required.length) {
+        showToast('Activa los cinco paquetes oficiales y asigna un precio mayor que cero a cada uno.', 'error');
+        return;
+    }
+    const levels = required.map((quantity, index) => {
+        const level = capability.niveles.find(item => item.cantidad === quantity);
+        return {
+            id: ['imagenes_5', 'imagenes_20', 'imagenes_40', 'imagenes_80', 'imagenes_100'][index],
+            nombre: ['Paquete de 5 imágenes adicionales', 'Paquete de 20 imágenes adicionales', 'Paquete de 40 imágenes adicionales', 'Paquete de 80 imágenes adicionales', 'Paquete de 100 imágenes adicionales'][index],
+            cantidad: quantity,
+            precio: level.precio,
+            activo: true
+        };
+    });
+    const publishButton = button;
+    if (publishButton) publishButton.disabled = true;
+    try {
+        const response = await api('/api/superadmin/planes/' + encodeURIComponent(planId) + '/paquetes-imagenes', {
+            method: 'PUT',
+            body: JSON.stringify({ niveles: levels })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudieron publicar los paquetes.');
+        await loadPlanes();
+        showToast('Paquetes de imágenes publicados. Los precios base, servicios y contratos existentes no cambiaron.');
+    } catch (error) {
+        showToast(error.message || 'No se pudieron publicar los paquetes.', 'error');
+    } finally {
+        if (publishButton) publishButton.disabled = false;
+    }
 }
 
 async function guardarPlan(accionPublicacion = 'borrador') {
@@ -6642,9 +6787,15 @@ async function guardarPlan(accionPublicacion = 'borrador') {
     const invalidCapabilities = capacidades.length > 20 || capacidades.some(item =>
         !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
         !Array.isArray(item.niveles) || item.niveles.length < 1 || item.niveles.length > 20 ||
+        (item.id === 'imagenes_catalogo' && (
+            item.niveles.length !== 5 ||
+            [5, 20, 40, 80, 100].some(quantity => !item.niveles.some(level => level.cantidad === quantity)) ||
+            new Set(item.niveles.map(level => level.cantidad)).size !== 5
+        )) ||
         item.niveles.some(level => !level.nombre || level.nombre.length > 80 ||
             !Number.isSafeInteger(level.cantidad) || level.cantidad < 1 || level.cantidad > 1000000 ||
             !Number.isFinite(level.precio) || level.precio < 0 || level.precio > 100000000 ||
+            (item.id === 'imagenes_catalogo' && item.activo && level.activo && level.precio <= 0) ||
             (item.activo && level.activo && level.precio_configurado !== true)));
     const invalidServices = servicios.length > 50 || servicios.some(item =>
         !item.nombre || item.nombre.length > 80 || item.descripcion.length > 500 ||
@@ -6653,7 +6804,7 @@ async function guardarPlan(accionPublicacion = 'borrador') {
         !['operativo', 'mantenimiento', 'no_implementado'].includes(item.estado_operativo || 'operativo') ||
         (Array.isArray(item.modalidades) && item.modalidades.length === 0));
     if (invalidCapabilities) {
-        showToast('Revisa las capacidades: cada una necesita nombre y al menos un nivel válido con cantidad y precio.', 'error');
+        showToast('Revisa las capacidades: imágenes solo admite los cinco paquetes oficiales (5, 20, 40, 80 y 100), cada uno con precio mayor que cero.', 'error');
         return;
     }
     if (invalidServices) {

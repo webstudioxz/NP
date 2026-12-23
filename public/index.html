@@ -1315,6 +1315,18 @@
             container.appendChild(features);
         }
 
+        function validarPaqueteImagenesContratado() {
+            const plan = obtenerPlanConfigurado();
+            if (!plan || plan.requiere_pago !== true || plan.id === 'prueba') return true;
+            const selectedId = planCapacidadesSeleccionadas?.imagenes_catalogo;
+            const capability = obtenerCapacidadesActivasPlan(plan).find(item => item.id === 'imagenes_catalogo');
+            const selectedLevel = capability?.niveles?.find(level => level.id === selectedId && level.activo === true);
+            if (selectedLevel) return true;
+            alert('Selecciona el paquete de imágenes que define la capacidad total de tu contrato. Las 5 imágenes gratuitas de prueba no se suman al plan contratado.');
+            document.getElementById('planCapabilitiesList')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return false;
+        }
+
         function renderizarCapacidadesYServiciosPublicos() {
             const plan = obtenerPlanConfigurado();
             if (!plan) return;
@@ -1644,6 +1656,7 @@
         }
 
         async function generarPago() {
+            if (!validarPaqueteImagenesContratado()) return;
             const nombre = document.getElementById('pagoNombre')?.value.trim() || '';
             const telefono = document.getElementById('pagoTelefono')?.value.trim() || '';
             const meses = planMesesSeleccionados;
@@ -2072,6 +2085,7 @@
 
         async function crearTiendaCliente() {
             if (!currentUser) { alert('Inicia sesión primero.'); return; }
+            if (!validarPaqueteImagenesContratado()) return;
             const nombre = document.getElementById('regNombreNegocio').value.trim();
             const tipo = document.getElementById('regTipoNegocio').value;
             const telefono = document.getElementById('regTelefono').value.trim();

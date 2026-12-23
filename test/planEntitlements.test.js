@@ -149,3 +149,62 @@ test('una contratación modular habilita solo los servicios seleccionados', asyn
     assert.equal(result.features.pos, false);
     assert.equal(result.features.whatsapp_agent, true);
 });
+
+
+test('el contrato nuevo recibe exactamente el paquete comprado, sin sumar las cinco imágenes de prueba', async () => {
+    const store = {
+        ...activeStore,
+        suscripcion_snapshot: {
+            sistema_comercial: 'modular',
+            modelo_imagenes: 'contracted_packages',
+            imagenes_incluidas: 0,
+            capacidades: [{ id: 'imagenes_catalogo', cantidad: 20 }],
+            paquetes_imagenes: []
+        }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, premiumPlan), 'demo-store');
+    assert.equal(result.limiteImagenes, 20);
+});
+
+test('las ampliaciones posteriores se suman a la cuota comprada, no a una cuota gratuita', async () => {
+    const store = {
+        ...activeStore,
+        suscripcion_snapshot: {
+            modelo_imagenes: 'contracted_packages', imagenes_incluidas: 0,
+            capacidades: [{ id: 'imagenes_catalogo', cantidad: 20 }],
+            paquetes_imagenes: [{ cantidad: 5 }, { cantidad: 20 }]
+        }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, premiumPlan), 'demo-store');
+    assert.equal(result.limiteImagenes, 45);
+});
+
+test('la prueba gratuita recibe cinco imágenes solo antes de contratar', async () => {
+    const store = {
+        ...activeStore, plan: 'prueba',
+        suscripcion_snapshot: {
+            modelo_imagenes: 'trial_5_only', imagenes_incluidas: 5,
+            capacidades: [], paquetes_imagenes: []
+        }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, { ...premiumPlan, id: 'prueba', requiere_pago: false, precio: 0 }), 'demo-store');
+    assert.equal(result.limiteImagenes, 5);
+});
+
+test('los contratos del modelo anterior conservan su cuota histórica', async () => {
+    const store = {
+        ...activeStore,
+        suscripcion_snapshot: {
+            modelo_imagenes: 'base_5_mas_paquetes', imagenes_incluidas: 5,
+            capacidades: [{ id: 'imagenes_catalogo', cantidad: 20 }],
+            paquetes_imagenes: []
+        }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, premiumPlan), 'demo-store');
+    assert.equal(result.limiteImagenes, 25);
+});
+
+test('los contratos históricos sin modelo nuevo mantienen compatibilidad', async () => {
+    const result = await getStorePlanEntitlements(createSupabaseMock(activeStore, premiumPlan), 'demo-store');
+    assert.equal(result.limiteImagenes, null);
+});

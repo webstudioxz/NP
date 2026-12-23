@@ -1,5 +1,5 @@
 import { isExpiredSubscription } from '../utils/subscription.js';
-import { getPlanBasePrice } from './planCommercialConfig.js';
+import { getPlanBasePrice, getContractedImageLimit } from './planCommercialConfig.js';
 
 // Los permisos comerciales se leen exclusivamente del catálogo persistido.
 // Si el plan no existe, el acceso a funciones de pago se deniega (fail closed).
@@ -13,7 +13,8 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     paid: false,
     planId: null,
     features: { whatsapp_agent: false, pos: false },
-    capacidades: []
+    capacidades: [],
+    limiteImagenes: null
   };
   if (typeof storeId !== 'string' || !STORE_ID_RE.test(storeId)) return denied;
 
@@ -76,7 +77,7 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     ))
   ]));
 
-  return { exists: true, active, paid, planId: plan.id, features, capacidades: (Array.isArray(snapshot.capacidades) ? snapshot.capacidades : []).filter(item => item && typeof item === 'object').map(item => ({ ...item })) };
+  return { exists: true, active, paid, planId: plan.id, features, capacidades: (Array.isArray(snapshot.capacidades) ? snapshot.capacidades : []).filter(item => item && typeof item === 'object').map(item => ({ ...item })), limiteImagenes: getContractedImageLimit(snapshot) };
 }
 
 export async function hasStoreFeature(supabase, storeId, feature, ownerId = null) {

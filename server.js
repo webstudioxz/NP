@@ -154,9 +154,12 @@ function contarImagenesProducto(producto = {}) {
 
 async function validarCuotaImagenesTienda(storeId, ownerId, cambios = {}, productId = null) {
     const entitlements = await getStorePlanEntitlements(supabase, storeId, ownerId);
-    const capacity = (entitlements.capacidades || []).find(item => item.id === 'imagenes_catalogo');
-    // Compatibilidad: tiendas anteriores sin esta capacidad contratada mantienen su comportamiento actual.
-    if (!capacity || !Number.isSafeInteger(capacity.cantidad) || capacity.cantidad < 1) return { allowed: true, unlimitedLegacy: true };
+    const limiteImagenes = entitlements.limiteImagenes;
+    // Solo contratos históricos sin el nuevo identificador conservan la cuota ilimitada anterior.
+    if (limiteImagenes === null) return { allowed: true, unlimitedLegacy: true };
+    if (!Number.isSafeInteger(limiteImagenes) || limiteImagenes < 1) {
+        return { allowed: false, total: 0, limite: 0, error: 'La cuota de imágenes de esta suscripción no es válida. Contacta con Administración Central.' };
+    }
 
     const { data: products, error } = await supabase.from('products')
         .select('id,imagen,imagen_proveedor,imagenes_servicio').eq('tienda', storeId);
@@ -170,8 +173,8 @@ async function validarCuotaImagenesTienda(storeId, ownerId, cambios = {}, produc
     } else {
         total += contarImagenesProducto(cambios);
     }
-    return { allowed: total <= capacity.cantidad, total, limite: capacity.cantidad,
-        error: total > capacity.cantidad ? `Has alcanzado el límite de ${capacity.cantidad} imágenes contratadas para toda la tienda. Actualmente tienes ${total} imágenes. Amplía tu capacidad desde tu plan.` : null };
+    return { allowed: total <= limiteImagenes, total, limite: limiteImagenes,
+        error: total > limiteImagenes ? `Has alcanzado el límite de ${limiteImagenes} imágenes contratadas para toda la tienda. Actualmente tienes ${total} imágenes. Amplía tu capacidad desde tu plan.` : null };
 }
 
 function scopeStoreQuery(req, query) {
@@ -831,6 +834,7 @@ app.use(async (req, res, next) => {
     const ownerOrAdminOperations = /^\/api\/(?:mi-tienda|mis-productos|mis-pedidos|reservas)(?:\/|$)/.test(pathname);
     const ownerUpgradeRequest = req.method === 'POST' && pathname === '/api/solicitar-upgrade-plan';
     const ownerRenewalRequest = req.method === 'POST' && pathname === '/api/renovar-plan';
+    const ownerImagePackageRequest = req.method === 'POST' && pathname === '/api/paquetes-imagenes';
     const ownerRenewalReceiptUpload = req.method === 'POST' && /^\/api\/renovaciones\/[0-9]{1,12}\/comprobante$/.test(pathname);
     const pushOperations = (req.method === 'POST' && ['/api/push/subscribe', '/api/push/test'].includes(pathname)) ||
         (req.method === 'DELETE' && pathname === '/api/push/subscribe');
@@ -845,7 +849,7 @@ app.use(async (req, res, next) => {
     );
     const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
 
-    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || ownerRenewalRequest || ownerRenewalReceiptUpload || pushOperations || createStore || posOperations || adminOperation) return next();
+    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || ownerRenewalRequest || ownerImagePackageRequest || ownerRenewalReceiptUpload || pushOperations || createStore || posOperations || adminOperation) return next();
 
     const ip = getClientIp(req);
     await logSecurityEvent({
@@ -1315,6 +1319,9 @@ app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
             plan_id: planData.id,
             max_productos_base: maxProductos,
             max_productos: limiteProductosContratado,
+            modelo_imagenes: 'contracted_packages',
+            imagenes_incluidas: 0,
+            paquetes_imagenes: [],
             modalidad,
             complemento_ids: usaConfiguracionModular ? [] : [...complementoIds],
             modulos,
@@ -2547,6 +2554,9 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 plan_id: selectedPlan.id,
                 max_productos_base: Number(selectedPlan.max_productos),
                 max_productos: maxProd,
+                modelo_imagenes: 'trial_5_only',
+                imagenes_incluidas: 5,
+                paquetes_imagenes: [],
                 modalidad: tipo,
                 complemento_ids: usaConfiguracionModular ? [] : [...complementoIds],
                 modulos: checkout.modulos,
@@ -3476,6 +3486,69 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
     }
 });
 
+// Aprueba un paquete adicional sin ejecutar la renovación ni la activación de un plan.
+app.post('/api/admin/aprobar-paquete-imagenes/:id', async (req, res) => {
+    const paymentId = Number(req.params.id);
+    if (!Number.isSafeInteger(paymentId) || paymentId < 1) {
+        return res.status(400).json({ success: false, error: 'El ticket no es válido.' });
+    }
+
+    try {
+        const { data: payment, error: paymentError } = await supabase.from('pagos_planes')
+            .select('id,store_id,estado,comprobante_estado,configuracion_snapshot')
+            .eq('id', paymentId).maybeSingle();
+        if (paymentError) throw paymentError;
+        if (!payment || payment.configuracion_snapshot?.tipo_operacion !== 'paquete_imagenes' || !payment.store_id) {
+            return res.status(404).json({ success: false, error: 'No se encontró un ticket de paquete de imágenes vinculado a una tienda.' });
+        }
+        if (payment.estado !== 'pendiente') {
+            return res.status(409).json({ success: false, code: 'PAYMENT_NOT_PENDING', error: 'Este pago ya fue procesado o no está pendiente.' });
+        }
+        if (payment.comprobante_estado !== 'validado') {
+            return res.status(409).json({ success: false, code: 'PAYMENT_RECEIPT_NOT_VALIDATED', error: 'Debes validar el comprobante antes de aprobar el paquete.' });
+        }
+
+        await recordSentinelaStage({
+            stage: 'image_package_approval_requested', state: 'processing',
+            department: 'plans', paymentId, storeId: payment.store_id
+        });
+        const { data, error } = await supabase.rpc('approve_store_image_package', {
+            p_payment_id: paymentId,
+            p_store_id: payment.store_id
+        });
+        if (error) throw error;
+
+        const result = data && typeof data === 'object' ? data : {};
+        await recordSentinelaStage({
+            stage: 'image_package_approved', state: 'completed',
+            department: 'stores', paymentId, storeId: payment.store_id,
+            table: 'pagos_planes', operation: 'rpc', terminal: true
+        });
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, approval: result });
+    } catch (error) {
+        const message = String(error?.message || '');
+        const code = message.includes('PAYMENT_NOT_FOUND') ? 'PAYMENT_NOT_FOUND'
+            : message.includes('PAYMENT_NOT_PENDING') ? 'PAYMENT_NOT_PENDING'
+                : message.includes('PAYMENT_RECEIPT_NOT_VALIDATED') ? 'PAYMENT_RECEIPT_NOT_VALIDATED'
+                    : message.includes('PAYMENT_NOT_IMAGE_PACKAGE') ? 'PAYMENT_NOT_IMAGE_PACKAGE'
+                        : message.includes('IMAGE_PACKAGE_STORE_MISMATCH') ? 'IMAGE_PACKAGE_STORE_MISMATCH'
+                            : 'IMAGE_PACKAGE_APPROVAL_FAILED';
+        await recordSentinelaStage({
+            stage: 'image_package_approval_failed',
+            state: ['PAYMENT_NOT_PENDING', 'PAYMENT_NOT_IMAGE_PACKAGE', 'IMAGE_PACKAGE_STORE_MISMATCH'].includes(code) ? 'rejected' : 'failed',
+            department: 'plans', paymentId, errorCode: code, terminal: true
+        });
+        const status = code === 'PAYMENT_NOT_FOUND' ? 404
+            : ['PAYMENT_NOT_PENDING', 'PAYMENT_RECEIPT_NOT_VALIDATED', 'PAYMENT_NOT_IMAGE_PACKAGE', 'IMAGE_PACKAGE_STORE_MISMATCH'].includes(code) ? 409 : 500;
+        console.error('[admin:aprobar-paquete-imagenes] No se pudo completar la aprobación:', error?.code || code);
+        return res.status(status).json({
+            success: false, code,
+            error: status === 500 ? 'No se pudo completar la aprobación del paquete.' : 'El ticket no cumple las condiciones para aprobar este paquete.'
+        });
+    }
+});
+
 // Guarda los datos de pago del admin (tarjeta + WhatsApp) en la tabla config.
 // Estos datos aparecen automáticamente en el formulario de pago del plan (index.html).
 app.put('/api/superadmin/payment-methods', async (req, res) => {
@@ -3553,6 +3626,62 @@ app.get('/api/superadmin/planes', async (req, res) => {
     } catch (error) {
         console.error('[Planes] No se pudo cargar la administración:', error.code || 'PLAN_ADMIN_READ_FAILED');
         return res.status(500).json({ success: false, error: 'No se pudieron cargar los planes.' });
+    }
+});
+
+app.put('/api/superadmin/planes/:id/paquetes-imagenes', async (req, res) => {
+    const planId = String(req.params.id || '').trim();
+    const levels = req.body?.niveles;
+    const required = [5, 20, 40, 80, 100];
+    const expectedIds = ['imagenes_5', 'imagenes_20', 'imagenes_40', 'imagenes_80', 'imagenes_100'];
+    const expectedNames = [
+        'Paquete de 5 imágenes adicionales',
+        'Paquete de 20 imágenes adicionales',
+        'Paquete de 40 imágenes adicionales',
+        'Paquete de 80 imágenes adicionales',
+        'Paquete de 100 imágenes adicionales'
+    ];
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(planId) || !Array.isArray(levels) || levels.length !== 5) {
+        return res.status(400).json({ success: false, error: 'El plan o los cinco paquetes oficiales no son válidos.' });
+    }
+    const normalizedLevels = required.map((quantity, index) => {
+        const level = levels.find(item => item && item.cantidad === quantity);
+        if (!level || level.id !== expectedIds[index] || level.nombre !== expectedNames[index] ||
+            !Number.isFinite(level.precio) || level.precio <= 0 || level.precio > 100000000 ||
+            level.activo !== true) return null;
+        return {
+            id: expectedIds[index],
+            nombre: expectedNames[index],
+            cantidad: quantity,
+            precio: level.precio,
+            activo: true
+        };
+    });
+    if (normalizedLevels.some(level => !level) ||
+        new Set(levels.map(level => level?.cantidad)).size !== 5) {
+        return res.status(400).json({ success: false, error: 'Configura los paquetes de 5, 20, 40, 80 y 100 imágenes con precios positivos.' });
+    }
+
+    try {
+        const { data, error } = await supabase.rpc('publish_plan_image_packages', {
+            p_plan_id: planId,
+            p_levels: normalizedLevels
+        });
+        if (error) {
+            const message = String(error.message || '');
+            if (message.includes('PLAN_NOT_FOUND') || message.includes('PLAN_NOT_PUBLISHED')) {
+                return res.status(409).json({ success: false, error: 'El plan debe existir y estar publicado antes de publicar sus paquetes.' });
+            }
+            if (message.includes('IMAGE_CAPACITY_INVALID')) {
+                return res.status(409).json({ success: false, error: 'La configuración de capacidades del plan no es válida.' });
+            }
+            throw error;
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, publication: Array.isArray(data) ? data[0] : data });
+    } catch (error) {
+        console.error('[Planes] No se pudieron publicar los paquetes de imágenes:', error?.code || 'IMAGE_PACKAGE_PUBLICATION_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron publicar los paquetes de imágenes.' });
     }
 });
 
