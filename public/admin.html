@@ -1109,119 +1109,7 @@
         #view-sentinela .sentinel-map3d .sentinel-webgl-labels button{font-size:clamp(7px,.62vw,9px)!important;max-width:148px}
 
 
-        #view-sentinela.sentinel-reference{
-          position:fixed!important;inset:0!important;z-index:2500!important;
-          display:flex;flex-direction:column;width:100vw;height:100dvh;max-height:100dvh;
-          overflow:hidden!important;background:#F4F9FD!important;color:#0C2D48!important;
-        }
-        #view-sentinela .sentinel-app-grid{
-          display:grid;grid-template-columns:252px minmax(0,1fr);
-          flex:1 1 0;min-width:0;min-height:0;height:auto;overflow:hidden;
-        }
-        #view-sentinela .sentinel-reference-sidebar{
-          position:relative;min-width:0;min-height:0;height:100%;max-height:100%;
-          overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
-          -webkit-overflow-scrolling:touch;scrollbar-width:thin;
-          scrollbar-color:#A9C3D1 #EAF2F6;
-          padding:18px 13px 22px!important;
-          background:linear-gradient(180deg,#F8FBFD 0%,#EAF3F7 100%)!important;
-          border-right:1px solid #D5E3EA!important;color:#0C2D48;
-        }
-        #view-sentinela .sentinel-sidebar-title{border-bottom-color:#D7E5EC}
-        #view-sentinela .sentinel-sidebar-title>i{color:#0284C7}
-        #view-sentinela .sentinel-sidebar-title strong{color:#0C2D48}
-        #view-sentinela .sentinel-sidebar-title small{color:#607D8B}
-        #view-sentinela .sentinel-reference-nav{display:grid;gap:3px}
-        #view-sentinela .sentinel-nav-group{color:#527D91;padding:9px 8px 2px;font-size:.53rem}
-        #view-sentinela .sentinel-reference-nav>button{min-height:34px;padding:6px 9px;font-size:.69rem}
-        #view-sentinela .sentinel-reference-nav>button small{display:none!important}
-        #view-sentinela .sentinel-sidebar-store-list{max-height:150px;overflow-y:auto;overscroll-behavior:contain}
-        #view-sentinela .sentinel-reference-nav>button{
-          color:#294B60;border-color:transparent;background:transparent;
-        }
-        #view-sentinela .sentinel-reference-nav>button>i{color:#0284C7}
-        #view-sentinela .sentinel-reference-nav>button small{color:#688493}
-        #view-sentinela .sentinel-reference-nav>button>b{background:#D9F5EC;color:#087A5A}
-        #view-sentinela .sentinel-reference-nav>button:hover{
-          background:#E2F1F6;border-color:#C8E0E9;color:#0C2D48;
-        }
-        #view-sentinela .sentinel-reference-nav>button.active{
-          background:linear-gradient(100deg,#D9F1F7,#EAF6FA);
-          border-color:#A8D6E4;box-shadow:inset 3px 0 #0284C7;color:#0C2D48;
-        }
-        #view-sentinela .sentinel-sidebar-store-list button{color:#294B60}
-        #view-sentinela .sentinel-sidebar-store-list button:hover{background:#E2F1F6;color:#0C2D48}
-        #view-sentinela .sentinel-sidebar-store-list button small,
-        #view-sentinela .sentinel-sidebar-empty{color:#688493}
-        #view-sentinela .sentinel-sidebar-foot{border-top-color:#D7E5EC;color:#607D8B}
-        #view-sentinela .sentinel-menu-close{
-          border-color:#C8DDE6!important;background:#E4F1F6!important;color:#24566C!important;
-        }
-        #view-sentinela .sentinel-reference-main{
-          flex:1 1 auto;min-width:0;min-height:0;height:auto;max-height:none;
-          overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
-          -webkit-overflow-scrolling:touch;scrollbar-width:thin;
-          scrollbar-color:#8EADBE #EAF2F6;
-        }
-        body.centinela-active{overflow:hidden!important}
-        body.centinela-active #app.main-content{
-          position:fixed;inset:0;width:100vw;height:100dvh;min-height:0;
-          margin:0;padding:0;overflow:hidden!important;
-        }
-        @media(max-width:1000px){
-          #view-sentinela .sentinel-app-grid{grid-template-columns:220px minmax(0,1fr)}
-          #view-sentinela .sentinel-reference-nav{grid-template-columns:1fr}
-          #view-sentinela .sentinel-nav-group{grid-column:auto}
-          #view-sentinela .sentinel-sidebar-store-list{grid-template-columns:1fr}
-        }
-        @media(max-width:720px){
-          #view-sentinela .sentinel-reference-topbar{flex:0 0 auto;min-height:62px}
-          #view-sentinela .sentinel-app-grid{
-            display:flex;flex-direction:column;position:relative;
-            flex:1 1 0;height:auto;min-height:0;overflow:hidden;
-          }
-          #view-sentinela .sentinel-reference-sidebar{
-            position:fixed!important;z-index:2601!important;
-            inset:62px auto 0 0!important;width:min(320px,88vw)!important;
-            height:auto!important;max-height:none!important;
-            overflow-x:hidden!important;overflow-y:auto!important;
-            padding:14px 12px 22px!important;
-            transform:translateX(-105%);transition:transform .22s ease;
-            border-right:1px solid #D5E3EA!important;
-            box-shadow:18px 0 45px rgba(17,54,72,.22);
-          }
-          #view-sentinela.sentinel-menu-open .sentinel-reference-sidebar,
-          #view-sentinela .sentinel-reference-sidebar.is-open{transform:translateX(0)}
-          #view-sentinela.sentinel-menu-open:after{
-            content:"";position:fixed;inset:62px 0 0;z-index:2600;
-            background:rgba(20,48,64,.28);pointer-events:none;
-          }
-          #view-sentinela .sentinel-reference-main{
-            display:block;flex:1 1 0;width:100%;height:auto!important;
-            min-height:0;max-height:none;overflow-x:hidden!important;
-            overflow-y:auto!important;padding:8px 10px 24px!important;
-          }
-          #view-sentinela .sentinel-brain-module{min-height:0!important}
-          #view-sentinela .sentinel-map3d{
-             height:clamp(300px,42dvh,420px)!important;min-height:280px!important;
-             width:100%;max-width:100%;
-           }
-           #view-sentinela #sentinelNeuralCanvas{display:block;width:100%!important;height:100%!important;max-width:100%;}
-           #view-sentinela .sentinel-brain-module{width:100%;min-width:0;min-height:0!important;}
-           #view-sentinela .sentinel-reference-topbar{width:100%;min-width:0;flex-wrap:wrap;gap:8px;padding:10px 12px;}
-           #view-sentinela .sentinel-brand{flex:1 1 auto;min-width:0;}
-           #view-sentinela .sentinel-header-actions{flex:0 0 auto;}
-           #view-sentinela .sentinel-brain-caption{font-size:.58rem;letter-spacing:.04em;}
-           #view-sentinela .sentinel-subsystem-map{max-width:100%;overflow-x:auto;}
-           #view-sentinela .sentinel-neural-graph{min-width:0;width:100%;}
-          #view-sentinela .sentinel-map3d .sentinel-webgl-labels button{
-            max-width:100px!important;padding:4px 5px!important;font-size:7px!important;
-          }
-          #view-sentinela .sentinel-menu-close{display:flex}
-        }
-        @media(prefers-reduced-motion:reduce){
-          #view-sentinela .sentinel-reference-sidebar{transition:none}
-        }
+        /* Se eliminó el override claro duplicado: la composición ZIOM SERVER oscura definida arriba es la fuente canónica. */
 
         /* Editor comercial de planes: estructura amplia, secciones claras y navegación adaptable. */
         #planModal .plan-editor-dialog{max-width:1180px;width:calc(100% - 28px);margin:14px auto}
@@ -1727,10 +1615,132 @@ body {
 }
 </style>
 
+<style id="ziom-server-admin-reference">
+/* ZIOM SERVER: identidad del marco y dashboard */
+.ziom-admin-brand{min-height:82px}.ziom-admin-brand .brand-icon{width:48px;height:48px;flex:0 0 48px;border:1px solid rgba(52,211,255,.5);border-radius:14px;color:#75E6FF;background:linear-gradient(145deg,#0D3450,#09233A);font-size:1.35rem;box-shadow:0 0 24px rgba(39,200,242,.16)}
+.ziom-admin-brand span{display:grid;gap:4px;min-width:0}.ziom-admin-brand span strong{font-size:1.03rem;letter-spacing:.04em;color:#F4FAFF}.ziom-admin-brand span small{font-size:.52rem;letter-spacing:.13em;color:#7FA8C1;font-weight:800}
+.sidebar{width:302px;padding:22px 16px 18px;background:linear-gradient(180deg,#061329 0%,#081B36 55%,#061326 100%);border-right:1px solid #17385A;box-shadow:12px 0 34px rgba(0,8,18,.24)}
+.sidebar-brand{margin-bottom:10px;padding:8px 9px 18px}.sidebar-section-label{color:#6495B6;font-size:.58rem;letter-spacing:.15em}.nav-item{min-height:41px;border-radius:9px;color:#B9CCDE}.nav-item .icon{color:#80B9D6}.nav-item:hover{background:rgba(39,200,242,.09);border-color:rgba(39,200,242,.15)}.nav-item.active{background:linear-gradient(100deg,#176BA0,#12466F);border-color:rgba(69,207,244,.22);box-shadow:inset 3px 0 #35D2F5,0 7px 18px rgba(0,8,18,.2)}
+.main-content{margin-left:302px;width:calc(100% - 302px);padding:22px clamp(18px,2.4vw,38px) 40px;background:radial-gradient(ellipse at 55% 0%,rgba(16,71,112,.25),transparent 48%),#041326}
+.central-topbar{min-height:76px;margin-bottom:26px;padding:13px 18px;background:linear-gradient(110deg,#081B31,#0B2742);border:1px solid #1A405A;border-radius:12px;box-shadow:0 10px 28px rgba(0,8,18,.18)}
+.central-topbar-kicker{color:#55C7E9}.central-topbar-context strong,.view-header h1{color:#F0F8FF}.central-topbar-description,.view-header .subtitle{color:#91AEC1}.central-access-label{border-color:#20516D;background:#0A3048;color:#B9DCEB}.central-access-label i{color:#39D2F5}
+.ziom-dashboard{display:grid;gap:18px;min-width:0;color:#EAF5FF}.ziom-dashboard-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:2px 0 1px}.ziom-dashboard-heading h1{margin:4px 0 3px;color:#F1F8FF;font:800 clamp(1.45rem,2vw,1.9rem) 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.045em}.ziom-dashboard-heading p{margin:0;color:#8FAFC4;font-size:.78rem}.ziom-eyebrow{display:flex;align-items:center;gap:8px;color:#55C9E8;font-size:.59rem;font-weight:850;letter-spacing:.15em}.ziom-environment{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #15516A;border-radius:8px;background:#08243A;color:#83DDF1;font-size:.65rem;font-weight:800;white-space:nowrap}
+.ziom-kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.ziom-kpi{position:relative;display:flex;align-items:center;gap:14px;min-width:0;min-height:112px;padding:17px 18px;overflow:hidden;border:1px solid #194766;border-radius:13px;background:linear-gradient(145deg,#0C2942,#081B30);box-shadow:inset 0 0 25px rgba(24,125,174,.045)}.ziom-kpi-green{border-color:#15564F}.ziom-kpi-amber{border-color:#66502C}.ziom-kpi-icon{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:1px solid #1B6590;border-radius:12px;background:#0B3A59;color:#52D5F5;font-size:1.2rem}.ziom-kpi-green .ziom-kpi-icon{border-color:#167C6B;background:#073A39;color:#4CE4BC}.ziom-kpi-amber .ziom-kpi-icon{border-color:#80602C;background:#3B2D19;color:#FFC66B}.ziom-kpi>div{display:grid;gap:2px;min-width:0}.ziom-kpi small{color:#9AB7C9;font-size:.67rem;font-weight:700}.ziom-kpi strong{color:#F3FAFF;font:800 1.8rem/1.2 'Plus Jakarta Sans',Inter,sans-serif}.ziom-kpi>div>span{color:#779BB2;font-size:.58rem;line-height:1.4}.ziom-kpi-watermark{position:absolute;right:13px;bottom:8px;color:rgba(74,176,218,.1);font-size:3.5rem}
+.ziom-command-layout{display:grid;grid-template-columns:minmax(220px,.78fr) minmax(420px,1.55fr) minmax(220px,.78fr);gap:13px;align-items:stretch}.ziom-command-panel{min-width:0;border:1px solid #173D58;border-radius:13px;background:linear-gradient(155deg,#091F35,#07182B);box-shadow:0 8px 24px rgba(0,8,18,.14)}.ziom-quick-panel,.ziom-health-panel{padding:15px 14px}.ziom-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}.ziom-panel-heading>div>span{color:#4FAACB;font-size:.54rem;font-weight:850;letter-spacing:.14em}.ziom-panel-heading h2{margin:3px 0 0;color:#E8F5FF;font:750 .92rem 'Plus Jakarta Sans',Inter,sans-serif}.ziom-panel-heading>i{color:#4DBDDF;font-size:1.05rem}
+.ziom-quick-link{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:11px 7px;border:0;border-bottom:1px solid rgba(100,158,190,.12);background:transparent;color:#57C9EB;text-align:left}.ziom-quick-link>i:first-child{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border:1px solid #1A4F6D;border-radius:8px;background:#0B2A43}.ziom-quick-link>span{display:grid;gap:2px;min-width:0;flex:1}.ziom-quick-link b{color:#DCECF6;font-size:.67rem}.ziom-quick-link small{color:#7F9FB4;font-size:.56rem;line-height:1.35}.ziom-quick-link>i:last-child{color:#648BA5;font-size:.62rem}.ziom-quick-link:hover{background:rgba(39,200,242,.07)}.ziom-panel-foot{display:flex;gap:7px;margin-top:12px;color:#7798AD;font-size:.55rem;line-height:1.45}.ziom-panel-foot i{color:#4DC9E9}
+.ziom-network-panel{padding:15px 16px 11px;overflow:hidden}.ziom-network-tag{padding:5px 8px;border:1px solid #1A4A69;border-radius:6px;color:#74CDE8;font-size:.52rem;font-weight:850;letter-spacing:.08em}.ziom-network-map{position:relative;height:292px;max-width:640px;margin:0 auto}.ziom-network-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ziom-network-lines path,.ziom-network-lines circle{fill:none;stroke:#1D6790;stroke-width:1.2;stroke-dasharray:5 6;opacity:.65}.ziom-network-lines circle{stroke:#1B5276;stroke-dasharray:2 7;opacity:.5}
+.ziom-network-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-content:center;justify-items:center;width:112px;height:112px;border:1px solid #21BCEB;border-radius:50%;background:radial-gradient(circle,#10466A 0%,#092943 64%,#071B30 100%);box-shadow:0 0 0 9px rgba(24,157,207,.07),0 0 34px rgba(25,183,230,.24),inset 0 0 25px rgba(32,188,235,.12)}.ziom-network-core i{color:#6DE4FF;font-size:1.55rem;margin-bottom:3px;text-shadow:0 0 15px #16BDEB}.ziom-network-core strong{color:#F4FBFF;font-size:.82rem;letter-spacing:.14em}.ziom-network-core small{color:#7CB8D1;font-size:.46rem;letter-spacing:.16em}
+.ziom-network-node{position:absolute;display:grid;justify-items:center;gap:2px;width:105px;min-height:68px;padding:8px 5px;border:1px solid #1A5B7E;border-radius:10px;background:linear-gradient(145deg,#0D2E49,#081C30);color:#4CCBF0;box-shadow:0 5px 18px rgba(0,0,0,.18);transition:transform .18s,border-color .18s,background .18s}.ziom-network-node i{font-size:1rem}.ziom-network-node b{color:#E3F4FC;font-size:.62rem}.ziom-network-node small{color:#82A9BF;font-size:.51rem}.ziom-network-node:hover{transform:translateY(-3px);border-color:#44D5F5;background:#103B59}.node-store{left:5%;top:4%}.node-orders{left:calc(50% - 52px);top:0}.node-plans{right:5%;top:4%}.node-security{left:5%;bottom:4%}.node-payments{left:calc(50% - 52px);bottom:0}.node-sentinel{right:5%;bottom:4%;border-color:#176D69;color:#4BE2BE}.ziom-network-caption{display:flex;justify-content:space-between;gap:10px;padding-top:9px;border-top:1px solid rgba(100,158,190,.13);color:#789BB0;font-size:.53rem}.ziom-network-caption span:first-child{display:flex;align-items:center;gap:6px}.ziom-network-caption i{width:6px;height:6px;border-radius:50%;background:#38C9EB;box-shadow:0 0 8px #38C9EB}
+.ziom-state-row{display:flex;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid rgba(100,158,190,.13)}.ziom-state-icon{display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;border-radius:8px}.state-paused{background:#3A2D19;color:#F4B95D}.state-expired{background:#3B202A;color:#F28B9B}.ziom-state-row>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}.ziom-state-row b{color:#DCECF6;font-size:.67rem}.ziom-state-row small{color:#7899AE;font-size:.54rem}.ziom-state-row>strong{color:#F4FAFF;font-size:1.1rem}.ziom-health-note{display:flex;gap:8px;margin:14px 0;color:#809EB2;font-size:.56rem;line-height:1.5}.ziom-health-note i{color:#55C7E9;margin-top:2px}.ziom-outline-action{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 10px;border:1px solid #1B607B;border-radius:7px;background:#092940;color:#7ADCF2;font-size:.62rem;font-weight:800}.ziom-outline-action:hover{background:#0D3854}
+.ziom-recent-panel{padding:15px 16px 4px}.ziom-text-action{border:0;background:transparent;color:#61CDEB;font-size:.62rem;font-weight:800}.ziom-recent-table{color:#D6E9F4}.ziom-recent-table th{background:#0B2940!important;color:#85AFC5!important;border-color:#1B4059!important}.ziom-recent-table td{background:transparent;color:#C9DFEC;border-color:#17384F}.ziom-recent-table tr:hover td{background:#0D2A43!important}.ziom-recent-table .text-muted{color:#86A5B8!important}
+@media(max-width:1350px){.ziom-command-layout{grid-template-columns:minmax(205px,.72fr) minmax(380px,1.5fr)}.ziom-health-panel{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:16px}.ziom-health-panel .ziom-panel-heading,.ziom-health-panel .ziom-health-note,.ziom-health-panel .ziom-outline-action{grid-column:1/-1}.ziom-health-panel .ziom-state-row{align-self:start}}
+@media(max-width:991px){.sidebar{width:min(302px,88vw)}.main-content{margin-left:0;width:100%}.ziom-command-layout{grid-template-columns:1fr 1fr}.ziom-network-panel{grid-column:1/-1;grid-row:1}.ziom-health-panel{grid-column:auto;display:block}.ziom-health-panel .ziom-panel-heading,.ziom-health-panel .ziom-health-note,.ziom-health-panel .ziom-outline-action{grid-column:auto}}
+@media(max-width:700px){.ziom-dashboard{gap:13px}.ziom-dashboard-heading{align-items:flex-start;flex-direction:column}.ziom-environment{align-self:flex-start}.ziom-kpi-grid{grid-template-columns:1fr}.ziom-kpi{min-height:88px}.ziom-command-layout{grid-template-columns:1fr}.ziom-network-panel{grid-column:auto;grid-row:auto}.ziom-network-map{height:270px}.ziom-quick-panel,.ziom-health-panel{padding:13px}.ziom-network-node{width:88px;min-height:64px}.node-store,.node-security{left:0}.node-plans,.node-sentinel{right:0}.ziom-network-core{width:96px;height:96px}.ziom-network-caption{flex-wrap:wrap}.ziom-recent-panel{padding:12px}.ziom-recent-table{min-width:650px}}
+@media(prefers-reduced-motion:reduce){.ziom-network-node,.ziom-quick-link{transition:none}}
+/* Modales administrativos ZIOM SERVER; se conserva intacto el configurador comercial planModal y el detalle de amenaza */
+.modal:not(#planModal):not(#sentinelThreatModal) .modal-content{overflow:hidden;border:1px solid #24506B;border-radius:15px;background:#081D32;color:#DCEBF5;box-shadow:0 28px 80px rgba(0,0,0,.48)}
+.modal:not(#planModal):not(#sentinelThreatModal) .modal-header{padding:19px 23px;border-bottom:1px solid #1B405A;background:linear-gradient(110deg,#0B2944,#0E3653);color:#F2FAFF}
+.modal:not(#planModal):not(#sentinelThreatModal) .modal-header h5,.modal:not(#planModal):not(#sentinelThreatModal) .modal-header .modal-title{color:#F2FAFF;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800}
+.modal:not(#planModal):not(#sentinelThreatModal) .modal-header .btn-close{filter:invert(1);opacity:.8}
+.modal:not(#planModal):not(#sentinelThreatModal) .modal-body{padding:22px;background:#081B2E;color:#C9DCE8}
+.modal:not(#planModal):not(#sentinelThreatModal) .modal-footer{padding:15px 22px;border-top:1px solid #1B405A;background:#091F34}
+.modal:not(#planModal):not(#sentinelThreatModal) .form-section{border-color:#1B405A;background:#0A243A;border-radius:12px}
+.modal:not(#planModal):not(#sentinelThreatModal) .form-section-title{color:#67D3EF;border-color:#1B405A}
+.modal:not(#planModal):not(#sentinelThreatModal) .form-label{color:#BBD1DF}
+.modal:not(#planModal):not(#sentinelThreatModal) .form-control,.modal:not(#planModal):not(#sentinelThreatModal) .form-select{border-color:#28506B;background:#071B2E;color:#E5F2FA}
+.modal:not(#planModal):not(#sentinelThreatModal) .form-control:focus,.modal:not(#planModal):not(#sentinelThreatModal) .form-select:focus{border-color:#35BFE8;background:#09243A;color:#F2FAFF;box-shadow:0 0 0 3px rgba(53,191,232,.13)}
+.modal:not(#planModal):not(#sentinelThreatModal) .form-control::placeholder{color:#7696AA}
+.modal:not(#planModal):not(#sentinelThreatModal) .form-text,.modal:not(#planModal):not(#sentinelThreatModal) .text-muted{color:#8AA9BC!important}
+.modal:not(#planModal):not(#sentinelThreatModal) .modal-info-banner{border:1px solid #28506B;background:#0B2B45;color:#CDE4F0}
+.modal:not(#planModal):not(#sentinelThreatModal) .form-check-label{color:#C9DCE8}
+#crearTiendaModal .modal-content,#editarTiendaModal .modal-content{border-color:#24506B;border-radius:15px;background:#081D32}
+#crearTiendaModal .modal-header,#editarTiendaModal .modal-header{background:linear-gradient(110deg,#0B2944,#0E3653)}
+#crearTiendaModal .modal-header h5,#editarTiendaModal .modal-header h5{color:#F2FAFF}
+#crearTiendaModal .modal-body,#editarTiendaModal .modal-body{background:#081B2E;color:#C9DCE8}
+#crearTiendaModal .form-section,#editarTiendaModal .form-section{border-color:#1B405A;background:#0A243A}
+#crearTiendaModal .form-section-title,#editarTiendaModal .form-section-title{color:#67D3EF;border-color:#1B405A}
+#crearTiendaModal .form-label,#editarTiendaModal .form-label{color:#BBD1DF}
+#crearTiendaModal .form-control,#crearTiendaModal .form-select,#editarTiendaModal .form-control,#editarTiendaModal .form-select{border-color:#28506B;background:#071B2E;color:#E5F2FA}
+#crearTiendaModal .modal-footer,#editarTiendaModal .modal-footer{border-color:#1B405A;background:#091F34}
+#crearTiendaModal .form-check-input:checked{background-color:#1598C4;border-color:#1598C4}
+/* Navegación interna unificada: pestañas, submenús y estados activos */
+.main-content .nav-tabs{gap:5px;border-bottom:1px solid #1B405A}
+.main-content .nav-tabs .nav-link{margin-bottom:-1px;padding:10px 13px;border:1px solid transparent;border-radius:8px 8px 0 0;background:transparent;color:#91AEC1;font-size:.78rem;font-weight:700;transition:background .16s,border-color .16s,color .16s}
+.main-content .nav-tabs .nav-link:hover{border-color:#1B405A #1B405A #1B405A;background:#0B2940;color:#DDF4FF}
+.main-content .nav-tabs .nav-link.active,.main-content .nav-tabs .nav-item.show .nav-link{border-color:#1B405A #1B405A #081B2E;background:#0B2940;color:#65D8F3;box-shadow:inset 0 2px #35C8EF}
+.main-content .nav-pills{gap:6px}
+.main-content .nav-pills .nav-link{border:1px solid transparent;border-radius:8px;color:#91AEC1;font-size:.76rem;font-weight:700}
+.main-content .nav-pills .nav-link:hover{border-color:#1B405A;background:#0B2940;color:#E6F6FF}
+.main-content .nav-pills .nav-link.active,.main-content .nav-pills .show>.nav-link{border-color:#20516D;background:#0C3A58;color:#75DDF5;box-shadow:inset 3px 0 #35C8EF}
+.main-content .tab-content{color:#C9DCE8}
+.main-content .tab-content>.tab-pane{min-width:0}
+.main-content .nav-tabs .nav-link:focus-visible,.main-content .nav-pills .nav-link:focus-visible,.sidebar .nav-item:focus-visible{outline:2px solid #42CFF0;outline-offset:2px;box-shadow:0 0 0 4px rgba(53,191,232,.13)}
+@media(max-width:575px){.main-content .nav-tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}.main-content .nav-tabs .nav-link{flex:0 0 auto;white-space:nowrap;padding:9px 11px}.main-content .nav-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.main-content .nav-pills .nav-link{flex:0 0 auto;white-space:nowrap}}
+/* Componentes compartidos: identidad ZIOM SERVER en todas las secciones */
+.main-content .view-header{padding:0 1px 14px;border-bottom:1px solid #17364F}
+.main-content .view-header h1{color:#F0F8FF;font-family:'Plus Jakarta Sans',Inter,sans-serif}
+.main-content .view-header h1 i{color:#45C9EC}
+.main-content .view-header .subtitle{color:#8EAFC3}
+.main-content .card,.main-content .stat-card,.main-content .sentinel-module{background:linear-gradient(150deg,#0A2239,#07182B);border:1px solid #173D58;border-radius:12px;color:#DCEBF5;box-shadow:0 8px 24px rgba(0,7,17,.16)}
+.main-content .card:hover,.main-content .stat-card:hover{box-shadow:0 12px 28px rgba(0,7,17,.25)}
+.main-content .card-header{background:rgba(8,35,57,.72);border-bottom:1px solid #1A405A;color:#E7F4FC}
+.main-content .card-body{color:#C9DCE8}
+.main-content .stat-card{border-left:3px solid #27BCE8}
+.main-content .stat-card .stat-value{color:#F3FAFF}
+.main-content .stat-card .stat-label{color:#91AEC1}
+.main-content .stat-card .stat-icon{background:#0B3A59;color:#5BD8F4}
+.main-content .table{--bs-table-bg:transparent;--bs-table-color:#C9DCE8;--bs-table-border-color:#17384F;--bs-table-hover-bg:#0D2A43;--bs-table-hover-color:#F3FAFF;color:#C9DCE8}
+.main-content .table th{background:#0B2940;color:#85AFC5;border-bottom:1px solid #1B4059}
+.main-content .table td{background:transparent;color:#C9DCE8;border-bottom-color:#17384F}
+.main-content .table tr:hover td{background:#0D2A43}
+.main-content .table .text-muted{color:#86A5B8!important}
+.main-content .filter-bar{padding:11px;background:#081E32;border:1px solid #173D58;border-radius:10px}
+.main-content .filter-bar .search-wrap input,.main-content .filter-bar select,.main-content .form-control,.main-content .form-select{color:#E5F2FA;background:#071B2E;border:1px solid #28506B}
+.main-content .filter-bar .search-wrap input::placeholder,.main-content .form-control::placeholder{color:#7696AA}
+.main-content .filter-bar .search-wrap i{color:#6F9AB4}
+.main-content .form-label{color:#BBD1DF}
+.main-content .form-control:focus,.main-content .form-select:focus,.main-content .filter-bar .search-wrap input:focus,.main-content .filter-bar select:focus{color:#F2FAFF;background:#09243A;border-color:#35BFE8;box-shadow:0 0 0 3px rgba(53,191,232,.13)}
+.main-content .form-select option{color:#E5F2FA;background:#071B2E}
+.main-content .btn-primary{background:linear-gradient(110deg,#087FAE,#12608F);border:1px solid #258CB4;color:#F4FBFF}
+.main-content .btn-primary:hover{background:linear-gradient(110deg,#0997C8,#1677A8);box-shadow:0 5px 18px rgba(0,160,210,.2)}
+.main-content .btn-outline-primary{color:#68D6F1;border-color:#267A9D}
+.main-content .btn-outline-primary:hover{color:#fff;background:#0B4565;border-color:#39BFE7}
+.main-content .btn-icon{color:#BBD7E6;background:#0A2941;border-color:#1D4B68}
+.main-content .btn-icon:hover,.main-content .btn-icon.show{color:#fff;background:#105078;border-color:#2CAED4}
+.main-content .dropdown-menu,.main-content .admin-dropdown{background:#0A2035;border:1px solid #21445D;box-shadow:0 18px 42px rgba(0,0,0,.35)}
+.main-content .admin-dropdown .dropdown-header{color:#78A3BC}
+.main-content .admin-dropdown .dropdown-item{color:#D5E8F2}
+.main-content .admin-dropdown .dropdown-item:hover,.main-content .admin-dropdown .dropdown-item:focus{background:#103B57;color:#F5FBFF}
+.main-content .admin-dropdown .dropdown-divider{border-color:#1D4058}
+.main-content .pagination .page-link{color:#83D9F0;background:#09243A;border-color:#1C4965}
+.main-content .pagination .active .page-link{color:#fff;background:#11658D;border-color:#2CAED4}
+@media(max-width:767px){
+ .main-content .table tbody tr{background:#0A2239;border:1px solid #173D58;box-shadow:none}
+ .main-content .table tbody td{color:#C9DCE8}
+ .main-content .table tbody td::before{color:#83A8BE}
+ .main-content .table tbody td[data-label="Tienda"],.main-content .table tbody td[data-label="Acciones"]{border-color:#1A405A}
+}
+
+        /* Menú móvil accesible: fondo, estado y cierre sin duplicar la navegación */
+        .sidebar-backdrop { display:none; }
+        @media (max-width:991px) {
+          .sidebar-backdrop:not([hidden]) {
+            display:block;position:fixed;inset:0;z-index:990;width:100%;height:100%;
+            padding:0;border:0;border-radius:0;background:rgba(3,16,27,.58);
+            backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+          }
+          .sidebar { z-index:1000; }
+          .mobile-menu-btn { z-index:1101; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+          .sidebar-backdrop { transition:none!important; }
+        }
+</style>
 </head>
 <body>
 
-<button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+<button class="mobile-menu-btn" type="button" aria-label="Abrir menú de navegación" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+<button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Cerrar menú de navegación" hidden onclick="setSidebarOpen(false)"></button>
 
 <div id="loginScreen" style="display:flex;" aria-label="Acceso seguro a ZIOM-SERVER">
     <header class="ziom-login-header">
@@ -1799,9 +1809,9 @@ body {
 </div>
 
 <div class="sidebar" id="sidebar">
-    <a href="/admin" class="sidebar-brand">
-        <div class="brand-icon"><i class="fas fa-crown"></i></div>
-        <span>Super Admin</span>
+    <a href="/admin" class="sidebar-brand ziom-admin-brand">
+        <div class="brand-icon"><i class="fas fa-brain"></i></div>
+        <span><strong>ZIOM SERVER</strong><small>NP · ADMINISTRACIÓN CENTRAL</small></span>
     </a>
     <div class="sidebar-section-label">Resumen ejecutivo</div>
     <button class="nav-item active" data-section="dashboard" onclick="showSection('dashboard')"><span class="icon"><i class="fas fa-chart-pie"></i></span> Dashboard</button>
@@ -1847,31 +1857,53 @@ body {
         </div>
     </header>
 
-    <!-- DASHBOARD -->
-    <div id="view-dashboard">
-        <div class="view-header">
-            <div>
-                <h1><i class="fas fa-chart-pie"></i> Dashboard</h1>
-                <div class="subtitle">Resumen general del ecosistema</div>
-            </div>
+    <!-- DASHBOARD · CENTRO DE MANDO ZIOM SERVER -->
+    <section id="view-dashboard" class="ziom-dashboard">
+        <div class="ziom-dashboard-heading">
+            <div><span class="ziom-eyebrow"><i class="fas fa-circle-nodes"></i> ZIOM SERVER / CONTROL CENTRAL</span><h1>Centro de mando</h1><p>Supervisión y gestión del ecosistema NP desde un único panel.</p></div>
+            <span class="ziom-environment"><i class="fas fa-shield-halved"></i> Consola protegida</span>
         </div>
-        <div class="stat-grid">
-            <div class="stat-card"><div class="stat-icon"><i class="fas fa-store"></i></div><div><div class="stat-value" id="dashTiendas">0</div><div class="stat-label">Tiendas</div></div></div>
-            <div class="stat-card green"><div class="stat-icon"><i class="fas fa-check-circle"></i></div><div><div class="stat-value" id="dashActivas">0</div><div class="stat-label">Activas</div></div></div>
-            <div class="stat-card orange"><div class="stat-icon"><i class="fas fa-pause-circle"></i></div><div><div class="stat-value" id="dashPausadas">0</div><div class="stat-label">Pausadas</div></div></div>
-            <div class="stat-card red"><div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div><div><div class="stat-value" id="dashVencidas">0</div><div class="stat-label">Vencidas</div></div></div>
-            <div class="stat-card blue"><div class="stat-icon"><i class="fas fa-hourglass-half"></i></div><div><div class="stat-value" id="dashPendientes">0</div><div class="stat-label">Pendientes Liberación</div></div></div>
+        <div class="ziom-kpi-grid" aria-label="Indicadores principales">
+            <article class="ziom-kpi ziom-kpi-blue"><span class="ziom-kpi-icon"><i class="fas fa-store"></i></span><div><small>Tiendas registradas</small><strong id="dashTiendas">0</strong><span>Inventario global</span></div><i class="ziom-kpi-watermark fas fa-layer-group" aria-hidden="true"></i></article>
+            <article class="ziom-kpi ziom-kpi-green"><span class="ziom-kpi-icon"><i class="fas fa-circle-check"></i></span><div><small>Tiendas activas</small><strong id="dashActivas">0</strong><span>Estado registrado en NP</span></div><i class="ziom-kpi-watermark fas fa-chart-line" aria-hidden="true"></i></article>
+            <article class="ziom-kpi ziom-kpi-amber"><span class="ziom-kpi-icon"><i class="fas fa-hourglass-half"></i></span><div><small>Pendientes de liberación</small><strong id="dashPendientes">0</strong><span>Requieren revisión administrativa</span></div><i class="ziom-kpi-watermark fas fa-clock" aria-hidden="true"></i></article>
         </div>
-        <div class="card">
-            <div class="card-header"><span><i class="fas fa-clock me-2" style="color:var(--primary);"></i> Tiendas recientes</span></div>
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead><tr><th>Tienda</th><th>Dueño</th><th>Plan</th><th>Vence</th><th>Estado</th></tr></thead>
-                    <tbody id="dashRecentTiendas"></tbody>
-                </table>
-            </div>
+        <div class="ziom-command-layout">
+            <aside class="ziom-command-panel ziom-quick-panel">
+                <div class="ziom-panel-heading"><div><span>OPERACIONES</span><h2>Acceso rápido</h2></div><i class="fas fa-bolt"></i></div>
+                <button type="button" class="ziom-quick-link" onclick="showSection('tiendas')"><i class="fas fa-store"></i><span><b>Gestión de tiendas</b><small>Administrar negocios y cuentas</small></span><i class="fas fa-arrow-up-right-from-square"></i></button>
+                <button type="button" class="ziom-quick-link" onclick="showSection('solicitudes')"><i class="fas fa-inbox"></i><span><b>Solicitudes</b><small>Revisar solicitudes pendientes</small></span><i class="fas fa-arrow-up-right-from-square"></i></button>
+                <button type="button" class="ziom-quick-link" onclick="showSection('pagos')"><i class="fas fa-money-bill-transfer"></i><span><b>Pagos</b><small>Validar operaciones recibidas</small></span><i class="fas fa-arrow-up-right-from-square"></i></button>
+                <button type="button" class="ziom-quick-link" onclick="showSection('planes')"><i class="fas fa-crown"></i><span><b>Planes y servicios</b><small>Configurar oferta comercial</small></span><i class="fas fa-arrow-up-right-from-square"></i></button>
+                <div class="ziom-panel-foot"><i class="fas fa-lock"></i> Acciones sujetas a permisos administrativos.</div>
+            </aside>
+            <section class="ziom-command-panel ziom-network-panel" aria-label="Mapa de módulos de NP">
+                <div class="ziom-panel-heading"><div><span>ARQUITECTURA NP</span><h2>Ecosistema conectado</h2></div><span class="ziom-network-tag">MÓDULOS</span></div>
+                <div class="ziom-network-map">
+                    <svg class="ziom-network-lines" viewBox="0 0 600 340" preserveAspectRatio="none" aria-hidden="true"><path d="M300 170 L105 75 M300 170 L300 52 M300 170 L495 75 M300 170 L105 265 M300 170 L300 290 M300 170 L495 265"/><circle cx="300" cy="170" r="112"/><circle cx="300" cy="170" r="145"/></svg>
+                    <button type="button" class="ziom-network-node node-store" onclick="showSection('tiendas')"><i class="fas fa-store"></i><b>Tiendas</b><small>Negocios</small></button>
+                    <button type="button" class="ziom-network-node node-orders" onclick="showSection('pedidos')"><i class="fas fa-receipt"></i><b>Pedidos</b><small>Operaciones</small></button>
+                    <button type="button" class="ziom-network-node node-plans" onclick="showSection('planes')"><i class="fas fa-crown"></i><b>Planes</b><small>Comercial</small></button>
+                    <button type="button" class="ziom-network-node node-security" onclick="showSection('seguridad')"><i class="fas fa-shield-halved"></i><b>Seguridad</b><small>Protección</small></button>
+                    <button type="button" class="ziom-network-node node-payments" onclick="showSection('pagos')"><i class="fas fa-credit-card"></i><b>Pagos</b><small>Finanzas</small></button>
+                    <button type="button" class="ziom-network-node node-sentinel" onclick="showSection('sentinela')"><i class="fas fa-satellite-dish"></i><b>CENTINELA</b><small>Observabilidad</small></button>
+                    <div class="ziom-network-core"><i class="fas fa-brain"></i><strong>ZIOM</strong><small>NP CENTRAL</small></div>
+                </div>
+                <div class="ziom-network-caption"><span><i></i> Módulos administrativos</span><span>Selecciona un nodo para abrir su sección</span></div>
+            </section>
+            <aside class="ziom-command-panel ziom-health-panel">
+                <div class="ziom-panel-heading"><div><span>SEGUIMIENTO</span><h2>Estados de tiendas</h2></div><i class="fas fa-chart-pie"></i></div>
+                <div class="ziom-state-row"><span class="ziom-state-icon state-paused"><i class="fas fa-pause"></i></span><span><b>Pausadas</b><small>Suspensión registrada</small></span><strong id="dashPausadas">0</strong></div>
+                <div class="ziom-state-row"><span class="ziom-state-icon state-expired"><i class="fas fa-calendar-xmark"></i></span><span><b>Vencidas</b><small>Requieren seguimiento</small></span><strong id="dashVencidas">0</strong></div>
+                <div class="ziom-health-note"><i class="fas fa-circle-info"></i><span>Los indicadores reflejan datos administrativos. No representan comprobaciones técnicas del servidor.</span></div>
+                <button type="button" class="ziom-outline-action" onclick="showSection('sentinela')">Abrir CENTINELA <i class="fas fa-arrow-right"></i></button>
+            </aside>
         </div>
-    </div>
+        <section class="ziom-command-panel ziom-recent-panel">
+            <div class="ziom-panel-heading"><div><span>ACTIVIDAD COMERCIAL</span><h2>Tiendas recientes</h2></div><button type="button" class="ziom-text-action" onclick="showSection('tiendas')">Ver todas <i class="fas fa-arrow-right"></i></button></div>
+            <div class="table-responsive"><table class="table mb-0 ziom-recent-table"><thead><tr><th>Tienda</th><th>Dueño</th><th>Plan</th><th>Vence</th><th>Estado</th></tr></thead><tbody id="dashRecentTiendas"></tbody></table></div>
+        </section>
+    </section>
 
     <!-- TIENDAS -->
     <div id="view-tiendas" style="display:none;">
@@ -3073,7 +3105,21 @@ function showToast(msg, type = 'success') {
     toast._t = setTimeout(() => toast.classList.remove('show'), 3500);
 }
 
-function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+function setSidebarOpen(open) {
+    const sidebar = document.getElementById('sidebar');
+    const trigger = document.querySelector('.mobile-menu-btn');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (!sidebar || !trigger || !backdrop) return;
+    sidebar.classList.toggle('active', Boolean(open));
+    trigger.setAttribute('aria-expanded', String(Boolean(open)));
+    trigger.setAttribute('aria-label', open ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
+    backdrop.hidden = !open;
+    if (!open && (document.activeElement === backdrop || sidebar.contains(document.activeElement))) trigger.focus({ preventScroll: true });
+}
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    setSidebarOpen(!sidebar?.classList.contains('active'));
+}
 function toggleSentinelMenu(force) {
     const view = document.getElementById('view-sentinela');
     if (!view) return;
@@ -3100,7 +3146,10 @@ document.addEventListener('click', (event) => {
     }
 });
 document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') toggleSentinelMenu(false);
+    if (event.key === 'Escape') {
+        toggleSentinelMenu(false);
+        if (document.getElementById('sidebar')?.classList.contains('active')) setSidebarOpen(false);
+    }
 });
 window.addEventListener('resize', () => {
     if (window.innerWidth > 720) toggleSentinelMenu(false);
@@ -4174,9 +4223,15 @@ function showSection(section) {
     if (typeof section === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(section) && document.getElementById(`view-${section}`)) {
         try { sessionStorage.setItem('centralPanelSection', section); } catch (_) { /* El panel sigue funcionando sin almacenamiento de pestaña. */ }
     }
-    document.querySelectorAll('[id^="view-"]').forEach(v => v.style.display = 'none');
+    document.querySelectorAll('[id^="view-"]').forEach(v => {
+        v.style.display = 'none';
+        v.setAttribute('aria-hidden', 'true');
+    });
     const view = document.getElementById(`view-${section}`);
-     if (view) view.style.display = section === 'sentinela' ? 'flex' : 'block';
+    if (view) {
+        view.style.display = section === 'sentinela' ? 'flex' : section === 'dashboard' ? 'grid' : 'block';
+        view.setAttribute('aria-hidden', 'false');
+    }
     const sectionNames = {
         dashboard:'Resumen ejecutivo',tiendas:'Gestión de tiendas',pedidos:'Pedidos globales',
         solicitudes:'Solicitudes',pagos:'Pagos pendientes',planes:'Planes y suscripciones',
@@ -4185,8 +4240,15 @@ function showSection(section) {
     };
     const currentTitle = document.getElementById('centralCurrentSection');
     if (currentTitle) currentTitle.textContent = sectionNames[section] || 'Administración central';
-    document.querySelectorAll('.nav-item[data-section]').forEach(b => b.classList.remove('active'));
-    document.querySelector(`[data-section="${section}"]`)?.classList.add('active');
+    document.querySelectorAll('.nav-item[data-section]').forEach(b => {
+        b.classList.remove('active');
+        b.removeAttribute('aria-current');
+    });
+    const activeNavItem = document.querySelector(`.nav-item[data-section="${section}"]`);
+    if (activeNavItem) {
+        activeNavItem.classList.add('active');
+        activeNavItem.setAttribute('aria-current', 'page');
+    }
     if (section === 'dashboard') loadDashboard();
     if (section === 'tiendas') loadTiendas();
     if (section === 'pedidos') loadPedidosGlobal();
@@ -4224,7 +4286,7 @@ function showSection(section) {
             if (document.getElementById('view-sentinela')?.style.display !== 'none') loadSentinela();
         }, 5000);
     }
-    if (window.innerWidth < 768) document.getElementById('sidebar')?.classList.remove('active');
+    if (window.innerWidth <= 991) setSidebarOpen(false);
 }
 
 async function refreshAllData() {
