@@ -46,11 +46,12 @@ test('rechaza complementos que intentan habilitar permisos técnicos desconocido
   assert.match(error, /datos inválidos/i);
 });
 
-test('usa el precio de la modalidad y conserva compatibilidad con el precio histórico', () => {
-  const plan = { precio: 1000, condiciones_comerciales: { precios_base: { tienda: 1300, reserva: 800 } } };
+test('usa precios independientes por modalidad y no hereda el precio genérico de Pago', () => {
+  const plan = { id: 'basico', precio: 1000, condiciones_comerciales: { precios_base: { tienda: 1300, reserva: 2500 } } };
   assert.equal(getPlanBasePrice(plan, 'tienda'), 1300);
-  assert.equal(getPlanBasePrice(plan, 'reserva'), 800);
-  assert.equal(getPlanBasePrice({ precio: 1000 }, 'reserva'), 1000);
+  assert.equal(getPlanBasePrice(plan, 'reserva'), 2500);
+  assert.equal(getPlanBasePrice({ id: 'basico', precio: 1000 }, 'reserva'), null);
+  assert.equal(getPlanBasePrice({ id: 'historico', precio: 1000 }, 'reserva'), 1000);
   assert.equal(getPlanBasePrice(plan, 'otra'), null);
 });
 

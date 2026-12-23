@@ -108,6 +108,9 @@ export function getPlanBasePrice(plan, modality) {
   if (!STORE_MODALITIES.includes(modality)) return null;
   const configured = plan?.condiciones_comerciales?.precios_base?.[modality];
   if (Number.isFinite(configured) && configured >= 0) return configured;
+  // Pago requiere un precio explícito e independiente para Ventas y Reservas.
+  // No reutilizar plan.precio como sustituto de una modalidad sin configurar.
+  if (plan?.id === 'basico') return null;
   const legacy = Number(plan?.precio);
   return Number.isFinite(legacy) && legacy >= 0 ? legacy : 0;
 }

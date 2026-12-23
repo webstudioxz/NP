@@ -1305,7 +1305,9 @@
             const title = document.createElement('h4');
             title.textContent = plan.id === 'prueba' ? 'Gratis' : 'Pago';
             const description = document.createElement('p');
-            description.textContent = plan.descripcion || ('Incluye hasta ' + Number(plan.max_productos || 0) + ' productos publicados y ' + Number(plan.duracion_dias || 30) + ' días de servicio. El paquete de imágenes se contrata por separado.');
+            description.textContent = plan.descripcion || (plan.id === 'prueba'
+                ? 'Incluye 5 imágenes/productos durante 30 días de prueba.'
+                : 'El límite total de imágenes y productos lo determina el paquete que selecciones. La prueba gratuita no se suma al paquete contratado.');
             container.append(title, description);
 
             const features = document.createElement('ul');

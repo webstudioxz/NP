@@ -2948,7 +2948,7 @@ body {
                             <div class="col-md-4"><label class="form-label" for="planId">ID (slug)</label><input class="form-control" id="planId" maxlength="80"></div>
                             <div class="col-md-8"><label class="form-label" for="planNombre">Nombre comercial</label><input class="form-control" id="planNombre" maxlength="100"></div>
                             <div class="col-12"><label class="form-label" for="planDescripcion">Descripción pública</label><textarea class="form-control" id="planDescripcion" rows="2" maxlength="1200"></textarea></div>
-                            <div class="col-md-4"><label class="form-label" for="planMaxProd">Imágenes/productos incluidos en la base</label><input type="number" class="form-control" id="planMaxProd" value="5" readonly><small class="text-muted">La base de Gratis y Pago incluye 5. Los paquetes determinan la cuota contratada.</small></div>
+                            <div class="col-md-4"><label class="form-label" for="planMaxProd">Imágenes/productos de prueba</label><input type="number" class="form-control" id="planMaxProd" value="5" readonly><small class="text-muted">Gratis incluye 5. En Pago, el paquete elegido fija el límite total; no se suman las 5 de prueba.</small></div>
                             <div class="col-md-4"><label class="form-label" for="planDuracion">Duración (días)</label><input type="number" class="form-control" id="planDuracion" min="1"></div>
                             <div class="col-md-4"><label class="form-label" for="planOrden">Orden de presentación</label><input type="number" class="form-control" id="planOrden" step="1"></div>
                             <div class="col-12"><label class="form-label" for="planCaract">Características públicas (una por línea)</label><textarea class="form-control" id="planCaract" rows="4" placeholder="Catálogo de productos&#10;Gestión de pedidos"></textarea></div>
@@ -2963,10 +2963,10 @@ body {
                         </div>
                     </section>
                     <section class="plan-editor-section" id="plan-editor-capacities">
-                        <div class="plan-editor-section-heading"><span>03</span><div><h6>Capacidades y límites</h6><p>Configura límites y complementos contratables. Cada capacidad indica si su precio es mensual o por período.</p></div></div>
+                        <div class="plan-editor-section-heading"><span>03</span><div><h6>Capacidades y límites</h6><p>Configura límites y complementos contratables. Los paquetes de imágenes y servicios se cobran mensualmente durante el período elegido.</p></div></div>
                         <div class="plan-editor-subheading"><div><strong>Capacidades contratables</strong><small>Cada capacidad puede tener varios niveles de cantidad y precio.</small></div><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarCapacidadPlan()"><i class="fas fa-plus me-1"></i> Añadir capacidad</button></div>
                         <div id="planCapacidadesEditor" class="plan-editor-items" aria-live="polite"></div>
-                        <small class="form-text">Las capacidades controlan límites o complementos del plan. En la contratación inicial, el paquete de imágenes define la cuota total; las 5 imágenes de prueba no se suman. Las ampliaciones posteriores sí se agregan y se cobran una sola vez por el período contratado.</small>
+                        <small class="form-text">Cada imagen equivale a un producto. En Pago, el paquete elegido define la cuota total contratada; las 5 imágenes de prueba no se suman. El precio mensual del paquete se multiplica por los meses contratados.</small>
                     </section>
                     <section class="plan-editor-section" id="plan-editor-services">
                         <div class="plan-editor-section-heading"><span>04</span><div><h6>Servicios opcionales</h6><p>Servicios contratables por separado, sin obligar a adquirir otros módulos.</p></div></div>
@@ -2990,7 +2990,7 @@ body {
                 <input type="hidden" id="planPrecio" value="0">
             </div>
             <div class="modal-footer plan-editor-footer">
-                <span class="plan-editor-footer-note"><i class="fas fa-shield-halved me-1"></i> Los importes definitivos se recalculan en el servidor.</span>
+                <span class="plan-editor-footer-note"><i class="fas fa-shield-halved me-1"></i> «Guardar borrador» no cambia el catálogo público. Usa «Publicar ahora» para actualizar precios base y condiciones; «Publicar paquetes» solo actualiza los paquetes de imágenes.</span>
                 <div class="d-flex flex-wrap gap-2"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-outline-secondary" onclick="guardarPlan('borrador')">Guardar borrador</button><button class="btn btn-primary" onclick="guardarPlan('publicado')">Publicar ahora</button></div>
             </div>
         </div>
@@ -6316,10 +6316,10 @@ async function loadPlanes() {
             .filter(plan => ['prueba', 'basico'].includes(plan.id))
             .map(plan => ({
                 ...plan,
-                max_productos: 5,
+                max_productos: plan.id === 'prueba' ? 5 : null,
                 caracteristicas: (Array.isArray(plan.caracteristicas) ? plan.caracteristicas : [])
                     .filter(item => !/^\d+ productos?$/i.test(String(item).trim()))
-                    .concat('5 productos')
+                    .concat(plan.id === 'prueba' ? '5 productos de prueba' : 'Imágenes/productos según el paquete contratado')
             }))
             .sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : 0));
         if (!window.allPlanes.length) {
@@ -6344,7 +6344,7 @@ async function loadPlanes() {
                 <div class="plan-card-mini mb-2 ${p.activo === false ? 'inactivo' : ''}">
                     <div>
                         <div class="plan-name">${name} <span class="badge bg-secondary">${status}</span>${p.activo === false ? ' <span class="badge bg-warning text-dark">Inactivo</span>' : ''}</div>
-                        <div class="plan-meta">ID: <code>${escapeHtml(p.id)}</code> · ${Number(p.max_productos)} productos · ${Number(p.duracion_dias)} días · Orden ${Number(p.orden || 0)}</div>
+                        <div class="plan-meta">ID: <code>${escapeHtml(p.id)}</code> · ${p.id === 'prueba' ? '5 productos de prueba' : 'Productos según paquete'} · ${Number(p.duracion_dias)} días · Orden ${Number(p.orden || 0)}</div>
                         <div class="mt-1">${characteristics}</div>
                         ${features ? '<small class="text-muted d-block mt-1">' + features + '</small>' : ''}
                     </div>

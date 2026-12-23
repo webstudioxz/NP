@@ -52,10 +52,11 @@ test('la contratación Pago se bloquea también en las funciones de navegación 
   assert.match(server, /selectedPlan\?\.id === 'basico' && !usaConfiguracionModular/);
 });
 
-test('Gratis y Pago conservan una base fija de cinco imágenes y productos', () => {
-  assert.match(server, /max_productos: 5,[\s\S]*?concat\('5 productos'\)/);
+test('Gratis conserva cinco productos de prueba y Pago usa el paquete contratado', () => {
+  assert.match(server, /max_productos: plan\.id === 'prueba' \? 5 : null/);
+  assert.match(server, /Imágenes\/productos según el paquete contratado/);
   assert.match(server, /const maxProductos = 5/);
   assert.match(server, /let maxProd = selectedPlan \? 5 : 0/);
-  assert.match(server, /const maxProductos = 5; \/\/ La base de Gratis y Pago es fija/);
   assert.match(admin, /planMaxProd.*readonly/);
+  assert.match(admin, /Productos según paquete/);
 });

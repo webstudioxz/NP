@@ -3615,12 +3615,11 @@ app.get('/api/planes', async (req, res) => {
         if (error) throw error;
         return res.json((data || []).map(plan => ({
             ...plan,
-            // Gratis y Pago incluyen siempre una base de 5 imágenes/productos.
-            // La cuota contratada se resuelve por el paquete seleccionado.
-            max_productos: 5,
+            // La prueba conserva 5 imágenes/productos; Pago usa la cantidad del paquete.
+            max_productos: plan.id === 'prueba' ? 5 : null,
             caracteristicas: (Array.isArray(plan.caracteristicas) ? plan.caracteristicas : [])
                 .filter(item => !/^\d+ productos?$/i.test(String(item).trim()))
-                .concat('5 productos'),
+                .concat(plan.id === 'prueba' ? '5 productos de prueba' : 'Imágenes/productos según el paquete contratado'),
             features: plan.features && typeof plan.features === 'object' && !Array.isArray(plan.features) ? plan.features : {},
             condiciones_comerciales: getPublicPlanCommercialConditions(plan.condiciones_comerciales)
         })));
