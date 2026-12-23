@@ -14,6 +14,17 @@ test('la renovación exige autenticación, límite de solicitudes y propiedad de
   assert.match(server, /ownerRenewalRequest[\s\S]*ownerRenewalReceiptUpload[\s\S]*pushOperations/);
 });
 
+test('el historial del propietario recupera el código PAY de alta inicial sin exponer tickets ajenos', () => {
+  assert.match(routes, /router\.get\('\/renovaciones', requireSupabaseAuth/);
+  assert.match(routes, /\.eq\('owner_id', req\.user\.id\)\.eq\('store_id', storeId\)/);
+  assert.match(routes, /const operationType = payment\.configuracion_snapshot\?\.tipo_operacion/);
+  assert.match(routes, /return !operationType \|\| \['renovacion', 'paquete_imagenes'\]\.includes\(operationType\)/);
+  assert.match(routes, /tipo_operacion: snapshot\.tipo_operacion \|\| 'alta_inicial'/);
+  assert.match(panel, /payment\.tipo_operacion === 'alta_inicial' \? 'Pago inicial de la tienda'/);
+  assert.match(panel, /Conserva este código PAY y envíalo junto con el comprobante/);
+  assert.match(panel, /const canUpload = \['renovacion', 'paquete_imagenes'\]\.includes\(payment\.tipo_operacion\)/);
+});
+
 test('el importe de renovación se calcula en servidor desde el precio vigente del plan', () => {
   assert.match(routes, /getPlanBasePrice\(plan, modality\)/);
   assert.match(routes, /const total = monthlyPrice \* months/);

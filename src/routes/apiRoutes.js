@@ -1390,11 +1390,17 @@ router.get('/renovaciones', requireSupabaseAuth, async (req, res) => {
         const { data: payments, error } = await supabase.from('pagos_planes')
             .select('id,codigo,plan,meses,total,estado,created_at,comprobante_estado,comprobante_motivo_rechazo,comprobante_storage_path,comprobante_recibido_at,comprobante_validado_at,configuracion_snapshot')
             .eq('owner_id', req.user.id).eq('store_id', storeId)
-            .in('configuracion_snapshot->>tipo_operacion', ['renovacion', 'paquete_imagenes'])
-            .order('created_at', { ascending: false }).limit(20);
+            .order('created_at', { ascending: false }).limit(50);
         if (error) throw error;
 
-        const result = await Promise.all((payments || []).map(async payment => {
+        // El historial también debe incluir el ticket original de alta. Ese ticket
+        // no tiene tipo_operacion; renovaciones y paquetes sí lo declaran.
+        const visiblePayments = (payments || []).filter(payment => {
+            const operationType = payment.configuracion_snapshot?.tipo_operacion;
+            return !operationType || ['renovacion', 'paquete_imagenes'].includes(operationType);
+        }).slice(0, 20);
+
+        const result = await Promise.all(visiblePayments.map(async payment => {
             let receiptUrl = null;
             if (payment.comprobante_storage_path) {
                 const { data: signed, error: signedError } = await supabase.storage
@@ -1415,7 +1421,7 @@ router.get('/renovaciones', requireSupabaseAuth, async (req, res) => {
                 comprobante_motivo_rechazo: payment.comprobante_motivo_rechazo,
                 comprobante_recibido_at: payment.comprobante_recibido_at,
                 comprobante_validado_at: payment.comprobante_validado_at,
-                tipo_operacion: snapshot.tipo_operacion,
+                tipo_operacion: snapshot.tipo_operacion || 'alta_inicial',
                 paquete_imagenes: snapshot.tipo_operacion === 'paquete_imagenes' ? {
                     nivel_nombre: snapshot.nivel_nombre || null,
                     cantidad: Number.isSafeInteger(snapshot.cantidad) ? snapshot.cantidad : null,

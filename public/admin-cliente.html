@@ -3417,7 +3417,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             container.innerHTML = '<h6 class="fw-bold mb-3"><i class="fas fa-file-invoice-dollar me-2"></i>Historial de pagos y comprobantes</h6>' +
                 data.payments.map(payment => {
                     const status = labels[payment.comprobante_estado] || 'Estado no disponible';
-                    const canUpload = payment.estado === 'pendiente' && ['pendiente_envio', 'rechazado'].includes(payment.comprobante_estado);
+                    const canUpload = ['renovacion', 'paquete_imagenes'].includes(payment.tipo_operacion) &&
+                        payment.estado === 'pendiente' && ['pendiente_envio', 'rechazado'].includes(payment.comprobante_estado);
                     const fileLink = payment.comprobante_url
                         ? '<a class="small d-inline-block mt-2" href="' + escapeHtml(payment.comprobante_url) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-arrow-up me-1"></i>Ver comprobante enviado</a>'
                         : '';
@@ -3425,7 +3426,9 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                         ? '<div class="small text-danger mt-2">Motivo: ' + escapeHtml(payment.comprobante_motivo_rechazo) + '</div>'
                         : '';
                     const isImagePackage = payment.tipo_operacion === 'paquete_imagenes';
-                    const heading = isImagePackage ? 'Paquete adicional de imágenes' : 'Renovación del plan';
+                    const heading = isImagePackage ? 'Paquete adicional de imágenes'
+                        : payment.tipo_operacion === 'alta_inicial' ? 'Pago inicial de la tienda'
+                            : 'Renovación del plan';
                     const detail = isImagePackage
                         ? escapeHtml(payment.paquete_imagenes?.nivel_nombre || 'Paquete') + ' · ' + Number(payment.paquete_imagenes?.cantidad || 0) + ' imágenes · ' + Number(payment.paquete_imagenes?.duracion_meses || payment.meses || 0) + ' mes(es)'
                         : escapeHtml(payment.plan || myStore.plan) + ' · ' + Number(payment.meses || 0) + ' mes(es)';
@@ -3435,6 +3438,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     return '<article class="border rounded-3 p-3 mb-2" style="background:#fbfdff">' +
                         '<div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="small fw-semibold text-primary">' + heading + '</div><div class="fw-bold font-monospace">' + escapeHtml(payment.codigo || '') + '</div><div class="small text-muted">' + detail + '</div></div><div class="text-end"><div class="fw-bold text-success">' + Number(payment.total || 0).toLocaleString('es-ES') + ' CUP</div><span class="badge bg-' + (payment.comprobante_estado === 'validado' ? 'success' : payment.comprobante_estado === 'rechazado' ? 'danger' : 'warning text-dark') + '">' + escapeHtml(status) + '</span></div></div>' +
                         rejection + fileLink + uploadForm +
+                        (payment.tipo_operacion === 'alta_inicial' && payment.estado === 'pendiente'
+                            ? '<div class="small text-muted mt-2">Conserva este código PAY y envíalo junto con el comprobante a Administración por WhatsApp.</div>' : '') +
                         (payment.estado === 'aprobado' ? '<div class="small text-success mt-2"><i class="fas fa-check-circle me-1"></i>Pago aprobado por Administración Central.</div>' : '') +
                         '</article>';
                 }).join('');

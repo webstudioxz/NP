@@ -39,8 +39,9 @@ test('la recepción del comprobante actualiza estado e historial en una sola RPC
 test('el propietario consulta sus renovaciones y obtiene enlaces privados temporales', () => {
   assert.match(api, /router\.get\('\/renovaciones', requireSupabaseAuth/);
   assert.match(api, /\.eq\('owner_id', req\.user\.id\)\.eq\('store_id', storeId\)/);
-  assert.match(api, /\.in\('configuracion_snapshot->>tipo_operacion', \['renovacion', 'paquete_imagenes'\]\)/);
-  assert.match(api, /tipo_operacion: snapshot\.tipo_operacion/);
+  assert.match(api, /const operationType = payment\.configuracion_snapshot\?\.tipo_operacion/);
+  assert.match(api, /return !operationType \|\| \['renovacion', 'paquete_imagenes'\]\.includes\(operationType\)/);
+  assert.match(api, /tipo_operacion: snapshot\.tipo_operacion \|\| 'alta_inicial'/);
   assert.match(api, /nivel_nombre: snapshot\.nivel_nombre/);
   assert.match(api, /cantidad: Number\.isSafeInteger\(snapshot\.cantidad\)/);
   assert.match(api, /comprobante_url: receiptUrl/);
