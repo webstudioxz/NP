@@ -3788,11 +3788,16 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             publicado_at: now,
             updated_at: now
         };
-        const { data: savedPlan, error } = await supabase.from('plans')
-            .upsert(payload, { onConflict: 'id' })
-            .select('id, estado_publicacion, borrador, condiciones_comerciales')
-            .single();
+        // El plan Pago ya existe: actualizar su fila evita que un upsert
+        // ambiguo deje una versión antigua del borrador asociada al registro.
+        const saveResult = currentPlan
+            ? await supabase.from('plans').update(payload).eq('id', id)
+                .select('id, estado_publicacion, borrador, condiciones_comerciales').single()
+            : await supabase.from('plans').insert(payload)
+                .select('id, estado_publicacion, borrador, condiciones_comerciales').single();
+        const { data: savedPlan, error } = saveResult;
         if (error) throw error;
+        if (!savedPlan) throw new Error('PLAN_SAVE_RETURNED_EMPTY');
 
         const savedPrices = savedPlan?.condiciones_comerciales?.precios_base;
         const pricesPersisted = Number.isFinite(Number(savedPrices?.tienda)) &&
@@ -3813,8 +3818,16 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             precios_base: savedPrices
         });
     } catch (error) {
-        console.error('[Planes] No se pudo guardar el plan:', error.code || 'PLAN_SAVE_FAILED');
-        return res.status(500).json({ success: false, error: 'No se pudo guardar el plan.' });
+        console.error('[Planes] No se pudo guardar el plan:', {
+            code: error?.code || 'PLAN_SAVE_FAILED',
+            message: error?.message || 'Sin mensaje',
+            details: error?.details || null,
+            hint: error?.hint || null
+        });
+        return res.status(500).json({
+            success: false,
+            error: 'No se pudo guardar el plan. Código: ' + String(error?.code || 'PLAN_SAVE_FAILED')
+        });
     }
 });
 
