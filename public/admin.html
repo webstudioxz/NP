@@ -1314,10 +1314,11 @@
     --primary-gradient:linear-gradient(135deg,#20B8E6,#12658B);
     --bg-body:var(--central-bg);
     --bg-sidebar:#07192A;
-    --text-main:#EAF5FF;
-    --text-secondary:#91AEC1;
-    --border-soft:#1A405A;
-    --border-strong:#28516B;
+    --text-main:#1A2B4C;
+    --text-secondary:#6B7A99;
+    --text-muted:#8195A8;
+    --border-soft:#EEF2F7;
+    --border-strong:#D5E2EE;
 }
 body {
     background:var(--central-bg);
@@ -1404,6 +1405,34 @@ body {
 .view-header h1 { color:#EAF5FF; }
 .view-header h1 i { color:#35C8EF; }
 .view-header .subtitle { color:#91AEC1; }
+/* Se conservan las superficies claras de trabajo de los módulos existentes. */
+.card,.stat-card {
+    border:1px solid #E4EDF5;
+    border-radius:16px;
+    box-shadow:0 4px 16px rgba(12,45,72,.045);
+}
+.card:hover,.stat-card:hover { box-shadow:0 12px 28px rgba(12,45,72,.075); }
+.card-header { border-bottom-color:#E8EFF6; color:#1A2B4C; }
+.table th { background:#F2F7FB; color:#587086; border-bottom-color:#DCE8F2; }
+.table tr:hover td { background:#F4F9FD; }
+.form-control,.form-select { border-color:#D7E4EF; border-radius:11px; }
+.form-control:focus,.form-select:focus {
+    border-color:#38BDF8;
+    box-shadow:0 0 0 4px rgba(56,189,248,.14);
+}
+.btn-primary {
+    background:linear-gradient(135deg,#20B8E6,#12658B);
+    border:0;
+}
+.btn-primary:hover { box-shadow:0 7px 18px rgba(2,132,199,.22); }
+.btn-icon { background:#F4F9FD; border-color:#E1EAF2; color:#0C2D48; }
+.btn-icon:hover { background:#E0F2FE; color:#0369A1; border-color:#BAE6FD; }
+.modal-content {
+    border:1px solid #DCE8F2;
+    border-radius:20px;
+    box-shadow:0 24px 70px rgba(12,45,72,.18);
+}
+.modal-header { background:linear-gradient(180deg,#fff,#F6FAFD); }
 .mobile-menu-btn {
     background:linear-gradient(135deg,#20B8E6,#12658B);
     box-shadow:0 5px 18px rgba(0,8,18,.3);
