@@ -150,21 +150,16 @@
         .ziom-login-card h2 { font-size:clamp(1.5rem,2.5vw,2rem); font-weight:850; margin:0 0 8px; }
         .ziom-login-card .subtitle { color:#C2D4E8; line-height:1.5; margin:0 auto 22px; max-width:320px; }
         .ziom-login-divider { height:1px; background:linear-gradient(90deg,transparent,#078DEB,#0ABEFF,#078DEB,transparent); margin:22px 0 26px; box-shadow:0 0 8px #007DFF; }
-        .ziom-google-button { display:flex; width:100%; min-height:58px; align-items:center; justify-content:center; gap:14px; border:0; border-radius:30px; background:#fff; color:#111827; font-size:1rem; font-weight:750; cursor:pointer; transition:transform .18s,box-shadow .18s; }
-        .ziom-google-button:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,154,255,.28); }
-        .ziom-google-button:disabled { opacity:.65; cursor:wait; transform:none; }
-        .ziom-google-g { font-size:1.65rem; font-weight:900; background:conic-gradient(from -45deg,#4285F4 0 25%,#34A853 25% 48%,#FBBC05 48% 72%,#EA4335 72%); -webkit-background-clip:text; background-clip:text; color:transparent; }
-        .ziom-login-or { display:flex; align-items:center; gap:16px; color:#D8E7F7; margin:22px 0; }
-        .ziom-login-or:before,.ziom-login-or:after { content:''; height:1px; flex:1; background:linear-gradient(90deg,transparent,#7892AC); }
-        .ziom-login-or:after { background:linear-gradient(90deg,#7892AC,transparent); }
-        .ziom-login-legal { color:#AFC4D9; font-size:.76rem; line-height:1.5; }
-        .ziom-login-legal a { color:#08B9FF; text-decoration:none; }
-        .ziom-login-error { color:#FFB7B7; min-height:20px; margin-top:12px; font-size:.83rem; }
-        .ziom-legacy-panel { display:none; margin-top:20px; padding-top:18px; border-top:1px solid rgba(83,139,188,.4); text-align:left; }
-        .ziom-legacy-panel.is-open { display:block; }
-        .ziom-legacy-panel label { display:block; color:#C9D9EA; font-size:.8rem; margin-bottom:7px; }
-        .ziom-legacy-panel input { width:100%; padding:12px; border:1px solid #45617D; border-radius:9px; background:#06152A; color:#fff; }
-        .ziom-legacy-panel button { width:100%; margin-top:10px; padding:11px; border:0; border-radius:9px; background:#087DD1; color:#fff; font-weight:700; }
+        .ziom-password-form { display:block; margin-top:22px; text-align:left; }
+        .ziom-password-form label { display:block; color:#D5E5F5; font-size:.84rem; font-weight:650; margin-bottom:9px; }
+        .ziom-password-field { position:relative; }
+        .ziom-password-form input { width:100%; min-height:54px; padding:13px 15px; border:1px solid #45617D; border-radius:11px; background:#06152A; color:#fff; outline:none; transition:border-color .2s,box-shadow .2s; }
+        .ziom-password-form input::placeholder { color:#7892AC; }
+        .ziom-password-form input:focus { border-color:#08AFFF; box-shadow:0 0 0 3px rgba(8,175,255,.15); }
+        .ziom-password-submit { width:100%; min-height:54px; margin-top:14px; border:1px solid #08AFFF; border-radius:11px; background:linear-gradient(100deg,#087DD1,#08AFFF); color:#fff; font-size:.98rem; font-weight:800; letter-spacing:.01em; box-shadow:0 8px 24px rgba(0,141,255,.2); cursor:pointer; transition:transform .18s,box-shadow .18s; }
+        .ziom-password-submit:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(0,154,255,.32); }
+        .ziom-password-submit:disabled { opacity:.65; cursor:wait; transform:none; }
+        .ziom-login-error { color:#FFB7B7; min-height:22px; margin-top:12px; font-size:.83rem; text-align:center; }
         .ziom-login-bottom { display:grid; grid-template-columns:repeat(5,1fr); margin:0 2.5% 24px; border:1px solid #075C9A; border-radius:17px; background:rgba(2,16,36,.88); }
         .ziom-login-bottom-item { min-height:76px; display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 14px; border-right:1px solid #31506E; }
         .ziom-login-bottom-item:last-child { border:0; }
@@ -1750,7 +1745,7 @@ body {
             <span><i class="fas fa-headset"></i> Soporte</span>
             <span><i class="fas fa-info-circle"></i> Acerca de</span>
         </nav>
-        <button class="ziom-login-session" type="button" onclick="toggleLegacyAdminLogin()"><i class="far fa-user me-2"></i>Iniciar Sesión</button>
+        <button class="ziom-login-session" type="button" onclick="document.getElementById('passInput').focus()"><i class="far fa-user me-2"></i>Iniciar Sesión</button>
     </header>
 
     <main class="ziom-login-main">
@@ -1774,21 +1769,17 @@ body {
         <section class="ziom-login-card" aria-labelledby="adminLoginTitle">
             <div class="ziom-login-card-icon"><i class="fas fa-user-shield"></i></div>
             <h2 id="adminLoginTitle">Acceso Administrativo</h2>
-            <p class="subtitle">Continúa con tu cuenta Google autorizada para entrar a Administración Central.</p>
+            <p class="subtitle">Introduce la contraseña administrativa para acceder al centro de control de NP.</p>
             <div class="ziom-login-divider"></div>
-            <button class="ziom-google-button" id="adminGoogleLoginButton" type="button" onclick="startAdminGoogleLogin()">
-                <span class="ziom-google-g" aria-hidden="true">G</span><span>Continuar con Google</span>
-            </button>
-            <div class="ziom-login-error" id="adminGoogleLoginError" role="alert" aria-live="polite"></div>
-            <div class="ziom-login-or"><span>o</span></div>
-            <p class="ziom-login-legal">Acceso restringido a las cuentas autorizadas por el administrador del sistema. La identidad se verifica directamente en el servidor.</p>
-
-            <form id="loginForm" class="ziom-legacy-panel">
-                <label for="passInput">Acceso alternativo con contraseña actual</label>
-                <input type="password" id="passInput" placeholder="Ingresa la contraseña" autocomplete="current-password" required>
-                <button type="submit" id="loginBtn"><i class="fas fa-arrow-right me-2"></i>Ingresar</button>
-                <div class="login-error" id="loginError"></div>
+            <form id="loginForm" class="ziom-password-form" autocomplete="on">
+                <label for="passInput">Contraseña de administrador</label>
+                <div class="ziom-password-field">
+                    <input type="password" id="passInput" name="password" placeholder="Introduce tu contraseña" autocomplete="current-password" required aria-describedby="loginError">
+                </div>
+                <button type="submit" id="loginBtn" class="ziom-password-submit"><i class="fas fa-lock me-2"></i>Iniciar sesión</button>
+                <div class="login-error" id="loginError" role="alert" aria-live="polite"></div>
             </form>
+            <p class="ziom-login-legal mt-3">Acceso exclusivo para administradores autorizados. La contraseña se valida de forma segura en el servidor.</p>
         </section>
     </main>
 
@@ -3192,100 +3183,6 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     finally { btn.innerHTML = '<i class="fas fa-arrow-right me-2"></i> Ingresar'; btn.disabled = false; }
 });
 
-let adminGooglePopup = null;
-
-window.addEventListener('message', async (event) => {
-    if (event.origin !== window.location.origin || event.source !== adminGooglePopup) return;
-    if (event.data?.type !== 'NP_ADMIN_GOOGLE_AUTH') return;
-
-    adminGooglePopup = null;
-    const button = document.getElementById('adminGoogleLoginButton');
-    const error = document.getElementById('adminGoogleLoginError');
-    if (event.data.success === true) {
-        error.textContent = '';
-        try {
-            const validSession = await verifySession();
-            if (validSession !== true) throw new Error('No se pudo confirmar la sesión administrativa.');
-            await showApp();
-        } catch (loginError) {
-            document.getElementById('app').style.display = 'none';
-            document.getElementById('loginScreen').style.display = 'flex';
-            error.textContent = 'La cuenta fue verificada, pero no se pudo abrir el panel. Vuelve a intentarlo.';
-            button.disabled = false;
-            button.innerHTML = '<span class="ziom-google-g" aria-hidden="true">G</span><span>Continuar con Google</span>';
-        }
-        return;
-    }
-
-    error.textContent = event.data.error || 'La cuenta no está autorizada para Administración Central.';
-    button.disabled = false;
-    button.innerHTML = '<span class="ziom-google-g" aria-hidden="true">G</span><span>Continuar con Google</span>';
-});
-
-async function startAdminGoogleLogin() {
-    const button = document.getElementById('adminGoogleLoginButton');
-    const error = document.getElementById('adminGoogleLoginError');
-    if (adminGooglePopup && !adminGooglePopup.closed) {
-        adminGooglePopup.focus();
-        return;
-    }
-
-    error.textContent = '';
-    adminGooglePopup = window.open('about:blank', 'np-admin-google', 'popup,width=520,height=680');
-    if (!adminGooglePopup) {
-        error.textContent = 'El navegador bloqueó la ventana emergente. Permite las ventanas emergentes y vuelve a intentarlo.';
-        return;
-    }
-
-    button.disabled = true;
-    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Conectando con Google…</span>';
-
-    try {
-        const configResponse = await fetch('/api/public/auth-config', { cache: 'no-store' });
-        const config = await configResponse.json();
-        if (!configResponse.ok || !config.url || !config.anonKey) {
-            throw new Error(config.error || 'La autenticación Google no está configurada.');
-        }
-
-        const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-        const authClient = createClient(config.url, config.anonKey, {
-            auth: {
-                storageKey: 'np-admin-google-auth',
-                flowType: 'pkce',
-                persistSession: true,
-                autoRefreshToken: false,
-                detectSessionInUrl: true
-            }
-        });
-        const { data, error: oauthError } = await authClient.auth.signInWithOAuth({
-            provider: 'google',
-            options: {
-                redirectTo: window.location.origin + '/admin-auth-callback',
-                skipBrowserRedirect: true,
-                queryParams: { prompt: 'select_account' }
-            }
-        });
-        if (oauthError || !data?.url) throw oauthError || new Error('Google no devolvió una dirección de acceso.');
-        adminGooglePopup.location.href = data.url;
-    } catch (loginError) {
-        adminGooglePopup?.close();
-        adminGooglePopup = null;
-        error.textContent = loginError.message || 'No se pudo iniciar el acceso con Google.';
-        button.disabled = false;
-        button.innerHTML = '<span class="ziom-google-g" aria-hidden="true">G</span><span>Continuar con Google</span>';
-    }
-}
-
-function toggleLegacyAdminLogin() {
-    const form = document.getElementById('loginForm');
-    if (!form) return;
-    form.classList.toggle('is-open');
-    if (form.classList.contains('is-open')) {
-        document.getElementById('passInput')?.focus();
-        form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-}
-
 async function verifySession() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
@@ -3335,7 +3232,7 @@ async function bootstrapAdminPanel() {
         return;
     }
 
-    const error = document.getElementById('adminGoogleLoginError');
+    const error = document.getElementById('loginError');
     error.textContent = 'No se pudo comprobar la sesión con el servidor. Comprueba tu conexión y vuelve a intentarlo.';
 }
 
@@ -6792,11 +6689,11 @@ async function guardarPrivacidad() {
                 console.error('[Admin bootstrap] No se pudo iniciar el panel:', error);
                 document.getElementById('app').style.display = 'none';
                 document.getElementById('loginScreen').style.display = 'flex';
-                const loginError = document.getElementById('adminGoogleLoginError');
+                const loginError = document.getElementById('loginError');
                 if (loginError) loginError.textContent = 'No se pudo iniciar la verificación. Recarga la página e inténtalo nuevamente.';
             });
         } else {
-            const loginError = document.getElementById('adminGoogleLoginError');
+            const loginError = document.getElementById('loginError');
             if (loginError) loginError.textContent = 'No se pudo cargar el módulo de administración. Recarga la página.';
             console.error('[Admin bootstrap] bootstrapAdminPanel no está disponible.');
         }
