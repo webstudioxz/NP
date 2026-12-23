@@ -3332,8 +3332,17 @@ app.post('/api/admin/liberar-tienda/:slug', async (req, res) => {
 app.get('/api/admin/pagos', async (_req, res) => {
     try {
         const fields = 'id,codigo,owner_id,nombre_cliente,telefono,plan,meses,total,estado,store_id,configuracion_snapshot,created_at,aprobado_at,comprobante_estado,comprobante_motivo_rechazo,comprobante_recibido_at,comprobante_validado_at,comprobante_actualizado_at,comprobante_actualizado_por,comprobante_storage_path,comprobante_mime_type,comprobante_size_bytes,comprobante_nombre_archivo';
-        const { data, error } = await supabase.from('pagos_planes')
-            .select(fields).order('created_at', { ascending: false }).limit(200);
+        const codigo = String(_req.query?.codigo || '').trim().toUpperCase();
+        if (codigo && !/^PAY-(?:[A-F0-9]{16}|[A-Z0-9]{8})$/.test(codigo)) {
+            return res.status(400).json({ success: false, error: 'El código PAY no tiene un formato válido.' });
+        }
+        let paymentsQuery = supabase.from('pagos_planes').select(fields);
+        if (codigo) {
+            paymentsQuery = paymentsQuery.eq('codigo', codigo).limit(1);
+        } else {
+            paymentsQuery = paymentsQuery.order('created_at', { ascending: false }).limit(200);
+        }
+        const { data, error } = await paymentsQuery;
         if (error) throw error;
         const paymentIds = (data || []).map(payment => payment.id).filter(Number.isSafeInteger);
         let eventsByPayment = new Map();

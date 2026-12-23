@@ -2025,6 +2025,15 @@ body {
             </div>
             <button class="btn btn-primary" onclick="loadPagos()"><i class="fas fa-sync-alt"></i> Actualizar</button>
         </div>
+        <div class="card p-3 mb-3">
+            <label for="pagosCodeSearch" class="form-label fw-bold mb-2">Buscar tienda por código PAY</label>
+            <div class="d-flex flex-wrap gap-2">
+                <input id="pagosCodeSearch" class="form-control flex-grow-1" style="min-width:220px;" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="PAY-F75D14351EBA4EBE" onkeydown="if(event.key==='Enter') buscarPagoPorCodigo()">
+                <button class="btn btn-outline-primary" type="button" onclick="buscarPagoPorCodigo()"><i class="fas fa-search"></i> Buscar código</button>
+                <button class="btn btn-outline-secondary" type="button" onclick="limpiarBusquedaPago()">Ver todos</button>
+            </div>
+            <small class="text-muted d-block mt-2">La búsqueda solo consulta el ticket. No consume ni invalida el código.</small>
+        </div>
         <div class="card card-table p-0">
             <div class="table-responsive">
                 <table class="table mb-0">
@@ -5578,16 +5587,20 @@ function enviarWhatsAppClienteGlobal(id) {
 // ============================================================
 // PAGOS PENDIENTES Y DATOS DE PAGO (PREMIUM)
 // ============================================================
-async function loadPagos() {
+async function loadPagos(codigo = '') {
     const tbody = document.getElementById('pagosList');
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x" style="color:var(--primary);"></i></td></tr>';
     try {
-        const res = await api('/api/admin/pagos');
+        const query = typeof codigo === 'string' && codigo ? '?codigo=' + encodeURIComponent(codigo) : '';
+        const res = await api('/api/admin/pagos' + query);
         const data = await res.json();
         if (!res.ok || !Array.isArray(data)) throw new Error(data?.error || 'No se pudieron cargar los pagos');
         if (data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted"><i class="fas fa-inbox fa-2x mb-2 d-block"></i> No hay pagos registrados.</td></tr>';
+            const emptyMessage = codigo
+                ? 'No se encontró ningún ticket con el código ' + escapeHtml(codigo) + '.'
+                : 'No hay pagos registrados.';
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted"><i class="fas fa-inbox fa-2x mb-2 d-block"></i>' + emptyMessage + '</td></tr>';
             return;
         }
         tbody.innerHTML = data.map(p => {
@@ -5671,6 +5684,23 @@ async function loadPagos() {
         console.error(e);
         tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-danger">Error cargando pagos</td></tr>';
     }
+}
+
+async function buscarPagoPorCodigo() {
+    const input = document.getElementById('pagosCodeSearch');
+    const codigo = String(input?.value || '').trim().toUpperCase();
+    if (!/^PAY-(?:[A-F0-9]{16}|[A-Z0-9]{8})$/.test(codigo)) {
+        showToast('Introduce un código PAY válido.', 'error');
+        input?.focus();
+        return;
+    }
+    await loadPagos(codigo);
+}
+
+async function limpiarBusquedaPago() {
+    const input = document.getElementById('pagosCodeSearch');
+    if (input) input.value = '';
+    await loadPagos();
 }
 
 async function revisarComprobante(id, action) {
