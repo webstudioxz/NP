@@ -6327,7 +6327,7 @@ async function loadPlanes() {
             return;
         }
         cont.innerHTML = window.allPlanes.map(p => {
-            const draft = p.borrador && typeof p.borrador === 'object' ? p.borrador : null;
+            const draft = p.estado_publicacion === 'borrador' && p.borrador && typeof p.borrador === 'object' ? p.borrador : null;
             const current = draft ? { ...p, ...draft } : p;
             const name = p.id === 'prueba' ? 'Gratis' : 'Pago';
             const status = draft ? 'Borrador pendiente' : escapeHtml(p.estado_publicacion || 'publicado');
@@ -6684,7 +6684,7 @@ function editarPlan(encodedId) {
     const id = decodeURIComponent(encodedId);
     const storedPlan = (window.allPlanes || []).find(x => x.id === id);
     if (!storedPlan) return;
-    const p = storedPlan.borrador && typeof storedPlan.borrador === 'object'
+    const p = storedPlan.estado_publicacion === 'borrador' && storedPlan.borrador && typeof storedPlan.borrador === 'object'
         ? { ...storedPlan, ...storedPlan.borrador } : storedPlan;
     resetPlanEditor();
     document.getElementById('planId').value = p.id;

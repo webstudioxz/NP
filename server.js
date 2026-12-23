@@ -3788,9 +3788,30 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             publicado_at: now,
             updated_at: now
         };
-        const { error } = await supabase.from('plans').upsert(payload, { onConflict: 'id' });
+        const { data: savedPlan, error } = await supabase.from('plans')
+            .upsert(payload, { onConflict: 'id' })
+            .select('id, estado_publicacion, borrador, condiciones_comerciales')
+            .single();
         if (error) throw error;
-        return res.json({ success: true, id, estado_publicacion: 'publicado' });
+
+        const savedPrices = savedPlan?.condiciones_comerciales?.precios_base;
+        const pricesPersisted = Number.isFinite(Number(savedPrices?.tienda)) &&
+            savedPrices?.tienda !== null && Number.isFinite(Number(savedPrices?.reserva)) &&
+            savedPrices?.reserva !== null;
+        if (savedPlan?.estado_publicacion !== 'publicado' || savedPlan?.borrador !== null || !pricesPersisted) {
+            console.error('[Planes] La publicación no quedó persistida correctamente:', {
+                id, estado_publicacion: savedPlan?.estado_publicacion,
+                borrador_limpiado: savedPlan?.borrador === null,
+                precios_base_guardados: pricesPersisted
+            });
+            return res.status(503).json({ success: false, error: 'El servidor no pudo verificar la publicación de los precios base. No se confirmó el guardado.' });
+        }
+        return res.json({
+            success: true,
+            id,
+            estado_publicacion: savedPlan.estado_publicacion,
+            precios_base: savedPrices
+        });
     } catch (error) {
         console.error('[Planes] No se pudo guardar el plan:', error.code || 'PLAN_SAVE_FAILED');
         return res.status(500).json({ success: false, error: 'No se pudo guardar el plan.' });
