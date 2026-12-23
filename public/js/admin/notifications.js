@@ -125,6 +125,7 @@ window.AdminNotifications = {
         const response = await fetch('/api/push/test', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...headers },
+            credentials: 'same-origin',
             body: JSON.stringify({ tienda: tiendaId || null }),
             cache: 'no-store'
         });
@@ -244,6 +245,7 @@ window.AdminNotifications = {
                 const response = await fetch('/api/push/subscribe', {
                     method: 'DELETE',
                     headers: { 'Content-Type': 'application/json', ...headers },
+                    credentials: 'same-origin',
                     body: JSON.stringify({ endpoint: subscription.endpoint, tienda_id: tiendaId || null })
                 });
                 const data = await response.json().catch(() => ({}));
