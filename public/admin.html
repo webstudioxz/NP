@@ -6854,6 +6854,7 @@ async function guardarPlan(accionPublicacion = 'borrador') {
     try {
         const res = await api('/api/superadmin/planes/' + encodeURIComponent(id), {
             method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
         const data = await res.json();
