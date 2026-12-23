@@ -26,7 +26,9 @@ test('las nuevas contrataciones no aceptan planes Pro o Premium', () => {
 });
 
 test('Pago exige precio base configurado y paquete de imágenes antes de continuar', () => {
-  assert.match(index, /continueButton\.disabled = !baseConfigurada \|\| !paqueteImagenesSeleccionado/);
+  assert.match(index, /continueButton\.disabled = !paqueteImagenesSeleccionado/);
+  assert.match(index, /planContinueHint/);
+  assert.match(index, /Administración debe configurar el precio base/);
   assert.match(index, /obtenerPaqueteImagenesSeleccionado\(plan\)/);
 });
 
@@ -48,4 +50,12 @@ test('la contratación Pago se bloquea también en las funciones de navegación 
   assert.match(index, /const basePrice = obtenerPrecioBasePlanPublico\(planData, planModalidadSeleccionada\);[\s\S]*?basePrice === null/);
   assert.match(server, /if \(!usaConfiguracionModular\)[\s\S]*?configurador comercial vigente/);
   assert.match(server, /selectedPlan\?\.id === 'basico' && !usaConfiguracionModular/);
+});
+
+test('Gratis y Pago conservan una base fija de cinco imágenes y productos', () => {
+  assert.match(server, /max_productos: 5,[\s\S]*?concat\('5 productos'\)/);
+  assert.match(server, /const maxProductos = 5/);
+  assert.match(server, /let maxProd = selectedPlan \? 5 : 0/);
+  assert.match(server, /const maxProductos = 5; \/\/ La base de Gratis y Pago es fija/);
+  assert.match(admin, /planMaxProd.*readonly/);
 });

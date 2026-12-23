@@ -326,6 +326,7 @@
                         <div class="plan-summary-line plan-summary-monthly"><span>Total mensual</span><strong id="planSummaryMonthly">—</strong></div>
                         <div class="plan-summary-total"><span>Total del período</span><strong id="planSummaryTotal">—</strong></div>
                         <p class="plan-summary-note">El importe definitivo se calcula y valida en el servidor al generar el ticket.</p>
+                        <p id="planContinueHint" class="plan-summary-note" aria-live="polite"></p>
                         <button type="button" id="btnContinuePlanConfig" class="plan-config-continue" onclick="continuarConfiguracionPlan()" disabled>Continuar <i class="fas fa-arrow-right"></i></button>
                     </div>
                 </aside>
@@ -1493,7 +1494,16 @@
                 : (baseConfigurada ? formatearPrecioPlan(monthly * planMesesSeleccionados + capabilitiesPeriod) : 'Configurar precio en Panel Central');
             const requierePaqueteImagenes = plan.requiere_pago === true && plan.id !== 'prueba';
             const paqueteImagenesSeleccionado = !requierePaqueteImagenes || Boolean(obtenerPaqueteImagenesSeleccionado(plan));
-            if (continueButton) continueButton.disabled = !baseConfigurada || !paqueteImagenesSeleccionado;
+            if (continueButton) {
+                continueButton.disabled = !paqueteImagenesSeleccionado;
+                continueButton.title = !baseConfigurada ? 'Administración debe configurar el precio base de esta modalidad antes de generar el pago.' : '';
+            }
+            const continueHint = document.getElementById('planContinueHint');
+            if (continueHint) {
+                continueHint.textContent = !baseConfigurada && !isFree
+                    ? 'Pago todavía no está disponible: Administración debe configurar el precio base de ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas') + '.'
+                    : (!paqueteImagenesSeleccionado ? 'Selecciona un paquete de imágenes para continuar.' : '');
+            }
         }
 
         async function loadPublicPlans() {

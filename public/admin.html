@@ -2948,7 +2948,7 @@ body {
                             <div class="col-md-4"><label class="form-label" for="planId">ID (slug)</label><input class="form-control" id="planId" maxlength="80"></div>
                             <div class="col-md-8"><label class="form-label" for="planNombre">Nombre comercial</label><input class="form-control" id="planNombre" maxlength="100"></div>
                             <div class="col-12"><label class="form-label" for="planDescripcion">Descripción pública</label><textarea class="form-control" id="planDescripcion" rows="2" maxlength="1200"></textarea></div>
-                            <div class="col-md-4"><label class="form-label" for="planMaxProd">Límite base de productos</label><input type="number" class="form-control" id="planMaxProd" min="1"></div>
+                            <div class="col-md-4"><label class="form-label" for="planMaxProd">Imágenes/productos incluidos en la base</label><input type="number" class="form-control" id="planMaxProd" value="5" readonly><small class="text-muted">La base de Gratis y Pago incluye 5. Los paquetes determinan la cuota contratada.</small></div>
                             <div class="col-md-4"><label class="form-label" for="planDuracion">Duración (días)</label><input type="number" class="form-control" id="planDuracion" min="1"></div>
                             <div class="col-md-4"><label class="form-label" for="planOrden">Orden de presentación</label><input type="number" class="form-control" id="planOrden" step="1"></div>
                             <div class="col-12"><label class="form-label" for="planCaract">Características públicas (una por línea)</label><textarea class="form-control" id="planCaract" rows="4" placeholder="Catálogo de productos&#10;Gestión de pedidos"></textarea></div>
@@ -6314,6 +6314,13 @@ async function loadPlanes() {
         window.allPlanesHistoricos = planesHistoricos;
         window.allPlanes = planesHistoricos
             .filter(plan => ['prueba', 'basico'].includes(plan.id))
+            .map(plan => ({
+                ...plan,
+                max_productos: 5,
+                caracteristicas: (Array.isArray(plan.caracteristicas) ? plan.caracteristicas : [])
+                    .filter(item => !/^\d+ productos?$/i.test(String(item).trim()))
+                    .concat('5 productos')
+            }))
             .sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : 0));
         if (!window.allPlanes.length) {
             cont.innerHTML = '<div class="alert alert-info">No hay planes configurados.</div>';
@@ -6685,7 +6692,7 @@ function editarPlan(encodedId) {
     document.getElementById('planNombre').value = p.id === 'prueba' ? 'Gratis' : 'Pago';
     document.getElementById('planDescripcion').value = p.descripcion || '';
     document.getElementById('planPrecio').value = Number(p.precio || 0);
-    document.getElementById('planMaxProd').value = Number(p.max_productos || 5);
+    document.getElementById('planMaxProd').value = 5;
     document.getElementById('planDuracion').value = Number(p.duracion_dias || 30);
     document.getElementById('planOrden').value = p.id === 'prueba' ? 0 : Number(p.orden ?? 100);
     document.getElementById('planEstadoPublicacion').value = p.estado_publicacion || 'publicado';

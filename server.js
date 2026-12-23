@@ -1270,7 +1270,7 @@ app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
         if (!planData || planData.activo !== true || planData.estado_publicacion !== 'publicado') {
             return res.status(400).json({ success: false, error: 'El plan no está disponible para pago.' });
         }
-        const maxProductos = Number(planData.max_productos);
+        const maxProductos = 5; // Base oficial de Pago: 5 imágenes equivalen a 5 productos.
         if (!Number.isSafeInteger(maxProductos) || maxProductos < 1 || maxProductos > 1000000) {
             return res.status(400).json({ success: false, error: 'El límite de productos del plan no es válido.' });
         }
@@ -2469,7 +2469,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
             return res.status(400).json({ success: false, error: 'La selección de complementos no es válida.' });
         }
 
-        let maxProd = selectedPlan ? Number(selectedPlan.max_productos) : 0;
+        let maxProd = selectedPlan ? 5 : 0; // Los planes oficiales Gratis y Pago parten de 5 imágenes/productos.
         if (selectedPlan && (!Number.isSafeInteger(maxProd) || maxProd < 1 || maxProd > 1000000)) {
             return res.status(400).json({ success: false, error: 'El límite de productos del plan no es válido.' });
         }
@@ -3615,6 +3615,12 @@ app.get('/api/planes', async (req, res) => {
         if (error) throw error;
         return res.json((data || []).map(plan => ({
             ...plan,
+            // Gratis y Pago incluyen siempre una base de 5 imágenes/productos.
+            // La cuota contratada se resuelve por el paquete seleccionado.
+            max_productos: 5,
+            caracteristicas: (Array.isArray(plan.caracteristicas) ? plan.caracteristicas : [])
+                .filter(item => !/^\d+ productos?$/i.test(String(item).trim()))
+                .concat('5 productos'),
             features: plan.features && typeof plan.features === 'object' && !Array.isArray(plan.features) ? plan.features : {},
             condiciones_comerciales: getPublicPlanCommercialConditions(plan.condiciones_comerciales)
         })));
@@ -3708,7 +3714,7 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         const nombre = typeof body.nombre === 'string' ? body.nombre.trim() : (currentPlan?.nombre || id);
         const descripcion = typeof body.descripcion === 'string' ? body.descripcion.trim() : (currentPlan?.descripcion || '');
         const precio = body.precio !== undefined ? Number(body.precio) : Number(currentPlan?.precio ?? 0);
-        const maxProductos = body.max_productos !== undefined ? Number(body.max_productos) : Number(currentPlan?.max_productos ?? 5);
+        const maxProductos = 5; // La base de Gratis y Pago es fija; solo cambia con paquetes contratados.
         // La prueba gratuita del catálogo oficial siempre dura 30 días (un mes).
         // La duración de los planes de pago continúa siendo configurable desde Admin Central.
         const duracionDias = id === 'prueba' ? 30 : (body.duracion_dias !== undefined ? Number(body.duracion_dias) : Number(currentPlan?.duracion_dias ?? 30));
