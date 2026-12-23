@@ -717,6 +717,7 @@
         let codigoPago = null;
 
         let planPrecioMensual = 0;
+        let planPrecioPeriodoUnico = 0;
         let planPrecioBaseMensual = 0;
         let planModalidadSeleccionada = 'tienda';
         let planComplementosSeleccionados = new Set();
@@ -1359,8 +1360,9 @@
                     const current = levels.find(level => level.id === planCapacidadesSeleccionadas[capability.id]);
                     const index = current ? levels.indexOf(current) : -1;
                     value.textContent = current ? String(current.cantidad) : '0';
-                    value.title = current ? current.nombre + ' · ' + formatearPrecioPlan(current.precio) + ' / mes' : 'No contratado';
-                    price.textContent = current ? formatearPrecioPlan(current.precio) + ' / mes' : 'No contratado';
+                    const precioPeriodo = capability.id === 'imagenes_catalogo';
+                    value.title = current ? current.nombre + ' · ' + formatearPrecioPlan(current.precio) + (precioPeriodo ? ' / período' : ' / mes') : 'No contratado';
+                    price.textContent = current ? formatearPrecioPlan(current.precio) + (precioPeriodo ? ' / período' : ' / mes') : 'No contratado';
                     decrease.disabled = index < 0;
                     increase.disabled = index >= levels.length - 1;
                 };
@@ -1426,13 +1428,14 @@
             const baseConfigurada = Number.isFinite(base) && base >= 0;
             const capabilities = obtenerCapacidadesActivasPlan(plan).flatMap(capability => {
                 const level = capability.niveles.find(item => item.id === planCapacidadesSeleccionadas[capability.id] && item.activo === true);
-                return level ? [{ nombre: capability.nombre + ' · ' + level.nombre, precio: level.precio }] : [];
+                return level ? [{ nombre: capability.nombre + ' · ' + level.nombre, precio: level.precio, periodo: capability.id === 'imagenes_catalogo' }] : [];
             });
             const services = obtenerServiciosActivosPlan(plan).filter(item => planServiciosSeleccionados.has(item.id));
-            const modularTotal = capabilities.reduce((sum, item) => sum + Number(item.precio || 0), 0) +
-                services.reduce((sum, item) => sum + Number(item.precio || 0), 0);
-            const monthly = baseConfigurada ? base + modularTotal : null;
-            const isFree = monthly === 0;
+            const capabilitiesMonthly = capabilities.filter(item => !item.periodo).reduce((sum, item) => sum + Number(item.precio || 0), 0);
+            const capabilitiesPeriod = capabilities.filter(item => item.periodo).reduce((sum, item) => sum + Number(item.precio || 0), 0);
+            const servicesMonthly = services.reduce((sum, item) => sum + Number(item.precio || 0), 0);
+            const monthly = baseConfigurada ? base + capabilitiesMonthly + servicesMonthly : null;
+            const isFree = monthly === 0 && capabilitiesPeriod === 0;
             name.textContent = plan.id === 'prueba' ? 'Gratis' : (plan.nombre || plan.id);
             modality.textContent = planModalidadSeleccionada === 'reserva' ? 'Sistema de reservas' : 'Tienda de ventas';
             baseNode.textContent = baseConfigurada ? formatearPrecioPlan(base) : 'Pendiente de configuración';
@@ -1444,11 +1447,11 @@
                 addonsNode.appendChild(empty);
             }
 
-            [...capabilities, ...services].forEach(item => {
+            [...capabilities, ...services.map(item => ({ ...item, periodo: false }))].forEach(item => {
                 const line = document.createElement('div');
                 line.className = 'plan-summary-addon-line';
                 const label = document.createElement('span');
-                label.textContent = item.nombre;
+                label.textContent = item.nombre + (item.periodo ? ' · pago único' : ' · mensual');
                 const value = document.createElement('strong');
                 value.textContent = formatearPrecioPlan(item.precio);
                 line.append(label, value);
@@ -1464,7 +1467,7 @@
             monthlyNode.textContent = baseConfigurada ? formatearPrecioPlan(monthly) : 'Pendiente';
             totalNode.textContent = isFree
                 ? 'Gratis · ' + Number(plan.duracion_dias || 30) + ' días'
-                : (baseConfigurada ? formatearPrecioPlan(monthly * planMesesSeleccionados) : 'Configurar precio en Panel Central');
+                : (baseConfigurada ? formatearPrecioPlan(monthly * planMesesSeleccionados + capabilitiesPeriod) : 'Configurar precio en Panel Central');
             if (continueButton) continueButton.disabled = !baseConfigurada;
         }
 
@@ -1537,8 +1540,11 @@
                 return level ? [level] : [];
             });
             const serviciosContratados = obtenerServiciosActivosPlan(planData).filter(item => planServiciosSeleccionados.has(item.id));
+            planPrecioPeriodoUnico = capacidadesContratadas
+                .filter(item => item.id === 'imagenes_catalogo')
+                .reduce((sum, item) => sum + Number(item.precio || 0), 0);
             planPrecioMensual = planPrecioBaseMensual +
-                capacidadesContratadas.reduce((sum, item) => sum + Number(item.precio || 0), 0) +
+                capacidadesContratadas.filter(item => item.id !== 'imagenes_catalogo').reduce((sum, item) => sum + Number(item.precio || 0), 0) +
                 serviciosContratados.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             planTexto = (planData.id === 'prueba' ? 'Gratis' : (planData.nombre || planData.id)) +
                 ' · ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas') +
@@ -1551,7 +1557,7 @@
                 return;
             }
 
-            if (planPrecioMensual <= 0) {
+            if (planPrecioMensual * planMesesSeleccionados + planPrecioPeriodoUnico <= 0) {
                 document.getElementById('planSeleccionadoTexto').innerText = planTexto;
                 document.getElementById('regPlan').value = plan;
                 const modalitySelect = document.getElementById('regTipoNegocio');
@@ -1632,7 +1638,7 @@
         }
 
         function actualizarTotalPago() {
-            totalPago = planPrecioMensual * planMesesSeleccionados;
+            totalPago = planPrecioMensual * planMesesSeleccionados + planPrecioPeriodoUnico;
             const totalNode = document.getElementById('pagoTotal');
             if (totalNode) totalNode.textContent = formatearPrecioPlan(totalPago);
         }

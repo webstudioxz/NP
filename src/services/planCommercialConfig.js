@@ -349,7 +349,9 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
       nivel_id: level.id,
       nivel: level.nombre,
       cantidad: level.cantidad,
-      precio_mensual: level.precio
+      ...(capability.id === 'imagenes_catalogo'
+        ? { precio_periodo: level.precio }
+        : { precio_mensual: level.precio })
     });
   }
 
@@ -365,12 +367,15 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
     return { error: 'El precio base de esta modalidad todavía no está configurado por administración.' };
   }
   const basePrice = plan.requiere_pago === true ? getPlanBasePrice(plan, modality) : 0;
-  const capabilitiesPrice = capabilities.reduce((sum, item) => sum + item.precio_mensual, 0);
+  const monthlyCapabilities = capabilities.filter(item => item.id !== 'imagenes_catalogo');
+  const periodCapabilities = capabilities.filter(item => item.id === 'imagenes_catalogo');
+  const capabilitiesPrice = monthlyCapabilities.reduce((sum, item) => sum + Number(item.precio_mensual || 0), 0);
+  const periodCapabilitiesPrice = periodCapabilities.reduce((sum, item) => sum + Number(item.precio_periodo || 0), 0);
   const servicesPrice = services.reduce((sum, item) => sum + item.precio, 0);
   const monthlyTotal = basePrice + capabilitiesPrice + servicesPrice;
-  const total = monthlyTotal * Number(months);
-  if (![basePrice, capabilitiesPrice, servicesPrice, monthlyTotal, total].every(Number.isFinite) ||
-      [basePrice, capabilitiesPrice, servicesPrice, monthlyTotal].some(value => value < 0 || value > 100000000) ||
+  const total = monthlyTotal * Number(months) + periodCapabilitiesPrice;
+  if (![basePrice, capabilitiesPrice, periodCapabilitiesPrice, servicesPrice, monthlyTotal, total].every(Number.isFinite) ||
+      [basePrice, capabilitiesPrice, periodCapabilitiesPrice, servicesPrice, monthlyTotal].some(value => value < 0 || value > 100000000) ||
       total < 0 || total > Number.MAX_SAFE_INTEGER) {
     return { error: 'El importe calculado no es válido.' };
   }
@@ -379,8 +384,10 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
     version: 1,
     precio_base_mensual: basePrice,
     capacidades_mensuales: capabilitiesPrice,
+    capacidades_periodo: periodCapabilitiesPrice,
     servicios_mensuales: servicesPrice,
     total_mensual: monthlyTotal,
+    total_periodo: total,
     total,
     capacidades: capabilities,
     servicios: services.map(item => ({

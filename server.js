@@ -1321,10 +1321,12 @@ app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
             precio_base_mensual: precioBaseMensual,
             complementos_mensuales: complementosMensuales,
             capacidades_mensuales: checkout.capacidades_mensuales || 0,
+            capacidades_periodo: checkout.capacidades_periodo || 0,
             servicios_mensuales: checkout.servicios_mensuales || 0,
             capacidades: checkout.capacidades || [],
             servicios: checkout.servicios || [],
             total_mensual: totalMensual,
+            total_periodo: total,
             plan: {
                 id: planData.id,
                 nombre: planData.nombre || planData.id,
@@ -2484,7 +2486,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
                 !Number.isFinite(checkout.total) || checkout.total < 0 || checkout.total > Number.MAX_SAFE_INTEGER) {
                 return res.status(400).json({ success: false, error: 'El importe combinado de la configuración no es válido.' });
             }
-            esPago = checkout.total_mensual > 0;
+            esPago = checkout.total > 0;
         }
 
         let modalidadFinal = tipo;

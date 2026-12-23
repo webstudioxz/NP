@@ -278,6 +278,39 @@ test('calcula capacidades y servicios opcionales sin imponer dependencia entre P
   assert.deepEqual(result.servicios.map(item => item.id), ['asistente', 'gestor']);
 });
 
+test('cobra los paquetes de imágenes una sola vez por el período contratado', async () => {
+  const { calculateModularPlanCheckout } = await import('../src/services/planCommercialConfig.js');
+  const plan = {
+    id: 'basico',
+    requiere_pago: true,
+    condiciones_comerciales: {
+      precios_base: { tienda: 2000, reserva: 1800 },
+      capacidades: [{
+        id: 'imagenes_catalogo', nombre: 'Imágenes', descripcion: 'Paquetes de imágenes', activo: true,
+        niveles: [{ id: 'cinco', nombre: '5 imágenes', cantidad: 5, precio: 2000, activo: true }]
+      }]
+    }
+  };
+
+  for (const months of [1, 3, 6, 12]) {
+    const result = calculateModularPlanCheckout(plan, 'tienda', {
+      capacidades: { imagenes_catalogo: 'cinco' }, servicios: []
+    }, months);
+    assert.equal(result.error, undefined);
+    assert.equal(result.precio_base_mensual, 2000);
+    assert.equal(result.capacidades_mensuales, 0);
+    assert.equal(result.capacidades_periodo, 2000);
+    assert.equal(result.total_mensual, 2000);
+    assert.equal(result.total, 2000 * months + 2000);
+    assert.equal(result.capacidades[0].precio_periodo, 2000);
+    assert.equal(result.capacidades[0].precio_mensual, undefined);
+  }
+  const threeMonths = calculateModularPlanCheckout(plan, 'tienda', {
+    capacidades: { imagenes_catalogo: 'cinco' }, servicios: []
+  }, 3);
+  assert.equal(threeMonths.total, 8000);
+});
+
 test('el catálogo público oculta servicios en mantenimiento o no implementados', () => {
   const result = getPublicPlanCommercialConditions({ servicios: [
     { id: 'activo', nombre: 'Activo', descripcion: 'Disponible', precio: 100, activo: true, estado_operativo: 'operativo' },

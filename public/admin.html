@@ -6387,7 +6387,7 @@ function renderizarCapacidadesPlan(items = []) {
                 <div class="col-md-7"><label>Descripción</label><input class="form-control" data-capability-field="descripcion" maxlength="500" value="${escapeHtml(item?.descripcion || '')}" placeholder="Qué cantidad controla esta capacidad"></div>
                 <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-capability-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible para contratar</label></div></div>
             </div>
-            <div class="plan-editor-levels"><div class="plan-editor-item-head mb-0"><strong>Niveles y precios mensuales</strong><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarNivelCapacidadPlan(this)"><i class="fas fa-plus me-1"></i> Añadir nivel</button></div><div class="plan-editor-level-list d-grid gap-2"></div></div>`;
+            <div class="plan-editor-levels"><div class="plan-editor-item-head mb-0"><strong>Niveles y precios ${item?.id === 'imagenes_catalogo' ? 'por período' : 'mensuales'}</strong><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarNivelCapacidadPlan(this)"><i class="fas fa-plus me-1"></i> Añadir nivel</button></div><div class="plan-editor-level-list d-grid gap-2"></div></div>`;
         const levelsContainer = card.querySelector('.plan-editor-level-list');
         (Array.isArray(item?.niveles) ? item.niveles : []).forEach((level, levelIndex) => {
             const row = document.createElement('div');
@@ -6397,7 +6397,7 @@ function renderizarCapacidadesPlan(items = []) {
             row.innerHTML = `
                 <div><label>Nombre del nivel</label><input class="form-control" data-level-field="nombre" maxlength="80" value="${escapeHtml(level?.nombre || '')}" placeholder="Ej.: Hasta 20"></div>
                 <div><label>Cantidad</label><input class="form-control" data-level-field="cantidad" type="number" min="1" max="1000000" step="1" value="${Number.isSafeInteger(Number(level?.cantidad)) ? Number(level.cantidad) : 1}"></div>
-                <div><label>Precio mensual (CUP)</label><input class="form-control" data-level-field="precio" type="number" min="0" max="100000000" step="0.01" value="${level?.precio_configurado === false ? '' : (Number.isFinite(Number(level?.precio)) ? Number(level.precio) : 0)}"></div>
+                <div><label>${item?.id === 'imagenes_catalogo' ? 'Precio por período (CUP)' : 'Precio mensual (CUP)'}</label><input class="form-control" data-level-field="precio" type="number" min="0" max="100000000" step="0.01" value="${level?.precio_configurado === false ? '' : (Number.isFinite(Number(level?.precio)) ? Number(level.precio) : 0)}"></div>
                 <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-level-field="activo" ${level?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Activo</label></div>
                 <button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarNivelCapacidadPlan(this)" aria-label="Eliminar nivel"><i class="fas fa-times"></i></button>`;
             levelsContainer.appendChild(row);
