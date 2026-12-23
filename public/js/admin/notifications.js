@@ -49,7 +49,34 @@ window.AdminNotifications = {
 
     async getRegistration() {
         if (!this.isSupported()) return null;
-        return await navigator.serviceWorker.getRegistration();
+        // El Admin Central tiene un SW más específico (/admin) para las
+        // solicitudes privadas, pero ese worker no gestiona push. Sus avisos
+        // deben usar explícitamente el SW raíz (/sw.js), que sí escucha push.
+        // El panel del propietario conserva su worker dedicado (/admin-cliente).
+        const scope = window.location.pathname.includes('admin-cliente')
+            ? `${window.location.origin}/admin-cliente`
+            : `${window.location.origin}/`;
+        return await navigator.serviceWorker.getRegistration(scope);
+    },
+
+    async waitUntilActive(registration) {
+        if (registration?.active) return registration;
+        const worker = registration?.installing || registration?.waiting;
+        if (!worker) throw new Error('El servicio de notificaciones no pudo iniciar. Recarga el panel e inténtalo de nuevo.');
+        await new Promise((resolve, reject) => {
+            const onStateChange = () => {
+                if (worker.state === 'activated') {
+                    worker.removeEventListener('statechange', onStateChange);
+                    resolve();
+                } else if (worker.state === 'redundant') {
+                    worker.removeEventListener('statechange', onStateChange);
+                    reject(new Error('El servicio de notificaciones no pudo activarse.'));
+                }
+            };
+            worker.addEventListener('statechange', onStateChange);
+            onStateChange();
+        });
+        return registration;
     },
 
     async getSubscriptionStatus(tiendaId) {
@@ -128,7 +155,9 @@ window.AdminNotifications = {
                 isOwnerPanel ? { scope: '/admin-cliente', updateViaCache: 'none' } : { updateViaCache: 'none' }
             );
             await registration.update();
-            registration = await navigator.serviceWorker.ready;
+            // No usar navigator.serviceWorker.ready aquí: en /admin devuelve
+            // el worker de ámbito /admin, aunque acabemos de registrar /sw.js.
+            registration = await this.waitUntilActive(registration);
             const tiendaId = this.getTiendaId();
             let subscription = await registration.pushManager.getSubscription();
 
