@@ -35,6 +35,16 @@ body{overflow-x:hidden}
 @media(max-width:380px){.nav-wrap{width:calc(100% - 18px)}.brand-text{font-size:26px}.brand-symbol{width:28px;height:29px}.nav-actions .btn{font-size:9px;padding:8px}.menu-toggle{width:37px;height:37px}.hero-actions{flex-direction:column}.hero-actions .btn{width:100%}.capability i{font-size:18px}.footer-brand em{font-size:10px}}
 @media(min-width:981px) and (max-width:1120px){.nav-links{gap:8px;font-size:10px}.nav-actions .btn{font-size:10px;padding:10px 11px}}
 @media(orientation:landscape) and (max-height:500px) and (max-width:980px){.nav-backdrop{inset:100px 0 0}.nav-links{max-height:calc(100dvh - 125px);overflow:auto}.centinela-panel{height:calc(100dvh - 78px);max-height:calc(100dvh - 78px)}}
+/* Preserve the complete square hero photograph configured in Admin Central */
+.hero-art{background:linear-gradient(145deg,#dceeff 0%,#b8d9f5 55%,#0c3e78 100%);display:flex;align-items:center;justify-content:center}
+.hero-art-image{display:none;position:relative;inset:auto;width:100%;height:100%;object-fit:contain;object-position:center center;background:transparent}
+.hero-art.has-image{background:linear-gradient(145deg,#e8f4ff 0%,#c8e2fa 100%)}
+.hero-art.has-image:after{display:none}
+.hero-art.has-image .hero-art-image{display:block}
+@media(min-width:981px){.hero{min-height:410px}.hero-inner{min-height:410px}.hero-art{height:390px;border-radius:22px}.hero-art-image{max-width:100%;max-height:100%}}
+@media(max-width:980px){.hero-art{height:clamp(300px,62vw,410px);border-radius:18px}.hero-art-image{object-fit:contain}}
+@media(max-width:640px){.hero-art{height:auto;aspect-ratio:1/1;max-height:390px;min-height:0;width:100%;margin:5px auto 15px}.hero-art-image{width:100%;height:100%;object-fit:contain;object-position:center}}
+@media(max-width:380px){.hero-art{aspect-ratio:1/1;max-height:350px}}
 </style>
 </head>
 <body>
