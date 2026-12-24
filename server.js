@@ -1400,27 +1400,34 @@ app.post('/api/pagos/generar', requireSupabaseAuth, async (req, res) => {
             });
         }
 
-        // Límite persistente por cuenta: como máximo 3 tickets iniciales en 24 horas.
-        const accountSecret = runtimeConfig.sentinelaVisitorSecret || '';
-        if (!/^[a-f0-9]{64}$/i.test(accountSecret)) {
-            return res.status(503).json({ success: false, error: 'Protección temporalmente no disponible. Intenta nuevamente.' });
-        }
-        const accountBucketHash = crypto.createHmac('sha256', accountSecret)
-            .update('sentinela-rate-limit:payment-ticket:account:' + req.user.id)
-            .digest('hex');
-        const { data: accountLimitData, error: accountLimitError } = await supabase.rpc('consume_security_rate_limit', {
-            p_bucket_hash: accountBucketHash,
-            p_action: 'payment-ticket:account',
-            p_window_seconds: 86400,
-            p_max_requests: 3
-        });
-        if (accountLimitError) throw accountLimitError;
-        const accountLimit = Array.isArray(accountLimitData) ? accountLimitData[0] : accountLimitData;
-        if (!accountLimit || typeof accountLimit.allowed !== 'boolean') throw new Error('INVALID_PAYMENT_ACCOUNT_LIMIT_RESPONSE');
-        if (!accountLimit.allowed) {
-            const retryAfter = Math.max(1, Number.parseInt(accountLimit.retry_after_seconds, 10) || 1);
-            res.setHeader('Retry-After', String(retryAfter));
-            return res.status(429).json({ success: false, error: 'Has alcanzado el límite de 3 tickets en 24 horas. Intenta más tarde.', retry_after: retryAfter });
+        // Modo temporal de pruebas: solo omite el límite por cuenta; el límite por IP sigue activo.
+        const { data: testingConfig, error: testingConfigError } = await supabase.from('config')
+            .select('tasas').eq('id', 1).maybeSingle();
+        if (testingConfigError) throw testingConfigError;
+        const testingModeEnabled = testingConfig?.tasas?._testing_mode?.skip_account_ticket_limit === true;
+        if (!testingModeEnabled) {
+            // Límite persistente por cuenta: como máximo 3 tickets iniciales en 24 horas.
+            const accountSecret = runtimeConfig.sentinelaVisitorSecret || '';
+            if (!/^[a-f0-9]{64}$/i.test(accountSecret)) {
+                return res.status(503).json({ success: false, error: 'Protección temporalmente no disponible. Intenta nuevamente.' });
+            }
+            const accountBucketHash = crypto.createHmac('sha256', accountSecret)
+                .update('sentinela-rate-limit:payment-ticket:account:' + req.user.id)
+                .digest('hex');
+            const { data: accountLimitData, error: accountLimitError } = await supabase.rpc('consume_security_rate_limit', {
+                p_bucket_hash: accountBucketHash,
+                p_action: 'payment-ticket:account',
+                p_window_seconds: 86400,
+                p_max_requests: 3
+            });
+            if (accountLimitError) throw accountLimitError;
+            const accountLimit = Array.isArray(accountLimitData) ? accountLimitData[0] : accountLimitData;
+            if (!accountLimit || typeof accountLimit.allowed !== 'boolean') throw new Error('INVALID_PAYMENT_ACCOUNT_LIMIT_RESPONSE');
+            if (!accountLimit.allowed) {
+                const retryAfter = Math.max(1, Number.parseInt(accountLimit.retry_after_seconds, 10) || 1);
+                res.setHeader('Retry-After', String(retryAfter));
+                return res.status(429).json({ success: false, error: 'Has alcanzado el límite de 3 tickets en 24 horas. Intenta más tarde.', retry_after: retryAfter });
+            }
         }
 
         const codigo = 'PAY-' + crypto.randomBytes(8).toString('hex').toUpperCase();
