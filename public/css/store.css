@@ -2143,3 +2143,26 @@ body.modo-reserva #overlayPlans > .overlay-body {
 #overlayPlans .plan-summary-details ul{display:grid;gap:6px;margin:0;padding-left:18px;color:#40596d}
 #overlayPlans .plan-summary-details li{font-size:.76rem;line-height:1.45}
 @media(max-width:760px){#overlayPlans .plan-summary-details{padding:10px}#overlayPlans .plan-summary-details li{font-size:.84rem}}
+
+
+/* Registro: eliminar marcos anidados y mantener un único flujo visual limpio. */
+#registroModal .modal-content{border:0!important;border-radius:0!important;box-shadow:none!important;background:#F4F8FC!important}
+#registroModal .create-store-auth-step{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;overflow:visible!important}
+#registroModal #regStep2 .create-store-sidebar,
+#registroModal #regStep2 .create-store-main,
+#registroModal #regStep2 .create-store-summary{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+#registroModal #regStep2 .create-store-sidebar{padding-left:0;padding-right:0}
+#registroModal #regStep2 .create-store-main{overflow:visible}
+#registroModal #regStep2 .create-store-summary{padding-left:0;padding-right:0}
+#registroModal #regStep2 .create-store-section{margin-bottom:16px;padding:14px 0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#registroModal #regStep2 .create-store-section-heading{border-bottom:1px solid #dce8f0}
+#registroModal #regStep2 .create-store-heading{position:relative;isolation:isolate;background:linear-gradient(105deg,#061c32 0%,#0b2e4d 72%,#0b3c63 100%)!important;color:#fff!important}
+#registroModal #regStep2 .create-store-heading h2{position:relative;z-index:2;color:#fff!important}
+#registroModal #regStep2 .create-store-heading h2:after{content:none!important;display:none!important}
+#registroModal #regStep2 .create-store-heading p{position:relative;z-index:2;color:#e1edf7!important}
+@media(max-width:720px){
+  #registroModal #regStep2 .create-store-sidebar{padding:9px 0;background:transparent!important}
+  #registroModal #regStep2 .create-store-main,
+  #registroModal #regStep2 .create-store-summary{border:0!important;border-radius:0!important}
+  #registroModal #regStep2 .create-store-section{padding:12px 0}
+}
