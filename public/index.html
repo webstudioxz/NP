@@ -1132,6 +1132,48 @@
             codigoPago = null;
         }
 
+        // Restaura el contrato pendiente antes de reabrir el formulario de tienda.
+        // Tras recargar la página, el modal de continuación debe conservar exactamente
+        // el plan, la modalidad y las capacidades que quedaron guardados en el ticket PAY.
+        function restaurarDatosPagoPendienteEnFormulario(payment) {
+            if (!payment || typeof payment !== 'object' || Array.isArray(payment)) return false;
+            const planId = typeof payment.plan === 'string' ? payment.plan.trim() : '';
+            if (!planId) return false;
+
+            const modalidad = ['tienda', 'reserva'].includes(payment.modalidad) ? payment.modalidad : 'tienda';
+            planElegido = planId;
+            planModalidadSeleccionada = modalidad;
+            planComplementosSeleccionados = new Set(Array.isArray(payment.complemento_ids) ? payment.complemento_ids : []);
+            planCapacidadesSeleccionadas = payment.seleccion_comercial?.capacidades &&
+                typeof payment.seleccion_comercial.capacidades === 'object' &&
+                !Array.isArray(payment.seleccion_comercial.capacidades)
+                ? { ...payment.seleccion_comercial.capacidades } : {};
+            planServiciosSeleccionados = new Set(Array.isArray(payment.seleccion_comercial?.servicios)
+                ? payment.seleccion_comercial.servicios : []);
+            planMesesSeleccionados = [1, 3, 6, 12].includes(Number(payment.meses)) ? Number(payment.meses) : 1;
+            codigoPago = typeof payment.codigo === 'string' ? payment.codigo : null;
+            totalPago = Number.isFinite(Number(payment.total)) ? Number(payment.total) : 0;
+
+            const planInput = document.getElementById('regPlan');
+            if (planInput) planInput.value = planId;
+            const modalitySelect = document.getElementById('regTipoNegocio');
+            if (modalitySelect) {
+                modalitySelect.value = modalidad;
+                modalitySelect.disabled = /^PAY-[A-F0-9]{16}$/i.test(codigoPago || '');
+            }
+
+            const selectedPlan = planesCatalogoPublico.find(item => item.id === planId);
+            planTexto = (selectedPlan?.nombre || (planId === 'prueba' ? 'Gratis' : planId)) +
+                ' · ' + (modalidad === 'reserva' ? 'Reservas' : 'Ventas');
+            const selectedPlanText = document.getElementById('planSeleccionadoTexto');
+            if (selectedPlanText) selectedPlanText.textContent = planTexto;
+            const previewPlan = document.getElementById('createStorePreviewPlan');
+            if (previewPlan) previewPlan.textContent = planId === 'prueba' ? 'Prueba gratuita' : (selectedPlan?.nombre || planId);
+            const previewType = document.getElementById('createStorePreviewType');
+            if (previewType) previewType.textContent = modalidad === 'reserva' ? 'Sistema de reservas' : 'Tienda de ventas';
+            return true;
+        }
+
         async function resumePayment() {
             if (!pagoDataTemporal) {
                 // Si no hay datos en memoria pero sí en localStorage, intentar recuperar
@@ -2084,6 +2126,18 @@
                                 }
                                 mostrarModalContinuarRegistro(
                                     function onSi() {
+                                        // Restaurar primero el ticket y su selección comercial.
+                                        // Sin esto, tras recargar se usaban los valores por defecto
+                                        // del formulario y el servidor rechazaba el código PAY.
+                                        let pendingPayment = pagoDataTemporal;
+                                        try {
+                                            const storedPayment = JSON.parse(localStorage.getItem('fg_pago_pendiente') || 'null');
+                                            if (storedPayment && typeof storedPayment === 'object') pendingPayment = storedPayment;
+                                        } catch (_) {}
+                                        if (pendingPayment) {
+                                            pagoDataTemporal = pendingPayment;
+                                            restaurarDatosPagoPendienteEnFormulario(pendingPayment);
+                                        }
                                         // Sí continuar: abrir el formulario directamente (no pedir Google otra vez)
                                         abrirRegistroModal();
                                         document.getElementById('regStep1').style.display = 'none';
