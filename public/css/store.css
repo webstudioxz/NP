@@ -1995,3 +1995,16 @@ body.modo-reserva #overlayPlans > .overlay-body {
     padding:12px 10px calc(20px + env(safe-area-inset-bottom))!important;
   }
 }
+
+
+/* Estructura raíz del panel: encabezado, contenido desplazable y footer como hermanos. */
+#overlayPlans.fullscreen-overlay { display:none; flex-direction:column!important; align-items:stretch!important; justify-content:flex-start!important; gap:0!important; overflow-x:hidden!important; overflow-y:auto!important; background:#edf3f9!important; }
+#overlayPlans.fullscreen-overlay.active { display:flex!important; }
+#overlayPlans.fullscreen-overlay > .overlay-header { order:0!important; flex:0 0 auto!important; width:100%!important; min-height:68px!important; margin:0!important; padding:10px clamp(12px,2.5vw,36px)!important; background:#082744!important; background-image:linear-gradient(105deg,#061c32,#0b2e4d 72%,#0b3c63)!important; color:#fff!important; border:0!important; border-bottom:1px solid rgba(255,255,255,.15)!important; border-radius:0!important; }
+#overlayPlans.fullscreen-overlay > .overlay-header .overlay-title,
+#overlayPlans.fullscreen-overlay > .overlay-header .plans-header-status,
+#overlayPlans.fullscreen-overlay > .overlay-header .overlay-back-btn,
+#overlayPlans.fullscreen-overlay > .overlay-header .overlay-back-btn i { color:#fff!important; -webkit-text-fill-color:#fff!important; }
+#overlayPlans.fullscreen-overlay > .overlay-body { order:1!important; flex:0 0 auto!important; width:100%!important; max-width:none!important; margin:0!important; padding:20px clamp(10px,2.5vw,30px) 24px!important; overflow:visible!important; }
+#overlayPlans.fullscreen-overlay > .plans-overlay-footer { order:2!important; flex:0 0 auto!important; width:100%!important; margin:0!important; border-radius:0!important; }
+@media(max-width:600px){#overlayPlans.fullscreen-overlay > .overlay-header{min-height:60px!important;padding:9px 12px!important}#overlayPlans.fullscreen-overlay > .overlay-body{padding:12px 10px 20px!important}}

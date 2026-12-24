@@ -41,7 +41,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/store.css?v=20261224-plans-fullscreen-footer-5">
+    <link rel="stylesheet" href="/css/store.css?v=20261224-plans-layout-root-6">
     <link rel="stylesheet" href="/css/agent-chat.css?v=20261210-storefront-agent-1">
     <script>if(new URLSearchParams(location.search).has('tienda'))document.documentElement.classList.add('store-loading');</script>
     <style id="storeInitialVisibilityFix">
@@ -337,16 +337,16 @@
                 <div><i class="fas fa-sliders"></i><span><strong>Plan configurable</strong><small>Contratas solo lo que necesitas</small></span></div>
                 <div><i class="fas fa-headset"></i><span><strong>Control centralizado</strong><small>Funciones y límites administrados por NP</small></span></div>
             </div>
-            <footer class="plans-overlay-footer">
-                <div class="plans-footer-brand"><span class="plans-footer-mark">NP</span><span><strong>NP · OFC</strong><small>Plataforma de tiendas y reservas</small></span></div>
-                <nav class="plans-footer-links" aria-label="Enlaces del pie de contratación">
-                    <button type="button" onclick="closeOverlay('plans');openOverlay('about')">Quiénes somos</button>
-                    <button type="button" onclick="closeOverlay('plans');openOverlay('platform')">Contacto y soporte</button>
-                    <button type="button" onclick="closeOverlay('plans')">Volver a la tienda</button>
-                </nav>
-                <p class="plans-footer-copy">© 2026 NP / OFC. Todos los derechos reservados.</p>
-            </footer>
         </div>
+        <footer class="plans-overlay-footer">
+            <div class="plans-footer-brand"><span class="plans-footer-mark">NP</span><span><strong>NP · OFC</strong><small>Plataforma de tiendas y reservas</small></span></div>
+            <nav class="plans-footer-links" aria-label="Enlaces del pie de contratación">
+                <button type="button" onclick="closeOverlay('plans');openOverlay('about')">Quiénes somos</button>
+                <button type="button" onclick="closeOverlay('plans');openOverlay('platform')">Contacto y soporte</button>
+                <button type="button" onclick="closeOverlay('plans')">Volver a la tienda</button>
+            </nav>
+            <p class="plans-footer-copy">© 2026 NP / OFC. Todos los derechos reservados.</p>
+        </footer>
     </div>
 
     <!-- OVERLAY: ACERCA DE -->
