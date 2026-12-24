@@ -334,6 +334,51 @@ router.put('/config', async (req, res) => {
 });
 
 
+// Modo temporal de pruebas: solo el superadministrador puede consultar o cambiarlo.
+router.get('/testing-mode', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.admin?.role !== 'superadmin') return res.status(403).json({ success: false, error: 'Acceso exclusivo del superadministrador.' });
+    try {
+        const { data, error } = await supabase.from('config').select('tasas').eq('id', 1).maybeSingle();
+        if (error) throw error;
+        const enabled = data?.tasas?._testing_mode?.skip_account_ticket_limit === true;
+        return res.json({ success: true, enabled });
+    } catch (error) {
+        console.error('[admin:testing-mode] No se pudo consultar:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo consultar el modo de pruebas.' });
+    }
+});
+
+router.put('/testing-mode', async (req, res) => {
+    if (req.admin?.role !== 'superadmin') return res.status(403).json({ success: false, error: 'Acceso exclusivo del superadministrador.' });
+    if (typeof req.body?.enabled !== 'boolean') {
+        return res.status(400).json({ success: false, error: 'El estado del modo de pruebas no es válido.' });
+    }
+    try {
+        const { data: current, error: readError } = await supabase.from('config').select('tasas').eq('id', 1).maybeSingle();
+        if (readError) throw readError;
+        const tasas = current?.tasas && typeof current.tasas === 'object' && !Array.isArray(current.tasas)
+            ? { ...current.tasas }
+            : { CUP: 1, USD: 0.04, EUR: 0.037 };
+        tasas._testing_mode = {
+            ...(tasas._testing_mode && typeof tasas._testing_mode === 'object' ? tasas._testing_mode : {}),
+            skip_account_ticket_limit: req.body.enabled,
+            updated_at: new Date().toISOString()
+        };
+        const { error: writeError } = await supabase.from('config').upsert({
+            id: 1,
+            moneda_base: current?.moneda_base || 'CUP',
+            tasas,
+            updated_at: new Date().toISOString()
+        });
+        if (writeError) throw writeError;
+        return res.json({ success: true, enabled: req.body.enabled });
+    } catch (error) {
+        console.error('[admin:testing-mode] No se pudo guardar:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo guardar el modo de pruebas.' });
+    }
+});
+
 // Admin Central: editar únicamente los canales públicos de contacto de Tienda-fg.
 router.put('/platform-info', async (req, res) => {
     try {
