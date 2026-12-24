@@ -3,8 +3,12 @@ const SERVICE_OPERATIONAL_STATES = Object.freeze(['operativo', 'mantenimiento', 
 
 function isServiceOperational(service) {
   if (service?.estado_operativo !== undefined) return service.estado_operativo === 'operativo';
-  // Los módulos técnicos conocidos requieren habilitación operativa explícita.
-  return !service?.feature_key && !['pos', 'punto_de_venta', 'whatsapp_agent', 'agente_whatsapp', 'modo_gestor'].includes(service?.id);
+  // Compatibilidad con servicios POS y Promoción guardados antes de incorporar
+  // estado_operativo: ambos módulos ya están implementados y pueden contratarse.
+  if (['pos', 'ofc_promotion'].includes(service?.feature_key) ||
+      ['pos', 'punto_de_venta', 'promocion_ofc', 'ofc_promotion'].includes(service?.id)) return true;
+  // Los módulos aún no implementados siguen cerrados por defecto.
+  return !service?.feature_key && !['whatsapp_agent', 'agente_whatsapp', 'modo_gestor'].includes(service?.id);
 }
 
 function resolveAddonFeatureKey(item) {

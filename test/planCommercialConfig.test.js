@@ -565,3 +565,31 @@ test('el ticket aplica productos adicionales sin duplicarlos al validar la tiend
   assert.equal(result.error, undefined);
   assert.equal(result.max_productos, 15);
 });
+
+test('mantiene operativos POS y Promoción antiguos aunque no tengan estado_operativo', () => {
+  const services = [
+    { id: 'pos', nombre: 'Punto de venta', descripcion: 'Caja e inventario', precio: 250, activo: true, feature_key: 'pos', modalidades: ['tienda'] },
+    { id: 'promocion_ofc', nombre: 'Promoción OFC', descripcion: 'Tienda destacada', precio: 150, activo: true, feature_key: 'ofc_promotion', modalidades: ['tienda', 'reserva'] }
+  ];
+  const catalog = getPublicPlanCommercialConditions({ servicios: services });
+  assert.deepEqual(catalog.servicios.map(item => item.id), ['pos', 'promocion_ofc']);
+  assert.ok(catalog.servicios.every(item => item.estado_operativo === 'operativo'));
+
+  const plan = {
+    id: 'basico', requiere_pago: true,
+    condiciones_comerciales: {
+      precios_base: { tienda: 1000, reserva: 800 },
+      servicios: services,
+      capacidades: [{
+        id: 'imagenes_catalogo', nombre: 'Imágenes', descripcion: 'Catálogo', activo: true,
+        niveles: [5, 20, 40, 80, 100].map((cantidad, index) => ({ id: 'imagenes_' + cantidad, nombre: cantidad + ' imágenes', cantidad, precio: (index + 1) * 100, activo: true }))
+      }]
+    }
+  };
+  const checkout = calculateModularPlanCheckout(plan, 'tienda', {
+    capacidades: { imagenes_catalogo: 'imagenes_5' }, servicios: ['pos', 'promocion_ofc']
+  }, 1);
+  assert.equal(checkout.error, undefined);
+  assert.equal(checkout.total, 1500);
+  assert.deepEqual(checkout.servicios.map(item => item.feature_key), ['pos', 'ofc_promotion']);
+});

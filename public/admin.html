@@ -6735,7 +6735,12 @@ function renderizarServiciosPlan(items = []) {
         card.dataset.serviceIndex = String(index);
         card.dataset.id = String(item?.id || '');
         const modalities = Array.isArray(item?.modalidades) ? item.modalidades : ['tienda', 'reserva'];
-        const operationalState = item?.estado_operativo || (item?.feature_key || ['pos', 'punto_de_venta', 'whatsapp_agent', 'agente_whatsapp', 'modo_gestor'].includes(item?.id) ? 'no_implementado' : 'operativo');
+        const operationalState = item?.estado_operativo || (
+            ['pos', 'ofc_promotion'].includes(item?.feature_key) ||
+            ['pos', 'punto_de_venta', 'promocion_ofc', 'ofc_promotion'].includes(item?.id)
+                ? 'operativo'
+                : (item?.feature_key || ['whatsapp_agent', 'agente_whatsapp', 'modo_gestor'].includes(item?.id) ? 'no_implementado' : 'operativo')
+        );
         card.innerHTML = `
             <div class="plan-editor-item-head"><strong>Servicio ${index + 1}</strong><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarServicioPlan(this)" aria-label="Eliminar servicio"><i class="fas fa-trash"></i></button></div>
             <div class="row g-2">
