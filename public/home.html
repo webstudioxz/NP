@@ -65,9 +65,8 @@ async function loadPlatformHomepage(){
   if(!data.success)return;
   const config=data.homepage||{};
   if(config.eyebrow){const target=document.getElementById('heroEyebrow');target.textContent=config.eyebrow}
-  if(config.heroTitle)document.getElementById('heroTitle').textContent=config.heroTitle;
+  if(typeof config.heroTitle==='string'&&config.heroTitle.trim()){const title=document.getElementById('heroTitle'),words=config.heroTitle.trim().split(/\s+/),highlight=words.splice(-2).join(' '),plain=words.join(' ');const accent=document.createElement('span');accent.textContent=highlight;title.replaceChildren(document.createTextNode(plain?plain+' ':'') ,accent)}
   if(config.heroDescription)document.getElementById('heroDescription').textContent=config.heroDescription;
-  if(typeof config.heroImageUrl==='string'&&config.heroImageUrl){try{const imageUrl=new URL(config.heroImageUrl,location.origin);if(['http:','https:'].includes(imageUrl.protocol)){const media=document.getElementById('heroMedia');media.style.backgroundImage='linear-gradient(90deg,rgba(242,248,255,.1),rgba(8,43,85,.08)),url('+JSON.stringify(imageUrl.href)+')';media.style.backgroundSize='cover';media.style.backgroundPosition='center'}}catch{}}
   const stores=Array.isArray(data.featuredStores)?data.featuredStores:[];
   if(!stores.length)return;
   list.replaceChildren();
