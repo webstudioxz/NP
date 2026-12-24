@@ -2781,7 +2781,51 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         } catch (eventError) {
             console.error('[Sentinela] No se pudo registrar el evento de creación:', eventError?.message || 'EVENT_LOG_FAILED');
         }
-        import('./src/utils/pushNotifications.js').then(m => { m.sendPushToAll({ title: '🏪 Nueva tienda pendiente de aprobación', body: `${nombre_negocio}`, url: `${APP_URL}/admin`, tienda: null }).catch(console.error); }).catch(console.error);
+        // El evento de creación ya quedó persistido en Sentinela. El push se
+        // intenta de forma controlada y su resultado queda trazado sin revertir
+        // una tienda creada correctamente si no hay dispositivos suscritos.
+        try {
+            const { sendPushToAll } = await import('./src/utils/pushNotifications.js');
+            const delivery = await sendPushToAll({
+                title: 'Nueva tienda pendiente de aprobación',
+                body: nombre_negocio,
+                url: `${APP_URL}/admin`,
+                tienda: null
+            });
+            const deliveryState = delivery.status === 'sent' || delivery.status === 'partial'
+                ? 'completed'
+                : delivery.status === 'skipped' ? 'rejected' : 'failed';
+            await recordSentinelaStage({
+                stage: 'central_push_delivery',
+                state: deliveryState,
+                department: 'communications',
+                storeId: slug,
+                storeVerified: true,
+                table: 'push_subscriptions',
+                operation: 'select',
+                errorCode: delivery.errorCode || undefined,
+                terminal: true
+            });
+            console.info('[PUSH] Aviso de nueva tienda al Admin Central', {
+                storeId: slug,
+                status: delivery.status,
+                targets: delivery.targetCount,
+                delivered: delivery.successCount,
+                failed: delivery.failedCount,
+                errorCode: delivery.errorCode || null
+            });
+        } catch (pushError) {
+            console.error('[PUSH] No se pudo procesar el aviso de nueva tienda:', pushError?.code || 'STORE_PUSH_FAILED');
+            await recordSentinelaStage({
+                stage: 'central_push_delivery',
+                state: 'failed',
+                department: 'communications',
+                storeId: slug,
+                storeVerified: true,
+                errorCode: 'STORE_PUSH_FAILED',
+                terminal: true
+            });
+        }
 
         res.json({ success: true, slug, store });
     } catch (error) {
