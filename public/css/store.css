@@ -1500,3 +1500,69 @@ body.modo-reserva #overlayPlans .btn-plan-filled{background:#76213f;color:#fff}
 @media(max-width:760px){
  .create-store-auth-cover{height:125px;margin:0;border-radius:0}
 }
+
+
+/* Identidad crema y dorado para la tienda de venta: solo presentación, sin tocar lógica. */
+body.store-sales-template.store-theme-ivory {
+    --primary: #9B7B45; --primary-dark: #57452D; --primary-light: #F1E8D8;
+    --primary-lighter: #FBF8F1; --primary-glow: rgba(155,123,69,.16);
+    --brand: #9B7B45; --brand-deep: #57452D; --brand-tint: #F1E8D8;
+    --ink: #292720; --text-main: #292720; --text-secondary: #746F65;
+    --border-light: #E8E0D2; --line: #E8E0D2; --line-soft: #F0EADF;
+}
+body.store-sales-template.store-theme-ivory .site-header,
+body.store-sales-template.store-theme-ivory .sticky-nav { background:#342F27!important; color:#FFFDF8!important; }
+body.store-sales-template.store-theme-ivory .brand-copy small { color:#E6D9C2!important; }
+body.store-sales-template.store-theme-ivory .cat-link,
+body.store-sales-template.store-theme-ivory .sticky-nav>* {
+    border-color:rgba(231,215,185,.25)!important; background:rgba(255,255,255,.07)!important; color:#F7F0E4!important;
+}
+body.store-sales-template.store-theme-ivory .cat-link:hover,
+body.store-sales-template.store-theme-ivory .cat-link.active,
+body.store-sales-template.store-theme-ivory .sticky-nav>*.active {
+    border-color:#C6A66B!important; background:#A18450!important; color:#fff!important;
+}
+body.store-sales-template.store-theme-ivory .hero { background:linear-gradient(112deg,#302B24 0%,#514535 58%,#796443 100%)!important; }
+body.store-sales-template.store-theme-ivory .hero::before {
+    background-image:linear-gradient(90deg,#302B24 0%,rgba(48,43,36,.9) 38%,rgba(48,43,36,.32) 100%),var(--store-owner-image,url("https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=1400&q=85"));
+}
+body.store-sales-template.store-theme-ivory .hero-highlight { color:#D9BD85!important; -webkit-text-fill-color:#D9BD85!important; }
+body.store-sales-template.store-theme-ivory .hero-eyebrow,
+body.store-sales-template.store-theme-ivory .hero-eyebrow i { color:#E6D2A9!important; }
+body.store-sales-template.store-theme-ivory .btn-hero,
+body.store-sales-template.store-theme-ivory .btn-hero-ghost,
+body.store-sales-template.store-theme-ivory .btn-add {
+    border-color:#8D7042!important; background:linear-gradient(135deg,#A88A54,#80643A)!important;
+    color:#fff!important; box-shadow:0 7px 18px rgba(104,79,40,.18)!important;
+}
+body.store-sales-template.store-theme-ivory .btn-hero:hover,
+body.store-sales-template.store-theme-ivory .btn-hero-ghost:hover,
+body.store-sales-template.store-theme-ivory .btn-add:hover:not(:disabled) {
+    border-color:#6E5633!important; background:#6E5633!important;
+}
+body.store-sales-template.store-theme-ivory .category-carousel-container {
+    border-color:#E5D8C1; background:linear-gradient(110deg,#3B3328 0%,#65543B 65%,#8A704A 100%);
+}
+body.store-sales-template.store-theme-ivory .category-carousel-kicker,
+body.store-sales-template.store-theme-ivory .category-carousel-price-row strong { color:#E7CD98!important; }
+body.store-sales-template.store-theme-ivory .category-carousel-dot.active,
+body.store-sales-template.store-theme-ivory .category-carousel-progress span { background:#E7CD98!important; }
+body.store-sales-template.store-theme-ivory .section-title,
+body.store-sales-template.store-theme-ivory .category-section>h3,
+body.store-sales-template.store-theme-ivory .card-title,
+body.store-sales-template.store-theme-ivory .new-price { color:#292720!important; }
+body.store-sales-template.store-theme-ivory .card-rating .stars { color:#B18B4D!important; }
+body.store-sales-template.store-theme-ivory .bottom-nav {
+    background:rgba(255,253,248,.97)!important; border-top-color:#E8E0D2!important; color:#514535!important;
+}
+body.store-sales-template.store-theme-ivory .bottom-nav-item { color:#817764!important; }
+body.store-sales-template.store-theme-ivory .bottom-nav-item.active,
+body.store-sales-template.store-theme-ivory #bottomPlansBtn { color:#967744!important; }
+body.store-sales-template.store-theme-ivory #overlayPlans .overlay-header {
+    background:#342F27!important; border-color:#E8E0D2!important; color:#FFFDF8!important;
+}
+body.store-sales-template.store-theme-ivory #overlayPlans .overlay-title,
+body.store-sales-template.store-theme-ivory #overlayPlans .plans-header-status { color:#F7F0E4!important; }
+body.store-sales-template.store-theme-ivory #overlayPlans .overlay-back-btn {
+    border-color:rgba(231,215,185,.35)!important; background:rgba(255,255,255,.08)!important; color:#FFFDF8!important;
+}
