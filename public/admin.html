@@ -2046,7 +2046,7 @@ body {
                 <button class="btn btn-outline-primary" type="button" onclick="buscarPagoPorCodigo()"><i class="fas fa-search"></i> Buscar código</button>
                 <button class="btn btn-outline-secondary" type="button" onclick="limpiarBusquedaPago()">Ver todos</button>
             </div>
-            <small class="text-muted d-block mt-2">La búsqueda solo consulta el ticket. No consume ni invalida el código.</small>
+            <small class="text-muted d-block mt-2">Escribe el código PAY aquí. Para validar o activar una tienda, el código debe coincidir exactamente con el ticket seleccionado; buscarlo no lo consume ni lo invalida.</small>
         </div>
         <div class="card card-table p-0">
             <div class="table-responsive">
@@ -5720,9 +5720,9 @@ async function loadPagos(codigo = '') {
                 reviewActions = '<button class="btn btn-sm btn-outline-primary" onclick="revisarComprobante(' + id + ', \'received\')"><i class="fas fa-inbox"></i> Registrar recibido</button>';
             } else if (paymentPending && ['recibido', 'reenviado'].includes(receipt)) {
                 if (!isImagePackage && p.owner_id != null && storeId) {
-                    reviewActions = '<button class="btn btn-sm btn-outline-danger me-1" onclick="revisarComprobante(' + id + ', \'reject\')">Rechazar</button><button class="btn btn-sm btn-success" onclick="validarYActivarTienda(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;, false)"><i class="fas fa-check-circle"></i> Validar y activar tienda</button>';
+                    reviewActions = '<button class="btn btn-sm btn-outline-danger me-1" onclick="revisarComprobante(' + id + ', \'reject\')">Rechazar</button><button class="btn btn-sm btn-success" onclick="validarYActivarTienda(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;, false, &quot;' + code + '&quot;)"><i class="fas fa-check-circle"></i> Validar y activar tienda</button>';
                 } else {
-                    reviewActions = '<button class="btn btn-sm btn-outline-danger me-1" onclick="revisarComprobante(' + id + ', \'reject\')">Rechazar</button><button class="btn btn-sm btn-outline-success" onclick="revisarComprobante(' + id + ', \'validate\')">Validar</button>';
+                    reviewActions = '<button class="btn btn-sm btn-outline-danger me-1" onclick="revisarComprobante(' + id + ', \'reject\')">Rechazar</button><button class="btn btn-sm btn-outline-success" onclick="revisarComprobante(' + id + ', \'validate\', &quot;' + code + '&quot;)">Validar</button>';
                 }
             } else if (paymentPending && receipt === 'rechazado') {
                 reviewActions = '<button class="btn btn-sm btn-outline-primary" onclick="revisarComprobante(' + id + ', \'resubmitted\')">Registrar nuevo comprobante</button>';
@@ -5740,7 +5740,7 @@ async function loadPagos(codigo = '') {
                 } else {
                     approvalAction = p.owner_id != null
                         ? (storeId
-                            ? '<button class="btn btn-sm btn-success mt-1" onclick="validarYActivarTienda(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;, true)"><i class="fas fa-store"></i> Activar tienda</button>'
+                            ? '<button class="btn btn-sm btn-success mt-1" onclick="validarYActivarTienda(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;, true, &quot;' + code + '&quot;)"><i class="fas fa-store"></i> Activar tienda</button>'
                             : '<span class="d-block small text-muted mt-1">Tienda no vinculada</span>')
                         : (storeId
                             ? '<button class="btn btn-sm btn-primary mt-1" onclick="aprobarPago(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;)"><i class="fas fa-check"></i> Aprobar</button>'
@@ -5782,7 +5782,7 @@ async function limpiarBusquedaPago() {
     await loadPagos();
 }
 
-async function revisarComprobante(id, action) {
+async function revisarComprobante(id, action, expectedCode = '') {
     const labels = {
         received: 'Registrar que el comprobante llegó por WhatsApp',
         reject: 'Rechazar el comprobante',
@@ -5790,6 +5790,13 @@ async function revisarComprobante(id, action) {
         validate: 'Validar el comprobante recibido'
     };
     if (!labels[action]) return;
+    const codeInput = document.getElementById('pagosCodeSearch');
+    const enteredCode = String(codeInput?.value || '').trim().toUpperCase();
+    if (action === 'validate' && (!expectedCode || enteredCode !== String(expectedCode).trim().toUpperCase())) {
+        showToast('Escribe en el campo el código PAY exacto del ticket que deseas validar.', 'error');
+        codeInput?.focus();
+        return;
+    }
     let reason = '';
     if (action === 'reject') {
         reason = (prompt('Indica el motivo del rechazo (entre 8 y 500 caracteres):') || '').trim();
@@ -5804,7 +5811,7 @@ async function revisarComprobante(id, action) {
         const res = await api('/api/admin/pagos/' + id + '/comprobante', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action, reason })
+            body: JSON.stringify({ action, reason, codigo: action === 'validate' ? enteredCode : undefined })
         });
         const result = await res.json();
         if (!res.ok || !result.success) throw new Error(result.error || 'No se pudo actualizar el comprobante');
@@ -5815,11 +5822,18 @@ async function revisarComprobante(id, action) {
     }
 }
 
-async function validarYActivarTienda(id, slug, comprobanteYaValidado = false) {
+async function validarYActivarTienda(id, slug, comprobanteYaValidado = false, expectedCode = '') {
     const paymentId = Number(id);
     const storeId = String(slug || '').trim();
     if (!Number.isSafeInteger(paymentId) || paymentId < 1 || !/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) {
         showToast('El pago o la tienda vinculada no son válidos.', 'error');
+        return;
+    }
+    const codeInput = document.getElementById('pagosCodeSearch');
+    const enteredCode = String(codeInput?.value || '').trim().toUpperCase();
+    if (!expectedCode || enteredCode !== String(expectedCode).trim().toUpperCase()) {
+        showToast('Primero escribe en el campo el código PAY exacto de esta tienda.', 'error');
+        codeInput?.focus();
         return;
     }
     if (!confirm(comprobanteYaValidado
@@ -5831,7 +5845,7 @@ async function validarYActivarTienda(id, slug, comprobanteYaValidado = false) {
             const reviewResponse = await api('/api/admin/pagos/' + paymentId + '/comprobante', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'validate' })
+                body: JSON.stringify({ action: 'validate', codigo: enteredCode })
             });
             const reviewResult = await reviewResponse.json();
             if (!reviewResponse.ok || !reviewResult.success) {
@@ -5842,7 +5856,7 @@ async function validarYActivarTienda(id, slug, comprobanteYaValidado = false) {
         const approvalResponse = await api('/api/admin/aprobar-pago/' + paymentId, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slug: storeId })
+            body: JSON.stringify({ slug: storeId, codigo: enteredCode })
         });
         const approvalResult = await approvalResponse.json();
         if (!approvalResponse.ok || !approvalResult.success) {
