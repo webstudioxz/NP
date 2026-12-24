@@ -84,6 +84,30 @@ test('un complemento contratado puede habilitar la función correspondiente', as
     assert.equal(result.features.whatsapp_agent, false);
 });
 
+test('la promoción OFC solo se habilita cuando el servicio fue contratado y aprobado', async () => {
+    const store = {
+        ...activeStore,
+        suscripcion_snapshot: {
+            sistema_comercial: 'modular',
+            total_mensual: 3000,
+            modulos: [{ id: 'promocion_ofc', feature_key: 'ofc_promotion', precio_mensual: 500 }],
+            servicios: [{ id: 'promocion_ofc', feature_key: 'ofc_promotion' }]
+        }
+    };
+    const plan = {
+        ...premiumPlan,
+        features: { pos: false, whatsapp_agent: false, ofc_promotion: false }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, plan), 'demo-store');
+    assert.equal(result.features.ofc_promotion, true);
+
+    const withoutPromotion = await getStorePlanEntitlements(
+        createSupabaseMock({ ...activeStore, suscripcion_snapshot: { sistema_comercial: 'modular', total_mensual: 2500, modulos: [], servicios: [] } }, plan),
+        'demo-store'
+    );
+    assert.equal(withoutPromotion.features.ofc_promotion, false);
+});
+
 test('un identificador de tienda inválido no obtiene permisos', async () => {
     const result = await getStorePlanEntitlements(createSupabaseMock(activeStore, premiumPlan), '../demo-store');
     assert.equal(result.exists, false);

@@ -11,6 +11,7 @@ function resolveAddonFeatureKey(item) {
   if (item?.feature_key !== undefined) return item.feature_key || null;
   if (['pos', 'punto_de_venta'].includes(item?.id)) return 'pos';
   if (['whatsapp_agent', 'agente_whatsapp'].includes(item?.id)) return 'whatsapp_agent';
+  if (['promocion_ofc', 'ofc_promotion'].includes(item?.id)) return 'ofc_promotion';
   return null;
 }
 
@@ -36,7 +37,7 @@ export function validatePlanCommercialConditions(conditions) {
           typeof addon.id !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(addon.id) || ids.has(addon.id) ||
           typeof addon.nombre !== 'string' || !addon.nombre.trim() || addon.nombre.length > 80 ||
           typeof addon.descripcion !== 'string' || addon.descripcion.length > 500 ||
-          (addon.feature_key !== undefined && addon.feature_key !== null && !['pos', 'whatsapp_agent'].includes(addon.feature_key)) ||
+          (addon.feature_key !== undefined && addon.feature_key !== null && !['pos', 'whatsapp_agent', 'ofc_promotion'].includes(addon.feature_key)) ||
           !Number.isFinite(addon.precio) || addon.precio < 0 || addon.precio > 100000000 ||
           typeof addon.activo !== 'boolean') {
         return 'Hay un complemento con datos inválidos o identificadores repetidos.';
@@ -93,7 +94,7 @@ export function validatePlanCommercialConditions(conditions) {
           !Number.isFinite(service.precio) || service.precio < 0 || service.precio > 100000000 ||
           typeof service.activo !== 'boolean' ||
           (service.estado_operativo !== undefined && !SERVICE_OPERATIONAL_STATES.includes(service.estado_operativo)) ||
-          (service.feature_key !== undefined && service.feature_key !== null && !['pos', 'whatsapp_agent'].includes(service.feature_key)) ||
+          (service.feature_key !== undefined && service.feature_key !== null && !['pos', 'whatsapp_agent', 'ofc_promotion'].includes(service.feature_key)) ||
           (service.modalidades !== undefined && (!Array.isArray(service.modalidades) || service.modalidades.length === 0 || service.modalidades.some(value => !STORE_MODALITIES.includes(value))))) {
         return 'Hay un servicio con datos inválidos o identificadores repetidos.';
       }
@@ -133,7 +134,7 @@ export function getPublicPlanCommercialConditions(conditions) {
       typeof item.id === 'string' && /^[a-z0-9_-]{1,64}$/.test(item.id) &&
       typeof item.nombre === 'string' && item.nombre.trim().length > 0 &&
       typeof item.descripcion === 'string' &&
-      (item.feature_key === undefined || item.feature_key === null || ['pos', 'whatsapp_agent'].includes(item.feature_key)) &&
+      (item.feature_key === undefined || item.feature_key === null || ['pos', 'whatsapp_agent', 'ofc_promotion'].includes(item.feature_key)) &&
       Number.isFinite(item.precio) && item.precio >= 0 && item.precio <= 100000000
     ).map(item => ({
       id: item.id,
@@ -169,7 +170,7 @@ export function getPublicPlanCommercialConditions(conditions) {
       typeof item.nombre === 'string' && item.nombre.trim() &&
       typeof item.descripcion === 'string' &&
       Number.isFinite(item.precio) && item.precio >= 0 && item.precio <= 100000000 &&
-      (item.feature_key === undefined || item.feature_key === null || ['pos', 'whatsapp_agent'].includes(item.feature_key)) &&
+      (item.feature_key === undefined || item.feature_key === null || ['pos', 'whatsapp_agent', 'ofc_promotion'].includes(item.feature_key)) &&
       (item.modalidades === undefined || (Array.isArray(item.modalidades) && item.modalidades.length > 0 && item.modalidades.every(value => STORE_MODALITIES.includes(value))))
     ).map(item => ({
       id: item.id, nombre: item.nombre, descripcion: item.descripcion,
@@ -200,7 +201,7 @@ export function calculatePlanCheckout(plan, modality, addonIds, months) {
     item && item.id === id && item.activo === true &&
     typeof item.nombre === 'string' && item.nombre.trim() &&
     typeof item.descripcion === 'string' &&
-    (item.feature_key === undefined || item.feature_key === null || ['pos', 'whatsapp_agent'].includes(item.feature_key)) &&
+    (item.feature_key === undefined || item.feature_key === null || ['pos', 'whatsapp_agent', 'ofc_promotion'].includes(item.feature_key)) &&
     Number.isFinite(item.precio) && item.precio >= 0 && item.precio <= 100000000
   ));
   if (selected.some(item => !item)) {

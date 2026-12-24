@@ -5,6 +5,7 @@ import {
   getPlanBasePrice,
   getPublicPlanCommercialConditions,
   calculatePlanCheckout,
+  calculateModularPlanCheckout,
   validatePaymentSnapshotForStore,
   getContractedProductLimit,
   getContractedImageLimit
@@ -44,6 +45,40 @@ test('rechaza complementos que intentan habilitar permisos técnicos desconocido
     }]
   });
   assert.match(error, /datos inválidos/i);
+});
+
+test('el catálogo permite contratar promoción OFC como servicio independiente', () => {
+  const service = {
+    id: 'promocion_ofc',
+    nombre: 'Promoción automática en OFC',
+    descripcion: 'Publicación automática en la portada.',
+    precio: 450,
+    activo: true,
+    estado_operativo: 'operativo',
+    feature_key: 'ofc_promotion',
+    modalidades: ['tienda', 'reserva']
+  };
+  assert.equal(validatePlanCommercialConditions({ servicios: [service] }), null);
+  const publicCatalog = getPublicPlanCommercialConditions({ servicios: [service] });
+  assert.equal(publicCatalog.servicios[0].feature_key, 'ofc_promotion');
+  const plan = {
+    id: 'basico', requiere_pago: true,
+    condiciones_comerciales: {
+      precios_base: { tienda: 1000, reserva: 800 },
+      servicios: [service],
+      capacidades: [{
+        id: 'imagenes_catalogo', nombre: 'Imágenes', descripcion: 'Catálogo',
+        activo: true, niveles: [5, 20, 40, 80, 100].map((cantidad, index) => ({ id: 'imagenes_' + cantidad, nombre: cantidad + ' imágenes', cantidad, precio: (index + 1) * 100, activo: true }))
+      }]
+    }
+  };
+  const checkout = calculateModularPlanCheckout(plan, 'tienda', {
+    capacidades: { imagenes_catalogo: 'imagenes_5' },
+    servicios: ['promocion_ofc']
+  }, 1);
+  assert.equal(checkout.error, undefined);
+  assert.equal(checkout.total, 1550);
+  assert.equal(checkout.servicios[0].feature_key, 'ofc_promotion');
 });
 
 test('usa precios independientes por modalidad y no hereda el precio genérico de Pago', () => {

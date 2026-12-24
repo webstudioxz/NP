@@ -188,27 +188,35 @@ router.get('/platform-homepage', async (_req, res) => {
             .select('eyebrow,hero_title,hero_description,hero_image_url,featured_store_ids')
             .eq('id', 1).maybeSingle();
         if (homepageError) throw homepageError;
-        const ids = Array.isArray(homepage?.featured_store_ids) ? homepage.featured_store_ids.slice(0, 3) : [];
-        let featuredStores = [];
-        if (ids.length) {
-            const { data: stores, error: storesError } = await supabase.from('stores')
-                .select('id,nombre,descripcion,icono,activa,pausada,estado_pago,fecha_vencimiento,configuracion')
-                .in('id', ids);
-            if (storesError) throw storesError;
-            const byId = new Map((stores || []).filter(store =>
-                isStorePubliclyAvailable(store)
-            ).map(store => [store.id, store]));
-            featuredStores = ids.map(id => byId.get(id)).filter(Boolean).map(store => ({
-                id: store.id,
-                name: String(store.nombre || 'Tienda').slice(0, 120),
-                description: String(store.descripcion || '').slice(0, 300),
-                icon: String(store.icono || '🛍️').slice(0, 12),
-                type: store.configuracion?.tipo === 'reserva' ? 'RESERVAS ONLINE' : 'E-COMMERCE & RETAIL',
-                image: (() => { const branding = store.configuracion?.branding || {}; const raw = branding.owner_image_url || branding.logo_url; if (typeof raw !== 'string' || raw.length > 2048) return ''; try { const parsed = new URL(raw); return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : ''; } catch { return ''; } })(),
-                tagline: String(store.configuracion?.branding?.tagline || '').slice(0, 140),
-                url: '/tienda/' + encodeURIComponent(store.id)
-            }));
+        const manualIds = Array.isArray(homepage?.featured_store_ids) ? homepage.featured_store_ids.slice(0, 3) : [];
+        const { data: candidateStores, error: storesError } = await supabase.from('stores')
+            .select('id,nombre,descripcion,icono,activa,pausada,estado_pago,fecha_vencimiento,configuracion')
+            .order('nombre', { ascending: true });
+        if (storesError) throw storesError;
+        const publicStores = (candidateStores || []).filter(store => isStorePubliclyAvailable(store));
+        const promotedIds = [];
+        // Limita la concurrencia para no lanzar una consulta por tienda de forma simultánea.
+        for (let offset = 0; offset < publicStores.length; offset += 10) {
+            const batch = publicStores.slice(offset, offset + 10);
+            const entitlements = await Promise.all(batch.map(store => getStorePlanEntitlements(supabase, store.id)));
+            batch.forEach((store, index) => {
+                if (entitlements[index].features?.ofc_promotion === true) promotedIds.push(store.id);
+            });
         }
+        // Las tiendas con promoción pagada se incorporan automáticamente.
+        // La selección manual del Admin Central se conserva y ambas listas se combinan sin duplicados.
+        const featuredIds = [...new Set([...promotedIds, ...manualIds])];
+        const byId = new Map(publicStores.map(store => [store.id, store]));
+        const featuredStores = featuredIds.map(id => byId.get(id)).filter(Boolean).map(store => ({
+            id: store.id,
+            name: String(store.nombre || 'Tienda').slice(0, 120),
+            description: String(store.descripcion || '').slice(0, 300),
+            icon: String(store.icono || '🛍️').slice(0, 12),
+            type: store.configuracion?.tipo === 'reserva' ? 'RESERVAS ONLINE' : 'E-COMMERCE & RETAIL',
+            image: (() => { const branding = store.configuracion?.branding || {}; const raw = branding.owner_image_url || branding.logo_url; if (typeof raw !== 'string' || raw.length > 2048) return ''; try { const parsed = new URL(raw); return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : ''; } catch { return ''; } })(),
+            tagline: String(store.configuracion?.branding?.tagline || '').slice(0, 140),
+            url: '/tienda/' + encodeURIComponent(store.id)
+        }));
         return res.json({
             success: true,
             homepage: homepage ? {

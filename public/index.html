@@ -1475,9 +1475,13 @@
             servicesContainer?.replaceChildren();
             services.forEach(service => {
                 const row = document.createElement('div');
-                row.className = 'plan-addon-option';
+                row.className = 'plan-addon-option plan-service-option';
                 const checkbox = document.createElement('input');
                 checkbox.type = 'checkbox';
+                checkbox.className = 'form-check-input';
+                checkbox.id = 'plan-service-' + service.id;
+                checkbox.setAttribute('role', 'switch');
+                checkbox.setAttribute('aria-label', 'Activar o desactivar ' + service.nombre);
                 checkbox.checked = planServiciosSeleccionados.has(service.id);
                 checkbox.addEventListener('change', () => {
                     if (checkbox.checked) planServiciosSeleccionados.add(service.id);
@@ -1489,7 +1493,11 @@
                 title.textContent = service.nombre;
                 const description = document.createElement('small');
                 description.textContent = service.descripcion || '';
+                label.htmlFor = checkbox.id;
                 label.append(title, description);
+                if (service.id === 'promocion_ofc') {
+                    description.textContent = 'La tienda aparecerá automáticamente en OFC cuando Administración apruebe el pago.';
+                }
                 const price = document.createElement('span');
                 price.className = 'plan-addon-price';
                 price.textContent = formatearPrecioPlan(service.precio) + ' / mes';
