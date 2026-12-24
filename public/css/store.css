@@ -2172,3 +2172,37 @@ body.store-sales-template.store-theme-ivory #overlayPlans .plans-hero-benefits i
   #registroModal #regStep2 .create-store-summary{border:0!important;border-radius:0!important}
   #registroModal #regStep2 .create-store-section{padding:12px 0}
 }
+
+
+/* Servicios opcionales OFC: tarjetas premium para Promoción y POS. */
+#overlayPlans #planServicesList .plan-service-option{
+  display:grid;grid-template-columns:48px minmax(0,1fr) 38px;grid-template-rows:auto auto;
+  align-items:center;gap:5px 13px;min-height:100px;padding:16px 17px;
+  border:1px solid #d7e5ef;border-radius:15px;background:linear-gradient(135deg,#fff 0%,#f7fbfe 100%);
+  box-shadow:0 5px 16px rgba(12,45,72,.045);transition:border-color .18s,box-shadow .18s,transform .18s;
+}
+#overlayPlans #planServicesList .plan-service-option:hover{border-color:#9bc9e3;box-shadow:0 9px 22px rgba(12,45,72,.08);transform:translateY(-1px)}
+#overlayPlans #planServicesList .plan-service-option .plan-service-icon{
+  grid-column:1;grid-row:1 / span 2;width:46px;height:46px;display:grid;place-items:center;
+  border:1px solid #d5eaf6;border-radius:13px;background:#eaf6fd;color:#087fc2;font-size:1.12rem;
+}
+#overlayPlans #planServicesList .plan-service-pos .plan-service-icon{border-color:#d9e4ef;background:#edf3f8;color:#0c2d48}
+#overlayPlans #planServicesList .plan-service-option label{grid-column:2;grid-row:1;align-self:end;cursor:pointer}
+#overlayPlans #planServicesList .plan-service-option label strong{color:#0c2d48;font-family:var(--font-display);font-size:.9rem!important;font-weight:850;line-height:1.3}
+#overlayPlans #planServicesList .plan-service-option label small{margin-top:5px;color:#637d90;font-size:.76rem!important;line-height:1.45!important}
+#overlayPlans #planServicesList .plan-service-option input[type="checkbox"]{grid-column:3;grid-row:1;justify-self:end;align-self:center;width:38px;height:23px;flex-basis:38px;margin:0}
+#overlayPlans #planServicesList .plan-service-option input[type="checkbox"]::after{width:17px;height:17px}
+#overlayPlans #planServicesList .plan-service-option input[type="checkbox"]:checked::after{transform:translateX(15px)}
+#overlayPlans #planServicesList .plan-service-option .plan-addon-price{grid-column:2 / 4;grid-row:2;justify-self:start;align-self:start;padding-top:5px;color:#087fc2;font-size:.76rem;font-weight:900;white-space:normal}
+#overlayPlans #planServicesList .plan-service-option input[type="checkbox"]:disabled{cursor:not-allowed;opacity:.48}
+#overlayPlans #planServicesList .plan-service-option:has(input:disabled){background:linear-gradient(135deg,#fff 0%,#f7f9fb 100%)}
+#overlayPlans #planServicesList .plan-service-option:has(input:checked){border-color:#69b8df;background:linear-gradient(135deg,#f1f9fe,#fff);box-shadow:0 0 0 2px rgba(2,132,199,.08),0 8px 20px rgba(12,45,72,.06)}
+@media(max-width:760px){
+  #overlayPlans #planServicesList{gap:10px}
+  #overlayPlans #planServicesList .plan-service-option{grid-template-columns:42px minmax(0,1fr) 36px;min-height:96px;padding:13px 12px;gap:5px 10px;border-radius:13px}
+  #overlayPlans #planServicesList .plan-service-option .plan-service-icon{width:40px;height:40px;border-radius:11px;font-size:1rem}
+  #overlayPlans #planServicesList .plan-service-option label strong{font-size:.88rem!important}
+  #overlayPlans #planServicesList .plan-service-option label small{font-size:.78rem!important}
+  #overlayPlans #planServicesList .plan-service-option .plan-addon-price{font-size:.78rem}
+}
+@media(prefers-reduced-motion:reduce){#overlayPlans #planServicesList .plan-service-option{transition:none}#overlayPlans #planServicesList .plan-service-option:hover{transform:none}}
