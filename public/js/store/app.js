@@ -1591,6 +1591,8 @@ window.StoreApp = {
             // el estado ACTUAL. Antes solo se agregaba 'modo-reserva' y nunca se quitaba,
             // por lo que al cambiar de reserva → venta el index seguía en modo reserva.
             document.body.classList.toggle('modo-reserva', this.isBookingMode);
+            const bottomPlansButton = document.getElementById('bottomPlansBtn');
+            if (bottomPlansButton) bottomPlansButton.hidden = false;
 
             const hn = document.getElementById('headerStoreName');
             const hd = document.getElementById('heroDescription');
