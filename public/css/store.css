@@ -2206,3 +2206,22 @@ body.store-sales-template.store-theme-ivory #overlayPlans .plans-hero-benefits i
   #overlayPlans #planServicesList .plan-service-option .plan-addon-price{font-size:.78rem}
 }
 @media(prefers-reduced-motion:reduce){#overlayPlans #planServicesList .plan-service-option{transition:none}#overlayPlans #planServicesList .plan-service-option:hover{transform:none}}
+
+
+/* Checkout de suscripción: scroll completo y controles accesibles en móvil vertical. */
+@media(max-width:760px){
+ .subscription-pay-modal .modal-dialog{height:100dvh;min-height:100dvh;max-height:100dvh;margin:0;align-items:stretch}
+ .subscription-pay-modal .modal-content{height:100%;max-height:100%;min-height:0;border-radius:0;overflow:hidden}
+ .subscription-pay-body{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;width:100%;height:100%;max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(12px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))!important}
+ .spm-top,.spm-transfer-card,.spm-form,.spm-total-card,.spm-submit-btn,.spm-cancel-btn,.spm-secure-foot{min-width:0;grid-column:1/-1}
+ .spm-submit-btn,.spm-cancel-btn{min-height:48px;touch-action:manipulation}
+ .spm-secure-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){
+ .subscription-pay-body{gap:10px;padding-right:10px!important;padding-left:10px!important}
+ .spm-top{padding:18px 14px 16px}
+ .spm-top h3{font-size:1.18rem}
+ .spm-transfer-card{padding:11px}
+ .spm-form{gap:10px}
+ .spm-total-card{padding:12px}
+}

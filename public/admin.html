@@ -1158,6 +1158,12 @@
         #planModal .plan-editor-footer-note{color:#718096;font-size:.68rem}
         @media(max-width:767px){#planModal .plan-editor-dialog{width:calc(100% - 12px);margin:6px auto}#planModal .plan-editor-modal{max-height:calc(100dvh - 12px);border-radius:14px}#planModal .plan-editor-header{padding:16px}#planModal .plan-editor-body{grid-template-columns:1fr;gap:12px;padding:12px}#planModal .plan-editor-nav{position:sticky;z-index:3;top:-12px;display:flex;overflow-x:auto;gap:4px;padding:6px}#planModal .plan-editor-nav a{flex:0 0 auto;padding:9px;font-size:.68rem}#planModal .plan-editor-section{padding:14px}#planModal .plan-editor-switch-grid{grid-template-columns:1fr}#planModal .plan-editor-footer{align-items:stretch;flex-direction:column;padding:12px}#planModal .plan-editor-footer>div{display:grid!important;grid-template-columns:1fr 1fr}#planModal .plan-editor-footer>div .btn-primary{grid-column:1/-1}}
 
+
+        #planModal .plan-services-toolbar{align-items:flex-start}
+        #planModal .plan-services-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}
+        #planModal .plan-services-actions .btn{white-space:nowrap}
+        @media(max-width:767px){#planModal .plan-services-toolbar{display:grid;grid-template-columns:1fr;gap:10px}#planModal .plan-services-actions{display:grid;grid-template-columns:1fr 1fr}#planModal .plan-services-actions .btn:last-child{grid-column:1/-1}}
+
         /* Refinamiento visual del editor comercial: jerarquía, legibilidad y uso móvil. */
         #planModal .plan-editor-dialog{max-width:1240px;width:calc(100% - 36px)}
         #planModal .plan-editor-modal{border:1px solid #d8e2ee;border-radius:22px;box-shadow:0 28px 90px rgba(9,30,66,.24)}
@@ -2993,7 +2999,7 @@ body {
                     </section>
                     <section class="plan-editor-section" id="plan-editor-services">
                         <div class="plan-editor-section-heading"><span>04</span><div><h6>Servicios opcionales</h6><p>Servicios contratables por separado, sin obligar a adquirir otros módulos.</p></div></div>
-                        <div class="plan-editor-subheading"><div><strong>Servicios contratables</strong><small>Cada servicio mantiene su precio y disponibilidad independientes.</small></div><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarServicioPlan()"><i class="fas fa-plus me-1"></i> Añadir servicio</button></div>
+                        <div class="plan-editor-subheading plan-services-toolbar"><div><strong>Servicios contratables</strong><small>Cada servicio mantiene su precio y disponibilidad independientes.</small></div><div class="plan-services-actions"><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarServicioPredefinidoPlan('promocion_ofc')"><i class="fas fa-bullhorn me-1"></i> Agregar Promoción</button><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarServicioPredefinidoPlan('pos')"><i class="fas fa-cash-register me-1"></i> Agregar POS</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="agregarServicioPlan()"><i class="fas fa-plus me-1"></i> Otro servicio</button></div></div>
                         <div id="planServiciosEditor" class="plan-editor-items" aria-live="polite"></div>
                         <small class="form-text">POS y Agente WhatsApp se pueden contratar por separado. Modo Gestor no se ofrece como función activa hasta completar su control de acceso.</small>
                     </section>
@@ -6743,6 +6749,37 @@ function renderizarServiciosPlan(items = []) {
             </div>`;
         container.appendChild(card);
     });
+}
+
+function agregarServicioPredefinidoPlan(serviceId) {
+    const catalog = {
+        promocion_ofc: {
+            id: 'promocion_ofc', nombre: 'Promoción automática en OFC',
+            descripcion: 'Publica automáticamente la tienda en la sección de tiendas destacadas de OFC mientras el servicio esté contratado y pagado.',
+            feature_key: 'ofc_promotion', estado_operativo: 'operativo', modalidades: ['tienda', 'reserva']
+        },
+        pos: {
+            id: 'pos', nombre: 'Punto de venta (POS/IPV)',
+            descripcion: 'Módulo de ventas presenciales, caja e inventario.',
+            feature_key: 'pos', estado_operativo: 'operativo', modalidades: ['tienda']
+        }
+    };
+    const service = catalog[serviceId];
+    if (!service) return;
+    const items = leerServiciosPlan();
+    if (items.some(item => item.id === service.id)) {
+        showToast(`${service.nombre} ya está agregado a esta modalidad.`, 'info');
+        return;
+    }
+    if (items.length >= 50) {
+        showToast('Se alcanzó el límite de 50 servicios por modalidad.', 'error');
+        return;
+    }
+    items.push({ ...service, precio: 0, precio_configurado: false, activo: false });
+    renderizarServiciosPlan(items);
+    const section = document.getElementById('plan-editor-services');
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast(`${service.nombre} agregado. Configura su precio y disponibilidad antes de publicarlo.`, 'success');
 }
 
 function agregarServicioPlan() {
