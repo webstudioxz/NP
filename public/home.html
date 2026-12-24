@@ -78,6 +78,67 @@ section[id]{scroll-margin-top:90px}
 @media(max-width:640px){.quick-paths{width:calc(100% - 24px);gap:9px;margin:14px auto 5px}.quick-paths a{padding:12px 10px;gap:8px}.quick-paths a>i:first-child{flex-basis:34px;width:34px;height:34px;font-size:15px}.quick-paths strong{font-size:11px}.quick-paths small{font-size:9px}.hero-art{height:auto;aspect-ratio:1/1;max-height:390px;min-height:0;width:100%;margin:5px auto 15px}.hero-art-image{object-fit:contain}.nav-links{width:min(88vw,360px);padding:86px 17px 24px}.nav-links a,.nav-links a.active{padding:15px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+
+/* Final visual composition: hero image as a background with readable foreground copy */
+.hero{min-height:440px;background:linear-gradient(110deg,#f4faff 0%,#dceeff 55%,#9bcdf5 100%)}
+.hero:before{z-index:1;background:linear-gradient(90deg,#f4faff 0%,#eff8ffed 38%,#e4f3ffb8 58%,#d9edff20 100%)}
+.hero:after{z-index:1;opacity:.55}
+.hero-inner{min-height:440px;grid-template-columns:minmax(0,1fr);align-items:center;z-index:2}
+.hero-art{position:absolute;inset:0 0 0 auto;width:68%;height:100%;border-radius:0;overflow:hidden;z-index:1;pointer-events:none;background:transparent}
+.hero-art-image{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:right center!important;z-index:1!important;opacity:0;display:block!important}
+.hero-art.has-image .hero-art-image{opacity:1}
+.hero-art.has-image:after{content:"";display:block;position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,#eaf6ff 0%,#eaf6ffbb 20%,#eaf6ff20 48%,transparent 75%);pointer-events:none}
+.hero-art.has-image .globe,.hero-art.has-image .orbit,.hero-art.has-image .growth,.hero-art.has-image .person-shape{display:none}
+.hero-copy{width:min(760px,66%);padding:48px 0 54px;z-index:4}
+.hero-brand{color:#08264d;text-shadow:0 2px 18px #fff9}
+.hero h1,.hero-copy p{position:relative;z-index:2;text-shadow:0 1px 10px #fff8}
+.hero h1{color:#08264d}.hero h1 span{color:#0878ee}
+.hero-copy p{color:#183653;font-weight:500}
+.hero-actions{position:relative;z-index:3}
+/* Fixed side drawer: it must not participate in header or page layout */
+@media(max-width:980px){
+ .main-header{z-index:120!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate}
+ .nav-links{position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:min(88vw,390px)!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:96px 20px 30px!important;border:0!important;border-left:1px solid #dce9f8!important;border-radius:0!important;background:linear-gradient(160deg,#fff 0%,#eff7ff 100%)!important;box-shadow:-18px 0 50px #061d4330!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;overflow-y:auto!important;opacity:1!important;visibility:visible;pointer-events:none!important;transform:translate3d(105%,0,0)!important;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s!important;z-index:130!important}
+ .nav-links.open{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:translate3d(0,0,0)!important}
+ .nav-links a,.nav-links a.active{display:flex;align-items:center;width:100%;padding:15px 16px!important;border-radius:12px;font-size:14px!important;white-space:normal}
+ .nav-links a.active{background:#e4f1ff!important;color:#075fc9!important}
+ .nav-backdrop{position:fixed!important;inset:0!important;z-index:115!important;background:rgba(3,20,46,.48)!important;backdrop-filter:blur(3px);opacity:0;visibility:hidden;pointer-events:none}
+ .nav-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+ .menu-toggle{position:relative;z-index:140!important}
+ .hero-inner{grid-template-columns:minmax(0,1fr);min-height:420px}
+ .hero{min-height:420px}
+ .hero-art{width:72%;height:100%;inset:0 0 0 auto}
+ .hero-copy{width:min(680px,72%);padding:38px 0 42px}
+}
+@media(max-width:640px){
+ .hero,.hero-inner{min-height:0}
+ .hero-inner{padding:26px 0 24px;display:flex;flex-direction:column;align-items:stretch;gap:0}
+ .hero-art{position:absolute;inset:0 0 0 auto;width:100%;height:100%;opacity:.58}
+ .hero-art-image{object-position:78% center!important}
+ .hero-art.has-image:after{background:linear-gradient(90deg,#edf7ff 0%,#edf7ffe8 38%,#edf7ff8c 68%,#edf7ff36 100%)}
+ .hero-copy{width:100%;padding:22px 0 24px;position:relative;z-index:4}
+ .hero-brand{font-size:clamp(38px,10vw,48px)}
+ .hero h1{max-width:560px}
+ .hero-copy p{max-width:520px}
+ .hero-actions .btn{flex:initial}
+}
+@media(prefers-reduced-motion:reduce){.nav-links,.nav-backdrop,.featured-store-card{transition:none!important}}
+/* Featured stores: full-bleed photo with a high-contrast text overlay */
+.store-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.featured-store-card{position:relative;isolation:isolate;min-width:0;min-height:285px;overflow:hidden;display:flex;align-items:flex-end;padding:0;border:1px solid #c9def3;border-radius:20px;background:linear-gradient(135deg,#0b2d60 0%,#0878d9 60%,#39a8f2 100%);box-shadow:0 14px 34px rgba(7,39,86,.16);transition:transform .22s,box-shadow .22s}
+.featured-store-card:hover{transform:translateY(-4px);box-shadow:0 20px 42px rgba(7,39,86,.23)}
+.featured-store-image{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center;z-index:-2;transition:transform .45s}
+.featured-store-card:hover .featured-store-image{transform:scale(1.045)}
+.featured-store-card:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(4,22,48,.02) 0%,rgba(4,22,48,.12) 28%,rgba(4,22,48,.88) 100%)}
+.featured-store-content{position:relative;z-index:1;width:100%;padding:25px 24px 23px;color:#fff}
+.featured-store-type{display:inline-flex;align-items:center;max-width:100%;padding:6px 10px;border:1px solid #ffffff75;border-radius:30px;background:#061d4366;color:#fff;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.featured-store-content h3{margin:13px 0 7px;color:#fff;font:800 clamp(20px,2vw,25px)/1.15 'Plus Jakarta Sans',sans-serif;text-shadow:0 2px 12px #00152e90;overflow-wrap:anywhere}
+.featured-store-content p{margin:0;color:#f1f7ff;font-size:12px;line-height:1.55;text-shadow:0 1px 8px #00152e90}
+.featured-store-link{display:inline-flex;align-items:center;gap:11px;margin-top:17px;padding:10px 15px;border:1px solid #ffffff85;border-radius:30px;background:#ffffffed;color:#0754a5;font-size:11px;font-weight:850;box-shadow:0 5px 16px #00152e30}
+.featured-store-link:hover{background:#fff;color:#063b78}
+@media(max-width:980px){.store-list{grid-template-columns:repeat(2,minmax(0,1fr))}.featured-store-card{min-height:265px}}
+@media(max-width:640px){.store-list{grid-template-columns:minmax(0,1fr);gap:14px}.featured-store-card{min-height:250px;border-radius:17px}.featured-store-content{padding:22px 20px}.featured-store-content h3{font-size:22px}}
+
 </style>
 </head>
 <body>
@@ -98,7 +159,42 @@ section[id]{scroll-margin-top:90px}
 <footer class="footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/"><span class="brand-symbol"></span><span class="brand-text">NP<small>— OFC</small></span></a><em>Construyendo juntos un futuro digital</em></div><nav class="footer-links" aria-label="Enlaces del pie"><a href="#inicio">Inicio</a><a href="#empresa">Nuestra Empresa</a><a href="#soluciones">Soluciones</a><a href="#planes">Planes</a><a href="#contacto">Contacto</a></nav><div class="footer-social"><a href="#contacto" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a><a href="#contacto" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a><a href="#contacto" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a></div><div class="footer-copy">© 2026 NP / OFC. Todos los derechos reservados.</div></div></footer>
 <section class="centinela-panel" id="centinelaPanel" aria-label="Asistente Centinela" aria-live="polite"><div class="centinela-head"><div><strong><i class="fa-solid fa-shield-halved"></i> Centinela</strong><small>Asistente de NP / OFC</small></div><button type="button" id="centinelaClose" aria-label="Cerrar">×</button></div><div class="centinela-body"><div class="centinela-note">Hola, soy Centinela. Puedo orientarte sobre NP / OFC, sus soluciones y cómo crear tu tienda. ¿Qué deseas saber?</div></div><form class="centinela-compose" id="centinelaForm"><input id="centinelaInput" maxlength="500" placeholder="Escribe tu pregunta…" autocomplete="off" required><button type="submit" aria-label="Enviar"><i class="fa-solid fa-paper-plane"></i></button></form><div class="centinela-disclaimer">No compartas contraseñas ni datos bancarios.</div></section><button class="centinela-launch" id="centinelaLaunch" type="button" aria-expanded="false"><i class="fa-solid fa-shield-halved"></i> Hablar con Centinela</button>
 <script>
-async function loadPlatformHomepage(){const list=document.getElementById('featuredStores');try{const response=await fetch('/api/platform-homepage',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return;const data=await response.json();if(!data.success)return;const heroImage=document.getElementById('heroImage'),heroArt=heroImage?.closest('.hero-art'),imageUrl=data.homepage?.heroImageUrl;if(heroImage&&heroArt&&typeof imageUrl==='string'&&/^https:\/\//i.test(imageUrl)){heroImage.onload=()=>{if(heroImage.naturalWidth>0&&heroImage.naturalHeight>0)heroArt.classList.add('has-image')};heroImage.onerror=()=>{heroArt.classList.remove('has-image');heroImage.removeAttribute('src');console.warn('[PlatformHomepage] No se pudo cargar la imagen principal.')};heroImage.src=imageUrl;if(heroImage.complete&&heroImage.naturalWidth>0)heroArt.classList.add('has-image');else if(typeof heroImage.decode==='function')heroImage.decode().then(()=>{if(heroImage.naturalWidth>0)heroArt.classList.add('has-image')}).catch(()=>{})}if(!list)return;const stores=Array.isArray(data.featuredStores)?data.featuredStores:[];if(!stores.length)return;list.replaceChildren();for(const store of stores){if(!store||typeof store.name!=='string'||typeof store.url!=='string')continue;let url;try{url=new URL(store.url,location.origin);if(!['http:','https:'].includes(url.protocol)||url.origin!==location.origin)continue}catch{continue}const card=document.createElement('article');card.className='solution-card';const title=document.createElement('h3');title.textContent=store.name;const desc=document.createElement('p');desc.textContent=typeof store.description==='string'?store.description:'Negocio destacado en NP / OFC.';const link=document.createElement('a');link.className='solution-link';link.href=url.href;link.textContent='Visitar tienda ';const icon=document.createElement('i');icon.className='fa-solid fa-arrow-right';link.append(icon);card.append(title,desc,link);list.append(card)}}catch(error){console.warn('[PlatformHomepage] No se pudo consultar el contenido público.')}}
+async function loadPlatformHomepage(){
+ const list=document.getElementById('featuredStores');
+ try{
+  const response=await fetch('/api/platform-homepage',{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)return;
+  const data=await response.json();
+  if(!data.success)return;
+  const heroImage=document.getElementById('heroImage'),heroArt=heroImage?.closest('.hero-art'),imageUrl=data.homepage?.heroImageUrl;
+  if(heroImage&&heroArt&&typeof imageUrl==='string'&&/^https:\/\//i.test(imageUrl)){
+   heroImage.onload=()=>{if(heroImage.naturalWidth>0&&heroImage.naturalHeight>0)heroArt.classList.add('has-image')};
+   heroImage.onerror=()=>{heroArt.classList.remove('has-image');heroImage.removeAttribute('src');console.warn('[PlatformHomepage] No se pudo cargar la imagen principal.')};
+   heroImage.src=imageUrl;
+   if(heroImage.complete&&heroImage.naturalWidth>0)heroArt.classList.add('has-image');
+   else if(typeof heroImage.decode==='function')heroImage.decode().then(()=>{if(heroImage.naturalWidth>0)heroArt.classList.add('has-image')}).catch(()=>{});
+  }
+  if(!list)return;
+  const stores=Array.isArray(data.featuredStores)?data.featuredStores:[];
+  if(!stores.length)return;
+  list.replaceChildren();
+  for(const store of stores){
+   if(!store||typeof store.name!=='string'||typeof store.url!=='string')continue;
+   let url;try{url=new URL(store.url,location.origin);if(!['http:','https:'].includes(url.protocol)||url.origin!==location.origin)continue}catch{continue}
+   const card=document.createElement('article');card.className='featured-store-card';
+   if(typeof store.image==='string'&&store.image.trim()){
+    try{const imageUrl=new URL(store.image,location.origin);if(imageUrl.protocol==='https:'||(imageUrl.protocol==='http:'&&imageUrl.origin===location.origin)){const image=document.createElement('img');image.className='featured-store-image';image.src=imageUrl.href;image.alt='';image.loading='lazy';image.decoding='async';image.onerror=()=>image.remove();card.append(image)}}catch{}
+   }
+   const content=document.createElement('div');content.className='featured-store-content';
+   const eyebrow=document.createElement('span');eyebrow.className='featured-store-type';eyebrow.textContent=typeof store.type==='string'&&store.type.trim()?store.type:'TIENDA DESTACADA';
+   const title=document.createElement('h3');title.textContent=store.name;
+   const desc=document.createElement('p');desc.textContent=typeof store.description==='string'?store.description:'Descubre este espacio comercial.';
+   const link=document.createElement('a');link.className='featured-store-link';link.href=url.href;link.textContent='Visitar tienda';link.setAttribute('aria-label','Visitar '+store.name);
+   const icon=document.createElement('i');icon.className='fa-solid fa-arrow-right';icon.setAttribute('aria-hidden','true');link.append(icon);
+   content.append(eyebrow,title,desc,link);card.append(content);list.append(card);
+  }
+ }catch(error){console.warn('[PlatformHomepage] No se pudo consultar el contenido público.')}
+}
 loadPlatformHomepage();
 (()=>{const nav=document.getElementById('mainNav'),toggle=document.getElementById('menuToggle'),backdrop=document.getElementById('navBackdrop');let previousFocus=null;const setMenu=open=>{nav.classList.toggle('open',open);backdrop.classList.toggle('open',open);nav.setAttribute('aria-hidden',String(!open&&window.innerWidth<=980));toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Cerrar menú':'Abrir menú');toggle.innerHTML=open?'<i class="fa-solid fa-xmark"></i>':'<i class="fa-solid fa-bars"></i>';document.body.classList.toggle('menu-open',open);if(open){previousFocus=document.activeElement;requestAnimationFrame(()=>nav.querySelector('a')?.focus())}else if(previousFocus&&typeof previousFocus.focus==='function'){previousFocus.focus();previousFocus=null}};nav.setAttribute('aria-hidden',String(window.innerWidth<=980));toggle.addEventListener('click',()=>setMenu(!nav.classList.contains('open')));backdrop.addEventListener('click',()=>setMenu(false));nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nav.classList.contains('open'))setMenu(false);if(event.key==='Tab'&&nav.classList.contains('open')){const links=[...nav.querySelectorAll('a')];if(event.shiftKey&&document.activeElement===links[0]){event.preventDefault();toggle.focus()}else if(!event.shiftKey&&document.activeElement===links[links.length-1]){event.preventDefault();toggle.focus()}}});window.addEventListener('resize',()=>{if(window.innerWidth>980)setMenu(false);else nav.setAttribute('aria-hidden',String(!nav.classList.contains('open')))});const panel=document.getElementById('centinelaPanel'),launch=document.getElementById('centinelaLaunch'),close=document.getElementById('centinelaClose');launch.addEventListener('click',()=>{panel.classList.add('open');launch.setAttribute('aria-expanded','true');document.getElementById('centinelaInput').focus()});close.addEventListener('click',()=>{panel.classList.remove('open');launch.setAttribute('aria-expanded','false')});document.getElementById('contactCentinela').addEventListener('click',()=>launch.click());document.getElementById('centinelaForm').addEventListener('submit',async event=>{event.preventDefault();const input=document.getElementById('centinelaInput'),form=event.currentTarget,body=panel.querySelector('.centinela-body'),value=input.value.trim();if(!value)return;const user=document.createElement('div');user.className='centinela-note';user.textContent=value;body.append(user);input.value='';const pending=document.createElement('div');pending.className='centinela-note';pending.textContent='Centinela está analizando tu consulta…';body.append(pending);body.scrollTop=body.scrollHeight;form.querySelector('button').disabled=true;try{const response=await fetch('/api/platform-assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({message:value})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'No se pudo responder');pending.textContent=data.reply}catch(error){pending.textContent=error.message||'No se pudo procesar tu consulta. Inténtalo nuevamente.'}finally{form.querySelector('button').disabled=false;body.scrollTop=body.scrollHeight}})})();
 </script>
