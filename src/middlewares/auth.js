@@ -47,8 +47,17 @@ export function isTrustedAdminOrigin(req) {
     const origin = req.get('origin');
     if (!origin) return false;
     try {
-        const expected = new URL(runtimeConfig.appUrl).origin;
-        return new URL(origin).origin === expected;
+        const receivedOrigin = new URL(origin).origin;
+        const configuredOrigin = new URL(runtimeConfig.appUrl).origin;
+
+        // En Render, APP_URL puede no coincidir con el dominio público efectivo.
+        // Para peticiones del propio sitio, validar también contra el origen
+        // que Express recibe detrás del proxy confiable (trust proxy = 1).
+        const requestHost = req.get('host');
+        if (!requestHost) return false;
+        const requestOrigin = new URL(`${req.protocol}://${requestHost}`).origin;
+
+        return receivedOrigin === configuredOrigin || receivedOrigin === requestOrigin;
     } catch {
         return false;
     }
