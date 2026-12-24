@@ -123,6 +123,20 @@ section[id]{scroll-margin-top:90px}
  .hero-actions .btn{flex:initial}
 }
 @media(prefers-reduced-motion:reduce){.nav-links,.nav-backdrop,.featured-store-card{transition:none!important}}
+/* Hero image final fix: full-bleed, crisp image without artificial transparency */
+.hero{position:relative;min-height:480px;overflow:hidden;background:#082b55}
+.hero:before{z-index:2;background:linear-gradient(90deg,rgba(5,25,55,.88) 0%,rgba(5,25,55,.72) 34%,rgba(5,25,55,.24) 62%,rgba(5,25,55,.04) 100%)}
+.hero:after{z-index:2;opacity:.22;pointer-events:none}
+.hero-inner{min-height:480px;position:relative;z-index:3}
+.hero-art{position:absolute;inset:0!important;width:100%!important;height:100%!important;border-radius:0!important;opacity:1!important;background:#082b55!important;z-index:1;overflow:hidden}
+.hero-art-image{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;opacity:1!important;filter:none!important;display:block!important;background:transparent!important}
+.hero-art.has-image:after{display:none!important}
+.hero-copy{width:min(760px,58%);position:relative;z-index:4;padding:54px 0 58px}
+.hero-brand,.hero h1,.hero-copy p{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.28)!important}
+.hero h1 span{color:#62bdff!important}
+.hero-actions{position:relative;z-index:5}
+@media(max-width:980px){.hero,.hero-inner{min-height:430px}.hero-art{width:100%!important;height:100%!important}.hero-copy{width:min(680px,78%);padding:38px 0 42px}}
+@media(max-width:640px){.hero,.hero-inner{min-height:0}.hero-inner{padding:26px 0 24px;display:flex;flex-direction:column;align-items:stretch}.hero-art{inset:0!important;width:100%!important;height:100%!important;opacity:1!important}.hero-art-image{object-position:center center!important;object-fit:cover!important}.hero:before{background:linear-gradient(90deg,rgba(5,25,55,.82) 0%,rgba(5,25,55,.68) 58%,rgba(5,25,55,.42) 100%)}.hero-copy{width:100%;padding:22px 0 24px}.hero-brand{font-size:clamp(38px,10vw,48px)}}
 /* Featured stores: full-bleed photo with a high-contrast text overlay */
 .store-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .featured-store-card{position:relative;isolation:isolate;min-width:0;min-height:285px;overflow:hidden;display:flex;align-items:flex-end;padding:0;border:1px solid #c9def3;border-radius:20px;background:linear-gradient(135deg,#0b2d60 0%,#0878d9 60%,#39a8f2 100%);box-shadow:0 14px 34px rgba(7,39,86,.16);transition:transform .22s,box-shadow .22s}
