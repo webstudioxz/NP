@@ -79,24 +79,44 @@ const requireOwnerOrAdmin = async (req, res, next) => {
     const authorization = req.headers.authorization || '';
     const match = authorization.match(/^Bearer\s+([A-Za-z0-9._-]{40,4096})$/i);
     const adminToken = getAdminSessionToken(req);
+    const isPushAuthRoute = ['/api/push/check', '/api/push/subscribe', '/api/push/test'].includes(req.path);
+    const pushAuthDiagnostic = (stage, extra = {}) => {
+        if (!isPushAuthRoute) return;
+        // Diagnóstico limitado: nunca registrar cookies, tokens, endpoints ni datos del usuario.
+        console.info('[security][push-auth]', {
+            stage,
+            method: req.method,
+            path: req.path,
+            cookiePresent: Boolean(adminToken),
+            originPresent: Boolean(req.get('origin')),
+            originTrusted: isTrustedAdminOrigin(req),
+            bearerPresent: Boolean(match),
+            ...extra
+        });
+    };
     let adminSession = null;
     try {
         if (adminToken && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !isTrustedAdminOrigin(req)) {
+            pushAuthDiagnostic('origin_rejected');
             return res.status(403).json({ success: false, error: 'Origen no autorizado.', code: 'ADMIN_CSRF_BLOCKED' });
         }
         adminSession = adminToken ? await getAdminSession(adminToken) : null;
     } catch (error) {
+        pushAuthDiagnostic('session_validation_error', { errorCode: error?.code || 'SESSION_DB_ERROR' });
         console.error('[security] No se pudo validar la sesión administrativa:', error?.code || 'SESSION_DB_ERROR');
         return res.status(503).json({ success: false, error: 'No se pudo verificar la sesión. Intenta nuevamente.' });
     }
     if (adminSession) {
+        pushAuthDiagnostic('admin_session_accepted');
         req.isAdminSession = true;
         req.admin = Object.freeze({ role: 'superadmin' });
         return next();
     }
+    pushAuthDiagnostic(adminToken ? 'admin_cookie_rejected_fallback' : 'admin_cookie_missing_fallback');
     return requireSupabaseAuth(req, res, () => {
         req.isAdminSession = req.isCentralAdmin === true;
         if (req.isAdminSession) req.admin = Object.freeze({ role: 'superadmin' });
+        pushAuthDiagnostic('supabase_auth_accepted', { centralAdmin: req.isAdminSession });
         return next();
     });
 };
