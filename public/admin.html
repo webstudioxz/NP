@@ -1987,6 +1987,20 @@ body {
                 <div class="subtitle">Administra la prueba gratuita y los precios de la contratación modular. Los paquetes históricos se conservan para suscripciones existentes.</div>
             </div>
         </div>
+        <div class="card mb-4" style="border:1px solid #f0c36d;">
+            <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div style="min-width:240px;flex:1;">
+                    <h5 class="mb-1"><i class="fas fa-flask me-2"></i>Modo temporal de pruebas</h5>
+                    <p class="text-muted mb-1">Permite generar más de 3 tickets por cuenta en 24 horas mientras se prueba la creación de tiendas.</p>
+                    <small id="testingModeStatus" class="fw-semibold">Consultando estado...</small>
+                    <div class="small text-muted mt-1">La protección por IP y los demás controles de seguridad permanecen activos. Desactívalo al terminar las pruebas.</div>
+                </div>
+                <label class="form-check form-switch fs-5 mb-0">
+                    <input class="form-check-input" type="checkbox" id="testingModeToggle" onchange="setTestingMode(this.checked)" disabled>
+                    <span class="visually-hidden">Activar modo temporal de pruebas</span>
+                </label>
+            </div>
+        </div>
         <div id="planesList"></div>
     </div>
 
@@ -3099,6 +3113,57 @@ async function api(url, options = {}) {
     const res = await fetch(url, { ...options, headers, credentials: 'same-origin' });
     if (res.status === 401) { clearSession(); document.getElementById('app').style.display = 'none'; document.getElementById('loginScreen').style.display = 'flex'; throw new Error('Sesión expirada'); }
     return res;
+}
+
+async function loadTestingMode() {
+    const toggle = document.getElementById('testingModeToggle');
+    const status = document.getElementById('testingModeStatus');
+    if (!toggle || !status) return;
+    toggle.disabled = true;
+    status.textContent = 'Consultando estado...';
+    try {
+        const response = await api('/api/admin/testing-mode', { cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok || data.success !== true) throw new Error(data.error || 'No se pudo consultar el estado.');
+        toggle.checked = data.enabled === true;
+        status.textContent = toggle.checked
+            ? 'ACTIVADO · Se omite el límite de 3 tickets por cuenta.'
+            : 'DESACTIVADO · Se aplica el límite normal de 3 tickets por cuenta.';
+        status.style.color = toggle.checked ? '#b45309' : '#047857';
+        toggle.disabled = false;
+    } catch (error) {
+        status.textContent = error.message || 'No se pudo consultar el modo de pruebas.';
+        status.style.color = '#b91c1c';
+    }
+}
+
+async function setTestingMode(enabled) {
+    const toggle = document.getElementById('testingModeToggle');
+    const status = document.getElementById('testingModeStatus');
+    if (!toggle || !status) return;
+    toggle.disabled = true;
+    try {
+        const response = await api('/api/admin/testing-mode', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: enabled === true })
+        });
+        const data = await response.json();
+        if (!response.ok || data.success !== true) throw new Error(data.error || 'No se pudo guardar el cambio.');
+        toggle.checked = data.enabled === true;
+        status.textContent = toggle.checked
+            ? 'ACTIVADO · Se omite el límite de 3 tickets por cuenta.'
+            : 'DESACTIVADO · Se aplica el límite normal de 3 tickets por cuenta.';
+        status.style.color = toggle.checked ? '#b45309' : '#047857';
+        showToast(toggle.checked ? 'Modo de pruebas activado.' : 'Modo de pruebas desactivado.');
+    } catch (error) {
+        toggle.checked = !enabled;
+        status.textContent = error.message || 'No se pudo guardar el modo de pruebas.';
+        status.style.color = '#b91c1c';
+        showToast(status.textContent, 'error');
+    } finally {
+        toggle.disabled = false;
+    }
 }
 
 function showToast(msg, type = 'success') {
@@ -4263,7 +4328,7 @@ function showSection(section) {
     if (section === 'dashboard') loadDashboard();
     if (section === 'tiendas') loadTiendas();
     if (section === 'pedidos') loadPedidosGlobal();
-    if (section === 'planes') loadPlanes();
+    if (section === 'planes') { loadPlanes(); loadTestingMode(); }
     if (section === 'privacidad') loadPrivacidad();
     if (section === 'pagos') loadPagos();
     if (window.solicitudesRefreshTimer) {
