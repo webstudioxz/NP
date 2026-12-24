@@ -3508,6 +3508,7 @@ app.post('/api/admin/pagos/:id/comprobante', async (req, res) => {
     const paymentId = Number(req.params.id);
     const action = String(req.body?.action || '');
     const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    const suppliedCode = typeof req.body?.codigo === 'string' ? req.body.codigo.trim().toUpperCase() : '';
     if (!Number.isSafeInteger(paymentId) || paymentId < 1 ||
         !['received', 'reject', 'resubmitted', 'validate'].includes(action) ||
         (action === 'reject' && (reason.length < 8 || reason.length > 500))) {
@@ -3517,6 +3518,18 @@ app.post('/api/admin/pagos/:id/comprobante', async (req, res) => {
     }
 
     try {
+        if (action === 'validate') {
+            if (!/^PAY-(?:[A-F0-9]{16}|[A-Z0-9]{8})$/.test(suppliedCode)) {
+                return res.status(400).json({ success: false, error: 'Debes introducir el código PAY del ticket antes de validar.' });
+            }
+            const { data: payment, error: paymentError } = await supabase.from('pagos_planes')
+                .select('id,codigo')
+                .eq('id', paymentId).maybeSingle();
+            if (paymentError) throw paymentError;
+            if (!payment || String(payment.codigo || '').toUpperCase() !== suppliedCode) {
+                return res.status(409).json({ success: false, error: 'El código introducido no coincide con el ticket seleccionado.' });
+            }
+        }
         const { data, error } = await supabase.rpc('review_plan_payment_receipt', {
             p_payment_id: paymentId,
             p_action: action,
@@ -3552,12 +3565,26 @@ app.post('/api/admin/pagos/:id/comprobante', async (req, res) => {
 app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
     const paymentId = Number(req.params.id);
     const slug = String(req.body?.slug || '').trim();
+    const suppliedCode = typeof req.body?.codigo === 'string' ? req.body.codigo.trim().toUpperCase() : '';
     if (!Number.isSafeInteger(paymentId) || paymentId < 1 ||
         !/^[a-zA-Z0-9_-]{1,80}$/.test(slug)) {
         return res.status(400).json({ success: false, error: 'Pago o tienda inválidos.' });
     }
 
     try {
+        const { data: payment, error: paymentError } = await supabase.from('pagos_planes')
+            .select('id,codigo,store_id')
+            .eq('id', paymentId).maybeSingle();
+        if (paymentError) throw paymentError;
+        if (!payment) return res.status(404).json({ success: false, error: 'No se encontró el ticket.' });
+        if (payment.store_id) {
+            if (!/^PAY-(?:[A-F0-9]{16}|[A-Z0-9]{8})$/.test(suppliedCode) ||
+                String(payment.codigo || '').toUpperCase() !== suppliedCode) {
+                return res.status(409).json({ success: false, error: 'El código introducido no coincide con el ticket seleccionado.' });
+            }
+        } else if (suppliedCode && String(payment.codigo || '').toUpperCase() !== suppliedCode) {
+            return res.status(409).json({ success: false, error: 'El código introducido no coincide con el ticket seleccionado.' });
+        }
         await recordSentinelaStage({ stage: 'payment_approval_requested', state: 'processing', department: 'plans', paymentId, storeId: slug });
         await recordSentinelaStage({ stage: 'payment_approval_transaction_started', state: 'processing', department: 'plans', paymentId, storeId: slug, table: 'pagos_planes', operation: 'rpc' });
         const { data, error } = await supabase.rpc('approve_plan_payment', {
