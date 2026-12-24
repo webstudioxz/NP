@@ -153,10 +153,15 @@ export const googleLogin = async (req, res) => {
 };
 
 export const verifySession = async (req, res) => {
+    const cookieHeader = String(req.headers.cookie || '');
+    const cookiePresent = cookieHeader.split(';').some(part => part.trim().startsWith('tienda_admin_session='));
     const token = getAdminSessionToken(req);
     try {
         const session = token ? await getAdminSession(token) : null;
-        if (!session) return res.status(401).json({ valid: false });
+        if (!session) {
+            res.setHeader('Cache-Control', 'no-store');
+            return res.status(401).json({ valid: false, cookiePresent, cookieAccepted: Boolean(token) });
+        }
         res.setHeader('Cache-Control', 'no-store');
         return res.json({ valid: true, role: 'superadmin', expires: session.expiry });
     } catch (error) {
