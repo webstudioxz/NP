@@ -1783,3 +1783,16 @@ body.store-sales-template.store-theme-ivory .producto-card button,
 body.store-sales-template.store-theme-ivory .producto-card .btn-add {
   color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
 }
+
+
+/* Restaurar el encabezado azul del configurador de planes en tiendas con tema marfil. */
+body.store-sales-template.store-theme-ivory #overlayPlans .overlay-header {
+  background:linear-gradient(105deg,#061c32,#0b2e4d 72%,#0b3c63)!important;
+  border-bottom:1px solid rgba(220,235,247,.18)!important;
+  color:#FFFFFF!important;
+}
+body.store-sales-template.store-theme-ivory #overlayPlans .overlay-title,
+body.store-sales-template.store-theme-ivory #overlayPlans .plans-header-status {
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+}
+body.store-sales-template.store-theme-ivory #overlayPlans .plans-header-status i {color:#59c8ef!important}
