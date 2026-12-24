@@ -2134,10 +2134,16 @@ body.modo-reserva #overlayPlans > .overlay-body {
 }
 
 
-/* Contraste estable del encabezado del configurador, también en tema claro. */
+/* Contraste estable de la franja recomendada del configurador, también en tema claro. */
 #overlayPlans .plans-configurator-intro{background:linear-gradient(108deg,#071f38 0%,#0c3457 68%,#075080 100%)!important;border-color:rgba(255,255,255,.14)!important}
 #overlayPlans .plans-configurator-intro h2{color:#fff!important}
 #overlayPlans .plans-configurator-intro p{color:#e1edf7!important}
+body.store-sales-template.store-theme-ivory #overlayPlans .plans-configurator-intro{background:linear-gradient(108deg,#071f38 0%,#0c3457 68%,#075080 100%)!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important}
+body.store-sales-template.store-theme-ivory #overlayPlans .plans-configurator-intro>span{color:#7dd3fc!important}
+body.store-sales-template.store-theme-ivory #overlayPlans .plans-configurator-intro h2{color:#fff!important;-webkit-text-fill-color:#fff!important}
+body.store-sales-template.store-theme-ivory #overlayPlans .plans-configurator-intro p{color:#e1edf7!important;-webkit-text-fill-color:#e1edf7!important}
+body.store-sales-template.store-theme-ivory #overlayPlans .plans-hero-benefits span{color:#f2f7fc!important;-webkit-text-fill-color:#f2f7fc!important}
+body.store-sales-template.store-theme-ivory #overlayPlans .plans-hero-benefits i{color:#63c9ec!important}
 #overlayPlans .plan-summary-details{margin:12px 0 14px;padding:11px 12px;border:1px solid #dce8f0;border-radius:11px;background:#f6fafd}
 #overlayPlans .plan-summary-details-title{display:block;margin-bottom:7px;color:#0c2d48;font-size:.82rem;font-weight:850}
 #overlayPlans .plan-summary-details ul{display:grid;gap:6px;margin:0;padding-left:18px;color:#40596d}
