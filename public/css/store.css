@@ -2033,3 +2033,102 @@ body.modo-reserva #overlayPlans > .overlay-body {
   display:inline!important; visibility:visible!important; opacity:1!important;
   fill:none!important; stroke:currentColor!important; stroke-width:1.8!important;
 }
+
+
+/* Ajuste integral de legibilidad, encabezados y footer para planes y creación de negocio. */
+#overlayPlans, #registroModal .create-store-modal-body {
+  font-size:16px;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+#overlayPlans > .overlay-header {
+  min-height:70px!important;
+  background:linear-gradient(105deg,#061c32 0%,#0b2e4d 72%,#0b3c63 100%)!important;
+  color:#fff!important;
+}
+#overlayPlans > .overlay-header .overlay-title {
+  font-size:clamp(1.05rem,1.7vw,1.3rem)!important;
+  line-height:1.3!important;
+  font-weight:850!important;
+}
+#overlayPlans > .overlay-header .plans-header-status {font-size:clamp(.78rem,1vw,.9rem)!important}
+#overlayPlans .plans-configurator-intro>span,
+#overlayPlans .plans-configurator-column-heading p,
+#overlayPlans .plan-config-hint,
+#overlayPlans .plan-config-section p,
+#overlayPlans .plan-selected-details p,
+#overlayPlans .plan-selected-details li,
+#overlayPlans .plan-summary-line,
+#overlayPlans .plan-summary-note,
+#overlayPlans .plan-trust-strip small {font-size:clamp(.84rem,1vw,.96rem)!important;line-height:1.5!important}
+#overlayPlans .plans-configurator-column-heading h3,
+#overlayPlans .plan-config-section h4,
+#overlayPlans .plan-config-subheading h5 {font-size:clamp(1rem,1.25vw,1.12rem)!important;line-height:1.35!important}
+#overlayPlans .plan-modality-option strong,
+#overlayPlans .plan-option strong,
+#overlayPlans .plan-addon-option strong {font-size:clamp(.92rem,1vw,1.02rem)!important}
+#overlayPlans .plan-modality-option small,
+#overlayPlans .plan-option small,
+#overlayPlans .plan-addon-option small {font-size:clamp(.82rem,.95vw,.9rem)!important;line-height:1.4!important}
+#overlayPlans .plans-footer-brand strong {font-size:.95rem!important}
+#overlayPlans .plans-footer-brand small,
+#overlayPlans .plans-footer-links button,
+#overlayPlans .plans-footer-copy {font-size:.82rem!important;line-height:1.45!important}
+#registroModal .modal-content {display:flex!important;flex-direction:column!important}
+#registroModal .modal-body.create-store-modal-body {
+  display:flex!important;flex-direction:column!important;
+  flex:1 0 auto!important;min-height:100dvh!important;height:auto!important;
+  padding:18px!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+#registroModal .create-store-heading {
+  background:linear-gradient(105deg,#061c32 0%,#0b2e4d 72%,#0b3c63 100%)!important;
+  color:#fff!important;
+}
+#registroModal .create-store-heading>span {font-size:.78rem!important;line-height:1.4!important}
+#registroModal .create-store-heading h2 {font-size:clamp(1.45rem,2.5vw,2rem)!important;line-height:1.25!important}
+#registroModal .create-store-heading p {font-size:clamp(.92rem,1.1vw,1rem)!important;line-height:1.55!important}
+#registroModal .create-store-sidebar>p,
+#registroModal .create-store-sidebar-help,
+#registroModal .create-store-section-heading p,
+#registroModal .create-store-summary-note {font-size:.84rem!important;line-height:1.5!important}
+#registroModal .create-store-sidebar>a,
+#registroModal .create-store-section-heading h3,
+#registroModal .create-store-summary-heading h3 {font-size:.94rem!important;line-height:1.4!important}
+#registroModal #regStep2 .form-label {font-size:.92rem!important;line-height:1.4!important}
+#registroModal #regStep2 .form-control,
+#registroModal #regStep2 .form-select,
+#registroModal .create-store-choice-list .form-check {font-size:1rem!important;line-height:1.4!important}
+#registroModal .create-store-summary-line {font-size:.88rem!important;line-height:1.45!important}
+#registroModal .create-store-summary-line strong {font-size:.92rem!important}
+#registroModal .create-store-secure {font-size:.82rem!important}
+.create-store-modal-footer {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;
+  width:100%;margin:auto 0 0!important;padding:17px clamp(14px,2.5vw,28px);
+  border-top:1px solid #d7e4ee;background:#0c2d48;color:#d8e8f5;
+}
+.create-store-footer-brand {display:flex;align-items:center;gap:10px;min-width:0}
+.create-store-footer-mark {display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#fff;color:#0c2d48;font-weight:950}
+.create-store-footer-brand strong,.create-store-footer-brand small {display:block}
+.create-store-footer-brand strong {color:#fff;font-size:.9rem;font-weight:900}
+.create-store-footer-brand small {margin-top:2px;color:#b9d0e2;font-size:.8rem}
+.create-store-modal-footer>p {margin:0;color:#b9d0e2;font-size:.78rem;line-height:1.45}
+@media(max-width:720px) {
+  #overlayPlans > .overlay-header {min-height:64px!important;padding:9px 12px!important}
+  #overlayPlans > .overlay-header .overlay-title {font-size:1rem!important}
+  #overlayPlans > .overlay-header .plans-header-status {font-size:.76rem!important}
+  #overlayPlans .plans-configurator-intro>span {font-size:.78rem!important}
+  #overlayPlans .plans-hero-benefits span {font-size:.82rem!important;line-height:1.4!important}
+  #overlayPlans .plans-footer-links button {font-size:.86rem!important}
+  #registroModal .modal-body.create-store-modal-body {padding:10px!important}
+  #registroModal .create-store-heading {padding:18px 16px!important}
+  #registroModal .create-store-heading h2 {font-size:1.45rem!important}
+  #registroModal .create-store-heading p {font-size:.94rem!important}
+  #registroModal .create-store-sidebar>a {font-size:.82rem!important}
+  #registroModal .create-store-section-heading h3 {font-size:1rem!important}
+  #registroModal .create-store-section-heading p {font-size:.86rem!important}
+  #registroModal #regStep2 .form-label {font-size:.94rem!important}
+  #registroModal #regStep2 .form-control,
+  #registroModal #regStep2 .form-select {font-size:16px!important}
+  .create-store-modal-footer {align-items:flex-start;flex-direction:column;padding:15px 14px calc(15px + env(safe-area-inset-bottom))}
+  .create-store-modal-footer>p {font-size:.8rem}
+}
