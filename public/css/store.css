@@ -1858,3 +1858,33 @@ body.store-sales-template.store-theme-ivory #overlayPlans .plan-modality-option.
   color:#087fc2!important;
   -webkit-text-fill-color:#087fc2!important;
 }
+
+
+/* Configurador NP: layout adaptable, footer propio e iconos vectoriales independientes de fuentes externas. */
+#overlayPlans{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+#overlayPlans>.overlay-header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:nowrap;align-items:center;gap:12px;min-height:68px;padding:10px clamp(12px,2.5vw,36px);background:linear-gradient(105deg,#061c32,#0b2e4d 72%,#0b3c63)!important;color:#fff!important}
+#overlayPlans>.overlay-header .overlay-title{min-width:0;margin:0;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:clamp(.94rem,1.5vw,1.2rem);line-height:1.25;white-space:normal}
+#overlayPlans>.overlay-header .plans-header-status{flex:0 0 auto;margin-left:auto;color:#e4f2fc!important;-webkit-text-fill-color:#e4f2fc!important;font-size:clamp(.58rem,.8vw,.72rem)}
+#overlayPlans .plan-modality-option{display:flex;align-items:center;gap:12px;min-width:0}
+#overlayPlans .plan-modality-option>.plan-modality-icon{display:block;width:36px;height:36px;flex:0 0 36px;padding:7px;border:1px solid #cfe2ef;border-radius:10px;background:#eaf5fb;fill:none;stroke:#087fc2;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+#overlayPlans .plan-modality-option.active>.plan-modality-icon{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.12);stroke:#fff}
+#overlayPlans .plan-modality-option>span{min-width:0}
+#overlayPlans .plans-configurator-body{flex:1 0 auto;width:100%;max-width:1580px;margin:0 auto}
+#overlayPlans .plans-configurator{width:100%;min-width:0;grid-template-columns:minmax(220px,.82fr) minmax(360px,1.55fr) minmax(265px,.92fr);gap:14px}
+#overlayPlans .plans-configurator>*{min-width:0}
+#overlayPlans .plan-trust-strip{width:100%;box-sizing:border-box}
+#overlayPlans .plans-overlay-footer{display:grid;grid-template-columns:minmax(220px,1fr) auto;align-items:center;gap:14px 24px;margin-top:18px;padding:20px clamp(16px,3vw,30px);border:1px solid rgba(220,235,247,.12);border-radius:16px 16px 0 0;background:#0c2d48;color:#d8e8f5}
+#overlayPlans .plans-footer-brand{display:flex;align-items:center;gap:11px;min-width:0}
+#overlayPlans .plans-footer-mark{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;border-radius:11px;background:#fff;color:#0c2d48;font-weight:950;letter-spacing:-.08em}
+#overlayPlans .plans-footer-brand strong,#overlayPlans .plans-footer-brand small{display:block}
+#overlayPlans .plans-footer-brand strong{color:#fff;font-size:.84rem;font-weight:900}
+#overlayPlans .plans-footer-brand small{margin-top:2px;color:#b9d0e2;font-size:.66rem}
+#overlayPlans .plans-footer-links{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 16px}
+#overlayPlans .plans-footer-links button{padding:5px 0;border:0;background:transparent;color:#e2eff8;font-family:inherit;font-size:.68rem;font-weight:600;text-decoration:none;cursor:pointer}
+#overlayPlans .plans-footer-links button:hover{color:#7dd3fc;text-decoration:underline}
+#overlayPlans .plans-footer-copy{grid-column:1/-1;margin:0;padding-top:11px;border-top:1px solid rgba(220,235,247,.16);color:#a9c2d6;font-size:.62rem}
+@media(max-width:1120px){#overlayPlans .plans-configurator{grid-template-columns:minmax(190px,.8fr) minmax(0,1.5fr)}#overlayPlans .plans-configurator-summary{grid-column:1/-1}}
+@media(max-width:900px){#overlayPlans .plans-configurator{grid-template-columns:minmax(0,1fr)}#overlayPlans .plans-configurator-summary{grid-column:auto}#overlayPlans .plans-configurator-body{padding-right:clamp(10px,2.5vw,22px);padding-left:clamp(10px,2.5vw,22px)}#overlayPlans .plans-overlay-footer{grid-template-columns:1fr}#overlayPlans .plans-footer-links{justify-content:flex-start}}
+@media(max-width:520px){#overlayPlans>.overlay-header{display:grid;grid-template-columns:38px minmax(0,1fr);gap:5px 9px;padding:9px 11px;min-height:0}#overlayPlans>.overlay-header .overlay-back-btn{grid-row:1/3;width:36px;height:36px}#overlayPlans>.overlay-header .overlay-title{font-size:.91rem}#overlayPlans>.overlay-header .plans-header-status{grid-column:2;justify-self:start;margin:0;font-size:.58rem}#overlayPlans .plans-configurator-intro{padding:18px 14px}#overlayPlans .plans-hero-benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#overlayPlans .plans-hero-benefits span{font-size:.62rem}#overlayPlans .plans-configurator-column-heading{padding:11px 12px}#overlayPlans .plan-modality-options{grid-template-columns:1fr}#overlayPlans .plan-modality-option{min-height:60px;padding:10px}#overlayPlans .plan-modality-option strong{font-size:.78rem}#overlayPlans .plan-modality-option small{font-size:.65rem}#overlayPlans .plan-summary-card{margin:10px;padding:12px}#overlayPlans .plans-overlay-footer{padding:17px 14px}#overlayPlans .plans-footer-links{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}}
+@media(min-width:901px) and (max-width:1120px){#overlayPlans .plans-configurator-summary .plan-summary-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}#overlayPlans .plans-configurator-summary .plan-summary-card>.plan-summary-divider,#overlayPlans .plans-configurator-summary .plan-summary-total,#overlayPlans .plans-configurator-summary .plan-summary-note,#overlayPlans .plans-configurator-summary .plan-config-continue{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){#overlayPlans *{scroll-behavior:auto!important;transition:none!important}}

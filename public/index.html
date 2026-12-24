@@ -41,7 +41,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/store.css?v=20261224-plans-contrast-icons-3">
+    <link rel="stylesheet" href="/css/store.css?v=20261224-plans-responsive-footer-4">
     <link rel="stylesheet" href="/css/agent-chat.css?v=20261210-storefront-agent-1">
     <script>if(new URLSearchParams(location.search).has('tienda'))document.documentElement.classList.add('store-loading');</script>
     <style id="storeInitialVisibilityFix">
@@ -294,10 +294,10 @@
                         <h4>Modalidad del negocio</h4>
                         <div class="plan-modality-options">
                             <button type="button" class="plan-modality-option active" data-modality="tienda" onclick="seleccionarModalidadPlan('tienda')">
-                                <i class="fas fa-store"></i><span><strong>Tienda de ventas</strong><small>Catálogo, productos y pedidos</small></span>
+                                <svg class="plan-modality-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.2 4.5 4h15l1.5 6.2v1.1a3 3 0 0 1-3 3 3 3 0 0 1-2.5-1.3 3 3 0 0 1-5 0A3 3 0 0 1 8 14.3a3 3 0 0 1-5-3zM5 14v6h14v-6M9 20v-4h6v4"/></svg><span><strong>Tienda de ventas</strong><small>Catálogo, productos y pedidos</small></span>
                             </button>
                             <button type="button" class="plan-modality-option" data-modality="reserva" onclick="seleccionarModalidadPlan('reserva')">
-                                <i class="far fa-calendar-check"></i><span><strong>Sistema de reservas</strong><small>Servicios, agenda y citas</small></span>
+                                <svg class="plan-modality-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9h17M8 14l2.2 2.2L16 11"/></svg><span><strong>Sistema de reservas</strong><small>Servicios, agenda y citas</small></span>
                             </button>
                         </div>
                         <p id="planModalityDescription" class="plan-config-hint">Una tienda para publicar productos y gestionar pedidos.</p>
@@ -337,6 +337,15 @@
                 <div><i class="fas fa-sliders"></i><span><strong>Plan configurable</strong><small>Contratas solo lo que necesitas</small></span></div>
                 <div><i class="fas fa-headset"></i><span><strong>Control centralizado</strong><small>Funciones y límites administrados por NP</small></span></div>
             </div>
+            <footer class="plans-overlay-footer">
+                <div class="plans-footer-brand"><span class="plans-footer-mark">NP</span><span><strong>NP · OFC</strong><small>Plataforma de tiendas y reservas</small></span></div>
+                <nav class="plans-footer-links" aria-label="Enlaces del pie de contratación">
+                    <button type="button" onclick="closeOverlay('plans');openOverlay('about')">Quiénes somos</button>
+                    <button type="button" onclick="closeOverlay('plans');openOverlay('platform')">Contacto y soporte</button>
+                    <button type="button" onclick="closeOverlay('plans')">Volver a la tienda</button>
+                </nav>
+                <p class="plans-footer-copy">© 2026 NP / OFC. Todos los derechos reservados.</p>
+            </footer>
         </div>
     </div>
 
