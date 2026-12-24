@@ -5654,7 +5654,11 @@ async function loadPagos(codigo = '') {
             } else if (paymentPending && receipt === 'pendiente_envio') {
                 reviewActions = '<button class="btn btn-sm btn-outline-primary" onclick="revisarComprobante(' + id + ', \'received\')"><i class="fas fa-inbox"></i> Registrar recibido</button>';
             } else if (paymentPending && ['recibido', 'reenviado'].includes(receipt)) {
-                reviewActions = '<button class="btn btn-sm btn-outline-danger me-1" onclick="revisarComprobante(' + id + ', \'reject\')">Rechazar</button><button class="btn btn-sm btn-outline-success" onclick="revisarComprobante(' + id + ', \'validate\')">Validar</button>';
+                if (!isImagePackage && p.owner_id != null && storeId) {
+                    reviewActions = '<button class="btn btn-sm btn-outline-danger me-1" onclick="revisarComprobante(' + id + ', \'reject\')">Rechazar</button><button class="btn btn-sm btn-success" onclick="validarYActivarTienda(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;, false)"><i class="fas fa-check-circle"></i> Validar y activar tienda</button>';
+                } else {
+                    reviewActions = '<button class="btn btn-sm btn-outline-danger me-1" onclick="revisarComprobante(' + id + ', \'reject\')">Rechazar</button><button class="btn btn-sm btn-outline-success" onclick="revisarComprobante(' + id + ', \'validate\')">Validar</button>';
+                }
             } else if (paymentPending && receipt === 'rechazado') {
                 reviewActions = '<button class="btn btn-sm btn-outline-primary" onclick="revisarComprobante(' + id + ', \'resubmitted\')">Registrar nuevo comprobante</button>';
             } else if (receipt === 'validado') {
@@ -5669,11 +5673,13 @@ async function loadPagos(codigo = '') {
                         ? '<button class="btn btn-sm btn-primary mt-1" onclick="aprobarPaqueteImagenes(' + id + ')"><i class="fas fa-images"></i> Aprobar paquete</button>'
                         : '<span class="d-block small text-muted mt-1">El paquete requiere comprobante validado</span>';
                 } else {
-                    approvalAction = storeId
-                        ? '<button class="btn btn-sm btn-primary mt-1" onclick="aprobarPago(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;)"><i class="fas fa-check"></i> Aprobar</button>'
-                        : (p.owner_id == null
-                            ? '<button class="btn btn-sm btn-outline-primary mt-1" onclick="aprobarPago(' + id + ', \'\', true)">Aprobar histórico</button>'
-                            : '<span class="d-block small text-muted mt-1">Tienda no vinculada</span>');
+                    approvalAction = p.owner_id != null
+                        ? (storeId
+                            ? '<button class="btn btn-sm btn-success mt-1" onclick="validarYActivarTienda(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;, true)"><i class="fas fa-store"></i> Activar tienda</button>'
+                            : '<span class="d-block small text-muted mt-1">Tienda no vinculada</span>')
+                        : (storeId
+                            ? '<button class="btn btn-sm btn-primary mt-1" onclick="aprobarPago(' + id + ', &quot;' + escapeHtml(storeId) + '&quot;)"><i class="fas fa-check"></i> Aprobar</button>'
+                            : '<button class="btn btn-sm btn-outline-primary mt-1" onclick="aprobarPago(' + id + ', \'\', true)">Aprobar histórico</button>');
                 }
             }
             return '<tr>' +
@@ -5741,6 +5747,49 @@ async function revisarComprobante(id, action) {
         await loadPagos();
     } catch (error) {
         showToast(error.message || 'Error de conexión al revisar el comprobante.', 'error');
+    }
+}
+
+async function validarYActivarTienda(id, slug, comprobanteYaValidado = false) {
+    const paymentId = Number(id);
+    const storeId = String(slug || '').trim();
+    if (!Number.isSafeInteger(paymentId) || paymentId < 1 || !/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) {
+        showToast('El pago o la tienda vinculada no son válidos.', 'error');
+        return;
+    }
+    if (!confirm(comprobanteYaValidado
+        ? 'El comprobante ya está validado. ¿Deseas activar la tienda ahora?'
+        : '¿Confirmas que verificaste el comprobante y deseas validar el pago y activar la tienda?')) return;
+
+    try {
+        if (!comprobanteYaValidado) {
+            const reviewResponse = await api('/api/admin/pagos/' + paymentId + '/comprobante', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'validate' })
+            });
+            const reviewResult = await reviewResponse.json();
+            if (!reviewResponse.ok || !reviewResult.success) {
+                throw new Error(reviewResult.error || 'No se pudo validar el comprobante.');
+            }
+        }
+
+        const approvalResponse = await api('/api/admin/aprobar-pago/' + paymentId, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slug: storeId })
+        });
+        const approvalResult = await approvalResponse.json();
+        if (!approvalResponse.ok || !approvalResult.success) {
+            throw new Error('El comprobante quedó validado, pero la tienda no se pudo activar: ' +
+                (approvalResult.error || 'error de aprobación.'));
+        }
+
+        showToast('Pago validado y tienda activada correctamente.');
+        await Promise.all([loadPagos(), loadTiendas()]);
+    } catch (error) {
+        showToast(error.message || 'No se pudo completar la validación y activación.', 'error');
+        await loadPagos();
     }
 }
 
