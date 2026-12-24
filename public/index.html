@@ -41,7 +41,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/store.css?v=20261224-plans-layout-root-8">
+    <link rel="stylesheet" href="/css/store.css?v=20261224-plans-layout-root-9">
     <link rel="stylesheet" href="/css/agent-chat.css?v=20261210-storefront-agent-1">
     <script>if(new URLSearchParams(location.search).has('tienda'))document.documentElement.classList.add('store-loading');</script>
     <style id="storeInitialVisibilityFix">
@@ -316,6 +316,7 @@
                         <span class="plan-summary-eyebrow">CONFIGURACIÓN SELECCIONADA</span>
                         <h4 id="planSummaryName">Sin seleccionar</h4>
                         <p id="planSummaryModality">Tienda de ventas</p>
+                        <div id="planSummaryDetails" class="plan-summary-details" aria-live="polite"></div>
                         <div class="plan-summary-divider"></div>
                         <div class="plan-summary-line"><span>Precio base</span><strong id="planSummaryBase">—</strong></div>
                         <div id="planSummaryAddons" class="plan-summary-addon-lines"><span class="plan-summary-muted">Sin complementos</span></div>
@@ -1505,6 +1506,7 @@
             const addonsNode = document.getElementById('planSummaryAddons');
             const monthlyNode = document.getElementById('planSummaryMonthly');
             const totalNode = document.getElementById('planSummaryTotal');
+            const detailsNode = document.getElementById('planSummaryDetails');
             const continueButton = document.getElementById('btnContinuePlanConfig');
             if (!plan || !name || !baseNode || !addonsNode || !monthlyNode || !totalNode) return;
 
@@ -1521,6 +1523,33 @@
             const isFree = monthly === 0;
             name.textContent = plan.id === 'prueba' ? 'Gratis' : 'Pago';
             modality.textContent = planModalidadSeleccionada === 'reserva' ? 'Sistema de reservas' : 'Tienda de ventas';
+            if (detailsNode) {
+                detailsNode.replaceChildren();
+                const detailsTitle = document.createElement('strong');
+                detailsTitle.className = 'plan-summary-details-title';
+                detailsTitle.textContent = 'Detalles del plan';
+                const detailsList = document.createElement('ul');
+                const detailRows = [];
+                if (plan.descripcion) detailRows.push(plan.descripcion);
+                const planFeatures = Array.isArray(plan.caracteristicas) ? plan.caracteristicas : [];
+                if (plan.id === 'prueba') {
+                    planFeatures.forEach(item => detailRows.push(String(item)));
+                    detailRows.push('Duración: ' + Number(plan.duracion_dias || 30) + ' días.');
+                    detailRows.push('Hasta ' + Number(plan.max_productos || 5) + ' productos/imágenes.');
+                } else {
+                    detailRows.push('Modalidad contratada: ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas') + '.');
+                    planFeatures.forEach(item => detailRows.push(String(item)));
+                    capabilities.forEach(item => detailRows.push('Incluye: ' + item.nombre + '.'));
+                    services.forEach(item => detailRows.push('Servicio adicional: ' + item.nombre + '.'));
+                }
+                if (!detailRows.length) detailRows.push(plan.id === 'prueba' ? 'Acceso gratuito de prueba.' : 'Plan de pago configurable según la modalidad y los servicios elegidos.');
+                detailRows.forEach(text => {
+                    const li = document.createElement('li');
+                    li.textContent = text;
+                    detailsList.appendChild(li);
+                });
+                detailsNode.append(detailsTitle, detailsList);
+            }
             baseNode.textContent = baseConfigurada ? formatearPrecioPlan(base) : 'Pendiente de configuración';
             addonsNode.replaceChildren();
             if (capabilities.length === 0 && services.length === 0) {

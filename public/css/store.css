@@ -2132,3 +2132,14 @@ body.modo-reserva #overlayPlans > .overlay-body {
   .create-store-modal-footer {align-items:flex-start;flex-direction:column;padding:15px 14px calc(15px + env(safe-area-inset-bottom))}
   .create-store-modal-footer>p {font-size:.8rem}
 }
+
+
+/* Contraste estable del encabezado del configurador, también en tema claro. */
+#overlayPlans .plans-configurator-intro{background:linear-gradient(108deg,#071f38 0%,#0c3457 68%,#075080 100%)!important;border-color:rgba(255,255,255,.14)!important}
+#overlayPlans .plans-configurator-intro h2{color:#fff!important}
+#overlayPlans .plans-configurator-intro p{color:#e1edf7!important}
+#overlayPlans .plan-summary-details{margin:12px 0 14px;padding:11px 12px;border:1px solid #dce8f0;border-radius:11px;background:#f6fafd}
+#overlayPlans .plan-summary-details-title{display:block;margin-bottom:7px;color:#0c2d48;font-size:.82rem;font-weight:850}
+#overlayPlans .plan-summary-details ul{display:grid;gap:6px;margin:0;padding-left:18px;color:#40596d}
+#overlayPlans .plan-summary-details li{font-size:.76rem;line-height:1.45}
+@media(max-width:760px){#overlayPlans .plan-summary-details{padding:10px}#overlayPlans .plan-summary-details li{font-size:.84rem}}
