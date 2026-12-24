@@ -1797,36 +1797,64 @@ body.store-sales-template.store-theme-ivory #overlayPlans .plans-header-status {
 }
 body.store-sales-template.store-theme-ivory #overlayPlans .plans-header-status i {color:#59c8ef!important}
 
-/* Contratacion NP: aislamiento del tema de tienda y legibilidad de iconos al seleccionar opciones. */
-#overlayPlans .overlay-header {
-  background:linear-gradient(105deg,#061c32,#0b2e4d 72%,#0b3c63)!important;
+/* Panel de contratación NP: estilos aislados del tema de tienda. */
+#overlayPlans > .overlay-header {
+  min-height:68px!important;
+  background-color:#061c32!important;
+  background-image:linear-gradient(105deg,#061c32,#0b2e4d 72%,#0b3c63)!important;
   border-bottom:1px solid rgba(220,235,247,.18)!important;
   color:#fff!important;
 }
-#overlayPlans .overlay-header .overlay-title,
-#overlayPlans .overlay-header .plans-header-status {
+#overlayPlans > .overlay-header .overlay-title,
+#overlayPlans > .overlay-header .plans-header-status {
   color:#fff!important;
   -webkit-text-fill-color:#fff!important;
 }
-#overlayPlans .overlay-header .overlay-back-btn {
+#overlayPlans > .overlay-header .overlay-back-btn {
   border-color:rgba(220,235,247,.28)!important;
   background:rgba(255,255,255,.1)!important;
   color:#fff!important;
   -webkit-text-fill-color:#fff!important;
 }
-#overlayPlans .plans-header-status i {color:#59c8ef!important}
-#overlayPlans .plan-modality-option>i,
-#overlayPlans .plan-option>i,
-#overlayPlans .plan-addon-option>i,
-#overlayPlans .plans-configurator-column-heading>span>i,
-#overlayPlans .plans-hero-benefits i,
-#overlayPlans .plan-trust-strip i {
-  display:inline-grid!important;
-  place-items:center!important;
+#overlayPlans > .overlay-header .plans-header-status i {
+  color:#59c8ef!important;
+  -webkit-text-fill-color:#59c8ef!important;
+}
+
+/* Los iconos de modalidad usan explícitamente la fuente y el peso de Font Awesome. */
+#overlayPlans .plan-modality-option > i {
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
   visibility:visible!important;
   opacity:1!important;
-  -webkit-text-fill-color:currentColor!important;
+  font-family:"Font Awesome 6 Free"!important;
+  font-style:normal!important;
+  font-weight:900!important;
+  color:#087fc2!important;
+  -webkit-text-fill-color:#087fc2!important;
 }
-#overlayPlans .plan-modality-option>i {color:#087fc2!important}
-#overlayPlans .plan-modality-option.active>i {color:#fff!important;-webkit-text-fill-color:#fff!important}
-#overlayPlans .plan-option.active>i {color:#087fc2!important;-webkit-text-fill-color:#087fc2!important}
+#overlayPlans .plan-modality-option > i.fa-regular {
+  font-weight:400!important;
+}
+#overlayPlans .plan-modality-option.active > i {
+  color:#087fc2!important;
+  -webkit-text-fill-color:#087fc2!important;
+}
+/* En la plantilla marfil el botón activo es azul marino: icono blanco para contraste. */
+body.store-sales-template.store-theme-ivory #overlayPlans .plan-modality-option.active > i {
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+#overlayPlans .plan-option > i,
+#overlayPlans .plan-addon-option > i,
+#overlayPlans .plans-configurator-column-heading > span > i,
+#overlayPlans .plans-hero-benefits i,
+#overlayPlans .plan-trust-strip i {
+  visibility:visible!important;
+  opacity:1!important;
+}
+#overlayPlans .plan-option.active > i {
+  color:#087fc2!important;
+  -webkit-text-fill-color:#087fc2!important;
+}
