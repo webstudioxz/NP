@@ -1888,3 +1888,110 @@ body.store-sales-template.store-theme-ivory #overlayPlans .plan-modality-option.
 @media(max-width:520px){#overlayPlans>.overlay-header{display:grid;grid-template-columns:38px minmax(0,1fr);gap:5px 9px;padding:9px 11px;min-height:0}#overlayPlans>.overlay-header .overlay-back-btn{grid-row:1/3;width:36px;height:36px}#overlayPlans>.overlay-header .overlay-title{font-size:.91rem}#overlayPlans>.overlay-header .plans-header-status{grid-column:2;justify-self:start;margin:0;font-size:.58rem}#overlayPlans .plans-configurator-intro{padding:18px 14px}#overlayPlans .plans-hero-benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#overlayPlans .plans-hero-benefits span{font-size:.62rem}#overlayPlans .plans-configurator-column-heading{padding:11px 12px}#overlayPlans .plan-modality-options{grid-template-columns:1fr}#overlayPlans .plan-modality-option{min-height:60px;padding:10px}#overlayPlans .plan-modality-option strong{font-size:.78rem}#overlayPlans .plan-modality-option small{font-size:.65rem}#overlayPlans .plan-summary-card{margin:10px;padding:12px}#overlayPlans .plans-overlay-footer{padding:17px 14px}#overlayPlans .plans-footer-links{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}}
 @media(min-width:901px) and (max-width:1120px){#overlayPlans .plans-configurator-summary .plan-summary-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}#overlayPlans .plans-configurator-summary .plan-summary-card>.plan-summary-divider,#overlayPlans .plans-configurator-summary .plan-summary-total,#overlayPlans .plans-configurator-summary .plan-summary-note,#overlayPlans .plans-configurator-summary .plan-config-continue{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){#overlayPlans *{scroll-behavior:auto!important;transition:none!important}}
+
+/* FIX DEFINITIVO: el configurador es una página completa, no una tarjeta modal centrada.
+   Neutraliza las reglas antiguas del tema Atelier/reservas que limitaban y centraban el panel. */
+#overlayPlans,
+body.modo-reserva #overlayPlans {
+  position:fixed!important;
+  inset:0!important;
+  display:none;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:0!important;
+  width:100%!important;
+  max-width:none!important;
+  height:100%!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#edf3f9!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+#overlayPlans.active,
+body.modo-reserva #overlayPlans.active {
+  display:flex!important;
+  opacity:1!important;
+}
+#overlayPlans > .overlay-header,
+body.modo-reserva #overlayPlans > .overlay-header,
+body.store-sales-template.store-theme-ivory #overlayPlans > .overlay-header {
+  position:relative!important;
+  top:auto!important;
+  z-index:20!important;
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  width:100%!important;
+  max-width:none!important;
+  min-height:68px!important;
+  margin:0!important;
+  padding:10px clamp(12px,2.5vw,36px)!important;
+  border:0!important;
+  border-bottom:1px solid rgba(220,235,247,.18)!important;
+  border-radius:0!important;
+  background:#061c32!important;
+  background-image:linear-gradient(105deg,#061c32,#0b2e4d 72%,#0b3c63)!important;
+  color:#fff!important;
+  box-shadow:0 4px 18px rgba(3,22,40,.16)!important;
+  backdrop-filter:none!important;
+}
+#overlayPlans > .overlay-header .overlay-title,
+#overlayPlans > .overlay-header .plans-header-status,
+body.modo-reserva #overlayPlans > .overlay-header .overlay-title,
+body.modo-reserva #overlayPlans > .overlay-header .plans-header-status,
+body.store-sales-template.store-theme-ivory #overlayPlans > .overlay-header .overlay-title,
+body.store-sales-template.store-theme-ivory #overlayPlans > .overlay-header .plans-header-status {
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+#overlayPlans > .overlay-header .overlay-back-btn,
+body.modo-reserva #overlayPlans > .overlay-header .overlay-back-btn,
+body.store-sales-template.store-theme-ivory #overlayPlans > .overlay-header .overlay-back-btn {
+  border-color:rgba(220,235,247,.28)!important;
+  background:rgba(255,255,255,.1)!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+#overlayPlans > .overlay-body,
+body.modo-reserva #overlayPlans > .overlay-body {
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:18px clamp(10px,2.5vw,30px) calc(24px + env(safe-area-inset-bottom))!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:linear-gradient(180deg,#f2f6fb,#e8f0f8)!important;
+  box-shadow:none!important;
+}
+#overlayPlans .plans-overlay-footer {
+  position:relative!important;
+  display:grid!important;
+  order:99!important;
+  width:100%!important;
+  margin:18px 0 0!important;
+  border-radius:16px 16px 0 0!important;
+}
+@media(max-width:760px) {
+  #overlayPlans > .overlay-header,
+  body.modo-reserva #overlayPlans > .overlay-header,
+  body.store-sales-template.store-theme-ivory #overlayPlans > .overlay-header {
+    min-height:60px!important;
+    padding:9px 12px!important;
+  }
+  #overlayPlans > .overlay-body,
+  body.modo-reserva #overlayPlans > .overlay-body {
+    padding:12px 10px calc(20px + env(safe-area-inset-bottom))!important;
+  }
+}
