@@ -1686,3 +1686,85 @@ body.store-sales-template.store-theme-ivory #overlayPlans button[type="submit"] 
 }
 body.store-sales-template.store-theme-ivory #overlayPlans .plans-contract-btn:hover,
 body.store-sales-template.store-theme-ivory #overlayPlans .btn-primary:hover {background:#263653!important}
+
+
+/* Corrección de contraste y footer para la identidad Óptica Rodny.
+   Se coloca al final para prevalecer sobre los estilos editoriales genéricos anteriores. */
+body.store-sales-template.store-theme-ivory .site-footer {
+  background:linear-gradient(145deg,#101A30 0%,#17243B 100%)!important;
+  color:#F8FAFC!important;border-top:2px solid #B99A55!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-container,
+body.store-sales-template.store-theme-ivory .site-footer .footer-brand-box,
+body.store-sales-template.store-theme-ivory .site-footer .footer-links-group,
+body.store-sales-template.store-theme-ivory .site-footer .footer-contact-info {
+  color:#F1F4F8!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-logo,
+body.store-sales-template.store-theme-ivory .site-footer .footer-logo span {
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-tagline,
+body.store-sales-template.store-theme-ivory .site-footer .footer-copy,
+body.store-sales-template.store-theme-ivory .site-footer .footer-contact-info,
+body.store-sales-template.store-theme-ivory .site-footer .footer-contact-info p,
+body.store-sales-template.store-theme-ivory .site-footer .footer-status {
+  color:#E3E9F1!important;-webkit-text-fill-color:#E3E9F1!important;opacity:1!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-links-group h4 {
+  color:#E2C987!important;-webkit-text-fill-color:#E2C987!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-links-group a {
+  color:#F1F4F8!important;-webkit-text-fill-color:#F1F4F8!important;text-decoration:none!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-links-group a:hover,
+body.store-sales-template.store-theme-ivory .site-footer .footer-links-group a:focus-visible {
+  color:#E2C987!important;-webkit-text-fill-color:#E2C987!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-contact-info p i,
+body.store-sales-template.store-theme-ivory .site-footer .footer-socials a i {
+  color:#D8BD7A!important;-webkit-text-fill-color:#D8BD7A!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-socials a {
+  border:1px solid rgba(226,201,135,.5)!important;background:rgba(255,255,255,.08)!important;color:#FFFFFF!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-socials a:hover {
+  background:rgba(226,201,135,.18)!important;border-color:#E2C987!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-bottom {
+  border-top:1px solid rgba(226,201,135,.28)!important;
+}
+body.store-sales-template.store-theme-ivory .site-footer .footer-status i {color:#38B89A!important}
+body.store-sales-template.store-theme-ivory .hero .btn-hero,
+body.store-sales-template.store-theme-ivory .hero .btn-hero-ghost {
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+}
+body.store-sales-template.store-theme-ivory .style-finder *,
+body.store-sales-template.store-theme-ivory .exclusive-capsule-copy *,
+body.store-sales-template.store-theme-ivory .category-carousel-container,
+body.store-sales-template.store-theme-ivory .category-carousel-container * {
+  text-shadow:none;
+}
+body.store-sales-template.store-theme-ivory .style-finder h2,
+body.store-sales-template.store-theme-ivory .style-finder p,
+body.store-sales-template.store-theme-ivory .exclusive-capsule-copy h2,
+body.store-sales-template.store-theme-ivory .exclusive-capsule-copy p,
+body.store-sales-template.store-theme-ivory .category-carousel-container .category-carousel-title,
+body.store-sales-template.store-theme-ivory .category-carousel-container .category-carousel-description {
+  color:#26334B!important;-webkit-text-fill-color:#26334B!important;
+}
+body.store-sales-template.store-theme-ivory .category-carousel-container .category-carousel-price-row strong,
+body.store-sales-template.store-theme-ivory .category-carousel-container .category-carousel-kicker {
+  color:#8A713A!important;-webkit-text-fill-color:#8A713A!important;
+}
+body.store-sales-template.store-theme-ivory .producto-card .card-title,
+body.store-sales-template.store-theme-ivory .producto-card .card-description,
+body.store-sales-template.store-theme-ivory .producto-card .new-price,
+body.store-sales-template.store-theme-ivory .producto-card .old-price {
+  color:#172033!important;-webkit-text-fill-color:#172033!important;
+}
+body.store-sales-template.store-theme-ivory .producto-card .card-description {color:#5B6678!important;-webkit-text-fill-color:#5B6678!important}
+body.store-sales-template.store-theme-ivory .producto-card button,
+body.store-sales-template.store-theme-ivory .producto-card .btn-add {
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+}
