@@ -1234,9 +1234,29 @@
         }
 
         function obtenerServiciosActivosPlan(plan) {
-            return Array.isArray(plan?.condiciones_comerciales?.servicios)
+            const configured = Array.isArray(plan?.condiciones_comerciales?.servicios)
                 ? plan.condiciones_comerciales.servicios.filter(item => item && item.activo === true &&
                     (!Array.isArray(item.modalidades) || item.modalidades.includes(planModalidadSeleccionada))) : [];
+            // Mantener visibles los dos servicios solicitados aunque Administración
+            // todavía no los haya publicado. Sin precio publicado, el control queda
+            // deshabilitado y nunca se añade al importe ni al contrato.
+            const expected = [
+                {
+                    id: 'promocion_ofc', nombre: 'Promoción automática en OFC',
+                    descripcion: 'La tienda aparecerá automáticamente en OFC cuando Administración apruebe el pago.',
+                    modalidades: ['tienda', 'reserva']
+                },
+                {
+                    id: 'pos', nombre: 'Punto de venta (POS/IPV)',
+                    descripcion: 'Módulo de ventas presenciales, caja e inventario.',
+                    modalidades: ['tienda']
+                }
+            ];
+            const configuredIds = new Set(configured.map(item => item.id));
+            const placeholders = expected.filter(item =>
+                item.modalidades.includes(planModalidadSeleccionada) && !configuredIds.has(item.id)
+            ).map(item => ({ ...item, activo: false, precio: null, pendiente_configuracion: true }));
+            return [...configured, ...placeholders];
         }
 
         function obtenerPlanConfigurado() {
@@ -1470,7 +1490,7 @@
 
             const servicesContainer = document.getElementById('planServicesList');
             const services = obtenerServiciosActivosPlan(plan);
-            const validServiceIds = new Set(services.map(item => item.id));
+            const validServiceIds = new Set(services.filter(item => item.activo === true).map(item => item.id));
             planServiciosSeleccionados = new Set([...planServiciosSeleccionados].filter(id => validServiceIds.has(id)));
             servicesContainer?.replaceChildren();
             services.forEach(service => {
@@ -1482,7 +1502,9 @@
                 checkbox.id = 'plan-service-' + service.id;
                 checkbox.setAttribute('role', 'switch');
                 checkbox.setAttribute('aria-label', 'Activar o desactivar ' + service.nombre);
-                checkbox.checked = planServiciosSeleccionados.has(service.id);
+                const serviceAvailable = service.activo === true && Number.isFinite(service.precio) && service.precio >= 0;
+                checkbox.disabled = !serviceAvailable;
+                checkbox.checked = serviceAvailable && planServiciosSeleccionados.has(service.id);
                 checkbox.addEventListener('change', () => {
                     if (checkbox.checked) planServiciosSeleccionados.add(service.id);
                     else planServiciosSeleccionados.delete(service.id);
@@ -1492,15 +1514,21 @@
                 const title = document.createElement('strong');
                 title.textContent = service.nombre;
                 const description = document.createElement('small');
-                description.textContent = service.descripcion || '';
+                description.textContent = serviceAvailable
+                    ? (service.descripcion || '')
+                    : (service.descripcion || '') + ' Disponible cuando se configure y publique en Admin Central.';
                 label.htmlFor = checkbox.id;
                 label.append(title, description);
                 if (service.id === 'promocion_ofc') {
-                    description.textContent = 'La tienda aparecerá automáticamente en OFC cuando Administración apruebe el pago.';
+                    description.textContent = serviceAvailable
+                        ? 'La tienda aparecerá automáticamente en OFC cuando Administración apruebe el pago.'
+                        : 'La tienda aparecerá automáticamente en OFC cuando Administración apruebe el pago. Precio pendiente de configurar en Admin Central.';
                 }
                 const price = document.createElement('span');
                 price.className = 'plan-addon-price';
-                price.textContent = formatearPrecioPlan(service.precio) + ' / mes';
+                price.textContent = serviceAvailable
+                    ? formatearPrecioPlan(service.precio) + ' / mes'
+                    : 'Precio pendiente de configuración';
                 row.append(checkbox, label, price);
                 servicesContainer?.appendChild(row);
             });
@@ -1524,7 +1552,7 @@
                 const level = capability.niveles.find(item => item.id === planCapacidadesSeleccionadas[capability.id] && item.activo === true);
                 return level ? [{ nombre: capability.id === 'imagenes_catalogo' ? level.cantidad + ' imágenes/productos' : capability.nombre + ' · ' + level.nombre, precio: level.precio }] : [];
             });
-            const services = obtenerServiciosActivosPlan(plan).filter(item => planServiciosSeleccionados.has(item.id));
+            const services = obtenerServiciosActivosPlan(plan).filter(item => item.activo === true && planServiciosSeleccionados.has(item.id));
             const capabilitiesMonthly = capabilities.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             const servicesMonthly = services.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             const monthly = baseConfigurada ? base + capabilitiesMonthly + servicesMonthly : null;
@@ -1682,7 +1710,7 @@
                 const level = capability.niveles.find(item => item.id === planCapacidadesSeleccionadas[capability.id] && item.activo === true);
                 return level ? [level] : [];
             });
-            const serviciosContratados = obtenerServiciosActivosPlan(planData).filter(item => planServiciosSeleccionados.has(item.id));
+            const serviciosContratados = obtenerServiciosActivosPlan(planData).filter(item => item.activo === true && planServiciosSeleccionados.has(item.id));
             const precioCapacidadesMensual = capacidadesContratadas.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             const precioServiciosMensual = serviciosContratados.reduce((sum, item) => sum + Number(item.precio || 0), 0);
             const paqueteImagenesContratado = capacidadesContratadas.find(item => item.id === 'imagenes_catalogo');
