@@ -2008,3 +2008,28 @@ body.modo-reserva #overlayPlans > .overlay-body {
 #overlayPlans.fullscreen-overlay > .overlay-body { order:1!important; flex:0 0 auto!important; width:100%!important; max-width:none!important; margin:0!important; padding:20px clamp(10px,2.5vw,30px) 24px!important; overflow:visible!important; }
 #overlayPlans.fullscreen-overlay > .plans-overlay-footer { order:2!important; flex:0 0 auto!important; width:100%!important; margin:0!important; border-radius:0!important; }
 @media(max-width:600px){#overlayPlans.fullscreen-overlay > .overlay-header{min-height:60px!important;padding:9px 12px!important}#overlayPlans.fullscreen-overlay > .overlay-body{padding:12px 10px 20px!important}}
+
+
+/* Ajuste de flujo real del panel: el contenido ocupa el espacio libre y el footer queda al final. */
+#overlayPlans.fullscreen-overlay { min-height:100%; }
+#overlayPlans.fullscreen-overlay > .overlay-body { flex:1 0 auto!important; min-height:0!important; }
+#overlayPlans.fullscreen-overlay > .plans-overlay-footer { position:relative!important; display:grid!important; flex:0 0 auto!important; margin: auto 0 0!important; }
+
+/* Iconos SVG independientes de Font Awesome y de los temas de tienda. */
+#overlayPlans .plan-modality-option > svg.plan-modality-icon {
+  display:block!important; visibility:visible!important; opacity:1!important;
+  position:relative!important; flex:0 0 36px!important; width:36px!important; height:36px!important;
+  min-width:36px!important; min-height:36px!important; max-width:36px!important;
+  padding:7px!important; box-sizing:border-box!important;
+  color:#087fc2!important; fill:none!important; stroke:#087fc2!important;
+  stroke-width:1.8!important; stroke-linecap:round!important; stroke-linejoin:round!important;
+  overflow:visible!important; transform:none!important;
+}
+#overlayPlans .plan-modality-option.active > svg.plan-modality-icon {
+  color:#fff!important; stroke:#fff!important;
+}
+#overlayPlans .plan-modality-option > svg.plan-modality-icon path,
+#overlayPlans .plan-modality-option > svg.plan-modality-icon rect {
+  display:inline!important; visibility:visible!important; opacity:1!important;
+  fill:none!important; stroke:currentColor!important; stroke-width:1.8!important;
+}
