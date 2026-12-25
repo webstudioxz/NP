@@ -2569,12 +2569,41 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     if (!confirm('¿Eliminar este repartidor de la lista? Su historial se conservará y no podrá volver a acceder.')) return;
                     await courierRequest(courierApiBase() + '/' + encodeURIComponent(courier.id), { method: 'DELETE' });
                 } else if (action === 'link') {
-                    const result = await courierRequest(courierApiBase() + '/' + encodeURIComponent(courier.id) + '/access-link', { method: 'POST' });
+                    const phoneDigits = String(courier.phone || '').replace(/\D/g, '');
+                    const whatsappPhone = phoneDigits.length === 8 ? '53' + phoneDigits : phoneDigits;
+                    if (whatsappPhone.length < 7 || whatsappPhone.length > 15) {
+                        throw new Error('Este repartidor no tiene un teléfono válido. Edita su ficha y registra su número antes de generar el acceso por WhatsApp.');
+                    }
+
+                    // Abrir la ventana durante el gesto del usuario para evitar que el
+                    // navegador móvil bloquee WhatsApp después de la petición asíncrona.
+                    const whatsappWindow = window.open('about:blank', '_blank');
+                    if (whatsappWindow) whatsappWindow.opener = null;
                     try {
-                        await navigator.clipboard.writeText(result.link.url);
-                        alert('Enlace de acceso copiado. Caduca en 10 minutos y solo puede utilizarse una vez. Compártelo directamente con el repartidor.');
-                    } catch (_) {
-                        prompt('Copia este enlace. Caduca en 10 minutos y solo puede utilizarse una vez:', result.link.url);
+                        const result = await courierRequest(courierApiBase() + '/' + encodeURIComponent(courier.id) + '/access-link', { method: 'POST' });
+                        const storeName = String(myStore?.nombre || myStore?.name || 'tu establecimiento');
+                        const message = [
+                            'Hola ' + courier.display_name + '.',
+                            'El propietario de ' + storeName + ' te comparte el acceso para gestionar tus entregas.',
+                            'Abre este enlace desde tu teléfono: ' + result.link.url,
+                            'El enlace vence en 10 minutos y solo puede utilizarse una vez.',
+                            'Al iniciar una entrega, permite el acceso a la ubicación GPS.'
+                        ].join('\n\n');
+                        const whatsappUrl = 'https://wa.me/' + whatsappPhone + '?text=' + encodeURIComponent(message);
+                        if (whatsappWindow && !whatsappWindow.closed) {
+                            whatsappWindow.location.href = whatsappUrl;
+                            alert('WhatsApp está preparado con el enlace de acceso. Revisa el mensaje y pulsa Enviar. El enlace vence en 10 minutos.');
+                        } else {
+                            try {
+                                await navigator.clipboard.writeText(whatsappUrl);
+                                alert('El navegador bloqueó la ventana de WhatsApp. Copié el enlace de envío para que lo abras manualmente. El acceso vence en 10 minutos.');
+                            } catch (_) {
+                                prompt('No se pudo abrir WhatsApp automáticamente. Copia este enlace para compartir el acceso:', whatsappUrl);
+                            }
+                        }
+                    } catch (error) {
+                        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+                        throw error;
                     }
                 }
                 await cargarRepartidores();

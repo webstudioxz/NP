@@ -34,10 +34,19 @@
       if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 
       async function checkSession() {
-        const response = await fetch('/api/courier/session', { credentials: 'same-origin', cache: 'no-store' });
-        if (!response.ok) return false;
-        const result = await response.json();
-        if (!result.success || !result.courier) return false;
+        const response = await fetch('/api/courier/session', {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        });
+        const result = await response.json().catch(() => null);
+        if (response.status === 401) return false;
+        if (!response.ok) {
+          throw new Error(result?.error || 'El servidor respondió con HTTP ' + response.status + '.');
+        }
+        if (!result?.success || !result.courier) {
+          throw new Error(result?.error || 'El servidor no confirmó la sesión del repartidor.');
+        }
         show('Acceso activo para ' + result.courier.displayName + '. Abriendo tu panel…', 'success');
         location.replace('/repartidor/');
         return true;
@@ -65,8 +74,14 @@
           if (!await checkSession()) {
             show('El enlace se canjeó, pero no pudimos confirmar la sesión. Recarga esta página.', 'error');
           }
-        } catch {
-          show('No se pudo conectar con el servidor. Comprueba Internet e inténtalo nuevamente.', 'error');
+        } catch (error) {
+          const online = navigator.onLine;
+          show(
+            online
+              ? 'No se pudo completar la conexión con NP. ' + (error?.message || 'Comprueba la conexión con el servidor y vuelve a intentarlo.')
+              : 'El dispositivo indica que no tiene conexión a Internet. Recupera la conexión y vuelve a intentarlo.',
+            'error'
+          );
         }
       }
       void start();

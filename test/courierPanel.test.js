@@ -26,7 +26,10 @@ test('el panel ofrece editar, suspender, reactivar, archivar y generar acceso te
     for (const action of ['edit', 'suspend', 'reactivate', 'archive', 'link']) {
         assert.ok(html.includes("action === '" + action + "'"), 'falta acción ' + action);
     }
-    assert.ok(html.includes('Caduca en 10 minutos'));
+    assert.ok(html.includes('El enlace vence en 10 minutos'));
+    assert.ok(html.includes("window.open('about:blank', '_blank')"));
+    assert.ok(html.includes("'https://wa.me/' + whatsappPhone"));
+    assert.ok(html.includes('pulsa Enviar'));
     assert.ok(html.includes('Su historial se conservará'));
 });
 

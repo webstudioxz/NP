@@ -2630,6 +2630,13 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         const user_id = req.user.id;
         const email = req.user.email || '';
         if (!nombre_negocio) return res.status(400).json({ success: false, error: 'Faltan datos' });
+        const identityProviders = new Set([
+            req.user.app_metadata?.provider,
+            ...(Array.isArray(req.user.identities) ? req.user.identities.map(identity => identity?.provider) : [])
+        ].filter(Boolean));
+        if (!identityProviders.has('google')) {
+            return res.status(403).json({ success: false, error: 'Para crear una tienda debes iniciar sesión con una cuenta de Google.' });
+        }
         if (!['tienda', 'reserva'].includes(tipo) || typeof plan !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(plan)) {
             return res.status(400).json({ success: false, error: 'La modalidad o el plan seleccionado no son válidos.' });
         }

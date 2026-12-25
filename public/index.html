@@ -1993,23 +1993,26 @@
             abrirRegistroModal();
         }
 
+        function userHasGoogleIdentity(user = currentUser) {
+            const providers = new Set([
+                user?.app_metadata?.provider,
+                ...(Array.isArray(user?.identities) ? user.identities.map(identity => identity?.provider) : [])
+            ].filter(Boolean));
+            return providers.has('google');
+        }
+
         async function abrirRegistroModal() {
-            if (currentUser) {
+            if (currentUser && userHasGoogleIdentity()) {
                 try {
                     const res = await authenticatedApiFetch('/api/mi-tienda');
                     const data = await res.json();
                     if (data.success && data.store) { new bootstrap.Modal(document.getElementById('limiteModal')).show(); return; }
                 } catch (e) { console.error(e); }
             }
-            if (!currentUser) {
-                document.getElementById('regStep1').style.display = 'block';
-                document.getElementById('regStep2').style.display = 'none';
-                document.getElementById('regStep3').style.display = 'none';
-            } else {
-                document.getElementById('regStep1').style.display = 'none';
-                document.getElementById('regStep2').style.display = 'grid';
-                document.getElementById('regStep3').style.display = 'none';
-            }
+            const googleVerified = userHasGoogleIdentity();
+            document.getElementById('regStep1').style.display = googleVerified ? 'none' : 'block';
+            document.getElementById('regStep2').style.display = googleVerified ? 'grid' : 'none';
+            document.getElementById('regStep3').style.display = 'none';
             // 🛡️ Setear timestamp del formulario (anti-bot por timing)
             const tsReg = document.getElementById('formTsReg');
             if (tsReg) tsReg.value = Date.now();
@@ -2022,7 +2025,13 @@
         async function loginConGoogle() {
             try {
                 await initSupabase();
-                const { error } = await window.supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/?registro=1` } });
+                const { error } = await window.supabaseClient.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: {
+                        redirectTo: `${window.location.origin}/?registro=1`,
+                        queryParams: { prompt: 'select_account' }
+                    }
+                });
                 if (error) throw error;
             } catch (e) { alert('Error: ' + e.message); }
         }
@@ -2194,9 +2203,11 @@
                             document.documentElement.classList.remove('registro-mode');
                         } else if (vieneDeOAuth) {
                             abrirRegistroModal();
-                            document.getElementById('regStep1').style.display = 'none';
-                            document.getElementById('regStep2').style.display = 'grid';
-                            document.getElementById('regStep3').style.display = 'none';
+                            if (userHasGoogleIdentity(session.user)) {
+                                document.getElementById('regStep1').style.display = 'none';
+                                document.getElementById('regStep2').style.display = 'grid';
+                                document.getElementById('regStep3').style.display = 'none';
+                            }
                             window.history.replaceState({}, document.title, "/");
                             // Cuando el registroModal se cierre sin haber creado la tienda:
                             var regModalEl = document.getElementById('registroModal');
