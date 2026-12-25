@@ -425,13 +425,12 @@ export async function banIp(ip, reason, bannedBy = 'admin', durationHours = 24) 
                 expires_at: new Date(expiresAt).toISOString(),
                 active: true
             };
-            const { data: existing } = await supabaseClientRef.from('security_bans')
-                .select('id').eq('ip', ip).eq('active', true)
-                .order('banned_at', { ascending: false }).limit(1).maybeSingle();
-            const write = existing?.id
-                ? await supabaseClientRef.from('security_bans').update(values).eq('id', existing.id)
-                : await supabaseClientRef.from('security_bans').insert(values);
-            if (write.error) throw write.error;
+            // La tabla tiene una restricción UNIQUE(ip), incluso para filas
+            // inactivas. UPSERT reactiva/actualiza la fila existente y evita que
+            // un bloqueo legítimo falle con 23505 por un registro histórico.
+            const { error: writeError } = await supabaseClientRef.from('security_bans')
+                .upsert(values, { onConflict: 'ip' });
+            if (writeError) throw writeError;
             const currentBan = bannedIps.get(ip);
             if (currentBan) currentBan.persisted = true;
         } catch (e) {

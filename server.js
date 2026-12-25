@@ -870,8 +870,22 @@ app.use(async (req, res, next) => {
         /^\/api\/pos\/(?:workers|devices)\/[0-9a-f-]{36}$/i.test(pathname)
     );
     const adminOperation = /^\/api\/(?:admin|superadmin)(?:\/|$)/.test(pathname);
+    // GPS: solo se permiten las rutas declaradas; cada ruta conserva sus
+    // controles propios de sesión, origen, propiedad de tienda o sesión courier.
+    const courierOperations = (
+        (req.method === 'POST' && (
+            /^\/api\/courier\/stores\/[a-zA-Z0-9_-]{1,80}\/couriers(?:\/[0-9a-f-]{36}\/(?:suspend|reactivate|access-link))?$/.test(pathname) ||
+            ['/api/courier/access/redeem', '/api/courier/queue/join', '/api/courier/queue/leave', '/api/courier/logout'].includes(pathname) ||
+            /^\/api\/courier\/deliveries\/[0-9a-f-]{36}\/(?:pickup|start|complete|location)$/.test(pathname)
+        )) ||
+        (req.method === 'PATCH' && /^\/api\/courier\/stores\/[a-zA-Z0-9_-]{1,80}\/couriers\/[0-9a-f-]{36}$/.test(pathname)) ||
+        (req.method === 'DELETE' && (
+            /^\/api\/courier\/stores\/[a-zA-Z0-9_-]{1,80}\/couriers\/[0-9a-f-]{36}$/.test(pathname) ||
+            /^\/api\/courier\/stores\/[a-zA-Z0-9_-]{1,80}\/access-links\/[0-9a-f-]{36}$/.test(pathname)
+        ))
+    );
 
-    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || ownerRenewalRequest || ownerImagePackageRequest || ownerRenewalReceiptUpload || pushOperations || createStore || posOperations || adminOperation) return next();
+    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || ownerRenewalRequest || ownerImagePackageRequest || ownerRenewalReceiptUpload || pushOperations || createStore || posOperations || adminOperation || courierOperations) return next();
 
     const ip = getClientIp(req);
     await logSecurityEvent({
