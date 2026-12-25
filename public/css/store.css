@@ -2276,3 +2276,29 @@ body.store-sales-template.store-theme-ivory #overlayPlans .plans-hero-benefits i
  .spm-price-breakdown>div{align-items:flex-start}
  .spm-price-breakdown>div strong{white-space:normal;text-align:right}
 }
+
+
+/* Cabecera del pago: sin fotografía decorativa, prioriza título y datos del contrato. */
+.subscription-pay-modal .spm-top{
+  min-height:0;
+  padding:20px 24px 18px;
+  text-align:left;
+  background:linear-gradient(110deg,#09243e 0%,#0c3457 68%,#075080 100%);
+}
+.subscription-pay-modal .spm-top:before{display:none}
+.subscription-pay-modal .spm-top>*{position:relative;z-index:1}
+.subscription-pay-modal .spm-brand-mark{
+  position:relative;
+  top:auto;
+  left:auto;
+  width:42px;
+  height:42px;
+  margin:0 0 9px;
+  border-radius:12px;
+}
+.subscription-pay-modal .spm-top p{margin:0;max-width:620px}
+@media(max-width:700px){
+  .subscription-pay-modal .spm-top{padding:16px 15px 15px;text-align:left}
+  .subscription-pay-modal .spm-brand-mark{position:relative;top:auto;left:auto;margin:0 0 8px}
+  .subscription-pay-modal .spm-top h3{font-size:1.2rem}
+}
