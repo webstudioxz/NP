@@ -46,6 +46,18 @@ test('la vista informa que el GPS solo inicia al comenzar la entrega', () => {
     assert.ok(html.includes('Su ubicación GPS no se activa hasta que recoja un pedido e inicie la entrega'));
 });
 
+test('el repartidor puede identificar el pedido y consultar datos operativos sin insertar HTML dinámico', () => {
+    for (const id of ['orderSummary', 'orderNumber', 'orderCustomer', 'orderPhone', 'orderAddress', 'orderItems', 'orderTotal']) {
+        assert.ok(fs.readFileSync(new URL('../public/repartidor/index.html', import.meta.url), 'utf8').includes('id="' + id + '"'));
+    }
+    const panel = fs.readFileSync(new URL('../public/repartidor/index.html', import.meta.url), 'utf8');
+    assert.match(panel, /order\?\.customerName/);
+    assert.match(panel, /order\?\.address/);
+    assert.match(panel, /order\.items\.forEach/);
+    assert.match(panel, /row\.textContent=/);
+    assert.match(panel, /orderPhone'\)\.href=phone \? 'tel:'/);
+});
+
 
 test('la pantalla del propietario muestra cola, entregas activas y enlace a mapa cuando hay GPS', () => {
     assert.ok(html.includes('id="courierQueueList"'));

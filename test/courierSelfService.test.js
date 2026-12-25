@@ -4,13 +4,17 @@ import fs from 'node:fs';
 
 const routes = fs.readFileSync(new URL('../src/routes/courierRoutes.js', import.meta.url), 'utf8');
 
-test('el panel del repartidor expone solo su cola y entrega activa sin datos del cliente', () => {
+test('el panel del repartidor recibe los datos mínimos del pedido asignado y limita la consulta a su tienda', () => {
     const panel = routes.slice(routes.indexOf("router.get('/me'"), routes.indexOf("router.post('/queue/join'"));
     assert.match(panel, /loadCourierSession\(req\)/);
     assert.match(panel, /\.eq\('store_id', session\.store_id\)/);
     assert.match(panel, /\.eq\('courier_id', courier\.id\)/);
-    assert.match(panel, /select\('id,status,assigned_at,picked_up_at,started_at'\)/);
-    assert.doesNotMatch(panel, /telefono|direccion|email|cliente|customer/i);
+    assert.match(panel, /select\('id,order_id,status,assigned_at,picked_up_at,started_at'\)/);
+    assert.match(panel, /from\('orders'\)[\s\S]*?select\('id,codigo_cliente,nombre,telefono,direccion,items,total,moneda'\)/);
+    assert.match(panel, /\.eq\('id', delivery\.order_id\)[\s\S]*?\.eq\('tienda', session\.store_id\)/);
+    assert.match(panel, /slice\(0, 50\)/);
+    assert.match(panel, /name: typeof item\?\.nombre === 'string'/);
+    assert.match(panel, /orderId: delivery\.order_id, order/);
 });
 
 test('entrar y salir de cola obtiene la identidad desde la cookie de sesión', () => {

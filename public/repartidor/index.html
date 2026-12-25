@@ -48,6 +48,14 @@ footer{text-align:center;color:#8293a1;font-size:.78rem;padding:12px}
     <div class="label">Pedido asignado</div>
     <div class="status" id="deliveryStatus">Esperando acción</div>
     <div class="detail" id="deliveryDetail"></div>
+    <div class="notice" id="orderSummary">
+      <strong id="orderNumber">Pedido pendiente de identificar</strong>
+      <div class="detail" id="orderCustomer"></div>
+      <a id="orderPhone" class="detail hidden" href="#" rel="nofollow"></a>
+      <div class="detail" id="orderAddress"></div>
+      <div id="orderItems" class="detail"></div>
+      <div class="detail" id="orderTotal"></div>
+    </div>
     <button id="pickupBtn" class="hidden">Confirmar que recogí el pedido</button>
     <button id="startBtn" class="hidden">Iniciar entrega</button>
     <button id="completeBtn" class="hidden">Confirmar entrega al cliente</button>
@@ -160,6 +168,31 @@ footer{text-align:center;color:#8293a1;font-size:.78rem;padding:12px}
     if(d){
       $('deliveryStatus').textContent=({assigned:'Pedido asignado · pendiente de recogida',picked_up:'Pedido recogido · listo para iniciar',in_transit:'Entrega en curso'})[d.status] || d.status;
       $('deliveryDetail').textContent='Asignado: '+new Date(d.assignedAt).toLocaleString();
+      const order=d.order;
+      $('orderNumber').textContent=order ? 'Pedido #'+(order.code || order.id) : (d.orderId ? 'Pedido #'+d.orderId+' · datos no disponibles' : 'Pedido sin referencia disponible');
+      $('orderCustomer').textContent=order?.customerName ? 'Cliente: '+order.customerName : 'Cliente no disponible';
+      const phone=String(order?.phone || '').replace(/[^0-9+]/g,'');
+      $('orderPhone').classList.toggle('hidden',!phone);
+      $('orderPhone').textContent=phone ? 'Llamar al cliente: '+phone : '';
+      $('orderPhone').href=phone ? 'tel:'+phone : '#';
+      $('orderAddress').textContent=order?.address ? 'Dirección: '+order.address : 'Dirección no disponible';
+      const items=$('orderItems');
+      items.replaceChildren();
+      if(Array.isArray(order?.items) && order.items.length){
+        const heading=document.createElement('div');
+        heading.textContent='Productos:';
+        items.append(heading);
+        order.items.forEach(item=>{
+          const row=document.createElement('div');
+          row.textContent=(item.quantity || 1)+' × '+item.name;
+          items.append(row);
+        });
+      } else {
+        items.textContent='Detalle de productos no disponible';
+      }
+      $('orderTotal').textContent=order && order.total!==null
+        ? 'Total: '+new Intl.NumberFormat('es',{maximumFractionDigits:2}).format(order.total)+' '+(order.currency || '')
+        : '';
       setButton('pickupBtn',d.status==='assigned');
       setButton('startBtn',d.status==='picked_up');
       setButton('completeBtn',d.status==='in_transit');

@@ -493,7 +493,7 @@ router.get('/me', async (req, res) => {
                 .in('status', ['waiting', 'assigned'])
                 .maybeSingle(),
             supabase.from('courier_deliveries')
-                .select('id,status,assigned_at,picked_up_at,started_at')
+                .select('id,order_id,status,assigned_at,picked_up_at,started_at')
                 .eq('store_id', session.store_id)
                 .eq('courier_id', courier.id)
                 .in('status', ['assigned', 'picked_up', 'in_transit'])
@@ -501,13 +501,40 @@ router.get('/me', async (req, res) => {
         ]);
         if (queueError) throw queueError;
         if (deliveryError) throw deliveryError;
+
+        let order = null;
+        if (delivery?.order_id) {
+            const { data: orderData, error: orderError } = await supabase.from('orders')
+                .select('id,codigo_cliente,nombre,telefono,direccion,items,total,moneda')
+                .eq('id', delivery.order_id)
+                .eq('tienda', session.store_id)
+                .maybeSingle();
+            if (orderError) throw orderError;
+            if (orderData) {
+                order = {
+                    id: orderData.id,
+                    code: orderData.codigo_cliente || null,
+                    customerName: orderData.nombre || null,
+                    phone: orderData.telefono || null,
+                    address: orderData.direccion || null,
+                    items: (Array.isArray(orderData.items) ? orderData.items : []).slice(0, 50).map(item => ({
+                        name: typeof item?.nombre === 'string' ? item.nombre.slice(0, 160) : 'Producto',
+                        quantity: Number.isSafeInteger(Number(item?.qty)) && Number(item.qty) > 0 ? Number(item.qty) : 1
+                    })),
+                    total: Number.isFinite(Number(orderData.total)) ? Number(orderData.total) : null,
+                    currency: typeof orderData.moneda === 'string' ? orderData.moneda.slice(0, 12) : null
+                };
+            }
+        }
+
         res.setHeader('Cache-Control', 'no-store');
         return res.json({
             success: true,
             courier: { id: courier.id, displayName: courier.display_name, status: courier.status },
             queue: queue ? { id: queue.id, status: queue.status, enteredAt: queue.entered_at, assignedAt: queue.assigned_at } : null,
             delivery: delivery ? {
-                id: delivery.id, status: delivery.status, assignedAt: delivery.assigned_at,
+                id: delivery.id, orderId: delivery.order_id, order,
+                status: delivery.status, assignedAt: delivery.assigned_at,
                 pickedUpAt: delivery.picked_up_at, startedAt: delivery.started_at
             } : null
         });
