@@ -1152,6 +1152,13 @@ app.get('/manifest-admin-cliente/:slug.webmanifest', async (req, res) => {
 // La portada de tienda se sirve con metadatos del dominio configurado.
 app.get('/index.html', (req, res) => sendHtml(res, 'index.html'));
 
+// El panel del repartidor tiene una ruta explícita porque el servidor desactiva
+// el index automático de express.static. No debe caer en el fallback offline.
+app.get(['/repartidor', '/repartidor/'], (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return sendHtml(res, 'repartidor/index.html');
+});
+
 // Desactivar el index automático para que la ruta raíz decida entre portada institucional y tienda.
 app.use(express.static(PUBLIC_PATH, { index: false }));
 

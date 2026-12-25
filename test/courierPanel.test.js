@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../public/admin-cliente.html', import.meta.url), 'utf8');
 const accessHtml = fs.readFileSync(new URL('../public/repartidor/acceso.html', import.meta.url), 'utf8');
+const serverSource = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 
 test('el acceso reutiliza la sesión existente antes de canjear el enlace de un solo uso', () => {
     const start = accessHtml.indexOf('async function start()');
@@ -53,4 +54,16 @@ test('la pantalla del propietario muestra cola, entregas activas y enlace a mapa
     assert.ok(html.includes("'/operations'"));
     assert.ok(html.includes('Ver última ubicación en el mapa'));
     assert.ok(html.includes('Sin posiciones GPS recibidas todavía.'));
+});
+
+
+test('la ruta del panel del repartidor sirve su HTML antes del fallback offline', () => {
+    const route = serverSource.indexOf("app.get(['/repartidor', '/repartidor/']");
+    const staticMiddleware = serverSource.indexOf('app.use(express.static(PUBLIC_PATH, { index: false }))');
+    const offlineFallback = serverSource.indexOf("sendHtml(res, 'offline.html')");
+    assert.ok(route >= 0, 'falta la ruta explícita del panel del repartidor');
+    assert.ok(route < staticMiddleware, 'la ruta debe declararse antes del middleware estático');
+    assert.ok(route < offlineFallback, 'la ruta debe ejecutarse antes del fallback offline');
+    assert.ok(serverSource.includes("return sendHtml(res, 'repartidor/index.html');"));
+    assert.ok(serverSource.includes("res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');"));
 });
