@@ -16,6 +16,7 @@ const orderNumberMigration = readFileSync(
   'utf8'
 );
 const ownerOrderPanelSource = readFileSync(new URL('../public/admin-cliente.html', import.meta.url), 'utf8');
+const storefrontApp = readFileSync(new URL('../public/js/store/app.js', import.meta.url), 'utf8');
 
 function extractBetween(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -140,6 +141,25 @@ test('Admin Central valida el estado y comprueba el resultado real de Supabase a
   assert.match(adminOrderStatus, /if \(error\) throw error/);
   assert.match(adminOrderStatus, /if \(!data\) return res\.status\(404\)/);
   assert.match(adminOrderStatus, /\.eq\('id', Number\(orderIdText\)\)[\s\S]*?\.eq\('tienda', req\.body\.tienda\)/);
+});
+
+test('el seguimiento público exige código criptográfico y tienda, limita consultas y no expone datos personales', () => {
+  const tracking = extractBetween(publicRoutes, "router.get('/seguimiento-pedido'", "router.post('/renovar-plan'");
+  assert.match(publicRoutes, /async function limitOrderTracking\(req, res, next\)/);
+  assert.match(publicRoutes, /p_action: 'order-tracking:' \+ kind/);
+  assert.match(publicRoutes, /p_max_requests: kind === 'ip' \? 60 : 20/);
+  assert.match(tracking, /\.eq\('tienda', tienda\)\.eq\('codigo_cliente', codigo\)/);
+  assert.match(tracking, /select\('id,store_order_number,estado,created_at,updated_at'\)/);
+  assert.doesNotMatch(tracking, /select\([^)]*(nombre|telefono|direccion|carnet)/i);
+  assert.match(tracking, /Cache-Control', 'no-store/);
+});
+
+test('el comprador conserva el código completo de 64 bits y puede consultar el estado desde Mis pedidos', () => {
+  assert.match(storefrontApp, /code: trackingCode, store: this\.currentStore/);
+  assert.match(storefrontApp, /Código de seguimiento: \$\{trackingCode/);
+  assert.match(storefrontApp, /async consultarEstadoPedido\(button\)/);
+  assert.match(storefrontApp, /\/api\/seguimiento-pedido\?/);
+  assert.match(storefrontApp, /Estado: \$\{label\}/);
 });
 
 test.todo('la notificación push del pedido se verifica de extremo a extremo con un proveedor simulado');

@@ -92,6 +92,44 @@ function limitPlatformAssistant(req, res, next) {
 }
 
 
+// Límite persistente para consultas públicas de seguimiento. Se limita por IP
+// y por hash del código para frenar enumeración sin almacenar códigos en claro.
+async function limitOrderTracking(req, res, next) {
+    const secret = runtimeConfig.sentinelaVisitorSecret || '';
+    const ip = getClientIp(req);
+    const code = typeof req.query?.codigo === 'string' ? req.query.codigo.trim().toUpperCase() : '';
+    const store = typeof req.query?.tienda === 'string' ? req.query.tienda.trim() : '';
+    if (!/^[a-f0-9]{64}$/i.test(secret) || !ip || ip === 'unknown' ||
+        !/^[A-F0-9]{16}$/.test(code) || !/^[a-zA-Z0-9_-]{1,80}$/.test(store)) {
+        return res.status(400).json({ success: false, error: 'Código o tienda inválidos.' });
+    }
+    try {
+        for (const [kind, identity] of [['ip', ip], ['code', code + ':' + store]]) {
+            const bucketHash = createHmac('sha256', secret)
+                .update('sentinela-rate-limit:order-tracking:' + kind + ':' + identity)
+                .digest('hex');
+            const { data, error } = await supabase.rpc('consume_security_rate_limit', {
+                p_bucket_hash: bucketHash,
+                p_action: 'order-tracking:' + kind,
+                p_window_seconds: 3600,
+                p_max_requests: kind === 'ip' ? 60 : 20
+            });
+            if (error) throw error;
+            const result = Array.isArray(data) ? data[0] : data;
+            if (!result || typeof result.allowed !== 'boolean') throw new Error('INVALID_RATE_LIMIT_RESPONSE');
+            if (!result.allowed) {
+                const retryAfter = Math.max(1, Number.parseInt(result.retry_after_seconds, 10) || 1);
+                res.setHeader('Retry-After', String(retryAfter));
+                return res.status(429).json({ success: false, error: 'Demasiadas consultas. Intenta más tarde.', retry_after: retryAfter });
+            }
+        }
+        return next();
+    } catch (error) {
+        console.error('[orders] No se pudo limitar el seguimiento:', error?.code || 'ORDER_TRACKING_RATE_LIMIT_FAILED');
+        return res.status(503).json({ success: false, error: 'El seguimiento no está disponible temporalmente.' });
+    }
+}
+
 // Límite persistente de valoraciones. La autenticación se ejecuta antes
 // para impedir que solicitudes anónimas consuman la cuota de los miembros.
 async function limitProductRating(req, res, next) {
@@ -1279,6 +1317,33 @@ router.post('/product-ratings', requireSupabaseAuth, limitProductRating, async (
 // Verificar identidad antes de consumir la cuota de pedidos: solicitudes anónimas
 // o con sesión inválida no deben agotar el límite de compradores legítimos.
 router.post('/pedidos', requireSupabaseAuth, checkRateLimit, createOrder);
+
+// Seguimiento público con código aleatorio de 64 bits y respuesta sin datos personales.
+router.get('/seguimiento-pedido', limitOrderTracking, async (req, res) => {
+    try {
+        const codigo = req.query.codigo.trim().toUpperCase();
+        const tienda = req.query.tienda.trim();
+        const { data, error } = await supabase.from('orders')
+            .select('id,store_order_number,estado,created_at,updated_at')
+            .eq('tienda', tienda).eq('codigo_cliente', codigo).maybeSingle();
+        if (error) throw error;
+        if (!data) return res.status(404).json({ success: false, error: 'No encontramos un pedido con esos datos.' });
+        res.setHeader('Cache-Control', 'no-store, max-age=0');
+        return res.json({
+            success: true,
+            pedido: {
+                numero: Number.isSafeInteger(Number(data.store_order_number)) && Number(data.store_order_number) > 0
+                    ? Number(data.store_order_number) : Number(data.id),
+                estado: data.estado || 'pendiente',
+                creado: data.created_at,
+                actualizado: data.updated_at
+            }
+        });
+    } catch (error) {
+        console.error('[orders] No se pudo consultar el seguimiento:', error?.code || 'ORDER_TRACKING_LOOKUP_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo consultar el pedido. Intenta nuevamente.' });
+    }
+});
 
 router.post('/renovar-plan', requireSupabaseAuth, checkRateLimit, async (req, res) => {
     const storeId = typeof req.body?.tienda_slug === 'string' ? req.body.tienda_slug.trim() : '';

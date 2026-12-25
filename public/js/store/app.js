@@ -894,17 +894,20 @@ window.StoreApp = {
         let saved = Array.isArray(savedOrders) ? savedOrders : [];
         const modalBody = document.getElementById('modalBody');
         const now = Date.now(); const oneDay = 24 * 60 * 60 * 1000;
-        saved = saved.filter(o => (now - o.date) < oneDay);
+        saved = saved.filter(o => Number.isFinite(Number(o.date)) && (now - Number(o.date)) < oneDay);
         localStorage.setItem('mis_pedidos_fg', JSON.stringify(saved));
-        if (saved.length === 0) {
+        if (!saved.length) {
             modalBody.innerHTML = `<div style="padding:40px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:center;"><i class="fas fa-receipt" style="font-size:3rem;color:#cbd5e1;margin-bottom:16px;"></i><h3 style="font-family:var(--font-display);font-weight:800;margin-bottom:8px;">Sin pedidos recientes</h3><p style="color:var(--muted);">Tus compras aparecerán aquí.</p></div>`;
         } else {
-            let html = '<div style="padding:24px;"><h2 style="font-family:var(--font-display);font-weight:800;margin-bottom:20px;color:var(--ink);">Mis Pedidos Recientes</h2>';
-            saved.reverse().forEach(o => {
-                const d = new Date(o.date);
-                const h = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false });
-                const f = d.toLocaleDateString();
-                html += `<div style="background:#F8FAFC;padding:16px;border-radius:12px;margin-bottom:12px;border:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700;color:var(--ink);">Pedido #${o.id}</div><div style="font-size:0.85rem;color:var(--muted);">${f} a las ${h}</div></div><div style="background:var(--brand-tint);color:var(--brand);padding:8px 16px;border-radius:8px;font-weight:800;font-family:monospace;font-size:1.2rem;letter-spacing:1px;">${o.code}</div></div>`;
+            let html = '<div style="padding:24px;"><h2 style="font-family:var(--font-display);font-weight:800;margin-bottom:8px;color:var(--ink);">Mis Pedidos Recientes</h2><p style="color:var(--muted);margin-bottom:20px;">El estado se actualiza al consultarlo y automáticamente cada 5 minutos mientras esta ventana permanezca abierta.</p>';
+            saved.slice().reverse().forEach(o => {
+                const d = new Date(Number(o.date));
+                const h = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: true });
+                const f = d.toLocaleDateString('es-ES');
+                const id = Number.isSafeInteger(Number(o.id)) ? Number(o.id) : 0;
+                const code = typeof o.code === 'string' && /^[A-F0-9]{16}$/i.test(o.code) ? o.code.toUpperCase() : '';
+                const store = typeof o.store === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(o.store) ? o.store : '';
+                html += `<article class="saved-order-card" style="background:#F8FAFC;padding:16px;border-radius:12px;margin-bottom:12px;border:1px solid var(--line-soft);"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><div><div style="font-weight:700;color:var(--ink);">Pedido #${id || '—'}</div><div style="font-size:0.85rem;color:var(--muted);">${f} a las ${h}</div></div><div style="background:var(--brand-tint);color:var(--brand);padding:8px 12px;border-radius:8px;font-weight:800;font-family:monospace;font-size:1rem;letter-spacing:1px;">${code || 'Código anterior'}</div></div><div class="saved-order-status" role="status" aria-live="polite" style="margin-top:12px;color:var(--muted);font-size:0.9rem;">${code && store ? 'Pulsa para consultar el estado.' : 'Este pedido es anterior al seguimiento seguro. Conserva el código original si lo tienes.'}</div><button type="button" class="btn btn-sm btn-primary mt-2" ${code && store ? `data-code="${code}" data-store="${store}" onclick="window.StoreApp.consultarEstadoPedido(this)"` : 'disabled'}>Consultar estado</button></article>`;
             });
             html += '</div>';
             modalBody.innerHTML = html;
@@ -913,6 +916,47 @@ window.StoreApp = {
         ordersModal?.classList.remove('profile-modal');
         ordersModal?.classList.add('active');
         document.body.style.overflow = 'hidden';
+        if (this._orderTrackingTimer) clearInterval(this._orderTrackingTimer);
+        this._orderTrackingTimer = setInterval(() => {
+            if (!ordersModal?.classList.contains('active') || !modalBody?.querySelector('.saved-order-card')) {
+                clearInterval(this._orderTrackingTimer);
+                this._orderTrackingTimer = null;
+                return;
+            }
+            modalBody.querySelectorAll('.saved-order-card button[data-code]').forEach(button => {
+                if (!button.disabled) void this.consultarEstadoPedido(button);
+            });
+        }, 5 * 60 * 1000);
+    },
+
+    async consultarEstadoPedido(button) {
+        if (!button || button.disabled) return;
+        const code = button.dataset.code || '';
+        const store = button.dataset.store || '';
+        if (!/^[A-F0-9]{16}$/.test(code) || !/^[a-zA-Z0-9_-]{1,80}$/.test(store)) return;
+        const card = button.closest('.saved-order-card');
+        const status = card?.querySelector('.saved-order-status');
+        const previousText = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Consultando…';
+        try {
+            const params = new URLSearchParams({ codigo: code, tienda: store });
+            const response = await fetch(`/api/seguimiento-pedido?${params.toString()}`, { cache: 'no-store' });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.success !== true || !result.pedido) {
+                throw new Error(result.error || 'No se pudo consultar el pedido.');
+            }
+            const order = result.pedido;
+            const states = { pendiente: 'Pendiente', confirmado: 'Confirmado', enviado: 'Enviado', entregado: 'Entregado' };
+            const label = states[order.estado] || 'En proceso';
+            const updated = order.actualizado ? new Date(order.actualizado).toLocaleString('es-ES', { hour12: true }) : 'No disponible';
+            if (status) status.textContent = `Estado: ${label} · Última actualización: ${updated}`;
+        } catch (error) {
+            if (status) status.textContent = error.message || 'No se pudo consultar el pedido.';
+        } finally {
+            button.disabled = false;
+            button.textContent = previousText;
+        }
     },
 
     async abrirMiPerfil() {
@@ -1381,15 +1425,16 @@ window.StoreApp = {
                 try { sessionStorage.removeItem('fg_pending_order_' + this.currentStore); } catch (_) {}
                 this._pendingOrderAttempt = null;
                 const totalConfirmado = Number.isFinite(Number(data.totalDisplay)) ? Number(data.totalDisplay) : total;
-                const code5 = (data.codigoCliente || 'PEDIDO').toString().substring(0, 5).toUpperCase();
+                const trackingCode = typeof data.codigoCliente === 'string' && /^[A-F0-9]{16}$/i.test(data.codigoCliente)
+                    ? data.codigoCliente.toUpperCase() : '';
                 const savedOrders = StoreUI.readLocalJSON('mis_pedidos_fg', []);
                 let saved = Array.isArray(savedOrders) ? savedOrders : [];
-                saved.push({ id: data.orderId, code: code5, date: Date.now() });
+                if (trackingCode) saved.push({ id: data.orderId, code: trackingCode, store: this.currentStore, date: Date.now() });
                 localStorage.setItem('mis_pedidos_fg', JSON.stringify(saved));
                 localStorage.setItem('fg_new_order', 'true');
                 this.updateNotificationBadge();
                 StoreUI.showToast(`¡Pedido #${data.orderId}!`);
-                alert(`✅ ¡Compra exitosa!\n\nCódigo: ${code5}\n\nGuárdalo para consultar tu pedido.`);
+                alert(`✅ ¡Compra exitosa!\n\nCódigo de seguimiento: ${trackingCode || 'No disponible'}\n\nGuárdalo para consultar tu pedido.`);
 
                 // El pedido ya está guardado. La entrega a WhatsApp es un paso independiente:
                 // Web Share requiere un gesto reciente del usuario y no debe invalidar el pedido.
