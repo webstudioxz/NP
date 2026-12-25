@@ -2413,10 +2413,23 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
     }
 
     async function courierRequest(url, options = {}) {
-        const response = await ownerApiFetch(url, {
+        // Las rutas GPS exigen JWT Supabase del propietario. ownerApiFetch omite
+        // ese JWT cuando existe una cookie de Administración Central; para GPS
+        // debemos enviar siempre la sesión real del propietario, si está activa.
+        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError || !session?.access_token) {
+            throw new Error('Para gestionar repartidores debes iniciar sesión con la cuenta propietaria de esta tienda. La sesión central no habilita operaciones GPS.');
+        }
+        const headers = {
+            ...(options.headers || {}),
+            Authorization: `Bearer ${session.access_token}`,
+            ...(options.body ? { 'Content-Type': 'application/json' } : {})
+        };
+        const response = await fetch(url, {
             ...options,
             cache: 'no-store',
-            headers: { ...(options.headers || {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}) }
+            credentials: 'same-origin',
+            headers
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo completar la operación.');
