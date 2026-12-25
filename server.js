@@ -2179,6 +2179,42 @@ app.get('/api/mis-pedidos', requireOwnerOrAdmin, async (req, res) => {
     }
 });
 
+app.patch('/api/mis-pedidos/:id/estado', requireOwnerOrAdmin, async (req, res) => {
+    try {
+        const orderIdText = String(req.params.id || '');
+        const tiendaId = typeof req.body?.tienda === 'string' ? req.body.tienda.trim() : '';
+        if (!/^[1-9]\d{0,9}$/.test(orderIdText) || !Number.isSafeInteger(Number(orderIdText))) {
+            return res.status(400).json({ success: false, error: 'Identificador de pedido inválido' });
+        }
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaId)) {
+            return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+        }
+        const allowedStatuses = new Set(['pendiente', 'confirmado', 'enviado', 'entregado']);
+        const estado = typeof req.body?.estado === 'string' ? req.body.estado.trim() : '';
+        if (!allowedStatuses.has(estado)) {
+            return res.status(400).json({ success: false, error: 'Estado de pedido no permitido' });
+        }
+
+        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id,configuracion');
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ success: false, error: 'No autorizado' });
+        if (store.configuracion?.tipo === 'reserva') {
+            return res.status(409).json({ success: false, error: 'Esta tienda gestiona reservas, no pedidos' });
+        }
+
+        const { data: updatedOrder, error: updateError } = await supabase.from('orders')
+            .update({ estado, updated_at: new Date().toISOString() })
+            .eq('id', Number(orderIdText)).eq('tienda', store.id)
+            .select('id,estado').maybeSingle();
+        if (updateError) throw updateError;
+        if (!updatedOrder) return res.status(404).json({ success: false, error: 'Pedido no encontrado en esta tienda' });
+        return res.json({ success: true, pedido: updatedOrder });
+    } catch (error) {
+        console.error('[orders] No se pudo actualizar el estado del pedido:', error?.code || 'ORDER_STATUS_UPDATE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo actualizar el estado del pedido' });
+    }
+});
+
 app.delete('/api/mis-pedidos/:id', requireOwnerOrAdmin, async (req, res) => {
     try {
         const { data: order, error: orderError } = await supabase.from('orders')

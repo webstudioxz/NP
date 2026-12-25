@@ -335,13 +335,31 @@ export const searchOrder = async (req, res) => {
 
 export const updateOrderStatus = async (req, res) => {
     try {
-        if (!(await requireSalesMode(req.body?.tienda, res))) return;
-        await supabase.from('orders')
-            .update({ estado: req.body.estado, updated_at: new Date() })
-            .eq('id', req.params.id)
-            .eq('tienda', req.body.tienda);
-        res.json({ success: true });
-    } catch (error) { res.status(500).json({ error: error.message }); }
+        const orderIdText = String(req.params.id || '');
+        if (!/^[1-9]\d{0,9}$/.test(orderIdText) || !Number.isSafeInteger(Number(orderIdText))) {
+            return res.status(400).json({ success: false, error: 'Identificador de pedido inválido' });
+        }
+        const allowedStatuses = new Set(['pendiente', 'confirmado', 'enviado', 'entregado']);
+        const estado = typeof req.body?.estado === 'string' ? req.body.estado.trim() : '';
+        if (!allowedStatuses.has(estado)) {
+            return res.status(400).json({ success: false, error: 'Estado de pedido no permitido' });
+        }
+        if (typeof req.body?.tienda !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(req.body.tienda.trim())) {
+            return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
+        }
+        if (!(await requireSalesMode(req.body.tienda.trim(), res))) return;
+        const { data, error } = await supabase.from('orders')
+            .update({ estado, updated_at: new Date().toISOString() })
+            .eq('id', Number(orderIdText))
+            .eq('tienda', req.body.tienda)
+            .select('id,estado').maybeSingle();
+        if (error) throw error;
+        if (!data) return res.status(404).json({ success: false, error: 'Pedido no encontrado en esta tienda' });
+        return res.json({ success: true, pedido: data });
+    } catch (error) {
+        console.error('[orders] No se pudo actualizar el estado:', error?.code || 'ORDER_STATUS_UPDATE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo actualizar el estado del pedido' });
+    }
 };
 
 export const deleteOrder = async (req, res) => {

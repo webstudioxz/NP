@@ -12,7 +12,8 @@
     "pm2:stop": "pm2 stop tienda-fg",
     "pm2:restart": "pm2 restart tienda-fg",
     "pm2:logs": "pm2 logs tienda-fg",
-    "pm2:scale": "pm2 scale tienda-fg +2"
+    "pm2:scale": "pm2 scale tienda-fg +2",
+    "test": "node --test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.39.0",

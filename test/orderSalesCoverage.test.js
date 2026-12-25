@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+
+const controller = readFileSync(new URL('../src/controllers/orderController.js', import.meta.url), 'utf8');
+const publicRoutes = readFileSync(new URL('../src/routes/apiRoutes.js', import.meta.url), 'utf8');
+const adminRoutes = readFileSync(new URL('../src/routes/adminRoutes.js', import.meta.url), 'utf8');
+const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+const outboxMigration = readFileSync(
+  new URL('../supabase/migrations/20261210100000_create_communication_outbox_for_orders.sql', import.meta.url),
+  'utf8'
+);
+const worker = readFileSync(new URL('../src/workers/communicationWorker.js', import.meta.url), 'utf8');
+
+function extractBetween(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  assert.notEqual(start, -1, 'No se encontró el inicio del bloque esperado: ' + startMarker);
+  const end = source.indexOf(endMarker, start + startMarker.length);
+  assert.notEqual(end, -1, 'No se encontró el final del bloque esperado: ' + endMarker);
+  return source.slice(start, end);
+}
+
+const createOrder = extractBetween(controller, 'export const createOrder =', 'async function requireSalesMode');
+const adminOrderStatus = extractBetween(controller, 'export const updateOrderStatus =', 'export const deleteOrder =');
+const ownerOrders = extractBetween(server, "app.get('/api/mis-pedidos'", '// ============ RESERVAS ============');
+const ownerOrderStatus = extractBetween(ownerOrders, "app.patch('/api/mis-pedidos/:id/estado'", "app.delete('/api/mis-pedidos/:id'");
+const ownerOrderPanel = extractBetween(readFileSync(new URL('../public/admin-cliente.html', import.meta.url), 'utf8'), 'async function actualizarEstadoPedido', 'async function eliminarPedidoIndividual');
+
+test('el endpoint de compra exige autenticación Supabase antes de aplicar el límite', () => {
+  assert.match(publicRoutes, /router\.post\('\/pedidos',\s*requireSupabaseAuth,\s*checkRateLimit,\s*createOrder\)/);
+});
+
+test('la compra valida identificador de tienda y disponibilidad en servidor', () => {
+  assert.match(createOrder, /Identificador de tienda inválido/);
+  assert.match(createOrder, /isStorePubliclyAvailable\(store\)/);
+  assert.match(createOrder, /Esta tienda gestiona reservas, no pedidos/);
+});
+
+test('la compra consulta los productos dentro de la tienda solicitada', () => {
+  assert.match(createOrder, /\.from\('products'\)[\s\S]*?\.select\('id, tienda, nombre, precio, descuento, imagen, disponible'\)[\s\S]*?\.eq\('tienda', tienda\)\.in\('id', ids\)/);
+  assert.match(createOrder, /Uno o más productos no pertenecen a esta tienda/);
+});
+
+test('el servidor limita cantidades y no utiliza el precio enviado por el navegador', () => {
+  assert.match(createOrder, /qty < 1 \|\| qty > 3/);
+  assert.match(createOrder, /totalQty > 3/);
+  assert.match(createOrder, /const price = Number\(product\.precio\)/);
+  assert.match(createOrder, /const discount = Number\(product\.descuento \|\| 0\)/);
+  assert.match(createOrder, /const finalPrice = Math\.round\(price \* \(1 - discount \/ 100\)/);
+});
+
+test('la compra valida método de pago, moneda y límites de los datos personales', () => {
+  assert.match(createOrder, /allowedMethods\.includes\(metodoPago\)/);
+  assert.match(createOrder, /\['CUP', 'USD', 'EUR'\]\.includes\(req\.body\.moneda\)/);
+  assert.match(createOrder, /nombre\.length > 60 \|\| telefono\.length > 20 \|\| direccion\.length > 200/);
+});
+
+test('la creación usa código único y comprueba que un reintento corresponda a la misma solicitud', () => {
+  assert.match(createOrder, /insert\(orderDataToInsert\)\.select\(\)\.single\(\)/);
+  assert.match(createOrder, /insertError\?\.code === '23505'/);
+  assert.match(createOrder, /existingOrder\.tienda === tienda/);
+  assert.match(createOrder, /JSON\.stringify\(existingOrder\.items\) === JSON\.stringify\(items\)/);
+  assert.match(createOrder, /order_idempotency_conflict/);
+});
+
+test('la migración encola automáticamente un evento al insertar un pedido', () => {
+  assert.match(outboxMigration, /CREATE TABLE IF NOT EXISTS public\.communication_outbox/i);
+  assert.match(outboxMigration, /CREATE OR REPLACE FUNCTION public\.enqueue_order_created_event/i);
+  assert.match(outboxMigration, /'order\.created'/);
+  assert.match(outboxMigration, /'order:' \|\| new\.id::text \|\| ':created'/);
+  assert.match(outboxMigration, /AFTER INSERT ON public\.orders/i);
+  assert.match(outboxMigration, /ON CONFLICT \(idempotency_key\) DO NOTHING/i);
+});
+
+test('el trabajador reclama eventos de forma atómica y reconoce pedidos nuevos', () => {
+  assert.match(worker, /claim_communication_outbox_event/);
+  assert.match(worker, /event\.event_type === 'order\.created'/);
+});
+
+test('el propietario consulta pedidos solo después de verificar acceso a la tienda', () => {
+  assert.match(ownerOrders, /app\.get\('\/api\/mis-pedidos',\s*requireOwnerOrAdmin/);
+  assert.match(ownerOrders, /getAccessibleStore\(req, tiendaId\)/);
+  assert.match(ownerOrders, /if \(!store\) return res\.status\(403\)/);
+  assert.match(ownerOrders, /\.from\('orders'\)\.select\('\*'\)[\s\S]*?\.eq\('tienda', tiendaId\)/);
+});
+
+test('el propietario elimina un pedido individual tras verificar su tienda y limita el borrado por tienda', () => {
+  const deleteOne = extractBetween(ownerOrders, "app.delete('/api/mis-pedidos/:id'", "app.delete('/api/mis-pedidos',");
+  assert.match(deleteOne, /requireOwnerOrAdmin/);
+  assert.match(deleteOne, /\.eq\('id', req\.params\.id\)\.maybeSingle\(\)/);
+  assert.match(deleteOne, /getAccessibleStore\(req, order\.tienda\)/);
+  assert.match(deleteOne, /\.delete\(\)\.eq\('id', order\.id\)\.eq\('tienda', order\.tienda\)/);
+});
+
+test('el propietario actualiza el estado mediante una ruta PATCH protegida por autenticación y propiedad de tienda', () => {
+  assert.match(ownerOrderStatus, /requireOwnerOrAdmin/);
+  assert.match(ownerOrderStatus, /getAccessibleStore\(req, tiendaId, 'id,configuracion'\)/);
+  assert.match(ownerOrderStatus, /\.eq\('id', Number\(orderIdText\)\)\.eq\('tienda', store\.id\)/);
+  assert.match(ownerOrderPanel, /\/api\/mis-pedidos\/\$\{encodeURIComponent\(id\)\}\/estado/);
+  assert.match(ownerOrderPanel, /method: 'PATCH'/);
+  assert.match(ownerOrderPanel, /JSON\.stringify\(\{ estado, tienda: myStore\.id \}\)/);
+});
+
+test('la actualización rechaza estados no permitidos, tiendas de reservas y errores de Supabase', () => {
+  assert.match(ownerOrderStatus, /new Set\(\['pendiente', 'confirmado', 'enviado', 'entregado'\]\)/);
+  assert.match(ownerOrderStatus, /if \(!allowedStatuses\.has\(estado\)\)/);
+  assert.match(ownerOrderStatus, /store\.configuracion\?\.tipo === 'reserva'/);
+  assert.ok(ownerOrderStatus.includes('!/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaId)'));
+  assert.match(ownerOrderStatus, /if \(updateError\) throw updateError/);
+  assert.match(ownerOrderStatus, /if \(!updatedOrder\) return res\.status\(404\)/);
+});
+test('Admin Central valida el estado y comprueba el resultado real de Supabase al actualizar pedidos', () => {
+  assert.match(adminRoutes, /router\.put\('\/pedidos\/:id', updateOrderStatus\)/);
+  assert.match(adminOrderStatus, /new Set\(\['pendiente', 'confirmado', 'enviado', 'entregado'\]\)/);
+  assert.match(adminOrderStatus, /if \(error\) throw error/);
+  assert.match(adminOrderStatus, /if \(!data\) return res\.status\(404\)/);
+  assert.match(adminOrderStatus, /\.eq\('id', Number\(orderIdText\)\)[\s\S]*?\.eq\('tienda', req\.body\.tienda\)/);
+});
+
+test.todo('la notificación push del pedido se verifica de extremo a extremo con un proveedor simulado');
+
