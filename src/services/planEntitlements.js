@@ -54,9 +54,13 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     ? store.suscripcion_snapshot
     : {};
   const modules = Array.isArray(snapshot.modulos) ? snapshot.modulos : [];
+  // El configurador modular persiste los servicios contratados en `servicios`;
+  // no todos aparecen en `modulos`. Ambos forman parte del snapshot verificado.
+  const contractedServices = Array.isArray(snapshot.servicios) ? snapshot.servicios : [];
+  const contractedFeatures = [...modules, ...contractedServices];
   const paid = (plan.requiere_pago === true && Number.isFinite(modalityPrice) && modalityPrice > 0) ||
     (Number.isFinite(Number(snapshot.total_mensual)) && Number(snapshot.total_mensual) > 0) ||
-    modules.length > 0;
+    contractedFeatures.length > 0;
 
   const isModularContract = snapshot.sistema_comercial === 'modular';
   const configured = !isModularContract && plan.features &&
@@ -73,7 +77,7 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
   const featureEntitlementsActive = active && (plan.requiere_pago !== true || paid);
   const features = Object.fromEntries(FEATURE_KEYS.map(key => [
     key,
-    featureEntitlementsActive && (configured[key] === true || modules.some(item =>
+    featureEntitlementsActive && (configured[key] === true || contractedFeatures.some(item =>
       item?.feature_key === key || (!item?.feature_key && addonFeatureIds[key].includes(item?.id))
     ))
   ]));

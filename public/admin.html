@@ -6755,6 +6755,7 @@ function renderizarServiciosPlan(items = []) {
         const modalities = Array.isArray(item?.modalidades) ? item.modalidades : ['tienda', 'reserva'];
         const serviceFeatureKey = item?.feature_key || (['pos', 'ipv', 'punto_de_venta'].includes(item?.id) ? 'pos' : ['promocion_ofc', 'ofc_promotion'].includes(item?.id) ? 'ofc_promotion' : null);
         const serviceKind = serviceFeatureKey === 'pos' ? 'pos' : serviceFeatureKey === 'ofc_promotion' ? 'promotion' : 'custom';
+        card.dataset.protectedService = String(serviceKind === 'pos' || serviceKind === 'promotion');
         card.className = 'plan-editor-item plan-service-editor-card plan-service-editor-' + serviceKind;
         const operationalState = item?.estado_operativo || (
             ['pos', 'ofc_promotion'].includes(item?.feature_key) ||
@@ -6763,12 +6764,12 @@ function renderizarServiciosPlan(items = []) {
                 : (item?.feature_key || ['whatsapp_agent', 'agente_whatsapp', 'modo_gestor'].includes(item?.id) ? 'no_implementado' : 'operativo')
         );
         card.innerHTML = `
-            <div class="plan-editor-item-head plan-service-editor-heading"><div class="plan-service-editor-title"><span class="plan-service-editor-icon"><i class="fas ${serviceKind === 'pos' ? 'fa-cash-register' : serviceKind === 'promotion' ? 'fa-bullhorn' : 'fa-puzzle-piece'}"></i></span><div><strong>${escapeHtml(item?.nombre || 'Servicio ' + (index + 1))}</strong><small>${serviceKind === 'pos' ? 'Módulo de ventas presenciales' : serviceKind === 'promotion' ? 'Visibilidad comercial en OFC' : 'Servicio opcional'}</small></div></div><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarServicioPlan(this)" aria-label="Eliminar servicio"><i class="fas fa-trash"></i></button></div>
+            <div class="plan-editor-item-head plan-service-editor-heading"><div class="plan-service-editor-title"><span class="plan-service-editor-icon"><i class="fas ${serviceKind === 'pos' ? 'fa-cash-register' : serviceKind === 'promotion' ? 'fa-bullhorn' : 'fa-puzzle-piece'}"></i></span><div><strong>${escapeHtml(item?.nombre || 'Servicio ' + (index + 1))}</strong><small>${serviceKind === 'pos' ? 'Módulo de ventas presenciales' : serviceKind === 'promotion' ? 'Visibilidad comercial en OFC' : 'Servicio opcional'}</small></div></div>${serviceKind === 'custom' ? '<button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarServicioPlan(this)" aria-label="Eliminar servicio"><i class="fas fa-trash"></i></button>' : '<span class="badge text-bg-light">Servicio protegido</span>'}</div>
             <div class="plan-service-editor-fields row g-3">
                 <div class="col-md-7"><label>Nombre</label><input class="form-control" data-service-field="nombre" maxlength="80" value="${escapeHtml(item?.nombre || '')}" placeholder="Ej.: Agente WhatsApp"></div>
                 <div class="col-md-5"><label>Precio mensual (CUP)</label><input class="form-control" data-service-field="precio" type="number" min="0" max="100000000" step="0.01" value="${item?.precio_configurado === false ? '' : (Number.isFinite(Number(item?.precio)) ? Number(item.precio) : 0)}"></div>
                 <div class="col-12"><label>Descripción</label><textarea class="form-control" data-service-field="descripcion" maxlength="500" rows="2" placeholder="Qué incluye este servicio">${escapeHtml(item?.descripcion || '')}</textarea></div>
-                <div class="col-md-6"><label>Permiso técnico que habilita</label><select class="form-select" data-service-field="feature_key"><option value="" ${!serviceFeatureKey ? 'selected' : ''}>Servicio comercial sin permiso técnico</option><option value="pos" ${serviceFeatureKey === 'pos' ? 'selected' : ''}>Punto de venta (POS/IPV)</option><option value="whatsapp_agent" ${item?.feature_key === 'whatsapp_agent' ? 'selected' : ''}>Agente WhatsApp</option><option value="ofc_promotion" ${serviceFeatureKey === 'ofc_promotion' ? 'selected' : ''}>Promoción automática en OFC</option></select></div>
+                <div class="col-md-6"><label>Permiso técnico que habilita</label><select class="form-select" data-service-field="feature_key" ${serviceKind === 'custom' ? '' : 'disabled'}><option value="" ${!serviceFeatureKey ? 'selected' : ''}>Servicio comercial sin permiso técnico</option><option value="pos" ${serviceFeatureKey === 'pos' ? 'selected' : ''}>Punto de venta (POS/IPV)</option><option value="whatsapp_agent" ${item?.feature_key === 'whatsapp_agent' ? 'selected' : ''}>Agente WhatsApp</option><option value="ofc_promotion" ${serviceFeatureKey === 'ofc_promotion' ? 'selected' : ''}>Promoción automática en OFC</option></select></div>
                 <div class="col-md-6"><label>Modalidades disponibles</label><div class="d-flex flex-wrap gap-3 pt-2"><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="tienda" ${modalities.includes('tienda') ? 'checked' : ''}> <span class="form-check-label small">Ventas</span></label><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="reserva" ${modalities.includes('reserva') ? 'checked' : ''}> <span class="form-check-label small">Reservas</span></label></div></div>
                 <div class="col-md-6"><label>Estado operativo</label><select class="form-select" data-service-field="estado_operativo"><option value="operativo" ${operationalState === 'operativo' ? 'selected' : ''}>Operativo</option><option value="mantenimiento" ${operationalState === 'mantenimiento' ? 'selected' : ''}>En mantenimiento</option><option value="no_implementado" ${operationalState === 'no_implementado' ? 'selected' : ''}>No implementado</option></select></div>
                 <div class="col-12"><label class="plan-service-editor-availability"><input class="form-check-input" type="checkbox" data-service-field="activo" ${item?.activo !== false ? 'checked' : ''}><span><strong>Disponible comercialmente</strong><small>Al activarlo y publicar el plan, el cliente podrá contratar este servicio.</small></span></label></div>
@@ -6817,7 +6818,10 @@ function agregarServicioPlan() {
 
 function eliminarServicioPlan(button) {
     const card = button?.closest('[data-service-index]');
-    if (!card) return;
+    if (!card || card.dataset.protectedService === 'true') {
+        showToast('POS/IPV y Promoción OFC son servicios fijos y no se pueden eliminar.', 'error');
+        return;
+    }
     const items = leerServiciosPlan();
     items.splice(Number(card.dataset.serviceIndex), 1);
     renderizarServiciosPlan(items);

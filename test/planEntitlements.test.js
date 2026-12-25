@@ -248,3 +248,41 @@ test('los contratos históricos sin modelo nuevo mantienen compatibilidad', asyn
     const result = await getStorePlanEntitlements(createSupabaseMock(activeStore, premiumPlan), 'demo-store');
     assert.equal(result.limiteImagenes, null);
 });
+
+
+test('una contratación modular habilita POS cuando el servicio está en snapshot.servicios', async () => {
+    const store = {
+        ...activeStore,
+        suscripcion_snapshot: {
+            sistema_comercial: 'modular', total_mensual: 3200,
+            modulos: [], capacidades: [],
+            servicios: [{ id: 'pos', feature_key: 'pos', precio_mensual: 700 }]
+        }
+    };
+    const plan = {
+        ...premiumPlan,
+        features: { pos: false, whatsapp_agent: false, ofc_promotion: false }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, plan), 'demo-store');
+    assert.equal(result.paid, true);
+    assert.equal(result.features.pos, true);
+    assert.equal(result.features.ofc_promotion, false);
+});
+
+test('una contratación modular habilita Promoción OFC desde snapshot.servicios sin activar POS', async () => {
+    const store = {
+        ...activeStore,
+        suscripcion_snapshot: {
+            sistema_comercial: 'modular', total_mensual: 3000,
+            modulos: [], capacidades: [],
+            servicios: [{ id: 'promocion_ofc', feature_key: 'ofc_promotion', precio_mensual: 500 }]
+        }
+    };
+    const plan = {
+        ...premiumPlan,
+        features: { pos: false, whatsapp_agent: false, ofc_promotion: false }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, plan), 'demo-store');
+    assert.equal(result.features.ofc_promotion, true);
+    assert.equal(result.features.pos, false);
+});

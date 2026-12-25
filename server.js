@@ -3884,6 +3884,47 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         const caracteristicas = body.caracteristicas !== undefined ? body.caracteristicas : (currentPlan?.caracteristicas || []);
         const features = body.features ?? currentPlan?.features ?? {};
         const condiciones = body.condiciones_comerciales ?? currentPlan?.condiciones_comerciales ?? {};
+        // POS/IPV y Promoción OFC son servicios estructurales del catálogo:
+        // aunque una petición manipulada los omita, se conservan en el plan.
+        const protectedService = item => Boolean(item && (
+            ['pos', 'ipv', 'punto_de_venta', 'promocion_ofc', 'ofc_promotion'].includes(item.id) ||
+            ['pos', 'ofc_promotion'].includes(item.feature_key)
+        ));
+        const currentServices = Array.isArray(currentPlan?.condiciones_comerciales?.servicios)
+            ? currentPlan.condiciones_comerciales.servicios : [];
+        const submittedServices = Array.isArray(condiciones.servicios) ? [...condiciones.servicios] : [];
+        const submittedProtectedKeys = new Set(submittedServices.filter(protectedService).map(item =>
+            item.feature_key === 'pos' || ['pos', 'ipv', 'punto_de_venta'].includes(item.id) ? 'pos' : 'ofc_promotion'
+        ));
+        for (const service of currentServices.filter(protectedService)) {
+            const key = service.feature_key === 'pos' || ['pos', 'ipv', 'punto_de_venta'].includes(service.id) ? 'pos' : 'ofc_promotion';
+            if (!submittedProtectedKeys.has(key)) {
+                submittedServices.push(service);
+                submittedProtectedKeys.add(key);
+            }
+        }
+        // Pago siempre conserva ambos servicios fijos, incluso en planes históricos
+        // que todavía no tenían sus registros. Se crean desactivados y sin precio.
+        if (id === 'basico') {
+            const requiredProtectedServices = [
+                {
+                    key: 'pos', id: 'pos', nombre: 'Punto de venta (POS/IPV)',
+                    descripcion: 'Módulo de ventas presenciales, caja e inventario.',
+                    feature_key: 'pos', estado_operativo: 'operativo', modalidades: ['tienda']
+                },
+                {
+                    key: 'ofc_promotion', id: 'promocion_ofc', nombre: 'Promoción automática en OFC',
+                    descripcion: 'Publica automáticamente la tienda en la sección de tiendas destacadas de OFC mientras el servicio esté contratado y pagado.',
+                    feature_key: 'ofc_promotion', estado_operativo: 'operativo', modalidades: ['tienda', 'reserva']
+                }
+            ];
+            for (const required of requiredProtectedServices) {
+                if (submittedProtectedKeys.has(required.key)) continue;
+                submittedServices.push({ ...required, precio: 0, activo: false });
+                submittedProtectedKeys.add(required.key);
+            }
+        }
+        const condicionesSeguras = { ...condiciones, servicios: submittedServices };
         const requierePago = id === 'prueba' ? false : (body.requiere_pago !== undefined ? body.requiere_pago === true : currentPlan?.requiere_pago !== false);
         const activo = body.activo !== undefined ? body.activo === true : currentPlan?.activo !== false;
 
@@ -3905,10 +3946,10 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         if (features.pos !== undefined && typeof features.pos !== 'boolean') {
             return res.status(400).json({ success: false, error: 'El permiso POS debe ser booleano.' });
         }
-        if (JSON.stringify(features).length > 12000 || JSON.stringify(condiciones).length > 12000) {
+        if (JSON.stringify(features).length > 12000 || JSON.stringify(condicionesSeguras).length > 12000) {
             return res.status(400).json({ success: false, error: 'La configuración del plan supera el tamaño permitido.' });
         }
-        const commercialValidationError = validatePlanCommercialConditions(condiciones);
+        const commercialValidationError = validatePlanCommercialConditions(condicionesSeguras);
         if (commercialValidationError) {
             return res.status(400).json({ success: false, error: commercialValidationError });
         }
@@ -3919,7 +3960,7 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             duracion_dias: duracionDias,
             caracteristicas,
             features,
-            condiciones_comerciales: condiciones,
+            condiciones_comerciales: condicionesSeguras,
             requiere_pago: requierePago,
             activo,
             orden
