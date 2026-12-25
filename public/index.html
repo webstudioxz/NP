@@ -1582,12 +1582,16 @@
                     detailRows.push('Hasta ' + Number(plan.max_productos || 5) + ' productos/imágenes.');
                 } else {
                     detailRows.push('Modalidad contratada: ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas') + '.');
-                    planFeatures.forEach(item => detailRows.push(String(item)));
+                    // El paquete seleccionado es la única fuente del límite de imágenes/productos en planes de pago.
+                    // Se omiten las características heredadas que repiten esa información.
+                    planFeatures
+                        .filter(item => !/(imágenes|imagenes|productos)/i.test(String(item)))
+                        .forEach(item => detailRows.push(String(item)));
                     capabilities.forEach(item => detailRows.push('Incluye: ' + item.nombre + '.'));
                     services.forEach(item => detailRows.push('Servicio adicional: ' + item.nombre + '.'));
                 }
                 if (!detailRows.length) detailRows.push(plan.id === 'prueba' ? 'Acceso gratuito de prueba.' : 'Plan de pago configurable según la modalidad y los servicios elegidos.');
-                detailRows.forEach(text => {
+                [...new Set(detailRows.map(item => String(item).trim()).filter(Boolean))].forEach(text => {
                     const li = document.createElement('li');
                     li.textContent = text;
                     detailsList.appendChild(li);
