@@ -6946,6 +6946,9 @@ function editarPlan(encodedId) {
     const hasPromotionService = planServices.some(item =>
         item?.id === 'promocion_ofc' || item?.id === 'ofc_promotion' || item?.feature_key === 'ofc_promotion'
     );
+    const hasPosService = planServices.some(item =>
+        ['pos', 'ipv', 'punto_de_venta'].includes(item?.id) || item?.feature_key === 'pos'
+    );
     if (p.id === 'basico' && !hasPromotionService && planServices.length < 50) {
         planServices.push({
             id: 'promocion_ofc',
@@ -6957,6 +6960,21 @@ function editarPlan(encodedId) {
             feature_key: 'ofc_promotion',
             estado_operativo: 'operativo',
             modalidades: ['tienda', 'reserva']
+        });
+    }
+    // POS/IPV debe estar disponible para configurarse en los planes Pago antiguos,
+    // aunque nunca se haya guardado como servicio. No se inventa precio ni se activa.
+    if (p.id === 'basico' && !hasPosService && planServices.length < 50) {
+        planServices.push({
+            id: 'pos',
+            nombre: 'Punto de venta (POS/IPV)',
+            descripcion: 'Módulo de ventas presenciales, caja e inventario.',
+            precio: 0,
+            precio_configurado: false,
+            activo: false,
+            feature_key: 'pos',
+            estado_operativo: 'operativo',
+            modalidades: ['tienda']
         });
     }
     renderizarServiciosPlan(planServices);
