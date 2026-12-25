@@ -607,3 +607,15 @@ test('mantiene operativos POS y Promoción antiguos aunque no tengan estado_oper
   assert.equal(checkout.total, 1500);
   assert.deepEqual(checkout.servicios.map(item => item.feature_key), ['pos', 'ofc_promotion']);
 });
+
+
+test('GPS de repartidores solo aparece en el catálogo cuando está operativo y activo', () => {
+  const draft = {
+    servicios: [{ id: 'courier_gps', nombre: 'GPS y gestión de repartidores', descripcion: 'Cola y seguimiento GPS', precio: 900, activo: true, feature_key: 'courier_gps', estado_operativo: 'no_implementado', modalidades: ['tienda'] }]
+  };
+  assert.equal(getPublicPlanCommercialConditions(draft).servicios.length, 0);
+  assert.equal(getPublicPlanCommercialConditions({ servicios: [{ ...draft.servicios[0], feature_key: null, estado_operativo: undefined }] }).servicios.length, 0);
+  const ready = { servicios: [{ ...draft.servicios[0], estado_operativo: 'operativo' }] };
+  assert.equal(getPublicPlanCommercialConditions(ready).servicios[0].feature_key, 'courier_gps');
+  assert.equal(validatePlanCommercialConditions(ready), null);
+});

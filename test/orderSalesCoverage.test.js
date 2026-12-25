@@ -120,21 +120,42 @@ test('el propietario elimina un pedido individual tras verificar su tienda y lim
 
 test('el propietario actualiza el estado mediante una ruta PATCH protegida por autenticación y propiedad de tienda', () => {
   assert.match(ownerOrderStatus, /requireOwnerOrAdmin/);
-  assert.match(ownerOrderStatus, /getAccessibleStore\(req, tiendaId, 'id,configuracion'\)/);
+  assert.match(ownerOrderStatus, /getAccessibleStore\(req, tiendaId, 'id,owner_id,configuracion'\)/);
   assert.match(ownerOrderStatus, /\.eq\('id', Number\(orderIdText\)\)\.eq\('tienda', store\.id\)/);
   assert.match(ownerOrderPanel, /\/api\/mis-pedidos\/\$\{encodeURIComponent\(id\)\}\/estado/);
   assert.match(ownerOrderPanel, /method: 'PATCH'/);
   assert.match(ownerOrderPanel, /JSON\.stringify\(\{ estado, tienda: myStore\.id \}\)/);
 });
 
+test('el panel permite marcar listo para recoger y comunica el resultado de la asignación', () => {
+  assert.match(ownerOrderPanelSource, /<option value="listo_para_recoger"/);
+  assert.match(ownerOrderPanel, /'listo_para_recoger'/);
+  assert.match(ownerOrderPanel, /dispatch\?\.asignado === true/);
+  assert.match(ownerOrderPanel, /No hay repartidores disponibles/);
+});
+
 test('la actualización rechaza estados no permitidos, tiendas de reservas y errores de Supabase', () => {
-  assert.match(ownerOrderStatus, /new Set\(\['pendiente', 'confirmado', 'enviado', 'entregado'\]\)/);
+  assert.match(ownerOrderStatus, /new Set\(\['pendiente', 'confirmado', 'listo_para_recoger', 'enviado', 'entregado'\]\)/);
   assert.match(ownerOrderStatus, /if \(!allowedStatuses\.has\(estado\)\)/);
   assert.match(ownerOrderStatus, /store\.configuracion\?\.tipo === 'reserva'/);
   assert.ok(ownerOrderStatus.includes('!/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaId)'));
   assert.match(ownerOrderStatus, /if \(updateError\) throw updateError/);
   assert.match(ownerOrderStatus, /if \(!updatedOrder\) return res\.status\(404\)/);
 });
+test('una tienda con GPS activo no puede marcar manualmente una entrega como entregada', () => {
+  assert.match(ownerOrderStatus, /if \(estado === 'entregado'\)[\s\S]*?getStorePlanEntitlements\([\s\S]*?entitlements\.features\?\.courier_gps === true[\s\S]*?return res\.status\(409\)[\s\S]*?COURIER_DELIVERY_COMPLETION_REQUIRED/);
+  assert.ok(ownerOrderStatus.indexOf('COURIER_DELIVERY_COMPLETION_REQUIRED') < ownerOrderStatus.indexOf("supabase.from('orders')\n            .update({ estado"));
+});
+
+test('marcar un pedido listo exige GPS activo y usa el RPC transaccional sin actualizar directamente la orden', () => {
+  assert.match(ownerOrderStatus, /estado === 'listo_para_recoger'/);
+  assert.match(ownerOrderStatus, /getStorePlanEntitlements\([\s\S]*?req\.isAdminSession \? null : req\.user\?\.id/);
+  assert.match(ownerOrderStatus, /entitlements\.active !== true \|\| entitlements\.features\?\.courier_gps !== true/);
+  assert.match(ownerOrderStatus, /supabase\.rpc\([\s\S]*?'mark_order_ready_and_assign_courier'/);
+  assert.match(ownerOrderStatus, /COURIER_DISPATCH_UNAVAILABLE/);
+  assert.match(ownerOrderStatus, /result\.assigned === true/);
+});
+
 test('Admin Central valida el estado y comprueba el resultado real de Supabase al actualizar pedidos', () => {
   assert.match(adminRoutes, /router\.put\('\/pedidos\/:id', updateOrderStatus\)/);
   assert.match(adminOrderStatus, /new Set\(\['pendiente', 'confirmado', 'enviado', 'entregado'\]\)/);

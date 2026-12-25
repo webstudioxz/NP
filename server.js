@@ -12,6 +12,7 @@ import sharp from 'sharp';
 
 import apiRoutes from './src/routes/apiRoutes.js';
 import posRoutes from './src/routes/posRoutes.js';
+import courierRoutes from './src/routes/courierRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth, getAdminSession, getAdminSessionToken, isTrustedAdminOrigin } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
@@ -2190,17 +2191,71 @@ app.patch('/api/mis-pedidos/:id/estado', requireOwnerOrAdmin, async (req, res) =
         if (!/^[a-zA-Z0-9_-]{1,80}$/.test(tiendaId)) {
             return res.status(400).json({ success: false, error: 'Identificador de tienda inválido' });
         }
-        const allowedStatuses = new Set(['pendiente', 'confirmado', 'enviado', 'entregado']);
+        const allowedStatuses = new Set(['pendiente', 'confirmado', 'listo_para_recoger', 'enviado', 'entregado']);
         const estado = typeof req.body?.estado === 'string' ? req.body.estado.trim() : '';
         if (!allowedStatuses.has(estado)) {
             return res.status(400).json({ success: false, error: 'Estado de pedido no permitido' });
         }
 
-        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id,configuracion');
+        const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId, 'id,owner_id,configuracion');
         if (storeError) throw storeError;
         if (!store) return res.status(403).json({ success: false, error: 'No autorizado' });
         if (store.configuracion?.tipo === 'reserva') {
             return res.status(409).json({ success: false, error: 'Esta tienda gestiona reservas, no pedidos' });
+        }
+
+        if (estado === 'listo_para_recoger') {
+            const entitlements = await getStorePlanEntitlements(
+                supabase,
+                store.id,
+                req.isAdminSession ? null : req.user?.id
+            );
+            if (entitlements.active !== true || entitlements.features?.courier_gps !== true) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'La tienda no tiene activo el complemento GPS de repartidores.',
+                    code: 'COURIER_GPS_NOT_ENTITLED'
+                });
+            }
+
+            const { data: dispatchResult, error: dispatchError } = await supabase.rpc(
+                'mark_order_ready_and_assign_courier',
+                { p_store_id: store.id, p_order_id: Number(orderIdText) }
+            );
+            if (dispatchError) {
+                console.error('[orders] No se pudo marcar listo y asignar repartidor:', dispatchError.code || 'COURIER_DISPATCH_FAILED');
+                return res.status(503).json({
+                    success: false,
+                    error: 'El despacho GPS todavía no está disponible. El pedido no se modificó.',
+                    code: 'COURIER_DISPATCH_UNAVAILABLE'
+                });
+            }
+            const result = Array.isArray(dispatchResult) ? dispatchResult[0] : dispatchResult;
+            if (!result) return res.status(404).json({ success: false, error: 'Pedido no encontrado en esta tienda' });
+            return res.json({
+                success: true,
+                pedido: { id: result.order_id, estado: result.order_status },
+                asignacion: {
+                    asignado: result.assigned === true,
+                    repartidorId: result.courier_id || null,
+                    entregaId: result.delivery_id || null
+                }
+            });
+        }
+
+        if (estado === 'entregado') {
+            const entitlements = await getStorePlanEntitlements(
+                supabase,
+                store.id,
+                req.isAdminSession ? null : req.user?.id
+            );
+            if (entitlements.active === true && entitlements.features?.courier_gps === true) {
+                return res.status(409).json({
+                    success: false,
+                    error: 'La entrega debe finalizarla el repartidor desde su panel.',
+                    code: 'COURIER_DELIVERY_COMPLETION_REQUIRED'
+                });
+            }
         }
 
         const { data: updatedOrder, error: updateError } = await supabase.from('orders')
@@ -3923,20 +3978,23 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         const caracteristicas = body.caracteristicas !== undefined ? body.caracteristicas : (currentPlan?.caracteristicas || []);
         const features = body.features ?? currentPlan?.features ?? {};
         const condiciones = body.condiciones_comerciales ?? currentPlan?.condiciones_comerciales ?? {};
-        // POS/IPV y Promoción OFC son servicios estructurales del catálogo:
+        // POS/IPV, Promoción OFC y GPS de repartidores son servicios estructurales:
         // aunque una petición manipulada los omita, se conservan en el plan.
         const protectedService = item => Boolean(item && (
-            ['pos', 'ipv', 'punto_de_venta', 'promocion_ofc', 'ofc_promotion'].includes(item.id) ||
-            ['pos', 'ofc_promotion'].includes(item.feature_key)
+            ['pos', 'ipv', 'punto_de_venta', 'promocion_ofc', 'ofc_promotion', 'courier_gps', 'gps_repartidores'].includes(item.id) ||
+            ['pos', 'ofc_promotion', 'courier_gps'].includes(item.feature_key)
         ));
         const currentServices = Array.isArray(currentPlan?.condiciones_comerciales?.servicios)
             ? currentPlan.condiciones_comerciales.servicios : [];
         const submittedServices = Array.isArray(condiciones.servicios) ? [...condiciones.servicios] : [];
-        const submittedProtectedKeys = new Set(submittedServices.filter(protectedService).map(item =>
-            item.feature_key === 'pos' || ['pos', 'ipv', 'punto_de_venta'].includes(item.id) ? 'pos' : 'ofc_promotion'
-        ));
+        const serviceFeatureKey = item => item.feature_key === 'pos' || ['pos', 'ipv', 'punto_de_venta'].includes(item.id)
+            ? 'pos'
+            : item.feature_key === 'courier_gps' || ['courier_gps', 'gps_repartidores'].includes(item.id)
+                ? 'courier_gps'
+                : 'ofc_promotion';
+        const submittedProtectedKeys = new Set(submittedServices.filter(protectedService).map(serviceFeatureKey));
         for (const service of currentServices.filter(protectedService)) {
-            const key = service.feature_key === 'pos' || ['pos', 'ipv', 'punto_de_venta'].includes(service.id) ? 'pos' : 'ofc_promotion';
+            const key = serviceFeatureKey(service);
             if (!submittedProtectedKeys.has(key)) {
                 submittedServices.push(service);
                 submittedProtectedKeys.add(key);
@@ -3984,6 +4042,9 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         }
         if (features.pos !== undefined && typeof features.pos !== 'boolean') {
             return res.status(400).json({ success: false, error: 'El permiso POS debe ser booleano.' });
+        }
+        if (features.courier_gps !== undefined && typeof features.courier_gps !== 'boolean') {
+            return res.status(400).json({ success: false, error: 'El permiso GPS de repartidores debe ser booleano.' });
         }
         if (JSON.stringify(features).length > 12000 || JSON.stringify(condicionesSeguras).length > 12000) {
             return res.status(400).json({ success: false, error: 'La configuración del plan supera el tamaño permitido.' });
@@ -4181,6 +4242,7 @@ async function borrarTodoDeTienda(slug) {
 
 // ============ ROUTES & HTML ============
 app.use('/api/pos', posRoutes);
+app.use('/api/courier', courierRoutes);
 app.use('/api', apiRoutes);
 app.use('/api/admin', adminRoutes);
 

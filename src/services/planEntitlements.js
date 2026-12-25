@@ -4,7 +4,7 @@ import { getPlanBasePrice, getContractedImageLimit } from './planCommercialConfi
 // Los permisos comerciales se leen exclusivamente del catálogo persistido.
 // Si el plan no existe, el acceso a funciones de pago se deniega (fail closed).
 const STORE_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
-const FEATURE_KEYS = Object.freeze(['whatsapp_agent', 'pos', 'ofc_promotion']);
+const FEATURE_KEYS = Object.freeze(['whatsapp_agent', 'pos', 'ofc_promotion', 'courier_gps']);
 
 export async function getStorePlanEntitlements(supabase, storeId, ownerId = null) {
   const denied = {
@@ -12,7 +12,7 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
     active: false,
     paid: false,
     planId: null,
-    features: { whatsapp_agent: false, pos: false, ofc_promotion: false },
+    features: { whatsapp_agent: false, pos: false, ofc_promotion: false, courier_gps: false },
     capacidades: [],
     limiteImagenes: null
   };
@@ -72,7 +72,8 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
   const addonFeatureIds = {
     pos: ['pos', 'ipv', 'punto_de_venta'],
     whatsapp_agent: ['whatsapp_agent', 'agente_whatsapp'],
-    ofc_promotion: ['promocion_ofc', 'ofc_promotion']
+    ofc_promotion: ['promocion_ofc', 'ofc_promotion'],
+    courier_gps: ['courier_gps', 'gps_repartidores']
   };
   const featureEntitlementsActive = active && (plan.requiere_pago !== true || paid);
   const features = Object.fromEntries(FEATURE_KEYS.map(key => [

@@ -558,6 +558,9 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
     <button class="nav-item" id="navReservas" data-section="reservas" onclick="showSection('reservas', this)" style="display:none;">
         <i class="fas fa-calendar-check"></i> Reservas
     </button>
+    <button class="nav-item" id="navRepartidores" data-section="couriers" onclick="showSection('couriers', this)" style="display:none;">
+        <i class="fas fa-motorcycle"></i> Repartidores
+    </button>
     <div class="sidebar-section-label">CUENTA Y PREFERENCIAS</div>
     <button class="nav-item" data-section="settings" onclick="showSection('settings', this)">
         <i class="fas fa-cog"></i> Configuración
@@ -690,6 +693,40 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             </div>
             <div id="ordersList" class="management-record-list" aria-live="polite"></div>
         </section>
+    </div>
+
+    <div id="view-couriers" class="management-view" style="display:none;">
+        <div class="page-header management-page-header">
+            <div class="management-heading">
+                <span class="management-eyebrow">LOGÍSTICA Y ENTREGAS</span>
+                <h1><i class="fas fa-motorcycle"></i> Repartidores</h1>
+                <p>Registra y administra las personas que recogerán los pedidos en tu establecimiento.</p>
+            </div>
+            <button class="btn btn-outline-primary" type="button" id="refreshCouriersBtn"><i class="fas fa-sync-alt me-1"></i> Actualizar</button>
+        </div>
+        <section class="management-list-panel mb-3">
+            <div class="management-list-toolbar"><strong>Operación de entregas</strong><button class="btn btn-sm btn-outline-primary" type="button" id="refreshCourierOperationsBtn"><i class="fas fa-sync-alt me-1"></i> Actualizar estado</button></div>
+            <div class="row g-3 p-3">
+                <div class="col-lg-5"><h2 class="h6">Repartidores en cola</h2><div id="courierQueueList" aria-live="polite"><span class="text-muted">Cargando cola…</span></div></div>
+                <div class="col-lg-7"><h2 class="h6">Entregas activas y GPS</h2><div id="courierDeliveriesList" aria-live="polite"><span class="text-muted">Cargando entregas…</span></div></div>
+            </div>
+        </section>
+        <section class="management-list-panel">
+            <form id="courierCreateForm" class="p-3 border-bottom">
+                <h2 class="h6 mb-3">Registrar repartidor</h2>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5"><label class="form-label" for="courierNewName">Nombre</label><input class="form-control" id="courierNewName" maxlength="120" minlength="2" required autocomplete="name"></div>
+                    <div class="col-md-4"><label class="form-label" for="courierNewPhone">Teléfono (opcional)</label><input class="form-control" id="courierNewPhone" type="tel" maxlength="32" autocomplete="tel"></div>
+                    <div class="col-md-3"><button class="btn btn-primary w-100" type="submit"><i class="fas fa-plus me-1"></i> Añadir</button></div>
+                </div>
+            </form>
+            <div class="management-list-toolbar">
+                <strong>Equipo de reparto</strong>
+                <span class="management-record-count" id="couriersRecordsCount" aria-live="polite">0 repartidores</span>
+            </div>
+            <div id="couriersList" class="p-3" aria-live="polite"><div class="text-muted">Cargando repartidores…</div></div>
+        </section>
+        <div class="alert alert-info mt-3 small">El enlace de acceso es temporal y de un solo uso. Compártelo directamente con el repartidor. Su ubicación GPS no se activa hasta que recoja un pedido e inicie la entrega.</div>
     </div>
 
     <div id="view-reservas" class="management-view" style="display:none;">
@@ -1281,12 +1318,14 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
     let pedidosGlobales = [];
     let reservasGlobales = [];
     let isReservaStore = false;
+    let courierGpsEnabled = false;
     const panelNavigationHistory = ['dashboard'];
     const panelSectionLabels = {
         dashboard: 'Inicio',
         products: 'Productos / Servicios',
         orders: 'Pedidos',
         reservas: 'Reservas',
+        couriers: 'Repartidores',
         settings: 'Configuración',
         security: 'Seguridad y dispositivos'
     };
@@ -1567,6 +1606,8 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             if (!storeData) { alert('Sin acceso'); window.location.href = '/'; return; }
             myStore = storeData;
             isReservaStore = myStore.configuracion?.tipo === 'reserva';
+            await configurarAccesoCourierGps();
+            bindCourierPanel();
             const storeBranding = myStore.configuracion?.branding || {};
             const sidebarIcon = document.getElementById('storeSidebarIcon');
             const sidebarDefaultIcon = document.getElementById('storeSidebarDefaultIcon');
@@ -2363,6 +2404,166 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         }
     }
 
+    let courierRecords = [];
+    let courierUiBound = false;
+
+    function courierApiBase() {
+        if (!myStore?.id) throw new Error('No se identificó la tienda activa.');
+        return '/api/courier/stores/' + encodeURIComponent(myStore.id) + '/couriers';
+    }
+
+    async function courierRequest(url, options = {}) {
+        const response = await ownerApiFetch(url, {
+            ...options,
+            cache: 'no-store',
+            headers: { ...(options.headers || {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}) }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo completar la operación.');
+        return data;
+    }
+
+    function courierStatusLabel(courier) {
+        if (courier.archived_at) return 'Archivado';
+        if (!courier.is_active || courier.status === 'suspended') return 'Suspendido';
+        return ({ offline: 'Desconectado', available: 'Disponible', waiting: 'En cola', busy: 'En entrega' })[courier.status] || 'Sin estado';
+    }
+
+    function renderCouriers() {
+        const list = document.getElementById('couriersList');
+        const count = document.getElementById('couriersRecordsCount');
+        if (!list || !count) return;
+        count.textContent = courierRecords.length + (courierRecords.length === 1 ? ' repartidor' : ' repartidores');
+        if (!courierRecords.length) {
+            list.innerHTML = '<div class="alert alert-light mb-0">Todavía no has registrado repartidores.</div>';
+            return;
+        }
+        list.innerHTML = courierRecords.map(courier => {
+            const active = courier.is_active && !courier.archived_at && courier.status !== 'suspended';
+            const status = courierStatusLabel(courier);
+            return `<article class="border rounded-3 p-3 mb-2 bg-white">
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                    <div class="min-w-0">
+                        <strong class="d-block">${escapeHtml(courier.display_name)}</strong>
+                        <span class="small text-muted">${escapeHtml(courier.phone || 'Sin teléfono registrado')}</span>
+                        <div class="mt-2"><span class="badge ${active ? 'bg-success' : 'bg-secondary'}">${escapeHtml(status)}</span></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-sm btn-outline-primary" data-courier-action="edit" data-id="${escapeHtml(courier.id)}">Editar</button>
+                        ${active ? '<button class="btn btn-sm btn-outline-warning" data-courier-action="suspend" data-id="' + escapeHtml(courier.id) + '">Suspender</button>' : (!courier.archived_at ? '<button class="btn btn-sm btn-outline-success" data-courier-action="reactivate" data-id="' + escapeHtml(courier.id) + '">Reactivar</button>' : '')}
+                        ${active ? '<button class="btn btn-sm btn-primary" data-courier-action="link" data-id="' + escapeHtml(courier.id) + '">Generar acceso</button>' : ''}
+                        <button class="btn btn-sm btn-outline-danger" data-courier-action="archive" data-id="${escapeHtml(courier.id)}" ${courier.archived_at ? 'disabled' : ''}>Eliminar</button>
+                    </div>
+                </div>
+            </article>`;
+        }).join('');
+    }
+
+    function renderCourierOperations(data) {
+        const queue = document.getElementById('courierQueueList');
+        const deliveries = document.getElementById('courierDeliveriesList');
+        if (!queue || !deliveries) return;
+        const queueRows = Array.isArray(data.queue) ? data.queue : [];
+        const deliveryRows = Array.isArray(data.deliveries) ? data.deliveries : [];
+        queue.innerHTML = queueRows.length ? queueRows.map((item, index) => `<div class="border rounded-3 p-2 mb-2"><strong>${index + 1}. ${escapeHtml(item.courier)}</strong><div class="small text-muted">En cola desde ${escapeHtml(new Date(item.entered_at).toLocaleString())}</div></div>`).join('') : '<p class="text-muted small">No hay repartidores esperando en el establecimiento.</p>';
+        deliveries.innerHTML = deliveryRows.length ? deliveryRows.map(item => {
+            const state = ({ assigned: 'Asignado · pendiente de recogida', picked_up: 'Pedido recogido', in_transit: 'En camino' })[item.status] || item.status;
+            const latest = item.recorrido?.[item.recorrido.length - 1];
+            const mapLink = latest ? `https://www.openstreetmap.org/?mlat=${encodeURIComponent(latest.latitude)}&mlon=${encodeURIComponent(latest.longitude)}#map=16/${encodeURIComponent(latest.latitude)}/${encodeURIComponent(latest.longitude)}` : '';
+            const route = item.recorrido?.length ? `<p class="small mb-1">${item.recorrido.length} posiciones GPS recibidas</p><a href="${mapLink}" target="_blank" rel="noopener noreferrer">Ver última ubicación en el mapa</a>` : '<p class="small text-muted mb-0">Sin posiciones GPS recibidas todavía.</p>';
+            return `<article class="border rounded-3 p-3 mb-2"><div class="d-flex justify-content-between gap-2"><strong>Pedido #${escapeHtml(item.order_id ?? '—')}</strong><span class="badge bg-primary">${escapeHtml(state)}</span></div><div class="small text-muted mb-2">Repartidor: ${escapeHtml(item.courier)}</div>${route}</article>`;
+        }).join('') : '<p class="text-muted small">No hay entregas activas.</p>';
+    }
+
+    async function cargarOperacionReparto() {
+        const queue = document.getElementById('courierQueueList');
+        const deliveries = document.getElementById('courierDeliveriesList');
+        if (!queue || !deliveries || isReservaStore) return;
+        try {
+            const data = await courierRequest('/api/courier/stores/' + encodeURIComponent(myStore.id) + '/operations');
+            renderCourierOperations(data);
+        } catch (error) {
+            queue.innerHTML = `<div class="alert alert-warning">${escapeHtml(error.message)}</div>`;
+            deliveries.replaceChildren();
+        }
+    }
+
+    async function cargarRepartidores() {
+        const list = document.getElementById('couriersList');
+        if (!list || isReservaStore || !courierGpsEnabled) return;
+        await cargarOperacionReparto();
+        list.innerHTML = '<div class="text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Cargando equipo…</div>';
+        try {
+            const data = await courierRequest(courierApiBase());
+            courierRecords = Array.isArray(data.couriers) ? data.couriers : [];
+            renderCouriers();
+        } catch (error) {
+            list.innerHTML = '<div class="alert alert-warning mb-0">' + escapeHtml(error.message) +
+                '<div class="small mt-2">El módulo requiere que el complemento GPS esté contratado y activado para esta tienda.</div></div>';
+        }
+    }
+
+    function bindCourierPanel() {
+        if (courierUiBound) return;
+        courierUiBound = true;
+        document.getElementById('courierCreateForm')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const name = document.getElementById('courierNewName').value.trim();
+            const phone = document.getElementById('courierNewPhone').value.trim();
+            const button = event.currentTarget.querySelector('button[type="submit"]');
+            button.disabled = true;
+            try {
+                await courierRequest(courierApiBase(), { method: 'POST', body: JSON.stringify({ display_name: name, phone }) });
+                event.currentTarget.reset();
+                await cargarRepartidores();
+                window.AdminUI.showToast('Repartidor registrado correctamente.');
+            } catch (error) {
+                alert(error.message);
+            } finally { button.disabled = false; }
+        });
+        document.getElementById('refreshCouriersBtn')?.addEventListener('click', cargarRepartidores);
+        document.getElementById('refreshCourierOperationsBtn')?.addEventListener('click', cargarOperacionReparto);
+        document.getElementById('couriersList')?.addEventListener('click', async event => {
+            const button = event.target.closest('[data-courier-action]');
+            if (!button || button.disabled) return;
+            const courier = courierRecords.find(item => item.id === button.dataset.id);
+            if (!courier) return;
+            const action = button.dataset.courierAction;
+            button.disabled = true;
+            try {
+                if (action === 'edit') {
+                    const name = prompt('Nombre del repartidor:', courier.display_name);
+                    if (name === null) return;
+                    const phone = prompt('Teléfono (opcional):', courier.phone || '');
+                    if (phone === null) return;
+                    await courierRequest(courierApiBase() + '/' + encodeURIComponent(courier.id), {
+                        method: 'PATCH', body: JSON.stringify({ display_name: name, phone })
+                    });
+                } else if (action === 'suspend') {
+                    if (!confirm('¿Suspender a este repartidor? Se revocará su sesión y no podrá entrar a la cola.')) return;
+                    await courierRequest(courierApiBase() + '/' + encodeURIComponent(courier.id) + '/suspend', { method: 'POST' });
+                } else if (action === 'reactivate') {
+                    if (!confirm('¿Reactivar a este repartidor? Tendrá que generar un nuevo acceso y entrar de nuevo a la cola.')) return;
+                    await courierRequest(courierApiBase() + '/' + encodeURIComponent(courier.id) + '/reactivate', { method: 'POST' });
+                } else if (action === 'archive') {
+                    if (!confirm('¿Eliminar este repartidor de la lista? Su historial se conservará y no podrá volver a acceder.')) return;
+                    await courierRequest(courierApiBase() + '/' + encodeURIComponent(courier.id), { method: 'DELETE' });
+                } else if (action === 'link') {
+                    const result = await courierRequest(courierApiBase() + '/' + encodeURIComponent(courier.id) + '/access-link', { method: 'POST' });
+                    try {
+                        await navigator.clipboard.writeText(result.link.url);
+                        alert('Enlace de acceso copiado. Caduca en 10 minutos y solo puede utilizarse una vez. Compártelo directamente con el repartidor.');
+                    } catch (_) {
+                        prompt('Copia este enlace. Caduca en 10 minutos y solo puede utilizarse una vez:', result.link.url);
+                    }
+                }
+                await cargarRepartidores();
+            } catch (error) {
+                alert(error.message);
+            } finally { button.disabled = false; }
+        });
+    }
+
     function actualizarNavegacionPanel(section) {
         const backButton = document.getElementById('panelBackBtn');
         const context = document.getElementById('panelNavigationContext');
@@ -2380,13 +2581,14 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
     function showSection(section, btn, fromHistory = false) {
         const allowedSections = isReservaStore
             ? ['dashboard', 'products', 'reservas', 'settings', 'security']
-            : ['dashboard', 'products', 'orders', 'settings', 'security'];
+            : ['dashboard', 'products', 'orders', ...(courierGpsEnabled ? ['couriers'] : []), 'settings', 'security'];
         if (!allowedSections.includes(section)) return;
 
         const views = {
             dashboard: 'view-dashboard',
             products: 'view-products',
             orders: 'view-orders',
+            couriers: 'view-couriers',
             reservas: 'view-reservas',
             settings: 'view-settings',
             security: 'view-security'
@@ -2414,6 +2616,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         if (btn) btn.classList.add('active');
         actualizarNavegacionPanel(section);
         if (section === 'orders') cargarPedidos();
+        if (section === 'couriers') cargarRepartidores();
         if (section === 'reservas') cargarReservas();
         if (section === 'security') cargarSesiones();
         if (section === 'dashboard') cargarDashboard();
@@ -2986,6 +3189,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     <div class="d-flex gap-2 align-items-center flex-wrap"><span class="badge bg-${bc} text-dark text-uppercase">${estado}</span><select class="form-select form-select-sm" style="width:auto;min-width:135px;" aria-label="Cambiar estado del pedido ${id}" onchange="actualizarEstadoPedido(${id}, this.value, this)">
                         <option value="pendiente" ${o.estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
                         <option value="confirmado" ${o.estado === 'confirmado' ? 'selected' : ''}>Confirmado</option>
+                        <option value="listo_para_recoger" ${o.estado === 'listo_para_recoger' ? 'selected' : ''}>Listo para recoger</option>
                         <option value="enviado" ${o.estado === 'enviado' ? 'selected' : ''}>Enviado</option>
                         <option value="entregado" ${o.estado === 'entregado' ? 'selected' : ''}>Entregado</option>
                     </select><button class="btn btn-sm btn-outline-danger" onclick="eliminarPedidoIndividual(${id})"><i class="fas fa-trash"></i></button></div>
@@ -3013,7 +3217,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
 
     async function actualizarEstadoPedido(id, estado, select) {
         const previous = pedidosGlobales.find(order => Number(order.id) === Number(id))?.estado || 'pendiente';
-        if (!['pendiente', 'confirmado', 'enviado', 'entregado'].includes(estado)) {
+        if (!['pendiente', 'confirmado', 'listo_para_recoger', 'enviado', 'entregado'].includes(estado)) {
             if (select) select.value = previous;
             return;
         }
@@ -3029,6 +3233,14 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             const order = pedidosGlobales.find(item => Number(item.id) === Number(id));
             if (order) order.estado = result.pedido?.estado || estado;
             filtrarPedidos();
+            if (estado === 'listo_para_recoger') {
+                const dispatch = result.asignacion;
+                if (dispatch?.asignado === true) {
+                    alert('Pedido listo. Se asignó al primer repartidor disponible de la cola.');
+                } else {
+                    alert('Pedido listo. No hay repartidores disponibles; permanece esperando en el establecimiento.');
+                }
+            }
         } catch (error) {
             if (select) select.value = previous;
             alert(error.message || 'No se pudo actualizar el estado del pedido.');
@@ -3094,6 +3306,24 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         const n = normalizePhone(o.telefono);
         if (!n) return;
         window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    async function configurarAccesoCourierGps() {
+        const nav = document.getElementById('navRepartidores');
+        courierGpsEnabled = false;
+        if (nav) nav.style.display = 'none';
+        if (!myStore?.id || isReservaStore) return false;
+        try {
+            const response = await ownerApiFetch('/api/mi-tienda/entitlements?tienda=' + encodeURIComponent(myStore.id), { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok || !data.success || data.features?.courier_gps !== true) return false;
+            courierGpsEnabled = true;
+            if (nav) nav.style.display = 'flex';
+            return true;
+        } catch (error) {
+            console.warn('[GPS] No se pudieron verificar los permisos del complemento:', error.message);
+            return false;
+        }
     }
 
     async function configurarAccesoPOS() {

@@ -286,3 +286,12 @@ test('una contratación modular habilita Promoción OFC desde snapshot.servicios
     assert.equal(result.features.ofc_promotion, true);
     assert.equal(result.features.pos, false);
 });
+
+
+test('GPS permanece bloqueado hasta que el complemento courier_gps figure en el contrato activo', async () => {
+    const plan = { ...premiumPlan, features: { pos: false, whatsapp_agent: false, ofc_promotion: false, courier_gps: false } };
+    const withoutGps = await getStorePlanEntitlements(createSupabaseMock({ ...activeStore, suscripcion_snapshot: { sistema_comercial: 'modular', total_mensual: 2500, modulos: [], servicios: [] } }, plan), 'demo-store');
+    assert.equal(withoutGps.features.courier_gps, false);
+    const withGps = await getStorePlanEntitlements(createSupabaseMock({ ...activeStore, suscripcion_snapshot: { sistema_comercial: 'modular', total_mensual: 3400, modulos: [], servicios: [{ id: 'courier_gps', feature_key: 'courier_gps', precio_mensual: 900 }] } }, plan), 'demo-store');
+    assert.equal(withGps.features.courier_gps, true);
+});

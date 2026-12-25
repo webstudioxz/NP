@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c2d48">
+<meta name="referrer" content="no-referrer">
+<title>Panel del repartidor | NP</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#102b43;background:#f2f6fa}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}
+header{background:#0c2d48;color:#fff;padding:22px 18px 26px}
+header .brand{font-size:.78rem;letter-spacing:.13em;opacity:.8;font-weight:700}
+header h1{font-size:1.45rem;margin:10px 0 4px}
+header p{margin:0;color:#d6e5f1;font-size:.92rem}
+main{width:min(100% - 28px,520px);margin:18px auto 40px}
+.card{background:#fff;border:1px solid #e1eaf1;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 6px 22px #0c2d4808}
+.label{font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;color:#64788b;font-weight:700}
+.status{font-size:1.18rem;font-weight:750;margin:8px 0}
+.detail{font-size:.92rem;color:#607487;line-height:1.5}
+button{width:100%;border:0;border-radius:11px;padding:14px 16px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:10px;background:#0284c7;color:white}
+button.secondary{background:#e8f1f7;color:#123b58}
+button.danger{background:#fff0f0;color:#982f2f}
+button:disabled{opacity:.5;cursor:not-allowed}
+.notice{background:#edf4fa;border-radius:10px;padding:12px;color:#38566f;font-size:.88rem;line-height:1.5;margin-top:12px}
+#feedback{margin:12px 0;padding:12px;border-radius:10px;background:#edf4fa;color:#38566f}
+#feedback[data-state=error]{background:#fff0f0;color:#922}
+#feedback[data-state=success]{background:#edf8f0;color:#185b32}
+.hidden{display:none}
+footer{text-align:center;color:#8293a1;font-size:.78rem;padding:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">NP · REPARTO</div>
+  <h1>Panel del repartidor</h1>
+  <p id="welcome">Verificando tu sesión…</p>
+</header>
+<main>
+  <section class="card">
+    <div class="label">Tu estado</div>
+    <div class="status" id="status">Comprobando…</div>
+    <div class="detail" id="statusDetail">Consultando tu cola y tus asignaciones.</div>
+    <button id="joinBtn" class="hidden">Estoy en el establecimiento</button>
+    <button id="leaveBtn" class="secondary hidden">Salir de la cola</button>
+  </section>
+  <section class="card hidden" id="deliveryCard">
+    <div class="label">Pedido asignado</div>
+    <div class="status" id="deliveryStatus">Esperando acción</div>
+    <div class="detail" id="deliveryDetail"></div>
+    <button id="pickupBtn" class="hidden">Confirmar que recogí el pedido</button>
+    <button id="startBtn" class="hidden">Iniciar entrega</button>
+    <button id="completeBtn" class="hidden">Confirmar entrega al cliente</button>
+    <div class="notice" id="gpsNotice">El GPS todavía no está activo. Se habilitará después de confirmar la recogida y comenzar la entrega.</div>
+  </section>
+  <div id="feedback" role="status" aria-live="polite">Conectando con NP…</div>
+  <section class="card">
+    <div class="label">Sesión</div>
+    <div class="detail">Mantén esta página abierta mientras estés en la cola o realizando una entrega. Si tu sesión vence, solicita un nuevo enlace al propietario.</div>
+    <button id="refreshBtn" class="secondary">Actualizar estado</button>
+    <button id="logoutBtn" class="danger">Cerrar sesión</button>
+  </section>
+  <footer>NP · Sistema de reparto</footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let state = null;
+  let busy = false;
+  let gpsWatchId = null;
+  let lastGpsSentAt = 0;
+  let gpsSendInFlight = false;
+  let trackingDeliveryId = null;
+  const feedback = (message, kind='info') => { $('feedback').textContent=message; $('feedback').dataset.state=kind; };
+  function stopGpsTracking() {
+    if(gpsWatchId!==null && navigator.geolocation) navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId=null;
+    trackingDeliveryId=null;
+    lastGpsSentAt=0;
+  }
+  function startGpsTracking(deliveryId) {
+    if(trackingDeliveryId===deliveryId && gpsWatchId!==null)return;
+    stopGpsTracking();
+    if(!navigator.geolocation) {
+      feedback('Este navegador no permite GPS. Abre el enlace en un navegador compatible y habilita la ubicación.','error');
+      return;
+    }
+    trackingDeliveryId=deliveryId;
+    gpsWatchId=navigator.geolocation.watchPosition(async position=>{
+      if(trackingDeliveryId!==deliveryId || gpsSendInFlight)return;
+      const now=Date.now();
+      if(now-lastGpsSentAt<5000)return;
+      lastGpsSentAt=now;
+      gpsSendInFlight=true;
+      try {
+        await api('/deliveries/'+encodeURIComponent(deliveryId)+'/location',{
+          method:'POST',
+          body:JSON.stringify({
+            latitude:position.coords.latitude,
+            longitude:position.coords.longitude,
+            accuracy:position.coords.accuracy
+          })
+        });
+        $('gpsNotice').textContent='Seguimiento GPS activo. Última posición enviada: '+new Date().toLocaleTimeString()+'.';
+      } catch(error) {
+        if(error.message.includes('entrega ya no está activa') || error.message.includes('solo está disponible')) stopGpsTracking();
+        if(!error.message.includes('demasiado pronto')) feedback('GPS: '+error.message,'error');
+      } finally { gpsSendInFlight=false; }
+    },error=>{
+      const messages={
+        1:'Permiso de ubicación denegado. Activa el GPS del navegador para compartir el recorrido.',
+        2:'No se pudo obtener una posición GPS. Comprueba la señal y los permisos.',
+        3:'La lectura GPS tardó demasiado. Se volverá a intentar.'
+      };
+      feedback(messages[error.code]||'No se pudo obtener la ubicación.', 'error');
+    },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+    $('gpsNotice').textContent='Solicitando permiso de ubicación. El GPS solo funciona durante esta entrega.';
+  }
+  async function api(path, options={}) {
+    const response = await fetch('/api/courier'+path, {
+      credentials:'same-origin', cache:'no-store',
+      ...options,
+      headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}
+    });
+    const result = await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(result.error || 'No se pudo completar la operación.');
+    return result;
+  }
+  function setButton(button, visible, disabled=false) {
+    $(button).classList.toggle('hidden',!visible);
+    $(button).disabled=disabled || busy;
+  }
+  function render(data) {
+    state=data;
+    $('welcome').textContent='Hola, '+data.courier.displayName;
+    $('status').textContent=({
+      offline:'Fuera de la cola',available:'Disponible',waiting:'En la cola de espera',
+      busy:'Atendiendo un pedido',suspended:'Cuenta suspendida'
+    })[data.courier.status] || 'Estado: '+data.courier.status;
+    const d=data.delivery;
+    const q=data.queue;
+    $('statusDetail').textContent=d
+      ? 'Tienes una entrega asignada. Sigue las indicaciones del pedido.'
+      : q ? (q.status==='assigned'?'Tienes una asignación pendiente.':'Tu turno está registrado desde '+new Date(q.enteredAt).toLocaleTimeString())
+      : 'Cuando estés físicamente en el establecimiento, entra en la cola.';
+    setButton('joinBtn',!q && !d && data.courier.status!=='suspended');
+    setButton('leaveBtn',!!q && q.status==='waiting' && !d);
+    $('deliveryCard').classList.toggle('hidden',!d);
+    if(d){
+      $('deliveryStatus').textContent=({assigned:'Pedido asignado · pendiente de recogida',picked_up:'Pedido recogido · listo para iniciar',in_transit:'Entrega en curso'})[d.status] || d.status;
+      $('deliveryDetail').textContent='Asignado: '+new Date(d.assignedAt).toLocaleString();
+      setButton('pickupBtn',d.status==='assigned');
+      setButton('startBtn',d.status==='picked_up');
+      setButton('completeBtn',d.status==='in_transit');
+      $('gpsNotice').textContent=d.status==='in_transit'
+        ? 'La ubicación se comparte de forma segura mientras esta entrega permanezca activa.'
+        : 'El GPS no se activa al asignar el pedido. Solo se habilitará después de confirmar la recogida e iniciar la entrega.';
+    }
+    if(d?.status==='in_transit') startGpsTracking(d.id);
+    else stopGpsTracking();
+  }
+  async function refresh(silent=false) {
+    if(busy)return;
+    try {
+      const data=await api('/me');
+      render(data);
+      if(!silent)feedback('Estado actualizado.','success');
+    } catch(error) {
+      if(error.message.includes('Sesión') || error.message.includes('autentic')) {
+        $('welcome').textContent='Sesión no disponible';
+        $('status').textContent='Acceso requerido';
+        $('statusDetail').textContent='Solicita al propietario un nuevo enlace de acceso.';
+        ['joinBtn','leaveBtn'].forEach(id=>setButton(id,false));
+      }
+      feedback(error.message,'error');
+    }
+  }
+  async function action(path, successMessage) {
+    if(busy)return;
+    busy=true;
+    ['joinBtn','leaveBtn','pickupBtn','startBtn','completeBtn','refreshBtn','logoutBtn'].forEach(id=>$(id).disabled=true);
+    try {
+      await api(path,{method:'POST',body:'{}'});
+      feedback(successMessage,'success');
+      busy=false;
+      await refresh(true);
+    } catch(error) { feedback(error.message,'error'); }
+    finally {
+      busy=false;
+      ['joinBtn','leaveBtn','pickupBtn','startBtn','completeBtn','refreshBtn','logoutBtn'].forEach(id=>$(id).disabled=false);
+      if(state)render(state);
+    }
+  }
+  $('joinBtn').addEventListener('click',()=>action('/queue/join','Has entrado en la cola del establecimiento.'));
+  $('leaveBtn').addEventListener('click',()=>action('/queue/leave','Has salido de la cola.'));
+  $('pickupBtn').addEventListener('click',()=>action('/deliveries/'+encodeURIComponent(state.delivery.id)+'/pickup','Recogida confirmada. El GPS sigue apagado.'));
+  $('startBtn').addEventListener('click',()=>action('/deliveries/'+encodeURIComponent(state.delivery.id)+'/start','Entrega iniciada. El seguimiento GPS está activo.'));
+  $('completeBtn').addEventListener('click',()=>{
+    if(!state?.delivery?.id || !confirm('¿Confirmas que el pedido ya fue entregado al cliente?'))return;
+    action('/deliveries/'+encodeURIComponent(state.delivery.id)+'/complete','Entrega confirmada. El seguimiento GPS se ha detenido.');
+  });
+  $('refreshBtn').addEventListener('click',()=>refresh());
+  $('logoutBtn').addEventListener('click',async()=>{
+    stopGpsTracking();
+    try{await api('/logout',{method:'POST'});location.replace('/repartidor/acceso.html');}
+    catch(error){feedback(error.message,'error');}
+  });
+  refresh();
+  setInterval(()=>refresh(true),20000);
+})();
+</script>
+</body>
+</html>
