@@ -1919,7 +1919,6 @@
             // El usuario pidió: solo opción de WhatsApp para enviar la factura de la transferencia,
             // explicación de que debe enviar la factura para verificar su pago, y botón de continuar.
             document.getElementById('pagoModalBody').innerHTML = `
-                <div class="spm-cover spm-cover-ticket np-cover-frame" id="spmCover"><img data-platform-hero-image alt="Imagen institucional de Tienda NP"></div>
                 <section class="spm-success-wrap">
                     <div class="spm-success-heading">
                         <span class="spm-success-mark"><i class="fas fa-check"></i></span>
@@ -1933,6 +1932,15 @@
                         <div><span>Modalidad</span><strong>${escapePlanText(modalityName)}</strong></div>
                         <div><span>Duración</span><strong>${escapePlanText(durationName)}</strong></div>
                         <div><span>Complementos</span><strong>${escapePlanText(addonSummary)}</strong></div>
+                    </div>
+                    <div class="spm-ticket-pricing">
+                        <span class="spm-section-kicker"><i class="fas fa-receipt"></i> DESGLOSE DEL IMPORTE</span>
+                        <div><span>Precio base mensual</span><strong>${escapePlanText(formatearPrecioPlan(planPrecioBaseMensual))}</strong></div>
+                        ${paqueteImagenesContratado ? `<div><span>Paquete de ${Number(paqueteImagenesContratado.cantidad)} imágenes/productos · mensual</span><strong>${escapePlanText(formatearPrecioPlan(paqueteImagenesContratado.precio))}</strong></div>` : ''}
+                        ${precioServiciosMensual > 0 ? `<div><span>Servicios opcionales · mensual</span><strong>${escapePlanText(formatearPrecioPlan(precioServiciosMensual))}</strong></div>` : ''}
+                        <div><span>Subtotal mensual</span><strong>${escapePlanText(formatearPrecioPlan(planPrecioMensual))}</strong></div>
+                        <div><span>Duración</span><strong>${escapePlanText(durationName)}</strong></div>
+                        <div class="spm-ticket-pricing-total"><span>Total del período</span><strong>${escapePlanText(formatearPrecioPlan(totalPago))} CUP</strong></div>
                     </div>
                     <div class="spm-ticket-bank">
                         <span class="spm-section-kicker"><i class="fas fa-building-columns"></i> DATOS DE TRANSFERENCIA</span>
@@ -1949,7 +1957,6 @@
                 </section>
             `;
             mostrarPagoModal();
-            aplicarImagenInstitucionalPago();
         }
 
         // FIX: Revelar el botón de registro con Google después de que el usuario confirma que envió el comprobante
