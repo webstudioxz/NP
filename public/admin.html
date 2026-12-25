@@ -6915,7 +6915,29 @@ function editarPlan(encodedId) {
         planCapacities.push(capacidadPaquetesImagenesBase());
     }
     renderizarCapacidadesPlan(planCapacities);
-    renderizarServiciosPlan(comercial.condiciones.servicios || []);
+    const planServices = Array.isArray(comercial.condiciones.servicios)
+        ? [...comercial.condiciones.servicios]
+        : [];
+    // Promoción OFC forma parte del catálogo comercial de Pago. Si un plan
+    // histórico solo tenía POS, mostrar Promoción también en el editor sin
+    // activarla ni asignarle un precio automáticamente.
+    const hasPromotionService = planServices.some(item =>
+        item?.id === 'promocion_ofc' || item?.id === 'ofc_promotion' || item?.feature_key === 'ofc_promotion'
+    );
+    if (p.id === 'basico' && !hasPromotionService && planServices.length < 50) {
+        planServices.push({
+            id: 'promocion_ofc',
+            nombre: 'Promoción automática en OFC',
+            descripcion: 'Publica automáticamente la tienda en la sección de tiendas destacadas de OFC mientras el servicio esté contratado y pagado.',
+            precio: 0,
+            precio_configurado: false,
+            activo: false,
+            feature_key: 'ofc_promotion',
+            estado_operativo: 'operativo',
+            modalidades: ['tienda', 'reserva']
+        });
+    }
+    renderizarServiciosPlan(planServices);
     document.getElementById('planPrecioVentas').value = comercial.preciosVentas ?? '';
     document.getElementById('planPrecioReservas').value = comercial.preciosReservas ?? '';
     document.getElementById('planRequierePago').checked = p.requiere_pago === true;
