@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../public/admin-cliente.html', import.meta.url), 'utf8');
+const accessHtml = fs.readFileSync(new URL('../public/repartidor/acceso.html', import.meta.url), 'utf8');
+
+test('el acceso reutiliza la sesión existente antes de canjear el enlace de un solo uso', () => {
+    const start = accessHtml.indexOf('async function start()');
+    const sessionCheck = accessHtml.indexOf('if (await checkSession()) return;', start);
+    const redeem = accessHtml.indexOf("fetch('/api/courier/access/redeem'", start);
+    assert.ok(start >= 0 && sessionCheck > start && redeem > sessionCheck);
+});
 
 test('el panel de ventas incorpora una sección de repartidores y mantiene reservas separadas', () => {
     assert.ok(html.includes('id="navRepartidores" data-section="couriers"'));

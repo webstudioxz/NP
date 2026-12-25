@@ -53,12 +53,13 @@
       }
 
       async function start() {
-        if (!token) {
-          if (await checkSession()) return;
-          show('El enlace no es válido, ya fue utilizado o ha vencido. Solicita uno nuevo al propietario.', 'error');
-          return;
-        }
         try {
+          // Reuse the existing HttpOnly session before attempting to redeem a one-time link.
+          if (await checkSession()) return;
+          if (!token) {
+            show('No hay una sesión activa. Solicita un enlace nuevo al propietario.', 'error');
+            return;
+          }
           const response = await fetch('/api/courier/access/redeem', {
             method: 'POST',
             credentials: 'same-origin',
