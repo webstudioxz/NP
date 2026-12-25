@@ -907,7 +907,7 @@ window.StoreApp = {
                 const id = Number.isSafeInteger(Number(o.id)) ? Number(o.id) : 0;
                 const code = typeof o.code === 'string' && /^[A-F0-9]{16}$/i.test(o.code) ? o.code.toUpperCase() : '';
                 const store = typeof o.store === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(o.store) ? o.store : '';
-                html += `<article class="saved-order-card" style="background:#F8FAFC;padding:16px;border-radius:12px;margin-bottom:12px;border:1px solid var(--line-soft);"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><div><div style="font-weight:700;color:var(--ink);">Pedido #${id || '—'}</div><div style="font-size:0.85rem;color:var(--muted);">${f} a las ${h}</div></div><div style="background:var(--brand-tint);color:var(--brand);padding:8px 12px;border-radius:8px;font-weight:800;font-family:monospace;font-size:1rem;letter-spacing:1px;">${code || 'Código anterior'}</div></div><div class="saved-order-status" role="status" aria-live="polite" style="margin-top:12px;color:var(--muted);font-size:0.9rem;">${code && store ? 'Pulsa para consultar el estado.' : 'Este pedido es anterior al seguimiento seguro. Conserva el código original si lo tienes.'}</div><button type="button" class="btn btn-sm btn-primary mt-2" ${code && store ? `data-code="${code}" data-store="${store}" onclick="window.StoreApp.consultarEstadoPedido(this)"` : 'disabled'}>Consultar estado</button></article>`;
+                html += `<article class="saved-order-card" style="background:#F8FAFC;padding:16px;border-radius:12px;margin-bottom:12px;border:1px solid var(--line-soft);"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><div><div style="font-weight:700;color:var(--ink);">Pedido #${id || '—'}</div><div style="font-size:0.85rem;color:var(--muted);">${f} a las ${h}</div></div><div style="background:var(--brand-tint);color:var(--brand);padding:8px 12px;border-radius:8px;font-weight:800;font-family:monospace;font-size:1rem;letter-spacing:1px;">${code || 'Código anterior'}</div></div><div class="saved-order-status" role="status" aria-live="polite" style="margin-top:12px;color:var(--muted);font-size:0.9rem;">${code && store ? 'Pulsa para consultar el estado.' : 'Este pedido es anterior al seguimiento seguro. Conserva el código original si lo tienes.'}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn btn-sm btn-primary" ${code && store && id ? `data-code="${code}" data-store="${store}" data-order-id="${id}" onclick="window.StoreApp.consultarEstadoPedido(this)"` : 'disabled'}>Consultar estado</button><button type="button" class="btn btn-sm btn-outline-primary" ${code && store && id ? `data-code="${code}" data-store="${store}" data-order-id="${id}" onclick="window.StoreApp.activarAvisosPedido(this)"` : 'disabled'}>Activar avisos</button></div></article>`;
             });
             html += '</div>';
             modalBody.innerHTML = html;
@@ -956,6 +956,83 @@ window.StoreApp = {
         } finally {
             button.disabled = false;
             button.textContent = previousText;
+        }
+    },
+
+    async activarAvisosPedido(button) {
+        if (!button || button.disabled) return;
+        const orderId = Number(button.dataset.orderId);
+        const code = button.dataset.code || '';
+        const store = button.dataset.store || '';
+        const card = button.closest('.saved-order-card');
+        const status = card?.querySelector('.saved-order-status');
+        const originalText = button.textContent;
+        if (!Number.isSafeInteger(orderId) || orderId <= 0 || !/^[A-F0-9]{16}$/.test(code) || !/^[a-zA-Z0-9_-]{1,80}$/.test(store)) return;
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+            if (status) status.textContent = 'Este navegador no admite notificaciones push.';
+            return;
+        }
+        if (!window.isSecureContext) {
+            if (status) status.textContent = 'Las notificaciones requieren una conexión segura HTTPS.';
+            return;
+        }
+        if (Notification.permission === 'denied') {
+            if (status) status.textContent = 'Las notificaciones están bloqueadas. Actívalas en los permisos del navegador.';
+            return;
+        }
+        button.disabled = true;
+        button.textContent = 'Activando…';
+        try {
+            const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+            if (permission !== 'granted') throw new Error('No se concedió permiso para mostrar notificaciones.');
+
+            let registration = await navigator.serviceWorker.getRegistration('/');
+            if (!registration || new URL(registration.scope).pathname !== '/') {
+                registration = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+            }
+            await registration.update();
+            if (!registration.active) {
+                const worker = registration.installing || registration.waiting;
+                if (!worker) throw new Error('No se pudo iniciar el servicio de notificaciones. Recarga la tienda e inténtalo de nuevo.');
+                await new Promise((resolve, reject) => {
+                    const onChange = () => {
+                        if (worker.state === 'activated') { worker.removeEventListener('statechange', onChange); resolve(); }
+                        else if (worker.state === 'redundant') { worker.removeEventListener('statechange', onChange); reject(new Error('No se pudo activar el servicio de notificaciones.')); }
+                    };
+                    worker.addEventListener('statechange', onChange);
+                    onChange();
+                });
+            }
+
+            let subscription = await registration.pushManager.getSubscription();
+            if (!subscription) {
+                const keyResponse = await fetch('/api/push/public-key', { cache: 'no-store' });
+                const keyData = await keyResponse.json().catch(() => ({}));
+                if (!keyResponse.ok || typeof keyData.publicKey !== 'string' || !keyData.publicKey) {
+                    throw new Error('No se pudo obtener la clave pública de notificaciones.');
+                }
+                const padding = '='.repeat((4 - keyData.publicKey.length % 4) % 4);
+                const raw = atob(keyData.publicKey.replace(/-/g, '+').replace(/_/g, '/') + padding);
+                const applicationServerKey = Uint8Array.from(raw, char => char.charCodeAt(0));
+                subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+            }
+
+            const params = new URLSearchParams({ codigo: code, tienda: store });
+            const response = await fetch(`/api/pedidos/${orderId}/push-subscription?${params.toString()}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                body: JSON.stringify({ subscription: subscription.toJSON() })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.success !== true) throw new Error(result.error || 'No se pudieron guardar los avisos.');
+            if (status) status.textContent = 'Avisos activados. Recibirás una notificación cuando cambie el estado de este pedido.';
+            button.textContent = 'Avisos activados';
+        } catch (error) {
+            if (status) status.textContent = error.message || 'No se pudieron activar los avisos.';
+            button.textContent = originalText;
+            button.disabled = false;
         }
     },
 

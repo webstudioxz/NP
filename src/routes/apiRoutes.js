@@ -1345,6 +1345,66 @@ router.get('/seguimiento-pedido', limitOrderTracking, async (req, res) => {
     }
 });
 
+// Suscripción push del comprador. El código de seguimiento se valida en servidor
+// y nunca se guarda ni se incluye en respuestas o notificaciones.
+router.post('/pedidos/:id/push-subscription', limitOrderTracking, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    const orderId = Number(req.params.id);
+    const codigo = typeof req.query.codigo === 'string' ? req.query.codigo.trim().toUpperCase() : '';
+    const tienda = typeof req.query.tienda === 'string' ? req.query.tienda.trim() : '';
+    const subscription = req.body?.subscription;
+    const endpoint = typeof subscription?.endpoint === 'string' ? subscription.endpoint.trim() : '';
+    const keys = subscription?.keys;
+
+    if (!Number.isSafeInteger(orderId) || orderId <= 0 ||
+        !/^[A-F0-9]{16}$/.test(codigo) || !/^[a-zA-Z0-9_-]{1,80}$/.test(tienda)) {
+        return res.status(400).json({ success: false, error: 'Pedido o datos de seguimiento inválidos.' });
+    }
+    let parsedEndpoint;
+    try { parsedEndpoint = new URL(endpoint); } catch (_) {
+        return res.status(400).json({ success: false, error: 'Suscripción inválida.' });
+    }
+    const validKey = (value, expectedBytes) => {
+        if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) return false;
+        try {
+            const decoded = Buffer.from(value, 'base64url');
+            return decoded.length === expectedBytes && decoded.toString('base64url') === value;
+        } catch (_) { return false; }
+    };
+    const pushHost = parsedEndpoint.hostname.toLowerCase();
+    const trustedPushHost = pushHost === 'fcm.googleapis.com' ||
+        pushHost === 'updates.push.services.mozilla.com' || pushHost.endsWith('.push.services.mozilla.com') ||
+        pushHost === 'web.push.apple.com' || pushHost.endsWith('.push.apple.com') ||
+        pushHost.endsWith('.notify.windows.com');
+    if (parsedEndpoint.protocol !== 'https:' || parsedEndpoint.port && parsedEndpoint.port !== '443' ||
+        parsedEndpoint.username || parsedEndpoint.password || !trustedPushHost ||
+        endpoint.length > 2048 || !keys || !validKey(keys.p256dh, 65) || !validKey(keys.auth, 16)) {
+        return res.status(400).json({ success: false, error: 'Suscripción inválida.' });
+    }
+
+    try {
+        const { data: order, error: orderError } = await supabase.from('orders')
+            .select('id,tienda,codigo_cliente')
+            .eq('id', orderId).eq('tienda', tienda).eq('codigo_cliente', codigo).maybeSingle();
+        if (orderError) throw orderError;
+        if (!order) return res.status(404).json({ success: false, error: 'No encontramos un pedido con esos datos.' });
+
+        const { error: saveError } = await supabase.from('order_push_subscriptions').upsert({
+            store_id: order.tienda,
+            order_id: order.id,
+            endpoint,
+            p256dh: keys.p256dh,
+            auth: keys.auth,
+            user_agent: String(req.get('user-agent') || '').slice(0, 512)
+        }, { onConflict: 'order_id,endpoint' });
+        if (saveError) throw saveError;
+        return res.status(201).json({ success: true, subscribed: true });
+    } catch (error) {
+        console.error('[orders] No se pudo registrar aviso del comprador:', error?.code || 'BUYER_PUSH_SUBSCRIBE_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron activar los avisos. Intenta nuevamente.' });
+    }
+});
+
 router.post('/renovar-plan', requireSupabaseAuth, checkRateLimit, async (req, res) => {
     const storeId = typeof req.body?.tienda_slug === 'string' ? req.body.tienda_slug.trim() : '';
     const months = Number(req.body?.meses);

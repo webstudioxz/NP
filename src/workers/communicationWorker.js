@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { supabase } from '../config/supabase.js';
 import { sendPushToAll } from '../utils/pushNotifications.js';
+import { deliverBuyerOrderStatus } from './orderStatusDelivery.js';
 import { buildSubscriptionReminderNotification } from './subscriptionReminder.js';
 
 const POLL_INTERVAL_MS = 2000;
@@ -67,26 +68,29 @@ async function processNextEvent() {
   if (!event) return false;
 
   const isOrderEvent = event.event_type === 'order.created';
+  const isBuyerOrderStatusEvent = event.event_type === 'order.status_changed';
   const isAgentMessageEvent = event.event_type === 'agent.message.received';
   const isSubscriptionReminder = event.event_type === 'subscription.renewal.reminder';
   const isNotificationTest = isAgentMessageEvent && event.payload?.notification_test === true;
-  if (!isOrderEvent && !isAgentMessageEvent && !isSubscriptionReminder) {
+  if (!isOrderEvent && !isBuyerOrderStatusEvent && !isAgentMessageEvent && !isSubscriptionReminder) {
     await failClaim(event, 'UNSUPPORTED_EVENT_TYPE', false);
     return true;
   }
   if (!STORE_ID_RE.test(String(event.store_id || '')) ||
-      (isOrderEvent && (!Number.isSafeInteger(Number(event.order_id)) || Number(event.order_id) <= 0)) ||
-      ((isAgentMessageEvent || isSubscriptionReminder) && event.order_id !== null)) {
+      ((isOrderEvent || isBuyerOrderStatusEvent) && (!Number.isSafeInteger(Number(event.order_id)) || Number(event.order_id) <= 0)) ||
+      ((isAgentMessageEvent || isSubscriptionReminder) && event.order_id !== null) ||
+      (isBuyerOrderStatusEvent && !['confirmado', 'enviado', 'entregado'].includes(String(event.payload?.status || '')))) {
     await failClaim(event, 'INVALID_EVENT_REFERENCE', false);
     return true;
   }
 
   try {
     let order = null;
-    if (isOrderEvent) {
+    if (isOrderEvent || isBuyerOrderStatusEvent) {
       // Datos mínimos: nunca se leen ni se envían nombre, teléfono o dirección del cliente.
+      const orderFields = isBuyerOrderStatusEvent ? 'id,tienda,store_order_number,estado' : 'id,tienda,total,moneda';
       const { data, error: orderError } = await supabase.from('orders')
-        .select('id,tienda,total,moneda').eq('id', Number(event.order_id)).eq('tienda', event.store_id).maybeSingle();
+        .select(orderFields).eq('id', Number(event.order_id)).eq('tienda', event.store_id).maybeSingle();
       if (orderError) throw orderError;
       order = data;
       if (!order) {
@@ -113,6 +117,27 @@ async function processNextEvent() {
       if (completeError) throw completeError;
       if (completed !== true) console.warn('[communication-worker] recordatorio obsoleto sin completar', { eventId: event.id, storeId: event.store_id });
       else console.info('[communication-worker] recordatorio omitido porque el vencimiento cambió o la fecha ya pasó', { eventId: event.id, storeId: event.store_id });
+      return true;
+    }
+
+    if (isBuyerOrderStatusEvent) {
+      const result = await deliverBuyerOrderStatus(event, order);
+      if (result.status === 'failed') {
+        throw Object.assign(new Error(result.errorCode || 'BUYER_PUSH_DELIVERY_FAILED'), { code: result.errorCode || 'BUYER_PUSH_DELIVERY_FAILED' });
+      }
+      // Otro intento puede seguir procesando la entrega: dejar vencer la reserva del outbox.
+      if (result.status === 'processing') return true;
+      const { data: completed, error: completeError } = await supabase.rpc('complete_communication_outbox_event', {
+        p_event_id: event.id, p_worker_id: WORKER_ID
+      });
+      if (completeError) throw completeError;
+      if (completed !== true) {
+        console.warn('[communication-worker] reserva vencida antes de confirmar aviso al comprador', { eventId: event.id, storeId: event.store_id });
+        return true;
+      }
+      console.info('[communication-worker] aviso de estado al comprador procesado', {
+        eventId: event.id, storeId: event.store_id, status: result.status, targets: result.targetCount || 0
+      });
       return true;
     }
 

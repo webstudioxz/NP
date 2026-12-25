@@ -4,7 +4,7 @@
 // Nunca almacena operaciones POST/PUT/PATCH/DELETE ni datos privados.
 // ============================================================
 
-const CACHE_NAME = 'tienda-fg-v49';
+const CACHE_NAME = 'tienda-fg-v50';
 const STORE_ASSET_CACHE_NAME = 'tienda-fg-store-assets-v1';
 const SHELL_ASSETS = [
     '/css/store.css?v=20261224-plans-layout-root-8',
@@ -13,7 +13,7 @@ const SHELL_ASSETS = [
     '/js/store/api.js?v=20261210-catalog-fresh-1',
     '/js/store/cart.js?v=20261205-2',
     '/js/store/ui.js?v=20261215-store-install-recovery-2',
-    '/js/store/app.js?v=20261215-install-button-1',
+    '/js/store/app.js?v=20261225-buyer-push-1',
     '/js/store/offline-mode.js?v=20261214-offline-1',
     '/js/store/agent-chat.js?v=20261210-storefront-agent-1',
     '/js/sentinela-client.js?v=20261211-request-trace-4',
@@ -231,12 +231,14 @@ self.addEventListener('push', (event) => {
         body: payload.body || 'Tienes una nueva notificación',
         icon: payload.icon || '/img/icon-192.png',
         badge: payload.badge || '/img/icon-72.png',
-        tag: payload.tag || `tienda-fg-${payload.tienda || 'admin'}`,
+        tag: payload.tag || (payload.orderId ? `tienda-fg-order-${payload.orderId}` : `tienda-fg-${payload.tienda || 'admin'}`),
         renotify: true,
         requireInteraction: false,
         data: {
             url: payload.url || '/admin',
             tienda: payload.tienda || null,
+            orderId: Number.isSafeInteger(Number(payload.orderId)) ? Number(payload.orderId) : null,
+            status: typeof payload.status === 'string' ? payload.status.slice(0, 24) : null,
             contacto_nombre: payload.contacto_nombre || null,
             extra: payload.extra || null,
             ts: Date.now()
@@ -273,7 +275,13 @@ self.addEventListener('notificationclick', (event) => {
         for (const client of allClients) {
             const current = new URL(client.url);
             const samePanel = current.origin === target.origin && current.pathname === target.pathname;
+            const sameStore = current.origin === target.origin && current.pathname === '/' && target.pathname === '/' &&
+                current.searchParams.get('tienda') && current.searchParams.get('tienda') === target.searchParams.get('tienda');
             if (samePanel && (current.pathname === '/admin' || current.pathname === '/admin-cliente') && 'focus' in client) {
+                return client.focus();
+            }
+            if (sameStore && 'focus' in client) {
+                try { if ('navigate' in client) await client.navigate(urlToOpen); } catch (_) { /* Mantener la pestaña abierta. */ }
                 return client.focus();
             }
         }
