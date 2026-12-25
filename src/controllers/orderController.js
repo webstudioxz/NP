@@ -372,10 +372,16 @@ export const deleteOrder = async (req, res) => {
 
 export const deleteAllOrders = async (req, res) => {
     try {
-        if (req.query.tienda) {
-            if (!(await requireSalesMode(req.query.tienda, res))) return;
-            await supabase.from('orders').delete().eq('tienda', req.query.tienda);
-        }
-        res.json({ success: true });
-    } catch (error) { res.status(500).json({ error: error.message }); }
+        const tienda = String(req.query?.tienda || '').trim();
+        if (!tienda) return res.status(400).json({ success: false, error: 'Tienda requerida' });
+        if (!(await requireSalesMode(tienda, res))) return;
+        const { data: deletedCount, error } = await supabase.rpc('delete_store_orders_and_reset_counter', {
+            p_store_id: tienda
+        });
+        if (error) throw error;
+        return res.json({ success: true, deleted: Number(deletedCount) || 0, nextOrderNumber: 1 });
+    } catch (error) {
+        console.error('[orders] No se pudieron eliminar todos los pedidos:', error?.code || 'DELETE_ALL_ORDERS_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudieron eliminar los pedidos' });
+    }
 };

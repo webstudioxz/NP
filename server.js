@@ -2238,9 +2238,11 @@ app.delete('/api/mis-pedidos', requireOwnerOrAdmin, async (req, res) => {
         const { data: store, error: storeError } = await getAccessibleStore(req, tiendaId);
         if (storeError) throw storeError;
         if (!store) return res.status(403).json({ error: 'No autorizado' });
-        const { error } = await supabase.from('orders').delete().eq('tienda', tiendaId);
+        const { data: deletedCount, error } = await supabase.rpc('delete_store_orders_and_reset_counter', {
+            p_store_id: tiendaId
+        });
         if (error) throw error;
-        res.json({ success: true });
+        res.json({ success: true, deleted: Number(deletedCount) || 0, nextOrderNumber: 1 });
     } catch (error) {
         res.status(500).json({ error: 'No se pudieron eliminar los pedidos' });
     }

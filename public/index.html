@@ -734,6 +734,9 @@
 
         let planPrecioMensual = 0;
         let planPrecioBaseMensual = 0;
+        // Snapshot compartido para que el resumen y el ticket usen el mismo desglose.
+        let planPrecioServiciosMensual = 0;
+        let paqueteImagenesContratado = null;
         let planModalidadSeleccionada = 'tienda';
         let planComplementosSeleccionados = new Set();
         let planCapacidadesSeleccionadas = {};
@@ -1724,9 +1727,9 @@
             });
             const serviciosContratados = obtenerServiciosActivosPlan(planData).filter(item => item.activo === true && planServiciosSeleccionados.has(item.id));
             const precioCapacidadesMensual = capacidadesContratadas.reduce((sum, item) => sum + Number(item.precio || 0), 0);
-            const precioServiciosMensual = serviciosContratados.reduce((sum, item) => sum + Number(item.precio || 0), 0);
-            const paqueteImagenesContratado = capacidadesContratadas.find(item => item.id === 'imagenes_catalogo');
-            planPrecioMensual = planPrecioBaseMensual + precioCapacidadesMensual + precioServiciosMensual;
+            planPrecioServiciosMensual = serviciosContratados.reduce((sum, item) => sum + Number(item.precio || 0), 0);
+            paqueteImagenesContratado = capacidadesContratadas.find(item => item.id === 'imagenes_catalogo') || null;
+            planPrecioMensual = planPrecioBaseMensual + precioCapacidadesMensual + planPrecioServiciosMensual;
             planTexto = (planData.id === 'prueba' ? 'Gratis' : 'Pago') +
                 ' · ' + (planModalidadSeleccionada === 'reserva' ? 'Reservas' : 'Ventas') +
                 (planPrecioMensual > 0 ? ' (' + formatearPrecioPlan(planPrecioMensual) + ' / mes)' : '');
@@ -1796,7 +1799,7 @@
                     <div class="spm-price-breakdown">
                         <div><span>Precio base mensual</span><strong>${formatearPrecioPlan(planPrecioBaseMensual)}</strong></div>
                         ${paqueteImagenesContratado ? `<div><span>${Number(paqueteImagenesContratado.cantidad)} imágenes/productos · mensual</span><strong>${formatearPrecioPlan(paqueteImagenesContratado.precio)}</strong></div>` : ''}
-                        ${precioServiciosMensual > 0 ? `<div><span>Servicios opcionales · mensual</span><strong>${formatearPrecioPlan(precioServiciosMensual)}</strong></div>` : ''}
+                        ${planPrecioServiciosMensual > 0 ? `<div><span>Servicios opcionales · mensual</span><strong>${formatearPrecioPlan(planPrecioServiciosMensual)}</strong></div>` : ''}
                         <div><span>Subtotal mensual</span><strong>${formatearPrecioPlan(planPrecioMensual)}</strong></div>
                         <div><span>Duración</span><strong>${planMesesSeleccionados} ${planMesesSeleccionados === 1 ? 'mes' : 'meses'}</strong></div>
                         <div class="spm-price-total"><span>TOTAL DEL PERÍODO</span><strong id="pagoTotal">${formatearPrecioPlan(planPrecioMensual * planMesesSeleccionados)}</strong></div>
@@ -1937,7 +1940,7 @@
                         <span class="spm-section-kicker"><i class="fas fa-receipt"></i> DESGLOSE DEL IMPORTE</span>
                         <div><span>Precio base mensual</span><strong>${escapePlanText(formatearPrecioPlan(planPrecioBaseMensual))}</strong></div>
                         ${paqueteImagenesContratado ? `<div><span>Paquete de ${Number(paqueteImagenesContratado.cantidad)} imágenes/productos · mensual</span><strong>${escapePlanText(formatearPrecioPlan(paqueteImagenesContratado.precio))}</strong></div>` : ''}
-                        ${precioServiciosMensual > 0 ? `<div><span>Servicios opcionales · mensual</span><strong>${escapePlanText(formatearPrecioPlan(precioServiciosMensual))}</strong></div>` : ''}
+                        ${planPrecioServiciosMensual > 0 ? `<div><span>Servicios opcionales · mensual</span><strong>${escapePlanText(formatearPrecioPlan(planPrecioServiciosMensual))}</strong></div>` : ''}
                         <div><span>Subtotal mensual</span><strong>${escapePlanText(formatearPrecioPlan(planPrecioMensual))}</strong></div>
                         <div><span>Duración</span><strong>${escapePlanText(durationName)}</strong></div>
                         <div class="spm-ticket-pricing-total"><span>Total del período</span><strong>${escapePlanText(formatearPrecioPlan(totalPago))} CUP</strong></div>

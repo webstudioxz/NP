@@ -2982,7 +2982,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             return `
             <div class="order-card">
                 <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
-                    <div><h5 class="fw-bold m-0">Pedido #${id} ${contactoBadge}</h5><small class="text-muted">${new Date(o.created_at).toLocaleString('es-ES')}</small></div>
+                    <div><h5 class="fw-bold m-0">Pedido #${Number.isSafeInteger(Number(o.store_order_number)) && Number(o.store_order_number) > 0 ? Number(o.store_order_number) : id} ${contactoBadge}</h5><small class="text-muted">${new Date(o.created_at).toLocaleString('es-ES')}</small></div>
                     <div class="d-flex gap-2 align-items-center flex-wrap"><span class="badge bg-${bc} text-dark text-uppercase">${estado}</span><select class="form-select form-select-sm" style="width:auto;min-width:135px;" aria-label="Cambiar estado del pedido ${id}" onchange="actualizarEstadoPedido(${id}, this.value, this)">
                         <option value="pendiente" ${o.estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
                         <option value="confirmado" ${o.estado === 'confirmado' ? 'selected' : ''}>Confirmado</option>

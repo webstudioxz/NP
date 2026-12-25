@@ -11,6 +11,11 @@ const outboxMigration = readFileSync(
   'utf8'
 );
 const worker = readFileSync(new URL('../src/workers/communicationWorker.js', import.meta.url), 'utf8');
+const orderNumberMigration = readFileSync(
+  new URL('../supabase/migrations/20261225051536_add_store_order_numbers_and_reset.sql', import.meta.url),
+  'utf8'
+);
+const ownerOrderPanelSource = readFileSync(new URL('../public/admin-cliente.html', import.meta.url), 'utf8');
 
 function extractBetween(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -61,6 +66,26 @@ test('la creación usa código único y comprueba que un reintento corresponda a
   assert.match(createOrder, /existingOrder\.tienda === tienda/);
   assert.match(createOrder, /JSON\.stringify\(existingOrder\.items\) === JSON\.stringify\(items\)/);
   assert.match(createOrder, /order_idempotency_conflict/);
+});
+
+test('cada tienda recibe numeración visible propia y el contador se asigna de forma concurrente segura', () => {
+  assert.match(orderNumberMigration, /ALTER TABLE public\.order_counters ENABLE ROW LEVEL SECURITY/i);
+  assert.match(orderNumberMigration, /PARTITION BY tienda/i);
+  assert.match(orderNumberMigration, /PARTITION BY tienda/i);
+  assert.match(orderNumberMigration, /FOR EACH ROW/i);
+  assert.match(orderNumberMigration, /ON CONFLICT \(tienda\) DO UPDATE/i);
+  assert.match(orderNumberMigration, /RETURNING counter INTO NEW\.store_order_number/i);
+  assert.match(ownerOrderPanelSource, /o\.store_order_number/);
+});
+
+test('borrar todos los pedidos valida acceso y reinicia el contador en una operación transaccional', () => {
+  const deleteAll = ownerOrders.slice(ownerOrders.indexOf("app.delete('/api/mis-pedidos',"));
+  assert.match(deleteAll, /getAccessibleStore\(req, tiendaId\)/);
+  assert.match(deleteAll, /supabase\.rpc\('delete_store_orders_and_reset_counter'/);
+  assert.match(deleteAll, /p_store_id: tiendaId/);
+  assert.match(orderNumberMigration, /DELETE FROM public\.orders WHERE tienda = p_store_id/i);
+  assert.match(orderNumberMigration, /SET counter = 0/i);
+  assert.match(orderNumberMigration, /GRANT EXECUTE ON FUNCTION public\.delete_store_orders_and_reset_counter\(text\) TO service_role/i);
 });
 
 test('la migración encola automáticamente un evento al insertar un pedido', () => {
