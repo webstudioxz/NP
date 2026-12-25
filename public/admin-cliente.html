@@ -2521,13 +2521,20 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         courierUiBound = true;
         document.getElementById('courierCreateForm')?.addEventListener('submit', async event => {
             event.preventDefault();
-            const name = document.getElementById('courierNewName').value.trim();
-            const phone = document.getElementById('courierNewPhone').value.trim();
-            const button = event.currentTarget.querySelector('button[type="submit"]');
+            const form = event.currentTarget;
+            const nameInput = document.getElementById('courierNewName');
+            const phoneInput = document.getElementById('courierNewPhone');
+            const button = form.querySelector('button[type="submit"]');
+            if (!nameInput || !phoneInput || !button) {
+                alert('No se encontró el formulario completo para registrar al repartidor.');
+                return;
+            }
+            const name = nameInput.value.trim();
+            const phone = phoneInput.value.trim();
             button.disabled = true;
             try {
                 await courierRequest(courierApiBase(), { method: 'POST', body: JSON.stringify({ display_name: name, phone }) });
-                event.currentTarget.reset();
+                form.reset();
                 await cargarRepartidores();
                 window.AdminUI.showToast('Repartidor registrado correctamente.');
             } catch (error) {
