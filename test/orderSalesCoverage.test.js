@@ -152,6 +152,14 @@ test('el seguimiento público exige código criptográfico y tienda, limita cons
   assert.match(tracking, /select\('id,store_order_number,estado,created_at,updated_at'\)/);
   assert.doesNotMatch(tracking, /select\([^)]*(nombre|telefono|direccion|carnet)/i);
   assert.match(tracking, /Cache-Control', 'no-store/);
+  assert.match(tracking, /from\('courier_deliveries'\)[\s\S]*?\.eq\('store_id', tienda\)[\s\S]*?\.eq\('order_id', data\.id\)[\s\S]*?\.eq\('status', 'in_transit'\)/);
+  assert.match(tracking, /from\('courier_location_points'\)[\s\S]*?\.eq\('delivery_id', delivery\.id\)[\s\S]*?\.order\('recorded_at', \{ ascending: false \}\)/);
+  assert.match(tracking, /\.limit\(120\)/);
+  assert.match(tracking, /recorrido = .*\.reverse\(\)/);
+  assert.match(tracking, /recorrido\n/);
+  assert.match(tracking, /latitud: Number\(point\.latitude\)/);
+  assert.match(tracking, /ubicacion/);
+  assert.doesNotMatch(tracking, /courier_id|display_name|phone/);
 });
 
 test('el comprador conserva el código completo de 64 bits y puede consultar el estado desde Mis pedidos', () => {

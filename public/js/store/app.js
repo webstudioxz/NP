@@ -950,7 +950,71 @@ window.StoreApp = {
             const states = { pendiente: 'Pendiente', confirmado: 'Confirmado', enviado: 'Enviado', entregado: 'Entregado' };
             const label = states[order.estado] || 'En proceso';
             const updated = order.actualizado ? new Date(order.actualizado).toLocaleString('es-ES', { hour12: true }) : 'No disponible';
-            if (status) status.textContent = `Estado: ${label} · Última actualización: ${updated}`;
+            if (status) {
+                status.replaceChildren(document.createTextNode(`Estado: ${label} · Última actualización: ${updated}`));
+                if (order.ubicacion && Number.isFinite(order.ubicacion.latitud) && Number.isFinite(order.ubicacion.longitud)) {
+                    const mapLink = document.createElement('a');
+                    mapLink.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(order.ubicacion.latitud)}&mlon=${encodeURIComponent(order.ubicacion.longitud)}#map=17/${encodeURIComponent(order.ubicacion.latitud)}/${encodeURIComponent(order.ubicacion.longitud)}`;
+                    mapLink.target = '_blank';
+                    mapLink.rel = 'noopener noreferrer';
+                    mapLink.textContent = ' · Ver ubicación del repartidor';
+                    mapLink.style.display = 'inline-block';
+                    mapLink.style.marginTop = '6px';
+                    status.append(document.createElement('br'), mapLink);
+                    status.append(document.createTextNode(` · Posición recibida: ${new Date(order.ubicacion.registrada).toLocaleTimeString('es-ES', { hour12: true })}`));
+                }
+                if (Array.isArray(order.recorrido) && order.recorrido.length > 1) {
+                    const validPoints = order.recorrido.filter(point =>
+                        Number.isFinite(point?.latitud) && Number.isFinite(point?.longitud) &&
+                        point.latitud >= -90 && point.latitud <= 90 && point.longitud >= -180 && point.longitud <= 180
+                    ).slice(-120);
+                    if (validPoints.length > 1) {
+                        const minLat = Math.min(...validPoints.map(point => point.latitud));
+                        const maxLat = Math.max(...validPoints.map(point => point.latitud));
+                        const minLon = Math.min(...validPoints.map(point => point.longitud));
+                        const maxLon = Math.max(...validPoints.map(point => point.longitud));
+                        const latSpan = maxLat - minLat || 0.0001;
+                        const lonSpan = maxLon - minLon || 0.0001;
+                        const width = 320, height = 150, padding = 14;
+                        const coords = validPoints.map(point => ({
+                            x: padding + ((point.longitud - minLon) / lonSpan) * (width - padding * 2),
+                            y: height - padding - ((point.latitud - minLat) / latSpan) * (height - padding * 2)
+                        }));
+                        const routeBox = document.createElement('div');
+                        routeBox.style.cssText = 'margin-top:12px;padding:10px;border:1px solid var(--line-soft);border-radius:10px;background:#fff;';
+                        const routeTitle = document.createElement('div');
+                        routeTitle.textContent = `Recorrido GPS · ${validPoints.length} posiciones recibidas`;
+                        routeTitle.style.cssText = 'font-weight:700;margin-bottom:8px;color:var(--ink);';
+                        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+                        svg.setAttribute('role', 'img');
+                        svg.setAttribute('aria-label', 'Trazo del recorrido GPS registrado durante la entrega');
+                        svg.setAttribute('width', '100%');
+                        svg.setAttribute('height', String(height));
+                        const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                        line.setAttribute('points', coords.map(point => `${point.x},${point.y}`).join(' '));
+                        line.setAttribute('fill', 'none');
+                        line.setAttribute('stroke', '#0284C7');
+                        line.setAttribute('stroke-width', '4');
+                        line.setAttribute('stroke-linecap', 'round');
+                        line.setAttribute('stroke-linejoin', 'round');
+                        svg.appendChild(line);
+                        for (const [index, point] of [coords[0], coords[coords.length - 1]].entries()) {
+                            const marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                            marker.setAttribute('cx', String(point.x));
+                            marker.setAttribute('cy', String(point.y));
+                            marker.setAttribute('r', '6');
+                            marker.setAttribute('fill', index === 0 ? '#16A34A' : '#0284C7');
+                            svg.appendChild(marker);
+                        }
+                        const routeLegend = document.createElement('div');
+                        routeLegend.textContent = 'Inicio (verde) · Última posición (azul). Trazo basado en las coordenadas recibidas; no representa calles.';
+                        routeLegend.style.cssText = 'font-size:.78rem;color:var(--muted);margin-top:4px;';
+                        routeBox.append(routeTitle, svg, routeLegend);
+                        status.append(document.createElement('br'), routeBox);
+                    }
+                }
+            }
         } catch (error) {
             if (status) status.textContent = error.message || 'No se pudo consultar el pedido.';
         } finally {

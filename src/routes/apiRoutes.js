@@ -1328,6 +1328,42 @@ router.get('/seguimiento-pedido', limitOrderTracking, async (req, res) => {
             .eq('tienda', tienda).eq('codigo_cliente', codigo).maybeSingle();
         if (error) throw error;
         if (!data) return res.status(404).json({ success: false, error: 'No encontramos un pedido con esos datos.' });
+
+        // Expose only the latest point of this exact order while its courier is in transit.
+        // The tracking code + store have already been verified above; no courier identity
+        // or delivery/session identifiers are returned to the public client.
+        let ubicacion = null;
+        let recorrido = [];
+        const { data: delivery, error: deliveryError } = await supabase.from('courier_deliveries')
+            .select('id,status')
+            .eq('store_id', tienda)
+            .eq('order_id', data.id)
+            .eq('status', 'in_transit')
+            .maybeSingle();
+        if (deliveryError) throw deliveryError;
+        if (delivery) {
+            // Bound the public payload and return the newest 120 points in chronological order.
+            // The tracking code has already authorized this exact order; never expose courier identifiers.
+            const { data: routeRows, error: pointError } = await supabase.from('courier_location_points')
+                .select('latitude,longitude,accuracy_m,recorded_at')
+                .eq('store_id', tienda)
+                .eq('delivery_id', delivery.id)
+                .order('recorded_at', { ascending: false })
+                .order('id', { ascending: false })
+                .limit(120);
+            if (pointError) throw pointError;
+            recorrido = (Array.isArray(routeRows) ? routeRows : []).reverse()
+                .filter(point => Number.isFinite(Number(point.latitude)) && Number.isFinite(Number(point.longitude)))
+                .map(point => ({
+                    latitud: Number(point.latitude),
+                    longitud: Number(point.longitude),
+                    precision: Number(point.accuracy_m),
+                    registrada: point.recorded_at
+                }));
+            const latest = recorrido[recorrido.length - 1];
+            if (latest) ubicacion = latest;
+        }
+
         res.setHeader('Cache-Control', 'no-store, max-age=0');
         return res.json({
             success: true,
@@ -1336,7 +1372,9 @@ router.get('/seguimiento-pedido', limitOrderTracking, async (req, res) => {
                     ? Number(data.store_order_number) : Number(data.id),
                 estado: data.estado || 'pendiente',
                 creado: data.created_at,
-                actualizado: data.updated_at
+                actualizado: data.updated_at,
+                ubicacion,
+                recorrido
             }
         });
     } catch (error) {
