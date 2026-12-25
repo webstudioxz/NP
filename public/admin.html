@@ -1219,7 +1219,26 @@
           #planModal .plan-editor-footer>div{display:grid!important;grid-template-columns:1fr 1fr}
           #planModal .plan-editor-footer>div .btn-primary{grid-column:1/-1}
         }
-    </style>
+        /* Servicios comerciales: tarjetas compactas, parámetros explícitos y controles responsive. */
+        #planModal .plan-service-editor-card{padding:18px;border:1px solid #dbe5ef;border-left:4px solid #7c9bb8;border-radius:15px;background:#fff;box-shadow:0 5px 18px rgba(15,35,60,.045)}
+        #planModal .plan-service-editor-pos{border-left-color:#087fba}
+        #planModal .plan-service-editor-promotion{border-left-color:#0c9b78}
+        #planModal .plan-service-editor-heading{align-items:center;margin-bottom:17px}
+        #planModal .plan-service-editor-title{display:flex;align-items:center;gap:12px;min-width:0}
+        #planModal .plan-service-editor-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#eaf4fb;color:#0875ad;font-size:1rem}
+        #planModal .plan-service-editor-promotion .plan-service-editor-icon{background:#e8f7f2;color:#078565}
+        #planModal .plan-service-editor-title strong,#planModal .plan-service-editor-title small{display:block}
+        #planModal .plan-service-editor-title strong{color:#17324e;font-size:.86rem;line-height:1.3}
+        #planModal .plan-service-editor-title small{margin-top:3px;color:#71849a;font-size:.67rem}
+        #planModal .plan-service-editor-fields>div{min-width:0}
+        #planModal .plan-service-editor-availability{display:flex;align-items:flex-start;gap:11px;width:100%;padding:13px 14px;border:1px solid #dce8f2;border-radius:11px;background:#f6f9fc;cursor:pointer}
+        #planModal .plan-service-editor-availability .form-check-input{flex:0 0 auto;margin:3px 0 0}
+        #planModal .plan-service-editor-availability strong,#planModal .plan-service-editor-availability small{display:block}
+        #planModal .plan-service-editor-availability strong{color:#1c3854;font-size:.75rem}
+        #planModal .plan-service-editor-availability small{margin-top:3px;color:#71849a;font-size:.65rem;line-height:1.45}
+        #planModal .plan-service-editor-card textarea{min-height:76px;resize:vertical}
+        @media(max-width:767px){#planModal .plan-service-editor-card{padding:13px}#planModal .plan-service-editor-heading{align-items:flex-start}#planModal .plan-service-editor-title{gap:9px}#planModal .plan-service-editor-icon{width:36px;height:36px;flex-basis:36px}#planModal .plan-service-editor-fields{--bs-gutter-x:.7rem;--bs-gutter-y:.75rem}}
+        </style>
 <style id="business-form-visual-system">
 :root{--business-navy:#0C2D48;--business-blue:#0284C7;--business-bg:#F4F9FD;--business-border:#DCEBF7;--business-ink:#16324F}
 #crearTiendaModal .modal-dialog,#editarTiendaModal .modal-dialog{max-width:min(1120px,96vw)}
@@ -2999,7 +3018,7 @@ body {
                     </section>
                     <section class="plan-editor-section" id="plan-editor-services">
                         <div class="plan-editor-section-heading"><span>04</span><div><h6>Servicios opcionales</h6><p>Servicios contratables por separado, sin obligar a adquirir otros módulos.</p></div></div>
-                        <div class="plan-editor-subheading plan-services-toolbar"><div><strong>Servicios contratables</strong><small>Cada servicio mantiene su precio y disponibilidad independientes.</small></div><div class="plan-services-actions"><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarServicioPredefinidoPlan('promocion_ofc')"><i class="fas fa-bullhorn me-1"></i> Agregar Promoción</button><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarServicioPredefinidoPlan('pos')"><i class="fas fa-cash-register me-1"></i> Agregar POS</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="agregarServicioPlan()"><i class="fas fa-plus me-1"></i> Otro servicio</button></div></div>
+                        <div class="plan-editor-subheading plan-services-toolbar"><div><strong>Servicios contratables</strong><small>Cada servicio mantiene su precio y disponibilidad independientes.</small></div><div class="plan-services-actions"><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarServicioPredefinidoPlan('promocion_ofc')"><i class="fas fa-bullhorn me-1"></i> Agregar Promoción</button><button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarServicioPredefinidoPlan('pos')"><i class="fas fa-cash-register me-1"></i> Agregar POS / IPV</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="agregarServicioPlan()"><i class="fas fa-plus me-1"></i> Otro servicio</button></div></div>
                         <div id="planServiciosEditor" class="plan-editor-items" aria-live="polite"></div>
                         <small class="form-text">POS y Agente WhatsApp se pueden contratar por separado. Modo Gestor no se ofrece como función activa hasta completar su control de acceso.</small>
                     </section>
@@ -6731,26 +6750,28 @@ function renderizarServiciosPlan(items = []) {
     }
     items.forEach((item, index) => {
         const card = document.createElement('section');
-        card.className = 'plan-editor-item';
         card.dataset.serviceIndex = String(index);
         card.dataset.id = String(item?.id || '');
         const modalities = Array.isArray(item?.modalidades) ? item.modalidades : ['tienda', 'reserva'];
+        const serviceFeatureKey = item?.feature_key || (['pos', 'ipv', 'punto_de_venta'].includes(item?.id) ? 'pos' : ['promocion_ofc', 'ofc_promotion'].includes(item?.id) ? 'ofc_promotion' : null);
+        const serviceKind = serviceFeatureKey === 'pos' ? 'pos' : serviceFeatureKey === 'ofc_promotion' ? 'promotion' : 'custom';
+        card.className = 'plan-editor-item plan-service-editor-card plan-service-editor-' + serviceKind;
         const operationalState = item?.estado_operativo || (
             ['pos', 'ofc_promotion'].includes(item?.feature_key) ||
-            ['pos', 'punto_de_venta', 'promocion_ofc', 'ofc_promotion'].includes(item?.id)
+            ['pos', 'ipv', 'punto_de_venta', 'promocion_ofc', 'ofc_promotion'].includes(item?.id)
                 ? 'operativo'
                 : (item?.feature_key || ['whatsapp_agent', 'agente_whatsapp', 'modo_gestor'].includes(item?.id) ? 'no_implementado' : 'operativo')
         );
         card.innerHTML = `
-            <div class="plan-editor-item-head"><strong>Servicio ${index + 1}</strong><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarServicioPlan(this)" aria-label="Eliminar servicio"><i class="fas fa-trash"></i></button></div>
-            <div class="row g-2">
+            <div class="plan-editor-item-head plan-service-editor-heading"><div class="plan-service-editor-title"><span class="plan-service-editor-icon"><i class="fas ${serviceKind === 'pos' ? 'fa-cash-register' : serviceKind === 'promotion' ? 'fa-bullhorn' : 'fa-puzzle-piece'}"></i></span><div><strong>${escapeHtml(item?.nombre || 'Servicio ' + (index + 1))}</strong><small>${serviceKind === 'pos' ? 'Módulo de ventas presenciales' : serviceKind === 'promotion' ? 'Visibilidad comercial en OFC' : 'Servicio opcional'}</small></div></div><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarServicioPlan(this)" aria-label="Eliminar servicio"><i class="fas fa-trash"></i></button></div>
+            <div class="plan-service-editor-fields row g-3">
                 <div class="col-md-7"><label>Nombre</label><input class="form-control" data-service-field="nombre" maxlength="80" value="${escapeHtml(item?.nombre || '')}" placeholder="Ej.: Agente WhatsApp"></div>
                 <div class="col-md-5"><label>Precio mensual (CUP)</label><input class="form-control" data-service-field="precio" type="number" min="0" max="100000000" step="0.01" value="${item?.precio_configurado === false ? '' : (Number.isFinite(Number(item?.precio)) ? Number(item.precio) : 0)}"></div>
                 <div class="col-12"><label>Descripción</label><textarea class="form-control" data-service-field="descripcion" maxlength="500" rows="2" placeholder="Qué incluye este servicio">${escapeHtml(item?.descripcion || '')}</textarea></div>
-                <div class="col-md-6"><label>Permiso técnico que habilita</label><select class="form-select" data-service-field="feature_key"><option value="" ${!item?.feature_key ? 'selected' : ''}>Servicio comercial sin permiso técnico</option><option value="pos" ${item?.feature_key === 'pos' ? 'selected' : ''}>Punto de venta (POS)</option><option value="whatsapp_agent" ${item?.feature_key === 'whatsapp_agent' ? 'selected' : ''}>Agente WhatsApp</option><option value="ofc_promotion" ${item?.feature_key === 'ofc_promotion' ? 'selected' : ''}>Promoción automática en OFC</option></select></div>
+                <div class="col-md-6"><label>Permiso técnico que habilita</label><select class="form-select" data-service-field="feature_key"><option value="" ${!serviceFeatureKey ? 'selected' : ''}>Servicio comercial sin permiso técnico</option><option value="pos" ${serviceFeatureKey === 'pos' ? 'selected' : ''}>Punto de venta (POS/IPV)</option><option value="whatsapp_agent" ${item?.feature_key === 'whatsapp_agent' ? 'selected' : ''}>Agente WhatsApp</option><option value="ofc_promotion" ${serviceFeatureKey === 'ofc_promotion' ? 'selected' : ''}>Promoción automática en OFC</option></select></div>
                 <div class="col-md-6"><label>Modalidades disponibles</label><div class="d-flex flex-wrap gap-3 pt-2"><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="tienda" ${modalities.includes('tienda') ? 'checked' : ''}> <span class="form-check-label small">Ventas</span></label><label class="form-check"><input class="form-check-input" type="checkbox" data-service-modality value="reserva" ${modalities.includes('reserva') ? 'checked' : ''}> <span class="form-check-label small">Reservas</span></label></div></div>
                 <div class="col-md-6"><label>Estado operativo</label><select class="form-select" data-service-field="estado_operativo"><option value="operativo" ${operationalState === 'operativo' ? 'selected' : ''}>Operativo</option><option value="mantenimiento" ${operationalState === 'mantenimiento' ? 'selected' : ''}>En mantenimiento</option><option value="no_implementado" ${operationalState === 'no_implementado' ? 'selected' : ''}>No implementado</option></select></div>
-                <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-service-field="activo" ${item?.activo !== false ? 'checked' : ''}><label class="form-check-label small">Disponible comercialmente para contratar</label></div></div>
+                <div class="col-12"><label class="plan-service-editor-availability"><input class="form-check-input" type="checkbox" data-service-field="activo" ${item?.activo !== false ? 'checked' : ''}><span><strong>Disponible comercialmente</strong><small>Al activarlo y publicar el plan, el cliente podrá contratar este servicio.</small></span></label></div>
             </div>`;
         container.appendChild(card);
     });
@@ -6772,7 +6793,7 @@ function agregarServicioPredefinidoPlan(serviceId) {
     const service = catalog[serviceId];
     if (!service) return;
     const items = leerServiciosPlan();
-    if (items.some(item => item.id === service.id)) {
+    if (items.some(item => item.id === service.id || (serviceId === 'pos' && ['ipv', 'punto_de_venta'].includes(item.id)))) {
         showToast(`${service.nombre} ya está agregado a esta modalidad.`, 'info');
         return;
     }
@@ -6826,6 +6847,7 @@ function cargarCatalogoBaseNP() {
     const serviciosActuales = leerServiciosPlan();
     const idsCapacidad = new Set(capacidadesActuales.map(item => item.id));
     const idsServicio = new Set(serviciosActuales.map(item => item.id));
+    if (serviciosActuales.some(item => ['pos', 'ipv', 'punto_de_venta'].includes(item.id) || item.feature_key === 'pos')) idsServicio.add('pos');
     const nuevasCapacidades = capacidadesBase.filter(item => !idsCapacidad.has(item.id)).map(item => {
         const isImagePackages = item.id === 'imagenes_catalogo';
         return {

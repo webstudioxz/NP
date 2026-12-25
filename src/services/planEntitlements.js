@@ -66,7 +66,7 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
       : {};
 
   const addonFeatureIds = {
-    pos: ['pos', 'punto_de_venta'],
+    pos: ['pos', 'ipv', 'punto_de_venta'],
     whatsapp_agent: ['whatsapp_agent', 'agente_whatsapp'],
     ofc_promotion: ['promocion_ofc', 'ofc_promotion']
   };
@@ -74,7 +74,7 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
   const features = Object.fromEntries(FEATURE_KEYS.map(key => [
     key,
     featureEntitlementsActive && (configured[key] === true || modules.some(item =>
-      item?.feature_key === key || (item?.feature_key === undefined && addonFeatureIds[key].includes(item?.id))
+      item?.feature_key === key || (!item?.feature_key && addonFeatureIds[key].includes(item?.id))
     ))
   ]));
 

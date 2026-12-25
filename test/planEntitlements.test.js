@@ -84,6 +84,22 @@ test('un complemento contratado puede habilitar la función correspondiente', as
     assert.equal(result.features.whatsapp_agent, false);
 });
 
+test('el permiso POS reconoce contratos IPV antiguos sin feature_key', async () => {
+    const store = {
+        ...activeStore,
+        suscripcion_snapshot: {
+            sistema_comercial: 'modular',
+            total_mensual: 2500,
+            modulos: [{ id: 'ipv', feature_key: null, precio_mensual: 0 }]
+        }
+    };
+    const result = await getStorePlanEntitlements(createSupabaseMock(store, {
+        ...premiumPlan,
+        features: { pos: false, whatsapp_agent: false, ofc_promotion: false }
+    }), 'demo-store');
+    assert.equal(result.features.pos, true);
+});
+
 test('la promoción OFC solo se habilita cuando el servicio fue contratado y aprobado', async () => {
     const store = {
         ...activeStore,

@@ -549,6 +549,20 @@ test('suma la capacidad adicional de productos al límite base contratado', () =
   assert.equal(getContractedProductLimit(10, [{ id: 'productos_publicados', cantidad: 0 }]), null);
 });
 
+test('el alias IPV sin feature_key se resuelve al permiso técnico POS', () => {
+  const plan = {
+    id: 'basico', requiere_pago: false,
+    condiciones_comerciales: {
+      servicios: [{ id: 'ipv', nombre: 'Punto de venta IPV', descripcion: 'Caja e inventario', precio: 250, activo: true, feature_key: null, modalidades: ['tienda'] }]
+    }
+  };
+  const publicCatalog = getPublicPlanCommercialConditions(plan.condiciones_comerciales);
+  assert.equal(publicCatalog.servicios[0].feature_key, 'pos');
+  const checkout = calculateModularPlanCheckout(plan, 'tienda', { capacidades: {}, servicios: ['ipv'] }, 1);
+  assert.equal(checkout.error, undefined);
+  assert.equal(checkout.servicios[0].feature_key, 'pos');
+});
+
 test('el ticket aplica productos adicionales sin duplicarlos al validar la tienda', () => {
   const payment = {
     estado: 'pendiente', store_id: null, plan: 'basico', total: 3000, meses: 3,

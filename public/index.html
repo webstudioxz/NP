@@ -1252,7 +1252,9 @@
                     modalidades: ['tienda']
                 }
             ];
-            const configuredIds = new Set(configured.map(item => item.id));
+            const configuredIds = new Set(configured.map(item =>
+                item?.feature_key === 'pos' || ['pos', 'ipv', 'punto_de_venta'].includes(item?.id) ? 'pos' : item.id
+            ));
             const placeholders = expected.filter(item =>
                 item.modalidades.includes(planModalidadSeleccionada) && !configuredIds.has(item.id)
             ).map(item => ({ ...item, activo: false, precio: null, pendiente_configuracion: true }));
@@ -1495,12 +1497,12 @@
             servicesContainer?.replaceChildren();
             services.forEach(service => {
                 const row = document.createElement('div');
-                row.className = 'plan-addon-option plan-service-option plan-service-' + (service.id === 'promocion_ofc' ? 'promotion' : service.id === 'pos' ? 'pos' : 'custom');
+                row.className = 'plan-addon-option plan-service-option plan-service-' + (service.id === 'promocion_ofc' ? 'promotion' : (service.id === 'pos' || service.id === 'ipv' || service.feature_key === 'pos') ? 'pos' : 'custom');
                 const visualIcon = document.createElement('span');
                 visualIcon.className = 'plan-service-icon';
                 visualIcon.setAttribute('aria-hidden', 'true');
                 const icon = document.createElement('i');
-                icon.className = service.id === 'promocion_ofc' ? 'fas fa-bullhorn' : service.id === 'pos' ? 'fas fa-cash-register' : 'fas fa-puzzle-piece';
+                icon.className = service.id === 'promocion_ofc' ? 'fas fa-bullhorn' : (service.id === 'pos' || service.id === 'ipv' || service.feature_key === 'pos') ? 'fas fa-cash-register' : 'fas fa-puzzle-piece';
                 visualIcon.appendChild(icon);
                 const checkbox = document.createElement('input');
                 checkbox.type = 'checkbox';

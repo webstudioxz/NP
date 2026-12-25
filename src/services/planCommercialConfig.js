@@ -6,14 +6,14 @@ function isServiceOperational(service) {
   // Compatibilidad con servicios POS y Promoción guardados antes de incorporar
   // estado_operativo: ambos módulos ya están implementados y pueden contratarse.
   if (['pos', 'ofc_promotion'].includes(service?.feature_key) ||
-      ['pos', 'punto_de_venta', 'promocion_ofc', 'ofc_promotion'].includes(service?.id)) return true;
+      ['pos', 'ipv', 'punto_de_venta', 'promocion_ofc', 'ofc_promotion'].includes(service?.id)) return true;
   // Los módulos aún no implementados siguen cerrados por defecto.
   return !service?.feature_key && !['whatsapp_agent', 'agente_whatsapp', 'modo_gestor'].includes(service?.id);
 }
 
 function resolveAddonFeatureKey(item) {
-  if (item?.feature_key !== undefined) return item.feature_key || null;
-  if (['pos', 'punto_de_venta'].includes(item?.id)) return 'pos';
+  if (typeof item?.feature_key === 'string' && item.feature_key) return item.feature_key;
+  if (['pos', 'ipv', 'punto_de_venta'].includes(item?.id)) return 'pos';
   if (['whatsapp_agent', 'agente_whatsapp'].includes(item?.id)) return 'whatsapp_agent';
   if (['promocion_ofc', 'ofc_promotion'].includes(item?.id)) return 'ofc_promotion';
   return null;
@@ -178,7 +178,7 @@ export function getPublicPlanCommercialConditions(conditions) {
       (item.modalidades === undefined || (Array.isArray(item.modalidades) && item.modalidades.length > 0 && item.modalidades.every(value => STORE_MODALITIES.includes(value))))
     ).map(item => ({
       id: item.id, nombre: item.nombre, descripcion: item.descripcion,
-      precio: item.precio, activo: true, estado_operativo: item.estado_operativo || 'operativo', feature_key: item.feature_key || null,
+      precio: item.precio, activo: true, estado_operativo: item.estado_operativo || 'operativo', feature_key: resolveAddonFeatureKey(item),
       ...(Array.isArray(item.modalidades) ? { modalidades: [...item.modalidades] } : {})
     }))
   };
@@ -453,7 +453,7 @@ export function calculateModularPlanCheckout(plan, modality, selection, months) 
       descripcion: item.descripcion,
       precio_mensual: item.precio,
       estado_operativo: item.estado_operativo || 'operativo',
-      feature_key: item.feature_key || null
+      feature_key: resolveAddonFeatureKey(item)
     }))
   };
 }
