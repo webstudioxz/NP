@@ -899,7 +899,7 @@ window.StoreApp = {
         if (!saved.length) {
             modalBody.innerHTML = `<div style="padding:40px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:center;"><i class="fas fa-receipt" style="font-size:3rem;color:#cbd5e1;margin-bottom:16px;"></i><h3 style="font-family:var(--font-display);font-weight:800;margin-bottom:8px;">Sin pedidos recientes</h3><p style="color:var(--muted);">Tus compras aparecerán aquí.</p></div>`;
         } else {
-            let html = '<div style="padding:24px;"><h2 style="font-family:var(--font-display);font-weight:800;margin-bottom:8px;color:var(--ink);">Mis Pedidos Recientes</h2><p style="color:var(--muted);margin-bottom:20px;">El estado se actualiza al consultarlo y automáticamente cada 5 minutos mientras esta ventana permanezca abierta.</p>';
+            let html = '<div style="padding:24px;"><h2 style="font-family:var(--font-display);font-weight:800;margin-bottom:8px;color:var(--ink);">Mis Pedidos Recientes</h2><p style="color:var(--muted);margin-bottom:20px;">El estado se actualiza al consultarlo y automáticamente cada 3 minutos mientras esta ventana permanezca abierta.</p>';
             saved.slice().reverse().forEach(o => {
                 const d = new Date(Number(o.date));
                 const h = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: true });
@@ -926,7 +926,7 @@ window.StoreApp = {
             modalBody.querySelectorAll('.saved-order-card button[data-code]').forEach(button => {
                 if (!button.disabled) void this.consultarEstadoPedido(button);
             });
-        }, 5 * 60 * 1000);
+        }, 3 * 60 * 1000);
     },
 
     async consultarEstadoPedido(button) {
@@ -962,8 +962,18 @@ window.StoreApp = {
                     mapLink.style.marginTop = '6px';
                     status.append(document.createElement('br'), mapLink);
                     status.append(document.createTextNode(` · Posición recibida: ${new Date(order.ubicacion.registrada).toLocaleTimeString('es-ES', { hour12: true })}`));
+                    const lat = order.ubicacion.latitud;
+                    const lon = order.ubicacion.longitud;
+                    const delta = 0.006;
+                    const map = document.createElement('iframe');
+                    map.title = 'Mapa de ubicación actual del repartidor';
+                    map.loading = 'lazy';
+                    map.referrerPolicy = 'no-referrer';
+                    map.style.cssText = 'display:block;width:100%;height:220px;border:0;border-radius:10px;margin-top:10px;';
+                    map.src = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(lon-delta)},${encodeURIComponent(lat-delta)},${encodeURIComponent(lon+delta)},${encodeURIComponent(lat+delta)}&layer=mapnik&marker=${encodeURIComponent(lat)},${encodeURIComponent(lon)}`;
+                    status.append(map);
                 }
-                if (Array.isArray(order.recorrido) && order.recorrido.length > 1) {
+                if (Array.isArray(order.recorrido) && order.recorrido.length > 0) {
                     const validPoints = order.recorrido.filter(point =>
                         Number.isFinite(point?.latitud) && Number.isFinite(point?.longitud) &&
                         point.latitud >= -90 && point.latitud <= 90 && point.longitud >= -180 && point.longitud <= 180
@@ -1007,8 +1017,38 @@ window.StoreApp = {
                             marker.setAttribute('fill', index === 0 ? '#16A34A' : '#0284C7');
                             svg.appendChild(marker);
                         }
+                        const movingHalo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        movingHalo.setAttribute('cx', String(coords[coords.length - 1].x));
+                        movingHalo.setAttribute('cy', String(coords[coords.length - 1].y));
+                        movingHalo.setAttribute('r', '8');
+                        movingHalo.setAttribute('fill', '#0284C7');
+                        movingHalo.setAttribute('opacity', '.35');
+                        const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'animate');
+                        pulse.setAttribute('attributeName', 'r');
+                        pulse.setAttribute('values', '8;15;8');
+                        pulse.setAttribute('dur', '1.8s');
+                        pulse.setAttribute('repeatCount', 'indefinite');
+                        movingHalo.appendChild(pulse);
+                        svg.appendChild(movingHalo);
+                        const courierMarker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        const previousPoint = coords.length > 1 ? coords[coords.length - 2] : coords[coords.length - 1];
+                        const latestPoint = coords[coords.length - 1];
+                        courierMarker.setAttribute('cx', String(previousPoint.x));
+                        courierMarker.setAttribute('cy', String(previousPoint.y));
+                        courierMarker.setAttribute('r', '5');
+                        courierMarker.setAttribute('fill', '#075985');
+                        courierMarker.setAttribute('stroke', '#fff');
+                        courierMarker.setAttribute('stroke-width', '2');
+                        if (coords.length > 1) {
+                            const movement = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
+                            movement.setAttribute('path', `M ${previousPoint.x} ${previousPoint.y} L ${latestPoint.x} ${latestPoint.y}`);
+                            movement.setAttribute('dur', '2.5s');
+                            movement.setAttribute('fill', 'freeze');
+                            courierMarker.appendChild(movement);
+                        }
+                        svg.appendChild(courierMarker);
                         const routeLegend = document.createElement('div');
-                        routeLegend.textContent = 'Inicio (verde) · Última posición (azul). Trazo basado en las coordenadas recibidas; no representa calles.';
+                        routeLegend.textContent = 'Inicio (verde) · Mensajero (azul animado). El mapa muestra calles; el trazo representa las posiciones GPS recibidas.';
                         routeLegend.style.cssText = 'font-size:.78rem;color:var(--muted);margin-top:4px;';
                         routeBox.append(routeTitle, svg, routeLegend);
                         status.append(document.createElement('br'), routeBox);

@@ -60,6 +60,12 @@ footer{text-align:center;color:#8293a1;font-size:.78rem;padding:12px}
     <button id="startBtn" class="hidden">Iniciar entrega</button>
     <button id="completeBtn" class="hidden">Confirmar entrega al cliente</button>
     <div class="notice" id="gpsNotice">El GPS todavía no está activo. Se habilitará después de confirmar la recogida y comenzar la entrega.</div>
+    <div id="courierMap" class="notice hidden" aria-live="polite">
+      <strong>Tu ubicación durante la entrega</strong>
+      <div id="courierCoordinates" class="detail">Esperando la primera posición GPS…</div>
+      <iframe id="courierMapFrame" title="Mapa de ubicación del repartidor" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;height:220px;border:0;border-radius:10px;margin-top:10px;"></iframe>
+      <a id="courierMapLink" class="detail" href="#" target="_blank" rel="noopener noreferrer">Abrir mapa</a>
+    </div>
     <button id="gpsRetryBtn" class="secondary hidden">Reintentar conexión GPS</button>
   </section>
   <div id="feedback" role="status" aria-live="polite">Conectando con NP…</div>
@@ -81,6 +87,7 @@ footer{text-align:center;color:#8293a1;font-size:.78rem;padding:12px}
   let gpsSendInFlight = false;
   let trackingDeliveryId = null;
   let lastGpsPosition = null;
+  let lastMapUpdateAt = 0;
   const feedback = (message, kind='info') => { $('feedback').textContent=message; $('feedback').dataset.state=kind; };
   function updateNetworkState() {
     if (!navigator.onLine) feedback('Sin conexión. La entrega sigue asignada; recuperaremos la comunicación cuando vuelva Internet.', 'error');
@@ -92,7 +99,25 @@ footer{text-align:center;color:#8293a1;font-size:.78rem;padding:12px}
     trackingDeliveryId=null;
     lastGpsSentAt=0;
     lastGpsPosition=null;
+    lastMapUpdateAt=0;
     $('gpsRetryBtn')?.classList.add('hidden');
+    $('courierMap')?.classList.add('hidden');
+  }
+  function renderCourierMap(position, force=false) {
+    if (!position?.coords) return;
+    const now=Date.now();
+    if (!force && now-lastMapUpdateAt<30000) return;
+    const lat=position.coords.latitude;
+    const lon=position.coords.longitude;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+    const delta=0.006;
+    const frame=$('courierMapFrame');
+    const mapUrl='https://www.openstreetmap.org/export/embed.html?bbox='+encodeURIComponent(lon-delta)+','+encodeURIComponent(lat-delta)+','+encodeURIComponent(lon+delta)+','+encodeURIComponent(lat+delta)+'&layer=mapnik&marker='+encodeURIComponent(lat)+','+encodeURIComponent(lon);
+    frame.src=mapUrl;
+    $('courierMapLink').href='https://www.openstreetmap.org/?mlat='+encodeURIComponent(lat)+'&mlon='+encodeURIComponent(lon)+'#map=17/'+encodeURIComponent(lat)+'/'+encodeURIComponent(lon);
+    $('courierCoordinates').textContent='Latitud: '+lat.toFixed(6)+' · Longitud: '+lon.toFixed(6)+' · Precisión: '+Math.round(position.coords.accuracy)+' m · Actualizado: '+new Date().toLocaleTimeString();
+    $('courierMap').classList.remove('hidden');
+    lastMapUpdateAt=now;
   }
   function startGpsTracking(deliveryId) {
     if(trackingDeliveryId===deliveryId && gpsWatchId!==null)return;
@@ -106,6 +131,7 @@ footer{text-align:center;color:#8293a1;font-size:.78rem;padding:12px}
     gpsWatchId=navigator.geolocation.watchPosition(async position=>{
       if(trackingDeliveryId!==deliveryId || gpsSendInFlight)return;
       lastGpsPosition=position;
+      renderCourierMap(position);
       const now=Date.now();
       if(now-lastGpsSentAt<5000)return;
       lastGpsSentAt=now;

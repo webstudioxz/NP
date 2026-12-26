@@ -83,6 +83,15 @@ test('el endpoint GPS exige sesión, entrega propia en tránsito y valida coorde
     assert.match(schema, /REVOKE ALL ON public\.courier_location_points FROM PUBLIC, anon, authenticated/);
 });
 
+test('el panel del repartidor muestra su posición en mapa y limita recargas del mapa', () => {
+    assert.match(panelHtml, /id="courierMapFrame"/);
+    assert.match(panelHtml, /function renderCourierMap\(position, force=false\)/);
+    assert.match(panelHtml, /now-lastMapUpdateAt<30000/);
+    assert.match(panelHtml, /www\.openstreetmap\.org\/export\/embed\.html/);
+    assert.match(panelHtml, /referrerpolicy="no-referrer"/);
+    assert.match(panelHtml, /renderCourierMap\(position\)/);
+});
+
 test('el repartidor solo activa geolocalización durante una entrega en tránsito', () => {
     assert.match(panelHtml, /navigator\.geolocation\.watchPosition/);
     assert.match(panelHtml, /if\(d\?\.status==='in_transit'\) startGpsTracking\(d\.id\)/);

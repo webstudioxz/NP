@@ -191,5 +191,15 @@ test('el comprador conserva el código completo de 64 bits y puede consultar el 
   assert.match(storefrontApp, /Estado: \$\{label\}/);
 });
 
+test('el seguimiento del comprador muestra mapa de calles y marcador GPS animado sin exceder la cuota pública', () => {
+  assert.match(storefrontApp, /3 \* 60 \* 1000/);
+  assert.match(storefrontApp, /www\.openstreetmap\.org\/export\/embed\.html/);
+  assert.match(storefrontApp, /referrerPolicy = 'no-referrer'/);
+  assert.match(storefrontApp, /order\.recorrido\.length > 0/);
+  assert.match(storefrontApp, /attributeName', 'r'/);
+  assert.match(storefrontApp, /repeatCount', 'indefinite'/);
+  assert.match(storefrontApp, /createElementNS\('http:\/\/www\.w3\.org\/2000\/svg', 'animateMotion'\)/);
+});
+
 test.todo('la notificación push del pedido se verifica de extremo a extremo con un proveedor simulado');
 
