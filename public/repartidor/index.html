@@ -124,15 +124,30 @@ footer{text-align:center;color:#8293a1;font-size:.78rem;padding:12px}
         if(error.message.includes('entrega ya no está activa') || error.message.includes('solo está disponible')) stopGpsTracking();
         if(!error.message.includes('demasiado pronto')) feedback('GPS: '+error.message,'error');
       } finally { gpsSendInFlight=false; }
-    },error=>{
+    },async error=>{
       const messages={
-        1:'Permiso de ubicación denegado. Activa el GPS del navegador para compartir el recorrido.',
-        2:'No se pudo obtener una posición GPS. Comprueba la señal y los permisos.',
-        3:'La lectura GPS tardó demasiado. Se volverá a intentar.'
+        1:'El navegador rechazó el acceso a la ubicación.',
+        2:'El dispositivo no pudo determinar una posición. Comprueba que la ubicación del teléfono esté encendida y que haya señal GPS.',
+        3:'La lectura de ubicación agotó el tiempo de espera. Intenta de nuevo en un lugar con mejor señal.'
       };
-      feedback(messages[error.code]||'No se pudo obtener la ubicación.', 'error');
+      let permissionState='no disponible';
+      if(navigator.permissions?.query) {
+        try {
+          const permission=await navigator.permissions.query({name:'geolocation'});
+          permissionState=permission.state;
+        } catch (_) {}
+      }
+      const diagnostic=[
+        'GPS: '+(messages[error.code]||'Error desconocido de geolocalización.'),
+        'Código: '+String(error.code),
+        'Mensaje del navegador: '+(error.message||'sin detalle'),
+        'Permiso consultado: '+permissionState,
+        'Contexto seguro HTTPS: '+(window.isSecureContext?'sí':'no')
+      ].join(' | ');
+      feedback(diagnostic,'error');
+      $('gpsNotice').textContent='No se pudo obtener la ubicación. Revisa el diagnóstico mostrado y vuelve a intentarlo.';
       $('gpsRetryBtn').classList.remove('hidden');
-    },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+    },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
     $('gpsNotice').textContent='Solicitando permiso de ubicación. El GPS solo funciona durante esta entrega.';
   }
   async function api(path, options={}) {
