@@ -2026,6 +2026,10 @@ body.modo-reserva #overlayPlans > .overlay-body {
   overflow:visible!important; transform:none!important;
 }
 #overlayPlans .plan-modality-option.active > svg.plan-modality-icon {
+  color:#087fc2!important; stroke:#087fc2!important;
+}
+/* Solo la plantilla marfil usa fondo azul marino y necesita el icono blanco. */
+body.store-sales-template.store-theme-ivory #overlayPlans .plan-modality-option.active > svg.plan-modality-icon {
   color:#fff!important; stroke:#fff!important;
 }
 #overlayPlans .plan-modality-option > svg.plan-modality-icon path,
