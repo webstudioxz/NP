@@ -556,7 +556,7 @@
         #view-sentinela .sentinel-event-inspector dl div{padding:6px 8px;border-radius:6px;background:#F1F6F9;min-width:0}
         #view-sentinela .sentinel-event-inspector dt{font-size:.54rem;color:#71869A;font-weight:700;text-transform:uppercase}
         #view-sentinela .sentinel-event-inspector dd{margin:2px 0 0;color:#24435B;font-size:.64rem;overflow-wrap:anywhere}
-        #view-sentinela .sentinel-event-inspector-empty{margin-top:6px;color:#8295A4;font-size:.57rem}
+        #view-sentinela .sentinel-event-inspector-empty{margin-top:6px;color:#8295A4;font-size:.6rem}
 
         @media(max-width:575px){#view-sentinela .sentinel-subsystem-event{grid-template-columns:8px minmax(0,1fr)}#view-sentinela .sentinel-subsystem-event-result{grid-column:2;justify-self:start}}
         /* Centinela · interfaz de referencia reconstruida en componentes reales */
@@ -571,9 +571,17 @@
         #view-sentinela .sentinel-status-dot{grid-row:1/3;width:9px;height:9px;border-radius:50%;background:#00E7A0;box-shadow:0 0 12px #00E7A0}
         #view-sentinela .sentinel-reference-status strong{color:#24E7B0;font-size:.8rem}
         #view-sentinela .sentinel-reference-status small{color:#8AB9C1;font-size:.58rem}
+        #view-sentinela .sentinel-reference-status[data-state=connecting]{border-color:#775B25;background:rgba(245,177,66,.08)}
+        #view-sentinela .sentinel-reference-status[data-state=connecting] strong{color:#F5C36C}
+        #view-sentinela .sentinel-reference-status[data-state=connecting] .sentinel-status-dot{background:#F5B942;box-shadow:0 0 10px rgba(245,185,66,.65)}
+        #view-sentinela .sentinel-reference-status[data-state=connected]{border-color:#0B5C4C;background:rgba(0,197,151,.07)}
+        #view-sentinela .sentinel-reference-status[data-state=connected] .sentinel-status-dot{background:#00E7A0;box-shadow:0 0 12px #00E7A0}
+        #view-sentinela .sentinel-reference-status[data-state=disconnected]{border-color:#7C3541;background:rgba(239,68,68,.09)}
+        #view-sentinela .sentinel-reference-status[data-state=disconnected] strong{color:#FF8D9A}
+        #view-sentinela .sentinel-reference-status[data-state=disconnected] .sentinel-status-dot{background:#F87171;box-shadow:0 0 10px rgba(248,113,113,.65)}
         #view-sentinela .sentinel-top-kpi{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 11px;border:1px solid #12405D;border-radius:11px;background:linear-gradient(145deg,rgba(5,29,49,.92),rgba(4,19,34,.9))}
         #view-sentinela .sentinel-top-kpi>i{color:#28C9F5;font-size:1.35rem}
-        #view-sentinela .sentinel-top-kpi span{display:block;min-width:0;color:#A8C6D9;font-size:.62rem;line-height:1.3}
+        #view-sentinela .sentinel-top-kpi span{display:block;min-width:0;color:#A8C6D9;font-size:.68rem;line-height:1.35}
         #view-sentinela .sentinel-top-kpi strong{display:block;color:#F3FAFF;font-size:1.22rem;line-height:1.25}
         #view-sentinela .sentinel-top-kpi small{display:block;color:#00E5A3;font-size:.57rem}
         #view-sentinela .sentinel-clock{display:grid;grid-template-columns:17px 1fr;align-items:center;column-gap:5px;padding:8px 10px;border:1px solid #12405D;border-radius:10px}
@@ -637,6 +645,7 @@
         #view-sentinela .sentinel-security-count{display:flex;align-items:baseline;gap:7px;margin:2px 0 5px}
         #view-sentinela .sentinel-security-count strong{color:#FFB64D;font-size:1.25rem}
         #view-sentinela .sentinel-security-count span{color:#B5C7D4;font-size:.59rem}
+        #view-sentinela .sentinel-rule-summary{display:block;margin:2px 0 5px;color:#8EB4C8;font-size:.6rem;line-height:1.4}
         #view-sentinela .sentinel-brain-module{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px!important;border:1px solid #14527A!important;border-radius:17px!important;background:radial-gradient(ellipse at 50% 46%,#092B46 0%,#061A2D 62%,#041322 100%)!important;box-shadow:0 0 35px rgba(0,160,255,.1),inset 0 0 45px rgba(0,124,196,.09)!important;overflow:hidden!important}
         #view-sentinela .sentinel-brain-heading{display:flex;align-items:center;gap:9px;min-width:0;padding:3px 4px 9px;border-bottom:1px solid rgba(97,177,217,.2);color:#E4F7FF;font-size:.66rem;font-weight:900;letter-spacing:.07em}
         #view-sentinela .sentinel-brain-heading>span{flex:1}
@@ -646,7 +655,7 @@
         #view-sentinela .sentinel-map3d{position:relative;width:100%;height:clamp(340px,34vw,510px);min-height:300px;margin:0;border:0;border-radius:12px;background:radial-gradient(ellipse at 50% 48%,#0A3A5A 0%,#06233B 55%,#041526 100%);box-shadow:inset 0 0 50px rgba(0,169,255,.13);overflow:hidden;isolation:isolate}
         #view-sentinela #sentinelNeuralCanvas{position:absolute;inset:0;z-index:1;width:100%;height:100%}
         #view-sentinela .sentinel-map3d:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(73,163,208,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(73,163,208,.055) 1px,transparent 1px);background-size:32px 32px;mask-image:radial-gradient(ellipse at center,#000 18%,transparent 82%)}
-        #view-sentinela .sentinel-map-legend{position:absolute;z-index:4;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:9px;padding:6px 8px;border:1px solid rgba(102,178,214,.2);border-radius:8px;background:rgba(2,15,28,.78);color:#C6DFEC;font-size:.54rem}
+        #view-sentinela .sentinel-map-legend{position:absolute;z-index:4;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:9px;padding:6px 8px;border:1px solid rgba(102,178,214,.2);border-radius:8px;background:rgba(2,15,28,.78);color:#C6DFEC;font-size:.58rem}
         #view-sentinela .sentinel-map-empty{position:absolute;z-index:3;left:50%;top:76%;transform:translateX(-50%);width:max-content;max-width:90%;color:#9FC7D9;font-size:.6rem;text-align:center}
         #view-sentinela .sentinel-brain-caption{display:flex;justify-content:space-between;gap:8px;padding:4px 4px 8px;color:#70B7D5;font-size:.49rem;font-weight:800;letter-spacing:.05em}
         #view-sentinela .sentinel-flow-trace{margin-top:2px;padding:9px;border:1px solid rgba(91,178,207,.2);border-radius:9px;background:rgba(2,16,29,.7);color:#C9E2EE}
@@ -2383,7 +2392,7 @@ body {
             <span class="sentinel-brand-icon"><i class="fas fa-brain"></i></span>
             <span><strong id="sentinelaTitle">El Centinela</strong><small>Arquitectura neuronal del sistema</small></span>
         </div>
-        <div class="sentinel-reference-status"><span class="sentinel-status-dot"></span><strong id="sentinelConnectionLabel">Conectando</strong><small>Monitoreo según telemetría recibida</small></div>
+        <div class="sentinel-reference-status" id="sentinelConnectionStatus" data-state="connecting"><span class="sentinel-status-dot"></span><strong id="sentinelConnectionLabel">Conectando</strong><small>Monitoreo según telemetría recibida</small></div>
         <div class="sentinel-top-kpi"><i class="fas fa-store"></i><span>Tiendas activas<strong id="sentinelStoreTotal">—</strong><small id="sentinelStoreActive">Esperando datos</small></span></div>
         <div class="sentinel-top-kpi"><i class="fas fa-users"></i><span>Usuarios activos<strong id="sentinelActiveUsers">—</strong><small>Visitantes: <span id="sentinelActiveVisitors">—</span></small></span></div>
         <div class="sentinel-top-kpi"><i class="fas fa-bolt"></i><span>Eventos · 24 h<strong id="sentinelEvents24h">—</strong><small>Registros consultados</small></span></div>
@@ -2441,7 +2450,8 @@ body {
                 <article class="sentinel-orbit-card sentinel-card-security">
                     <div class="sentinel-orbit-head"><i class="fas fa-shield-halved"></i><span><strong>Seguridad</strong><small id="sentinelSecuritySummary">Protección y revisión</small></span></div>
                     <ul><li>Bloqueos y alertas registradas</li><li>Intentos sospechosos</li><li>Sesiones y accesos</li></ul>
-                    <div class="sentinel-security-count"><strong id="sentinelThreatCount">—</strong><span>Amenazas registradas</span></div>
+                    <div class="sentinel-security-count"><strong id="sentinelThreatCount">—</strong><span>Amenazas registradas · 24 h</span></div>
+                    <small id="sentinelRuleSummary" class="sentinel-rule-summary">Motor de reglas · verificando versión</small>
                     <button type="button" class="sentinel-card-link" data-sentinel-system="security">Inspeccionar seguridad <i class="fas fa-arrow-right"></i></button>
                 </article>
 
@@ -2489,11 +2499,11 @@ body {
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Evento</th><th>Tienda</th><th>Usuario / identidad</th><th>Ruta</th><th>Método HTTP</th><th>Resultado / latencia</th><th>Sesión</th></tr></thead><tbody id="sentinelActivityRows"><tr><td colspan="8" class="text-center text-muted py-4">Cargando telemetría...</td></tr></tbody></table></div>
                     </article>
                     <article class="sentinel-module sentinel-activity" id="sentinelSecurityDetail">
-                        <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><div class="d-flex align-items-center gap-2"><small>DETECCIÓN Y REVISIÓN</small><button type="button" class="btn btn-sm btn-outline-danger" id="sentinelClearHistoryBtn"><i class="fas fa-trash-can me-1"></i> Limpiar historial</button></div></div>
+                        <div class="sentinel-module-head"><span><i class="fas fa-shield-virus"></i> Señales de amenaza</span><div class="d-flex align-items-center gap-2"><small id="sentinelThreatMeta">DETECCIÓN Y REVISIÓN · ÚLTIMAS 24 H</small><button type="button" class="btn btn-sm btn-outline-danger" id="sentinelClearHistoryBtn"><i class="fas fa-trash-can me-1"></i> Limpiar historial</button></div></div>
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Hora</th><th>Patrón detectado</th><th>Ruta / acción</th><th>Usuario verificado</th><th>Origen parcial</th><th>Estado</th></tr></thead><tbody id="sentinelThreatRows"><tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos registrados.</td></tr></tbody></table></div>
                     </article>
                     <article class="sentinel-module sentinel-activity" id="sentinelBlockedDetail">
-                        <div class="sentinel-module-head"><span><i class="fas fa-user-lock"></i> Usuarios e IP bloqueados</span><small id="sentinelBlockedMeta">BLOQUEOS ACTIVOS</small></div>
+                        <div class="sentinel-module-head"><span><i class="fas fa-user-lock"></i> Cuentas, visitantes e IP aislados</span><small id="sentinelBlockedMeta">BLOQUEOS ACTIVOS</small></div>
                         <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Tipo</th><th>Identificador</th><th>Motivo</th><th>Vencimiento</th><th>Estado</th></tr></thead><tbody id="sentinelBlockedRows"><tr><td colspan="5" class="text-center text-muted py-4">Consultando bloqueos activos...</td></tr></tbody></table></div>
                     </article>
                     <article class="sentinel-module sentinel-activity" id="sentinelErrorsDetail">
@@ -3492,14 +3502,32 @@ async function investigarAmenaza(id) {
         const fields = (threat.fields || []).map(value => '<code class="me-1">' + escapeHtml(value) + '</code>').join('') || 'No se registraron campos concretos.';
         const storeLabel = threat.store?.verified ? escapeHtml(threat.store.name || threat.store.id) + ' (' + escapeHtml(threat.store.id) + ')' : 'No identificada / no verificada';
         const actorLabel = threat.identityVerified === true ? escapeHtml(threat.actorEmail || (threat.actorRole === 'superadmin' ? 'Superadministrador verificado' : threat.actorUserId || 'Cuenta verificada')) : 'Anónimo / identidad no verificada';
+        const visitorIdentityLabel = threat.anonymousVisitorId ? 'Visitante firmado · ' + escapeHtml(threat.anonymousVisitorId) : 'Sin identidad anónima persistente';
+        const userAgentLabel = threat.userAgent ? escapeHtml(threat.userAgent) : 'No registrado';
         const requestLabel = threat.requestBlocked === true ? 'Solicitud rechazada' : 'No consta';
-        const ipBanLabel = threat.ipBanApplied === true ? (threat.ipBanPersisted === true ? 'Bloqueo de IP persistido' : 'Intento de bloqueo sin persistencia confirmada') : (threat.ipBanApplied === false ? 'No se aplicó bloqueo de IP' : 'No consta');
+        const legacyPermanentIpBan = threat.blockScope === 'request_and_permanent_anonymous_source_ban';
+        const ipBanLabel = legacyPermanentIpBan ? 'Bloqueo IP permanente de una política histórica'
+            : (threat.ipBanApplied === true ? (threat.ipBanPersisted === true ? 'Bloqueo de IP persistido durante 7 días' : 'Intento de bloqueo sin persistencia confirmada') : (threat.ipBanApplied === false ? 'No se aplicó bloqueo de IP' : 'No consta'));
+        const visitorBlockLabel = threat.anonymousVisitorBlockRequired === true
+            ? (threat.anonymousVisitorBlockPersisted === true ? 'Identidad anónima aislada y bloqueo persistido' : 'No se pudo confirmar el aislamiento de identidad anónima')
+            : (threat.anonymousVisitorBlockRequired === false ? 'No requerido para este incidente' : 'No consta');
         const accountLabel = threat.accountSuspended === true ? 'Cuenta suspendida' : (threat.accountSuspended === false ? 'No se suspendió ninguna cuenta' : 'No consta');
-        const learningLabel = threat.learningStatus === 'rule_based_no_adaptive_learning' ? 'Regla aplicada; sin aprendizaje adaptativo' : 'No consta aprendizaje adaptativo';
+        const blockScopeLabels = {
+            request_and_anonymous_visitor_identity: 'Solicitud + identidad anónima aislada',
+            request_and_ip_7_days: 'Solicitud + IP bloqueada durante 7 días',
+            request_and_permanent_account_ban: 'Solicitud + cuenta suspendida',
+            request_and_permanent_anonymous_source_ban: 'Solicitud + IP bloqueada por política histórica',
+            request_only: 'Solo se bloqueó la solicitud actual'
+        };
+        const blockScopeLabel = blockScopeLabels[threat.blockScope] || threat.blockScope || 'No consta';
+        const learningLabel = threat.ruleVersion ? 'Motor de reglas ' + escapeHtml(threat.ruleVersion) + ' · pruebas de regresión; sin auto-modificación' : 'Incidente histórico sin versión de reglas registrada';
+        const containmentActorLabel = threat.containmentActor ? escapeHtml(threat.containmentActor) : 'No consta';
+        const actionDate = threat.containmentAt ? new Date(threat.containmentAt) : null;
+        const actionDateLabel = actionDate && !Number.isNaN(actionDate.getTime()) ? actionDate.toLocaleString('es-ES') : 'No consta';
         const limitLabel = threat.limitReason ? escapeHtml(threat.limitReason.replaceAll('_',' ')) + (threat.limitValue ? ' · límite ' + Number(threat.limitValue) : '') : 'No aplica / no registrado';
-        detail.innerHTML = '<div class="d-flex flex-wrap gap-2 mb-3"><span class="badge bg-danger">' + escapeHtml(threat.severity) + '</span><span class="badge bg-secondary">' + escapeHtml(threat.type) + '</span><span class="badge bg-' + (threat.requestBlocked === true ? 'success' : 'warning') + '">' + requestLabel + '</span></div><h6 class="fw-bold">Por qué se marcó como amenaza</h6><ul>' + explanations + '</ul><h6 class="fw-bold mt-3">Señales detectadas</h6><div class="mb-3">' + detections + '</div><h6 class="fw-bold">Procedencia del flujo</h6><p class="mb-1">Tienda: <strong>' + storeLabel + '</strong></p><p class="mb-1">Usuario verificado: <strong>' + actorLabel + '</strong></p><p class="mb-1">Identidad: ' + escapeHtml(threat.identityStatus || 'No correlacionada') + '</p><p class="mb-1">Acción: <code>' + escapeHtml(threat.action || '—') + '</code></p><p class="mb-1">Método: <code>' + escapeHtml(threat.method || '—') + '</code></p><p class="mb-1">Campos: ' + fields + '</p><h6 class="fw-bold mt-3">Resultado de seguridad</h6><p class="mb-1">Respuesta HTTP: ' + (threat.responseStatus ? String(threat.responseStatus) : 'No consta') + '</p><p class="mb-1">Alcance: ' + escapeHtml(threat.blockScope || 'No consta') + '</p><p class="mb-1">Bloqueo de IP: ' + ipBanLabel + '</p><p class="mb-1">Cuenta: ' + accountLabel + '</p><p class="mb-1">Límite activado: ' + limitLabel + '</p><p class="mb-1">Estado del motor: ' + learningLabel + '</p><p class="small text-muted mt-3 mb-0">La clasificación es una señal para revisión, no una prueba automática de intrusión. Los datos históricos que no guardaron estos campos aparecen como «No consta». No se muestran direcciones IP completas.</p>';
-        if (threat.canContain && !threat.blocked) {
-            actions.innerHTML = '<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button><button type="button" class="btn btn-danger" id="sentinelContainBtn">Bloquear origen durante 24 horas</button>';
+        detail.innerHTML = '<div class="d-flex flex-wrap gap-2 mb-3"><span class="badge bg-danger">' + escapeHtml(threat.severity) + '</span><span class="badge bg-secondary">' + escapeHtml(threat.type) + '</span><span class="badge bg-' + (threat.requestBlocked === true ? 'success' : 'warning') + '">' + requestLabel + '</span></div><h6 class="fw-bold">Por qué se marcó como amenaza</h6><ul>' + explanations + '</ul><h6 class="fw-bold mt-3">Señales detectadas</h6><div class="mb-3">' + detections + '</div><h6 class="fw-bold">Procedencia del flujo</h6><p class="mb-1">Tienda: <strong>' + storeLabel + '</strong></p><p class="mb-1">Usuario verificado: <strong>' + actorLabel + '</strong></p><p class="mb-1">Identidad: ' + escapeHtml(threat.identityStatus || 'No correlacionada') + '</p><p class="mb-1">Visitante: ' + visitorIdentityLabel + '</p><p class="mb-1">Navegador / cliente: ' + userAgentLabel + '</p><p class="mb-1">Acción: <code>' + escapeHtml(threat.action || '—') + '</code></p><p class="mb-1">Método: <code>' + escapeHtml(threat.method || '—') + '</code></p><p class="mb-1">Campos: ' + fields + '</p><h6 class="fw-bold mt-3">Resultado de seguridad</h6><p class="mb-1">Respuesta HTTP: ' + (threat.responseStatus ? String(threat.responseStatus) : 'No consta') + '</p><p class="mb-1">Alcance: ' + escapeHtml(blockScopeLabel) + '</p><p class="mb-1">Identidad anónima: ' + escapeHtml(visitorBlockLabel) + '</p><p class="mb-1">Bloqueo de IP: ' + ipBanLabel + '</p><p class="mb-1">Cuenta: ' + accountLabel + '</p><p class="mb-1">Límite activado: ' + limitLabel + '</p><p class="mb-1">Estado del motor: ' + learningLabel + '</p><p class="mb-1">Administrador: ' + containmentActorLabel + '</p><p class="mb-1">Fecha de acción: ' + escapeHtml(actionDateLabel) + '</p><p class="small text-muted mt-3 mb-0">La clasificación es una señal para revisión, no una prueba automática de intrusión. Los datos históricos que no guardaron estos campos aparecen como «No consta». Las solicitudes externas nunca modifican las reglas: los incidentes confirmados se convierten en pruebas de regresión revisadas. No se muestran direcciones IP completas.</p>';
+        if (threat.canContain && threat.anonymousVisitorBlockPersisted !== true) {
+            actions.innerHTML = '<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button><button type="button" class="btn btn-danger" id="sentinelContainBtn">Aislar visitante firmado</button>';
             document.getElementById('sentinelContainBtn').addEventListener('click', () => contenerAmenaza(id));
         } else {
             actions.innerHTML = '<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>';
@@ -3509,8 +3537,28 @@ async function investigarAmenaza(id) {
     }
 }
 
+async function liberarVisitanteSentinela(id) {
+    const reason = prompt('Motivo obligatorio para liberar esta identidad:', 'Falso positivo tras revisión manual');
+    if (!reason || reason.trim().length < 8) { showToast('Indica un motivo de al menos 8 caracteres.', 'error'); return; }
+    if (!confirm('¿Liberar esta identidad anónima? Sus futuras solicitudes volverán a permitirse si su sesión sigue vigente.')) return;
+    try {
+        const response = await api('/api/admin/sentinela/visitors/' + encodeURIComponent(id) + '/release', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: true, reason: reason.trim() })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo liberar la identidad');
+        if (result.auditPersisted === false) showToast('Identidad liberada, pero la auditoría no se guardó. Revisa el registro del servidor.', 'error');
+        else showToast(result.alreadyReleased ? 'La identidad ya estaba liberada.' : 'Identidad liberada y acción auditada.');
+        await loadSentinela();
+    } catch (error) {
+        showToast(error.message || 'Error al liberar la identidad', 'error');
+    }
+}
+
 async function contenerAmenaza(id) {
-    if (!confirm('¿Confirmas bloquear el origen asociado a esta alerta durante 24 horas? Esta acción afecta las solicitudes de esa IP.')) return;
+    if (!confirm('¿Confirmas aislar esta identidad anónima firmada? Se bloquearán sus futuras solicitudes identificadas. No se bloqueará la IP ni a otros usuarios que compartan la conexión.')) return;
     const button = document.getElementById('sentinelContainBtn');
     if (button) { button.disabled = true; button.textContent = 'Aplicando contención...'; }
     try {
@@ -3521,17 +3569,19 @@ async function contenerAmenaza(id) {
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo aplicar el bloqueo');
-        showToast(result.alreadyBlocked ? 'El origen ya estaba bloqueado.' : 'Origen bloqueado durante 24 horas.');
+        showToast(result.alreadyBlocked ? 'La identidad anónima ya estaba aislada.' : 'Identidad anónima aislada. No se bloqueó la IP.');
         bootstrap.Modal.getInstance(document.getElementById('sentinelThreatModal'))?.hide();
         await loadSentinela();
     } catch (error) {
         showToast(error.message || 'Error al aplicar la contención', 'error');
-        if (button) { button.disabled = false; button.textContent = 'Bloquear origen durante 24 horas'; }
+        if (button) { button.disabled = false; button.textContent = 'Aislar visitante firmado'; }
     }
 }
 
 document.addEventListener('click', event => {
-            const componentButton = event.target.closest('#view-sentinela [data-sentinel-component-index]');
+    const releaseButton = event.target.closest('#view-sentinela [data-sentinel-release-visitor]');
+    if (releaseButton) { event.preventDefault(); liberarVisitanteSentinela(releaseButton.dataset.sentinelReleaseVisitor); return; }
+    const componentButton = event.target.closest('#view-sentinela [data-sentinel-component-index]');
     const edgeButton = event.target.closest('#view-sentinela [data-sentinel-edge-index]');
     const observedEdgeButton = event.target.closest('#view-sentinela [data-sentinel-observed-edge-index]');
     if (componentButton || edgeButton || observedEdgeButton) {
@@ -3592,13 +3642,13 @@ server:{title:'Servidor y procesamiento',description:'Capa de ejecución que pro
 response:{title:'Respuesta HTTP',description:'Etapa de retorno desde el servidor hacia el navegador. Permite inspeccionar códigos y resultados registrados; no atribuye éxito si no existe respuesta correlacionada.',components:['Código de estado HTTP','Resultado de la operación','Respuesta JSON','Correlación con la solicitud','Retorno al frontend'],events:/response|respuesta|http.?response|status.?code/i},
 supabase:{title:'Supabase y persistencia',description:'Capa de datos y auditoría. El estado de auditoría depende de la conexión de logs disponible; una conexión pendiente no equivale a una base de datos caída.',components:['PostgreSQL','Registros de auditoría','Servicios de datos','Actividad de plataforma'],events:/supabase|postgres|postgrest|storage|database|db/i},
 approvals:{title:'Aprobaciones',description:'Seguimiento de decisiones administrativas sobre registros de tiendas. Se muestran los eventos de aprobación, rechazo y eliminación recibidos.',components:['Solicitud pendiente','Aprobación central','Rechazo','Registro del resultado'],events:/approval|aprob|pending|store_registration_pending|store_approved|store_rejected|store_deleted/i},
-security:{title:'Seguridad y Centinela',description:'Canal de detección y revisión de señales de amenaza. Una alerta observada no se convierte automáticamente en bloqueo; la respuesta requiere una decisión validada.',components:['Señales de amenaza','Clasificación de severidad','Investigación','Verificación y auditoría'],events:/threat|attack|security|seguridad|blocked|bloqueo|abuse/i}
+security:{title:'Seguridad y Centinela',description:'Las solicitudes de alta confianza se rechazan. La identidad anónima se aísla solo si está firmada y no pertenece a una cuenta verificada. Las IP compartidas no se bloquean automáticamente; la revisión y liberación requieren administración.',components:['Señales de amenaza','Clasificación de severidad','Contención por identidad','Revisión y auditoría'],events:/threat|attack|security|seguridad|blocked|bloqueo|abuse|identity|identidad|released|liberada|aislamiento/i}
 };
 function getSentinelSystemEvents(systemId,sourceEvents){
  const definition=sentinelSystemCatalog[systemId];if(!definition)return[];
  return(sourceEvents||[]).filter(item=>{
-  const value=[item.event,item.route,item.errorCode].filter(Boolean).join(' ');
-  if(systemId==='customer')return Boolean(item.session);
+  const value=[item.event,item.route,item.errorCode,item.type,item.action,item.department,item.table,item.operation,item.source,...(Array.isArray(item.detections)?item.detections:[])].filter(Boolean).join(' ');
+  if(systemId==='customer')return Boolean(item.session||item.correlationSession);
   if(systemId==='store')return Boolean(item.store);
   return definition.events.test(value);
  });
@@ -3711,7 +3761,7 @@ function renderSentinelSubsystemTimeline(sourceEvents){
   const time=Number.isNaN(date.getTime())?'Hora no disponible':date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const eventName=String(item.event||'evento').replaceAll('_',' ');
   const route=String(item.route||'/');
-  const outcome=item.statusCode?'HTTP '+String(item.statusCode):item.errorCode?'ERROR '+String(item.errorCode):'EVENTO REGISTRADO';
+  const outcome=item.outcome||(item.type==='sentinela_identity_released'?'IDENTIDAD LIBERADA':item.statusCode?'HTTP '+String(item.statusCode):item.errorCode?'ERROR '+String(item.errorCode):'EVENTO REGISTRADO');
   const context=[item.method?String(item.method):null,item.store?'Tienda '+String(item.store):null,item.session?'Sesión '+String(item.session).slice(0,12):null,item.durationMs!==undefined?'Latencia '+String(item.durationMs)+' ms':null].filter(Boolean).join(' · ');
   const failed=Number(item.statusCode)>=400||Boolean(item.errorCode);
   const details=[
@@ -3722,7 +3772,14 @@ function renderSentinelSubsystemTimeline(sourceEvents){
    item.session?['Sesión correlacionada',String(item.session).slice(0,18)]:null,
    item.durationMs!==undefined?['Duración registrada',String(item.durationMs)+' ms']:null,
    item.requestCount!==undefined?['Solicitudes agrupadas',String(item.requestCount)]:null,
-   item.action?['Acción',String(item.action)]:null
+   item.action?['Acción',String(item.action)]:null,
+   Array.isArray(item.detections)&&item.detections.length?['Detecciones',item.detections.join(', ')]:null,
+   item.blockScope?['Alcance del bloqueo',String(item.blockScope)]:null,
+   item.ruleVersion?['Versión de reglas',String(item.ruleVersion)]:null,
+   item.status?['Estado interno',String(item.status)]:null,
+   item.releasedBy?['Liberado por',String(item.releasedBy)]:null,
+   item.releaseReason?['Motivo de liberación',String(item.releaseReason)]:null,
+   item.visitorId?['Identidad anónima',String(item.visitorId)]:null
   ].filter(Boolean);
   const detailMarkup=details.length?'<details class="sentinel-event-inspector"><summary>Inspeccionar señal y metadatos</summary><dl>'+details.map(pair=>'<div><dt>'+escapeHtml(pair[0])+'</dt><dd>'+escapeHtml(pair[1])+'</dd></div>').join('')+'</dl></details>':'<div class="sentinel-event-inspector-empty">La señal no contiene metadatos adicionales.</div>';
   return '<article class="sentinel-subsystem-event'+(failed?' is-error':'')+'"><span class="sentinel-subsystem-event-dot"></span><div class="sentinel-subsystem-event-body"><div class="sentinel-subsystem-event-head"><strong>'+escapeHtml(eventName)+'</strong><time>'+escapeHtml(time)+'</time></div><div class="sentinel-subsystem-event-route">'+escapeHtml(route)+'</div><div class="sentinel-subsystem-event-meta">'+escapeHtml(context||'Sin metadatos adicionales')+'</div>'+detailMarkup+'</div><span class="sentinel-subsystem-event-result">'+escapeHtml(outcome)+'</span></article>';
@@ -3737,8 +3794,8 @@ function sentinelObservedComponentIndex(systemId,item){
   products:{category_view:0,product_view:1,product_modal:2,cart_open:3},
   customer:{page_view:1,category_view:1,product_view:1,product_modal:2,cart_open:2,order_start:3,order_submitted:3,checkout_error:3},
   approvals:{store_registration_pending:0,store_approved:1,store_rejected:2,store_deleted:3},
-  security:{threat_detected:0,security_alert:0,abuse_detected:0,threat_blocked:1,blocked:1,account_security_check_failed:0,account_access_blocked:1,account_security_verified:2},
-  communications:{order_created:0,outbox_queued:1,outbox_retry:3,communication_retry:3,provider_delivery_confirmed:4,whatsapp_delivery_confirmed:4},
+  security:{threat_detected:0,security_alert:0,abuse_detected:0,account_security_check_failed:1,threat_blocked:2,blocked:2,account_access_blocked:2,account_security_verified:3,sentinela_identity_released:3},
+  communications:{order_created:0,outbox_queued:1,outbox_processing:2,outbox_completed:2,outbox_retry:3,communication_retry:3,provider_delivery_confirmed:4,whatsapp_delivery_confirmed:4},
   server:{api_request_received:0,api_request_started:0,api_response_completed:2,api_response_rejected:2,api_response_failed:3,order_received:1,order_processing_failed:3},
   supabase:{db_operation:0,order_insert_started:0,order_persisted:3,audit_log:1,security_audit:1},
   admin:{admin_session_verified:0,admin_session_rejected:1,admin_session_validation_failed:1,admin_audit:3},
@@ -3746,6 +3803,8 @@ function sentinelObservedComponentIndex(systemId,item){
   store:{store_registration_pending:0,store_approved:1,store_rejected:2,store_deleted:3}
  };
  const map=maps[systemId];
+ if(systemId==='security'&&String(item.type||'')==='sentinela_identity_released')return 3;
+ if(systemId==='supabase'&&String(item.type||'').startsWith('supabase_')){const source=String(item.type).slice('supabase_'.length);return source.includes('postgres')||source.includes('pgbouncer')?0:source.includes('auth')?1:source.includes('storage')?2:source.includes('postgrest')?2:3;}
  if(!map)return null;if(Object.prototype.hasOwnProperty.call(map,event))return map[event];return Object.prototype.hasOwnProperty.call(map,stage)?map[stage]:null;
 }
 function renderSentinelSubsystemMap(definition,sourceEvents,systemId){
@@ -3769,12 +3828,17 @@ function renderSentinelaSystemDetail(systemId){
  if(!status||!host)return;
  const definition=sentinelSystemCatalog[systemId],overview=sentinelaOverviewCache||{};
  if(!definition){status.textContent='VISTA GLOBAL DEL ECOSISTEMA';host.innerHTML='<strong>Mapa general de Tienda NP</strong><p class="small text-muted mb-0 mt-2">Selecciona un subsistema para inspeccionar sus componentes y las señales disponibles. Las conexiones describen arquitectura; la actividad procede de registros reales.</p>';return;}
- const events=getSentinelSystemEvents(systemId,overview.events||[]);
  const outbox=overview.communicationOutbox||{};
- const metric=systemId==='security'?(overview.threats||[]).length:systemId==='store'?(overview.stores||[]).length:systemId==='supabase'?(overview.supabaseActivity||[]).length:systemId==='communications'?Number(outbox.total||0):events.length;
+ const threatEvents=(overview.threats||[]).map(item=>({...item,event:item.requestBlocked===true||item.blocked===true?'threat_blocked':'threat_detected',route:item.action||'/',errorCode:null,outcome:item.requestBlocked===true||item.blocked===true?'SOLICITUD RECHAZADA':'ALERTA REGISTRADA',department:'security',store:item.store?.id||null}));
+ const outboxEvents=(outbox.recent||[]).map(item=>({...item,event:item.status==='failed'?'outbox_retry':item.status==='pending'?'outbox_queued':item.status==='processing'?'outbox_processing':'outbox_completed',route:'/communication_outbox',store:item.storeId,timestamp:item.updatedAt||item.createdAt,outcome:'ESTADO INTERNO: '+String(item.status||'desconocido').toUpperCase(),department:'communications'}));
+ const outboxById=new Map((outbox.recent||[]).map(item=>[String(item.id),item]));
+ const deliveryEvents=(outbox.deliveries||[]).map(item=>({...item,event:['failed','partial'].includes(item.status)?'communication_retry':'provider_delivery_confirmed',route:'/communication_deliveries',store:outboxById.get(String(item.outboxId))?.storeId||null,timestamp:item.updatedAt||item.createdAt,outcome:'ESTADO DE ENTREGA: '+String(item.status||'desconocido').toUpperCase(),department:'communications'}));
+ const sourceEvents=systemId==='security'?[...(overview.events||[]),...threatEvents]:systemId==='supabase'?(overview.supabaseActivity||[]):systemId==='communications'?[...(overview.events||[]),...outboxEvents,...deliveryEvents]:(overview.events||[]);
+ const events=getSentinelSystemEvents(systemId,sourceEvents);
+ const metric=systemId==='security'?Number(overview.threats24h??(overview.threats||[]).length):systemId==='store'?Number(overview.storesTotal??(overview.stores||[]).length):systemId==='supabase'?(overview.supabaseActivity||[]).length:systemId==='communications'?Number(outbox.total||0):events.length;
  const metricLabel=systemId==='security'?'ALERTAS REGISTRADAS':systemId==='store'?'TIENDAS REGISTRADAS':systemId==='supabase'?'REGISTROS DE AUDITORÍA':systemId==='communications'?'EVENTOS EN COLA':'EVENTOS RELACIONADOS';
  const supabaseStatus=overview.supabaseLogStatus||'token_required';
- const state=systemId==='communications'?(outbox.status==='connected'?'COLA PERSISTENTE CONECTADA':'COLA NO DISPONIBLE'):systemId==='supabase'?(supabaseStatus==='connected'?'AUDITORÍA CONECTADA':supabaseStatus==='token_invalid'?'CREDENCIAL DE AUDITORÍA NO VÁLIDA':supabaseStatus==='unavailable'?'AUDITORÍA NO DISPONIBLE':'AUDITORÍA PENDIENTE DE CONFIGURACIÓN'):metric>0?'SEÑALES DISPONIBLES':'SIN EVENTOS EN LA VENTANA CONSULTADA';
+ const state=systemId==='communications'?(outbox.status==='connected'?'COLA PERSISTENTE CONECTADA':'COLA NO DISPONIBLE'):systemId==='supabase'?(supabaseStatus==='connected'?'AUDITORÍA CONECTADA':supabaseStatus==='token_invalid'?'CREDENCIAL DE AUDITORÍA NO VÁLIDA':supabaseStatus==='configuration_error'?'CONFIGURACIÓN DE AUDITORÍA INVÁLIDA':supabaseStatus==='unavailable'?'AUDITORÍA NO DISPONIBLE':'FALTA TOKEN DE AUDITORÍA'):metric>0?'SEÑALES DISPONIBLES':'SIN EVENTOS EN LA VENTANA CONSULTADA';
  status.textContent='SUBSISTEMA · '+definition.title.toUpperCase();
  const last=events[0],lastLabel=last?escapeHtml(String(last.event||'evento').replaceAll('_',' '))+' · '+escapeHtml(last.route||'/'):'Sin evento relacionado en la ventana consultada';
  const orderFlows=systemId==='orders'?'<div class="small fw-bold text-muted mt-3 mb-2">RECORRIDOS REALES DE PEDIDOS</div>'+renderSentinelOrderFlows(events,selectedSentinelStore):'';
@@ -4037,20 +4101,26 @@ window.addEventListener('sentinela:store-select', event => {
 function renderSentinelaOperationalPanels(data) {
     const accounts = Array.isArray(data.blockedAccounts) ? data.blockedAccounts : [];
     const ips = Array.isArray(data.blockedIps) ? data.blockedIps : [];
+    const visitors = Array.isArray(data.blockedVisitors) ? data.blockedVisitors : [];
+    const visitorTotal = Number(data.blockedVisitorsTotal ?? visitors.length);
     const blockedRows = document.getElementById('sentinelBlockedRows');
     const blockedCount = document.getElementById('sentinelNavBlockedCount');
-    if (blockedCount) blockedCount.textContent = String(accounts.length + ips.length);
+    const totalBlocked = accounts.length + ips.length + visitorTotal;
+    if (blockedCount) blockedCount.textContent = String(totalBlocked);
     if (blockedRows) {
-        const accountRows = accounts.map(item => '<tr><td>CUENTA</td><td><code>' + escapeHtml(item.userId || 'ID no disponible') + '</code></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>' + escapeHtml(item.revokedAt ? new Date(item.revokedAt).toLocaleString('es-ES') : 'Permanente / sin vencimiento registrado') + '</td><td><span class="badge bg-danger">ACTIVO</span></td></tr>');
-        const ipRows = ips.map(item => '<tr><td>IP</td><td><code>' + escapeHtml(item.source || 'Origen oculto') + '</code></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>' + escapeHtml(item.expiresAt ? new Date(item.expiresAt).toLocaleString('es-ES') : 'Sin vencimiento') + '</td><td><span class="badge bg-danger">ACTIVO</span></td></tr>');
-        blockedRows.innerHTML = accountRows.concat(ipRows).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">No hay bloqueos activos registrados.</td></tr>';
+        const accountRows = accounts.map(item => '<tr><td>CUENTA</td><td><code>' + escapeHtml(item.userId || 'ID no disponible') + '</code></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>' + escapeHtml(item.revokedAt ? new Date(item.revokedAt).toLocaleString('es-ES') : 'Permanente / sin vencimiento registrado') + '</td><td><span class="badge bg-danger">ACTIVA</span></td></tr>');
+        const visitorRows = visitors.map(item => { const blockedAt = item.blockedAt ? new Date(item.blockedAt) : null; const blockedLabel = blockedAt && !Number.isNaN(blockedAt.getTime()) ? blockedAt.toLocaleString('es-ES') : 'Fecha no registrada'; const releaseButton = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.id || '') ? '<button type="button" class="btn btn-sm btn-outline-warning ms-2" data-sentinel-release-visitor="' + escapeHtml(item.id) + '">Liberar</button>' : ''; return '<tr><td>VISITANTE FIRMADO</td><td><code>' + escapeHtml(item.visitorId || 'ID no disponible') + '</code><small class="d-block text-muted">Aislado: ' + escapeHtml(blockedLabel) + '</small></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>Bloqueo persistente · sin vencimiento</td><td><span class="badge bg-danger">IDENTIDAD AISLADA</span>' + releaseButton + '</td></tr>'; });
+        const ipRows = ips.map(item => { const expiry = item.expiresAt ? new Date(item.expiresAt) : null; const validExpiry = expiry && !Number.isNaN(expiry.getTime()); const longExpiry = validExpiry && expiry.getTime() > Date.now() + 10 * 365 * 24 * 60 * 60 * 1000; const expiryLabel = longExpiry ? 'Indefinido · política histórica' : validExpiry ? expiry.toLocaleString('es-ES') : 'Sin vencimiento'; return '<tr><td>IP</td><td><code>' + escapeHtml(item.source || 'Origen oculto') + '</code></td><td>' + escapeHtml(item.reason || 'Sin motivo registrado') + '</td><td>' + escapeHtml(expiryLabel) + '</td><td><span class="badge bg-danger">ACTIVA</span></td></tr>'; });
+        blockedRows.innerHTML = accountRows.concat(visitorRows, ipRows).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">No hay bloqueos activos registrados.</td></tr>';
     }
     const errors = Array.isArray(data.errors) ? data.errors : [];
     const errorRows = document.getElementById('sentinelErrorsRows');
     const errorCount = document.getElementById('sentinelNavErrorCount');
     const threatCount = document.getElementById('sentinelNavThreatCount');
     if (errorCount) errorCount.textContent = String(errors.length);
-    if (threatCount) threatCount.textContent = String((data.threats || []).length);
+    if (threatCount) threatCount.textContent = Number(data.threats24h ?? (data.threats || []).length).toLocaleString('es-ES');
+    const threatMeta = document.getElementById('sentinelThreatMeta');
+    if (threatMeta) threatMeta.textContent = 'DETECCIÓN Y REVISIÓN · ' + Number(data.threats24h ?? (data.threats || []).length).toLocaleString('es-ES') + ' EN 24 H' + (data.threatsTruncated ? ' · MOSTRANDO 80' : '');
     if (errorRows) {
         errorRows.innerHTML = errors.length ? errors.map(item => {
             const date = item.timestamp ? new Date(item.timestamp) : null;
@@ -4059,9 +4129,9 @@ function renderSentinelaOperationalPanels(data) {
         }).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">No hay errores registrados en la ventana consultada.</td></tr>';
     }
     const errorMeta = document.getElementById('sentinelErrorsMeta');
-    if (errorMeta) errorMeta.textContent = errors.length + ' ERRORES EN LA VENTANA CONSULTADA';
+    if (errorMeta) errorMeta.textContent = errors.length + (errors.length >= 250 ? ' ERRORES CONSULTADOS · MUESTRA MÁX. 250' : ' ERRORES EN LA VENTANA CONSULTADA');
     const blockedMeta = document.getElementById('sentinelBlockedMeta');
-    if (blockedMeta) blockedMeta.textContent = (accounts.length + ips.length) + ' BLOQUEOS ACTIVOS';
+    if (blockedMeta) blockedMeta.textContent = totalBlocked + ' AISLAMIENTOS / BLOQUEOS ACTIVOS' + (visitorTotal > visitors.length ? ' · MOSTRANDO ' + visitors.length + ' VISITANTES' : '');
 }
 
 async function loadSentinela() {
@@ -4076,7 +4146,8 @@ async function loadSentinela() {
         const data = result.overview || {};
         sentinelaOverviewCache = data;
         const connectionLabel = document.getElementById('sentinelConnectionLabel');
-        if (connectionLabel) connectionLabel.textContent = 'En Línea';
+        if (connectionLabel) connectionLabel.textContent = 'API conectada';
+        document.getElementById('sentinelConnectionStatus')?.setAttribute('data-state', 'connected');
         const counts = data.eventCounts || {};
         const productCount = (counts.product_view || 0) + (counts.product_modal || 0);
         const orderCount = (counts.order_start || 0) + (counts.order_submitted || 0);
@@ -4085,27 +4156,29 @@ async function loadSentinela() {
         document.getElementById('sentinelEvents24h').textContent = Number(data.events24h || 0).toLocaleString('es-ES');
         document.getElementById('sentinelProducts').textContent = productCount.toLocaleString('es-ES');
         document.getElementById('sentinelOrders').textContent = orderCount.toLocaleString('es-ES');
-        document.getElementById('sentinelThreatCount').textContent = Number(data.threats?.length || 0).toLocaleString('es-ES');
+        document.getElementById('sentinelThreatCount').textContent = Number(data.threats24h ?? data.threats?.length ?? 0).toLocaleString('es-ES');
+        const ruleSummary = document.getElementById('sentinelRuleSummary');
+        if (ruleSummary) ruleSummary.textContent = data.ruleVersion ? 'Reglas ' + data.ruleVersion + ' · mejoras validadas con pruebas; sin auto-modificación' : 'Versión de reglas no disponible';
         const storeList = Array.isArray(data.stores) ? data.stores : [];
         const activeStoreCount = storeList.filter(store => store.status === 'active').length;
         const storeTotalEl = document.getElementById('sentinelStoreTotal');
-        if (storeTotalEl) storeTotalEl.textContent = activeStoreCount.toLocaleString('es-ES');
+        if (storeTotalEl) storeTotalEl.textContent = (data.storesTruncated ? '≥' : '') + activeStoreCount.toLocaleString('es-ES');
         const activeStoreEl = document.getElementById('sentinelStoreActive');
-        if (activeStoreEl) activeStoreEl.textContent = storeList.length.toLocaleString('es-ES') + ' registradas · ' + Math.max(0, storeList.length - activeStoreCount).toLocaleString('es-ES') + ' no activas';
+        if (activeStoreEl) activeStoreEl.textContent = (data.storesTotal ?? storeList.length).toLocaleString('es-ES') + ' registradas' + (data.storesTruncated ? ' · muestra limitada a 100' : ' · ' + Math.max(0, storeList.length - activeStoreCount).toLocaleString('es-ES') + ' no activas');
         const navStoreCount = document.getElementById('sentinelNavStoreCount');
-        if (navStoreCount) navStoreCount.textContent = storeList.length.toLocaleString('es-ES');
+        if (navStoreCount) navStoreCount.textContent = Number(data.storesTotal ?? storeList.length).toLocaleString('es-ES');
         const storeSummary = document.getElementById('sentinelStoreActiveCard');
-        if (storeSummary) storeSummary.textContent = activeStoreCount.toLocaleString('es-ES') + ' activas de ' + storeList.length.toLocaleString('es-ES');
+        if (storeSummary) storeSummary.textContent = (data.storesTruncated ? '≥' : '') + activeStoreCount.toLocaleString('es-ES') + ' activas · ' + Number(data.storesTotal ?? storeList.length).toLocaleString('es-ES') + ' registradas';
         const userSummary = document.getElementById('sentinelUserSummary');
         if (userSummary) userSummary.textContent = Number(data.activeUsers || 0).toLocaleString('es-ES') + ' usuarios · ' + Number(data.activeVisitors || 0).toLocaleString('es-ES') + ' visitantes';
         const functionSummary = document.getElementById('sentinelFunctionSummary');
         if (functionSummary) functionSummary.textContent = productCount.toLocaleString('es-ES') + ' productos vistos · ' + orderCount.toLocaleString('es-ES') + ' pedidos iniciados';
         const securitySummary = document.getElementById('sentinelSecuritySummary');
-        if (securitySummary) securitySummary.textContent = Number(data.threats?.length || 0) ? 'Alertas registradas para revisión' : 'Sin alertas en la ventana consultada';
+        if (securitySummary) securitySummary.textContent = Number(data.threats24h ?? data.threats?.length ?? 0) ? Number(data.threats24h ?? data.threats.length).toLocaleString('es-ES') + ' alertas en 24 h · revisar evidencia' : 'Sin alertas registradas en 24 h';
         const systemHealth = document.getElementById('sentinelSystemHealth');
-        if (systemHealth) systemHealth.textContent = Number(data.threats?.length || 0) ? 'Hay alertas registradas que requieren revisión' : 'Sin amenazas registradas en la ventana consultada';
+        if (systemHealth) systemHealth.textContent = Number(data.threats24h ?? data.threats?.length ?? 0) ? 'Hay alertas registradas en las últimas 24 horas' : 'Sin amenazas registradas en los logs de aplicación durante 24 horas';
         const activityLive = document.getElementById('sentinelActivityLive');
-        if (activityLive) activityLive.textContent = 'LIVE · ' + (Array.isArray(data.events) ? data.events.length : 0) + ' señales consultadas';
+        if (activityLive) activityLive.textContent = 'ACTUALIZA CADA 5 S · ' + (Array.isArray(data.events) ? data.events.length : 0) + ' señales consultadas';
         const clock = document.getElementById('sentinelClock');
         if (clock) clock.textContent = data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString('es-ES') : '--:--:--';
         const preview = document.getElementById('sentinelActivityPreview');
@@ -4174,7 +4247,7 @@ async function loadSentinela() {
         const supabaseStatus = data.supabaseLogStatus || 'token_required';
         const supaStatusEl = document.getElementById('sentinelSupabaseStatus');
         const supaRows = document.getElementById('sentinelSupabaseRows');
-        if (supaStatusEl) supaStatusEl.textContent = supabaseStatus === 'connected' ? 'CONECTADO · ÚLTIMOS 10 MIN' : 'AUDITORÍA PENDIENTE';
+        if (supaStatusEl) supaStatusEl.textContent = supabaseStatus === 'connected' ? 'CONECTADO · ÚLTIMOS 10 MIN' : supabaseStatus === 'token_required' ? 'FALTA TOKEN DE AUDITORÍA' : supabaseStatus === 'token_invalid' ? 'TOKEN RECHAZADO' : supabaseStatus === 'configuration_error' ? 'CONFIGURACIÓN INVÁLIDA' : 'SERVICIO DE LOGS NO DISPONIBLE';
         if (supaRows) {
             const dbEvents = Array.isArray(data.supabaseActivity) ? data.supabaseActivity : [];
             supaRows.innerHTML = dbEvents.length ? dbEvents.map(item => {
@@ -4198,11 +4271,14 @@ async function loadSentinela() {
                 const time = Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
                 const threatId = String(item.id ?? '');
                 const investigable = threatId && !threatId.startsWith('db-');
-                const actor = item.identityVerified === true && item.actorEmail ? item.actorEmail : (item.identityVerified === true && item.actorRole === 'superadmin' ? 'Superadministrador verificado' : 'Anónimo / no identificado');
+                const actor = item.identityVerified === true && item.actorEmail ? item.actorEmail : (item.identityVerified === true && item.actorRole === 'superadmin' ? 'Superadministrador verificado' : (item.anonymousVisitorId ? 'Visitante ' + item.anonymousVisitorId : 'Anónimo / no identificado'));
                 const pattern = Array.isArray(item.detections) && item.detections.length
                     ? item.detections.join(', ')
                     : (item.type || 'alerta');
                 const containment = item.accountSuspended === true ? 'Cuenta bloqueada permanentemente'
+                    : item.anonymousVisitorBlockPersisted === true ? 'Identidad anónima aislada'
+                    : item.blockScope === 'request_and_permanent_anonymous_source_ban' ? 'IP bloqueada por política histórica'
+                    : item.ipBanPersisted === true ? 'IP bloqueada durante 7 días'
                     : item.blocked ? 'Solicitud bloqueada' : 'Registrado';
                 return `<tr><td>${time}</td><td><strong>${escapeHtml(pattern)}</strong><span class="badge bg-danger ms-1">${escapeHtml(item.severity || 'high')}</span></td><td>${escapeHtml(item.action || '—')}</td><td><span class="sentinel-session-tag">${escapeHtml(actor)}</span></td><td><span class="sentinel-session-tag">${escapeHtml(item.source || 'unknown')}</span></td><td>${escapeHtml(containment)} ${investigable ? `<button type="button" class="btn btn-sm btn-outline-primary ms-2" data-sentinel-investigate="${escapeHtml(threatId)}">Investigar</button>` : '<small class="text-muted">Auditoría externa</small>'}</td></tr>`;
             }).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Sin patrones críticos ni abusos registrados.</td></tr>';
@@ -4212,7 +4288,8 @@ async function loadSentinela() {
         if (selectedSentinelStore) renderSentinelaStoreDetail(selectedSentinelStore);
     } catch (error) {
         const connectionLabel = document.getElementById('sentinelConnectionLabel');
-        if (connectionLabel) connectionLabel.textContent = 'Sin conexión';
+        if (connectionLabel) connectionLabel.textContent = 'API sin conexión';
+        document.getElementById('sentinelConnectionStatus')?.setAttribute('data-state', 'disconnected');
         rows.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">No se pudo conectar con Sentinela. Comprueba la sesión y vuelve a actualizar.</td></tr>';
         console.error('[Sentinela UI]', error);
     } finally {

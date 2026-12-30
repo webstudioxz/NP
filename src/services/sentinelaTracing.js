@@ -223,6 +223,20 @@ export function getSentinelaTraceContext() {
   return requestTrace.getStore() || null;
 }
 
+export async function blockSentinelaAnonymousVisitor(rawClient, visitorHash, reason = 'Ataque de alta confianza') {
+  if (typeof visitorHash !== 'string' || !/^[a-f0-9]{64}$/i.test(visitorHash)) return false;
+  const { data, error } = await rawClient.from('anonymous_visitor_identities')
+    .update({
+      blocked_at: new Date().toISOString(),
+      block_reason: String(reason || 'Ataque detectado por Sentinela').slice(0, 250)
+    })
+    .eq('visitor_hash', visitorHash.toLowerCase())
+    .select('id')
+    .maybeSingle();
+  if (error) throw error;
+  return Boolean(data?.id);
+}
+
 export function sentinelaRequestContext(rawClient, visitorSecret = '') {
   return async (req, res, next) => {
     const route = cleanRoute(req.originalUrl || req.path);
@@ -230,19 +244,56 @@ export function sentinelaRequestContext(rawClient, visitorSecret = '') {
       !route.startsWith('/api/') &&
       String(req.headers.accept || '').includes('text/html');
     const correlationAllowed = String(req.headers.dnt || '') !== '1';
-    const signedVisitorToken = correlationAllowed
-      ? verifyVisitorCookie(readCookie(req, ANONYMOUS_COOKIE), visitorSecret)
-      : null;
+    // DNT desactiva la correlación analítica, pero no puede desactivar una
+    // sanción de seguridad ya asociada a una cookie firmada válida.
+    const signedVisitorToken = verifyVisitorCookie(readCookie(req, ANONYMOUS_COOKIE), visitorSecret);
     const signedVisitorHash = signedVisitorToken ? hashVisitorToken(signedVisitorToken) : null;
-    let anonymousIdentity = { hash: signedVisitorHash, blocked: false };
-    if (isDocumentNavigation && correlationAllowed) {
+    let anonymousIdentity = { hash: correlationAllowed ? signedVisitorHash : null, blocked: false };
+    const identityProtectedRequest = route.startsWith('/api/') || isDocumentNavigation;
+    if (identityProtectedRequest && signedVisitorHash) {
+      try {
+        // Verificar la identidad firmada en cada solicitud API/documento, no
+        // solo al abrir la página. El bloqueo se comparte entre instancias vía BD.
+        const { data, error } = await rawClient.from('anonymous_visitor_identities')
+          .select('expires_at,blocked_at')
+          .eq('visitor_hash', signedVisitorHash)
+          .maybeSingle();
+        if (error) throw error;
+        if (data?.blocked_at) {
+          return res.status(403).json({
+            success: false,
+            error: 'Acceso bloqueado por el sistema de seguridad.',
+            code: 'SENTINELA_ANONYMOUS_SOURCE_BLOCKED',
+            blocked: true
+          });
+        }
+        if (!data || !Number.isFinite(Date.parse(data.expires_at)) || Date.parse(data.expires_at) <= Date.now()) {
+          if (isDocumentNavigation && correlationAllowed) {
+            anonymousIdentity = await resolveAnonymousVisitor(req, res, rawClient, visitorSecret, null, null);
+          } else {
+            anonymousIdentity = { hash: null, blocked: false };
+          }
+        }
+      } catch (error) {
+        console.error('[Sentinela] No se pudo verificar el bloqueo de identidad anónima:', error?.code || 'ANONYMOUS_IDENTITY_CHECK_FAILED');
+        return res.status(503).json({
+          success: false,
+          error: 'No se pudo verificar el control de seguridad. Intenta nuevamente.',
+          code: 'SENTINELA_IDENTITY_CHECK_UNAVAILABLE'
+        });
+      }
+    } else if (isDocumentNavigation && correlationAllowed) {
       try {
         anonymousIdentity = await resolveAnonymousVisitor(
-          req, res, rawClient, visitorSecret, signedVisitorToken, signedVisitorHash
+          req, res, rawClient, visitorSecret, null, null
         );
       } catch (error) {
         console.error('[Sentinela] Falló la preparación de identidad anónima:', error?.code || 'ANONYMOUS_IDENTITY_ERROR');
-        anonymousIdentity = { hash: null, blocked: false };
+        return res.status(503).json({
+          success: false,
+          error: 'No se pudo preparar la identidad de seguridad. Intenta nuevamente.',
+          code: 'SENTINELA_IDENTITY_UNAVAILABLE'
+        });
       }
     }
     const headerSession = correlationAllowed ? String(req.headers['x-sentinela-session'] || '') : '';
@@ -267,6 +318,7 @@ export function sentinelaRequestContext(rawClient, visitorSecret = '') {
       method: String(req.method || 'GET').slice(0, 10),
       visitorSession,
       anonymousVisitorHash: anonymousIdentity.hash,
+      securityVisitorHash: anonymousIdentity.hash || signedVisitorHash,
       anonymousVisitorBlocked: anonymousIdentity.blocked,
       logClient: rawClient,
       startedAt: Date.now()

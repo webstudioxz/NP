@@ -1,0 +1,47 @@
+name: NP security and regression checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: np-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-and-tests:
+    name: Security and regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Audit dependency vulnerabilities
+        run: npm audit --package-lock-only --audit-level=high
+
+      - name: Check server and security module syntax
+        run: |
+          node --check server.js
+          node --check security.js
+          node --check src/services/sentinela.js
+          node --check src/services/sentinelaTracing.js
+          node --check src/services/sentinelaThreatRules.js
+          node --check src/routes/adminRoutes.js
+
+      - name: Run complete test suite
+        run: npm test

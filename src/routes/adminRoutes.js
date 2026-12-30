@@ -15,7 +15,7 @@ import { isIP } from 'node:net';
 import {
     setSupabaseClient, getSecurityStats, banIp, unbanIp, isBanned
 } from '../../security.js';
-import { getSentinelaOverview, getSentinelaThreatDetails, containSentinelaThreat, clearSentinelaHistory } from '../services/sentinela.js';
+import { getSentinelaOverview, getSentinelaThreatDetails, containSentinelaThreat, releaseSentinelaAnonymousVisitor, clearSentinelaHistory } from '../services/sentinela.js';
 
 setSupabaseClient(supabase);
 
@@ -485,11 +485,24 @@ router.get('/sentinela/threats/:id', async (req, res) => {
     }
 });
 
+router.post('/sentinela/visitors/:id/release', async (req, res) => {
+    if (req.admin?.role !== 'superadmin') return res.status(403).json({ success: false, error: 'Se requiere administración central.' });
+    if (req.body?.confirm !== true) return res.status(400).json({ success: false, error: 'Se requiere confirmación administrativa explícita.' });
+    try {
+        const result = await releaseSentinelaAnonymousVisitor(supabase, req.params.id, req.admin?.email || 'superadmin', req.body?.reason);
+        if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+        return res.json({ success: true, released: result.released === true, alreadyReleased: result.alreadyReleased === true, auditPersisted: result.auditPersisted !== false });
+    } catch (error) {
+        console.error('[Sentinela] Error liberando identidad:', error.code || 'DB_ERROR');
+        return res.status(503).json({ success: false, error: 'No se pudo completar la liberación.' });
+    }
+});
+
 router.post('/sentinela/threats/:id/contain', async (req, res) => {
     try {
         const confirmation = req.body?.confirm === true;
         if (!confirmation) return res.status(400).json({ success: false, error: 'Se requiere confirmación administrativa explícita' });
-        const result = await containSentinelaThreat(supabase, req.params.id, banIp);
+        const result = await containSentinelaThreat(supabase, req.params.id, req.admin?.email || 'superadmin');
         if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
         return res.json({ success: true, blocked: result.blocked === true, alreadyBlocked: result.alreadyBlocked === true, durationHours: result.durationHours || null });
     } catch (error) {

@@ -32,7 +32,7 @@ import { isIP } from 'node:net';
 //        - Protección anti-fuerza-bruta en login
 //
 // CAPA 6: Sistema de baneo + Audit Log + Circuit Breaker
-//        - Auto-ban tras 5 violaciones (24h) o 1 crítica (7d)
+//        - Registro de violaciones y bloqueos de IP solo bajo decisión administrativa
 //        - Tabla persistente security_bans + security_log
 //        - Circuit breaker: si una operación falla N veces, abre circuito
 //        - Fail-closed: si la BD de seguridad no responde, las API se deniegan
@@ -52,17 +52,11 @@ const CONFIG = {
         config:          { window: 60 * 1000,      max: 30 },   // 30 configs / min
         default:         { window: 60 * 1000,      max: 60 }    // 60 genéricas / min
     },
-    // Auto-ban tras N violaciones graves en ventana
-    AUTO_BAN: {
-        violations: 5,
-        window: 60 * 60 * 1000,        // 1 hora
-        duration: 24 * 60 * 60 * 1000  // baneo de 24h
-    },
-    // Auto-ban inmediato para violaciones críticas (1 sola)
-    INSTANT_BAN_DURATION: 7 * 24 * 60 * 60 * 1000, // 7 días
     MAX_IMAGE_SIZE: 5 * 1024 * 1024,  // Alineado con el límite de Sharp/Storage
     MAX_BODY_LOG: 2000,                  // máximo tamaño de body a loguear
-    MAX_STRING_FIELD: 10000              // máximo tamaño de campo string
+    MAX_STRING_FIELD: 10000,             // máximo tamaño de campo string
+    // Parámetros históricos conservados solo para estadísticas; no activan baneos.
+    AUTO_BAN: { violations: 5, window: 60 * 60 * 1000 }
 };
 
 // ============ LISTA DE MALAS PALABRAS (multi-idioma) ============
@@ -300,7 +294,7 @@ export function validateImagesInBody(body) {
 
 // ============ RATE LIMITING (en memoria con limpieza periódica) ============
 const rateBuckets = new Map();      // key: ip:action -> [timestamps]
-const violationCounts = new Map();  // key: ip -> [{ts, type}]
+const violationCounts = new Map();  // IP -> evidencias temporales para auditoría, nunca sanción automática
 const bannedIps = new Map();        // ip -> { reason, bannedAt, expiresAt, bannedBy }
 let supabaseClientRef = null;
 
@@ -312,24 +306,21 @@ setInterval(() => {
         if (recent.length === 0) rateBuckets.delete(key);
         else rateBuckets.set(key, recent);
     }
-    for (const [ip, list] of violationCounts.entries()) {
-        const recent = list.filter(v => now - v.ts < CONFIG.AUTO_BAN.window);
-        if (recent.length === 0) violationCounts.delete(ip);
-        else violationCounts.set(ip, recent);
-    }
     for (const [ip, ban] of bannedIps.entries()) {
         if (ban.expiresAt < now) bannedIps.delete(ip);
+    }
+    for (const [ip, list] of violationCounts.entries()) {
+        const recent = list.filter(item => now - item.ts < CONFIG.AUTO_BAN.window);
+        if (recent.length) violationCounts.set(ip, recent);
+        else violationCounts.delete(ip);
     }
 }, 10 * 60 * 1000).unref?.();
 
 export function getClientIp(req) {
-    // Render recibe el tráfico público a través de Cloudflare. Este encabezado
-    // lo establece la capa de entrada de Cloudflare y no se toma X-Forwarded-For
-    // directamente, porque el cliente puede introducir valores falsos allí.
-    const cloudflareIp = String(req.headers?.['cf-connecting-ip'] || '').trim();
-    if (isIP(cloudflareIp)) return cloudflareIp;
-
-    // Fallback para entornos locales o conexiones internas.
+    // La IP debe proceder de la cadena de proxies que Express valida mediante
+    // `trust proxy`. No confiar en CF-Connecting-IP: si el origen de Render es
+    // accesible directamente, un cliente podría falsificar esa cabecera y
+    // provocar bloqueos contra terceros (IP spoofing / denial of service).
     const candidate = String(req.ip || req.socket?.remoteAddress || '').trim();
     const normalized = candidate.startsWith('::ffff:') ? candidate.slice(7) : candidate;
     return isIP(normalized) ? normalized : 'unknown';
@@ -393,22 +384,14 @@ export function rateLimit(action) {
 
 // ============ SISTEMA DE BANEO ============
 export async function recordViolation(ip, type) {
-    if (!violationCounts.has(ip)) violationCounts.set(ip, []);
-    const list = violationCounts.get(ip);
+    // Contabilizar evidencia para Centinela/Admin; jamás sancionar automáticamente una IP compartida.
+    if (typeof ip !== 'string' || !ip || ip === 'unknown') return false;
     const now = Date.now();
-    list.push({ ts: now, type });
-    const recent = list.filter(v => now - v.ts < CONFIG.AUTO_BAN.window);
-    violationCounts.set(ip, recent);
-    // Violaciones críticas que provocan auto-ban inmediato
-    const criticalTypes = ['sql_injection', 'nosql_injection', 'xss', 'shell_injection'];
-    if (criticalTypes.includes(type)) {
-        return await banIp(ip, `Auto-ban inmediato: intento de ${type}`, 'system', CONFIG.INSTANT_BAN_DURATION / (60 * 60 * 1000));
-    }
-    // Auto-ban estándar tras N violaciones
-    if (recent.length >= CONFIG.AUTO_BAN.violations) {
-        const horas = CONFIG.AUTO_BAN.window / (60 * 60 * 1000);
-        return await banIp(ip, `Auto-ban: ${recent.length} violaciones en ${horas}h`, 'system', CONFIG.AUTO_BAN.duration / (60 * 60 * 1000));
-    }
+    const recent = (violationCounts.get(ip) || [])
+        .filter(item => now - item.ts < CONFIG.AUTO_BAN.window);
+    recent.push({ type: String(type || 'unknown').slice(0, 80), ts: now });
+    // Limitar memoria por IP ante ráfagas de eventos.
+    violationCounts.set(ip, recent.slice(-100));
     return false;
 }
 
@@ -445,7 +428,6 @@ export async function banIp(ip, reason, bannedBy = 'admin', durationHours = 24) 
 
 export async function unbanIp(ip) {
     bannedIps.delete(ip);
-    violationCounts.delete(ip);
     if (supabaseClientRef) {
         try {
             await supabaseClientRef.from('security_bans')
@@ -692,7 +674,8 @@ export function getSecurityStats() {
         recent_violations: totalViolations,
         rate_limit_buckets: rateBuckets.size,
         auto_ban_threshold: CONFIG.AUTO_BAN.violations,
-        auto_ban_window_hours: CONFIG.AUTO_BAN.window / (60 * 60 * 1000)
+        auto_ban_window_hours: CONFIG.AUTO_BAN.window / (60 * 60 * 1000),
+        auto_ban_enabled: false
     };
 }
 

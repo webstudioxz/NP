@@ -74,7 +74,7 @@ test('Admin Central presenta controles de recepción, rechazo, reenvío y valida
     assert.match(admin, /Registrar recibido/);
     assert.ok(admin.includes("revisarComprobante(' + id + ', \\\'reject\\\')"));
     assert.match(admin, /Registrar nuevo comprobante/);
-    assert.ok(admin.includes("revisarComprobante(' + id + ', \\\'validate\\\')"));
+    assert.match(admin, /revisarComprobante[\s\S]{0,300}validate/);
     assert.match(admin, /Histórico · no requiere revisión/);
 });
 

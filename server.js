@@ -17,10 +17,11 @@ import adminRoutes from './src/routes/adminRoutes.js';
 import { requireAuth, getAdminSession, getAdminSessionToken, isTrustedAdminOrigin } from './src/middlewares/auth.js';
 import { requireSupabaseAuth } from './src/middlewares/supabaseAuth.js';
 import { uploadDataImage, deleteFromSupabase } from './src/utils/upload.js';
-import { isBanned, banIp, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody, getClientIp, isPublicClientIp } from './security.js';
+import { isBanned, setSupabaseClient, scanObject, logSecurityEvent, validateImagesInBody, getClientIp, isPublicClientIp } from './security.js';
 import { recordSentinelaStoreEvent } from './src/services/sentinela.js';
-import { instrumentSupabaseClient, sentinelaRequestContext, getSentinelaTraceContext, recordSentinelaStage } from './src/services/sentinelaTracing.js';
+import { instrumentSupabaseClient, sentinelaRequestContext, getSentinelaTraceContext, recordSentinelaStage, blockSentinelaAnonymousVisitor } from './src/services/sentinelaTracing.js';
 import { getStorePlanEntitlements } from './src/services/planEntitlements.js';
+import { isHighConfidenceSecretProbe, SENTINELA_RULE_VERSION } from './src/services/sentinelaThreatRules.js';
 import { validatePlanCommercialConditions, calculatePlanCheckout, calculateModularPlanCheckout, validatePaymentSnapshotForStore, getPublicPlanCommercialConditions, getContractedProductLimit } from './src/services/planCommercialConfig.js';
 import { addCalendarMonths, calculateSubscriptionExpiry, getSubscriptionDaysRemaining, isExpiredSubscription, isPermanentExpiry, PERMANENT_EXPIRY, isStorePubliclyAvailable } from './src/utils/subscription.js';
 import { startCommunicationWorker } from './src/workers/communicationWorker.js';
@@ -38,6 +39,8 @@ if (!fs.existsSync(PUBLIC_PATH)) {
 }
 
 const app = express();
+// Evita exponer la firma de Express en las respuestas HTTP.
+app.disable('x-powered-by');
 const PORT = runtimeConfig.port;
 
 // 🚨 NUEVA VARIABLE DE ENTORNO: URL Base (Configurable desde Render)
@@ -572,18 +575,18 @@ app.use(async (req, res, next) => {
             if (imageViolations.length) {
                 const actor = await resolveSentinelaActor(req);
                 const ip = getClientIp(req);
-                const persisted = ip !== 'unknown' ? await banIp(ip, 'Sentinela: imagen con contenido no permitido', 'sentinela-auto', 168) : false;
+                // Una carga inválida puede ser un error legítimo del cliente.
+                // Se rechaza esta solicitud, pero no se sanciona una IP compartida.
                 await logSecurityEvent({
                     ip, userAgent: req.headers['user-agent'], action: req.path,
                     type: 'image_payload', severity: 'critical', blocked: true, userId: actor.id,
                     details: { method: req.method, violations: imageViolations.map(item => ({ field: item.field, reason: item.reason })),
-                        requestBlocked: true, responseStatus: 403, blockScope: 'single_request_and_ip_7_days',
-                        ipBanApplied: ip !== 'unknown', ipBanPersisted: persisted, accountSuspended: false,
+                        requestBlocked: true, responseStatus: 403, blockScope: 'single_request',
+                        ipBanApplied: false, ipBanPersisted: false, accountSuspended: false,
                         actorUserId: actor.id, actorEmail: actor.email, actorRole: actor.role, identityVerified: actor.verified,
                         identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
-                        learningStatus: 'rule_based_no_adaptive_learning' }
+                        learningStatus: 'rule_based_no_adaptive_learning', ruleVersion: SENTINELA_RULE_VERSION }
                 });
-                if (ip !== 'unknown') ipBanCheckCache.delete(ip);
                 return res.status(403).json({ success: false, error: 'Carga bloqueada por validación de seguridad.', code: 'SENTINELA_IMAGE_BLOCK', blocked: true });
             }
             scanInput.body = prepareSentinelaScan(req.body, 'body');
@@ -629,47 +632,49 @@ app.use(async (req, res, next) => {
         const hasScriptExecution = lowerSerializedInput.includes('<script') ||
             lowerSerializedInput.includes('javascript:') ||
             /onerror\s*=|onload\s*=/i.test(lowerSerializedInput);
-        const requestPathLower = String(scanInput.path || '').toLowerCase();
-        const queryPayloadUpper = JSON.stringify(scanInput.query || {}).toUpperCase();
-        const highConfidenceSecretProbe = [
-            '/.env', '/.git', '/proc/self/environ', '/etc/passwd', '/api/env', '/api/secret', '/api/debug'
-        ].some(marker => requestPathLower.includes(marker)) ||
-            ['PROCESS.ENV', 'SUPABASE_SERVICE_ROLE_KEY', 'SERVICE_ROLE_KEY', 'ADMIN_PASSWORD', 'JWT_SECRET', 'VAPID_PRIVATE_KEY']
-                .some(marker => queryPayloadUpper.includes(marker));
+        const highConfidenceSecretProbe = isHighConfidenceSecretProbe(scanInput.path, scanInput.query);
         const highConfidence = highConfidenceSecretProbe || schemaProbe || hasScriptExecution ||
             criticalViolations.some(item => item.type === 'sql_injection') ||
             (criticalViolations.some(item => item.type === 'nosql_injection') && hasNoSqlOperator) ||
             (criticalViolations.some(item => item.type === 'shell_injection') && hasShellExecution) ||
             (criticalViolations.some(item => item.type === 'path_traversal') && hasSensitiveTraversal);
-        // Una explotación de alta confianza desde un visitante anónimo implica
-        // contención persistente del origen. No se usa una lista de testers autorizados:
-        // las pruebas externas no autorizan a extraer datos ni a explotar producción.
-        // security_bans requiere expires_at; se fija al 1 de enero de 9999 para que el bloqueo sea, en la práctica, indefinido.
-        const anonymousPermanentSourceBan = highConfidence && !actor.verified && ip !== 'unknown';
-        const sourceBanHours = anonymousPermanentSourceBan
-            ? Math.ceil((Date.UTC(9999, 0, 1) - Date.now()) / 3600000)
-            : 168;
-        const ipBanPersisted = ip !== 'unknown'
-            ? await banIp(ip, 'Sentinela: ' + detections.join(', '), 'sentinela-auto', sourceBanHours)
-            : false;
-        if (ip !== 'unknown') ipBanCheckCache.delete(ip);
-
+        // Contener amenazas confirmadas por identidad firmada o cuenta verificada.
+        // La IP solo queda como evidencia; no es una identidad de sanción automática.
+        const traceContext = getSentinelaTraceContext();
+        const anonymousVisitorHash = traceContext?.securityVisitorHash || traceContext?.anonymousVisitorHash || null;
+        const anonymousVisitorBlockRequired = highConfidence && !actor.verified &&
+            typeof anonymousVisitorHash === 'string' && /^[a-f0-9]{64}$/i.test(anonymousVisitorHash);
+        let anonymousVisitorBlockPersisted = false;
+        if (anonymousVisitorBlockRequired) {
+            try {
+                anonymousVisitorBlockPersisted = await blockSentinelaAnonymousVisitor(
+                    supabase, anonymousVisitorHash, 'Sentinela: ' + detections.join(', ')
+                );
+            } catch (blockError) {
+                console.error('[Sentinela] No se pudo bloquear la identidad anónima:', blockError?.code || 'ANONYMOUS_VISITOR_BLOCK_FAILED');
+            }
+        }
+        // La IP es un dato de red compartible, no una identidad de sanción.
+        // Las amenazas confirmadas se contienen por visitante firmado o cuenta verificada.
         const initialDetails = {
             method: req.method, detections, fields, session,
             actorUserId: actor.id, actorEmail: actor.email, actorRole: actor.role,
             identityVerified: actor.verified,
             identityStatus: actor.verified ? actor.role : 'anonymous_or_unverified',
+            anonymousVisitorHash: anonymousVisitorHash || null,
             store: storeContext ? { id: storeContext.id, name: storeContext.name, verified: true } : null,
             requestBlocked: true, responseStatus: 403,
             highConfidenceEvidence: highConfidence,
-            blockScope: ipBanPersisted
-                ? (anonymousPermanentSourceBan ? 'request_and_permanent_anonymous_source_ban' : 'request_and_ip_7_days')
-                : 'request_only_ip_ban_not_persisted',
-            ipBanApplied: ipBanPersisted, ipBanPersisted,
-            anonymousSourceBan: anonymousPermanentSourceBan && ipBanPersisted,
-            anonymousSourceBanPermanent: anonymousPermanentSourceBan && ipBanPersisted,
+            blockScope: anonymousVisitorBlockPersisted
+                ? 'request_and_anonymous_visitor_identity' : 'request_only',
+            ipBanApplied: false, ipBanPersisted: false,
+            anonymousVisitorBlockRequired,
+            anonymousVisitorBlockPersisted,
+            anonymousSourceBan: false,
+            anonymousSourceBanPermanent: false,
             accountSuspended: false,
-            learningStatus: 'rule_based_high_confidence_gate'
+            learningStatus: 'rule_based_high_confidence_gate',
+            ruleVersion: SENTINELA_RULE_VERSION
         };
         const { data: securityEvent, error: securityEventError } = await supabase
             .from('security_log')
@@ -717,11 +722,11 @@ app.use(async (req, res, next) => {
                 ...initialDetails,
                 accountSuspended,
                 blockScope: accountSuspended ? 'request_and_permanent_account_ban' :
-                    (ipBanPersisted ? (anonymousPermanentSourceBan
-                        ? 'request_and_permanent_anonymous_source_ban'
-                        : 'request_and_ip_7_days') : 'request_only'),
-                anonymousSourceBan: anonymousPermanentSourceBan && ipBanPersisted,
-                anonymousSourceBanPermanent: anonymousPermanentSourceBan && ipBanPersisted,
+                    (anonymousVisitorBlockPersisted ? 'request_and_anonymous_visitor_identity' : 'request_only'),
+                anonymousVisitorBlockRequired,
+                anonymousVisitorBlockPersisted,
+                anonymousSourceBan: false,
+                anonymousSourceBanPermanent: false,
                 accountBanPersisted: accountSuspended
             };
             const { error: updateError } = await supabase.from('security_log')
@@ -729,7 +734,7 @@ app.use(async (req, res, next) => {
             if (updateError) console.error('[Sentinela] No se pudo actualizar el resultado de contención:', updateError.code || 'SECURITY_EVENT_UPDATE_FAILED');
         }
 
-        console.warn('[Sentinela] Solicitud crítica rechazada:', detections.join(','), 'persisted=' + ipBanPersisted);
+        console.warn('[Sentinela] Solicitud crítica rechazada:', detections.join(','), 'anonymousIdentityBlocked=' + anonymousVisitorBlockPersisted, 'accountSuspended=' + accountSuspended);
         return res.status(403).json({
             success: false, error: 'Solicitud bloqueada por el sistema de seguridad.',
             code: 'SENTINELA_SECURITY_BLOCK', blocked: true
@@ -781,7 +786,8 @@ app.use(async (req, res, next) => {
                 ipBanApplied: false,
                 ipBanPersisted: false,
                 accountSuspended: false,
-                learningStatus: 'rule_based_no_adaptive_learning'
+                learningStatus: 'rule_based_no_adaptive_learning',
+                ruleVersion: SENTINELA_RULE_VERSION
             }
         });
         console.error('[Sentinela] Solicitud rechazada por inspección:', error?.code || 'SCAN_ERROR');
@@ -897,12 +903,10 @@ app.use(async (req, res, next) => {
     await logSecurityEvent({
         ip, userAgent: req.headers['user-agent'],
         action: pathname, type: 'unauthorized_mutation', severity: 'high', blocked: true,
-        details: { method: req.method, policy: 'deny_by_default', enforcement: 'automatic_ip_block' }
+        details: { method: req.method, policy: 'deny_by_default', enforcement: 'single_request_rejection' }
     });
-    if (ip !== 'unknown') {
-        await banIp(ip, 'Sentinela: intento de escritura fuera de la lista permitida', 'sentinela-auto', 24);
-        ipBanCheckCache.delete(ip);
-    }
+    // La ruta no autorizada queda rechazada y auditada. No se bloquea la IP:
+    // una ruta nueva o mal configurada no demuestra que todo su origen sea malicioso.
     return res.status(403).json({
         success: false, error: 'Operación no permitida por la política de seguridad.',
         code: 'MUTATION_NOT_ALLOWED', blocked: true
@@ -2642,7 +2646,6 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         const { nombre_dueno, nombre_negocio, tipo, telefono, plan, fecha_vencimiento, direccion, hora_apertura, hora_cierre, tasa_usd, metodos_pago, garantia, transporte, dias_laborables, notificaciones_modo, codigo_pago, complemento_ids, seleccion_comercial, device_id } = req.body;
         const user_id = req.user.id;
         const email = req.user.email || '';
-        if (!nombre_negocio) return res.status(400).json({ success: false, error: 'Faltan datos' });
         const identityProviders = new Set([
             req.user.app_metadata?.provider,
             ...(Array.isArray(req.user.identities) ? req.user.identities.map(identity => identity?.provider) : [])
@@ -2650,6 +2653,7 @@ app.post('/api/crear-tienda-cliente', requireSupabaseAuth, async (req, res) => {
         if (!identityProviders.has('google')) {
             return res.status(403).json({ success: false, error: 'Para crear una tienda debes iniciar sesión con una cuenta de Google.' });
         }
+        if (!nombre_negocio) return res.status(400).json({ success: false, error: 'Faltan datos' });
         if (!['tienda', 'reserva'].includes(tipo) || typeof plan !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(plan)) {
             return res.status(400).json({ success: false, error: 'La modalidad o el plan seleccionado no son válidos.' });
         }

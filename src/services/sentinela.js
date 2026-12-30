@@ -1,7 +1,8 @@
 // Sentinela: ingestión y consulta de telemetría anónima.
 // No almacena IP, user-agent, datos de clientes, tokens ni contenido de formularios.
 import { randomUUID } from 'node:crypto';
-import { getSentinelaTraceContext } from './sentinelaTracing.js';
+import { getSentinelaTraceContext, blockSentinelaAnonymousVisitor } from './sentinelaTracing.js';
+import { SENTINELA_RULE_VERSION } from './sentinelaThreatRules.js';
 
 const ALLOWED_EVENTS = new Set([
   'page_view', 'category_view', 'product_view', 'product_modal',
@@ -373,7 +374,7 @@ export async function getSentinelaOverview(supabase) {
   const since24h = new Date(now - 24 * 60 * 60 * 1000).toISOString();
   const since5m = new Date(now - 5 * 60 * 1000).toISOString();
 
-  const [countResult, recentResult, activeResult, threatResult, storesResult, accountBansResult, ipBansResult,
+  const [countResult, recentResult, activeResult, threatResult, storesResult, accountBansResult, ipBansResult, visitorBansResult,
     outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult, deliveryRecentResult, workerHeartbeatResult] = await Promise.all([
     supabase.from('security_log').select('id', { count: 'exact', head: true })
       .eq('type', 'sentinela_navigation').gte('timestamp', since24h),
@@ -386,14 +387,15 @@ export async function getSentinelaOverview(supabase) {
       .eq('type', 'sentinela_navigation').gte('timestamp', since5m)
       .order('timestamp', { ascending: false }).limit(5000),
     supabase.from('security_log')
-      .select('id,timestamp,action,type,severity,ip,blocked,details,user_id')
+      .select('id,timestamp,action,type,severity,ip,user_agent,blocked,details,user_id', { count: 'exact' })
       .neq('type', 'sentinela_navigation')
       .gte('timestamp', since24h)
       .or('severity.eq.critical,severity.eq.high,type.eq.rate_limit')
       .order('timestamp', { ascending: false }).limit(80),
-    supabase.from('stores').select('id,nombre,created_at,activa,estado_pago').order('created_at', { ascending: false }).limit(100),
+    supabase.from('stores').select('id,nombre,created_at,activa,estado_pago', { count: 'exact' }).order('created_at', { ascending: false }).limit(100),
     supabase.from('security_account_bans').select('user_id,reason,detection_types,banned_by,active,revoked_at').eq('active', true),
     supabase.from('security_bans').select('id,ip,reason,banned_at,expires_at,banned_by,active').eq('active', true).gt('expires_at', new Date(now).toISOString()).order('banned_at', { ascending: false }).limit(500),
+    supabase.from('anonymous_visitor_identities').select('id,visitor_hash,block_reason,blocked_at,expires_at,last_seen_at', { count: 'exact' }).not('blocked_at', 'is', null).order('blocked_at', { ascending: false }).limit(500),
     supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'processing'),
     supabase.from('communication_outbox').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
@@ -418,6 +420,7 @@ export async function getSentinelaOverview(supabase) {
   if (storesResult.error) throw storesResult.error;
   if (accountBansResult.error) throw accountBansResult.error;
   if (ipBansResult.error) throw ipBansResult.error;
+  if (visitorBansResult.error) throw visitorBansResult.error;
 
   const outboxResults = [outboxPendingResult, outboxProcessingResult, outboxCompletedResult, outboxFailedResult, outboxRecentResult, deliveryRecentResult];
   const outboxError = outboxResults.find(result => result.error)?.error || null;
@@ -470,6 +473,8 @@ export async function getSentinelaOverview(supabase) {
       id: row.id,
       timestamp: row.timestamp,
       event: row.action,
+      action: row.action,
+      type: row.type,
       browserEvent: typeof details.browserEvent === 'string' && ALLOWED_EVENTS.has(details.browserEvent) ? details.browserEvent : null,
       severity: row.severity,
       flowId: typeof details.flowId === 'string' && UUID_RE.test(details.flowId) ? details.flowId : null,
@@ -516,6 +521,11 @@ export async function getSentinelaOverview(supabase) {
       actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
       actorRole: typeof details.actorRole === 'string' ? details.actorRole.slice(0, 32) : null,
       identityStatus: typeof details.identityStatus === 'string' ? details.identityStatus.slice(0, 40) : (details.identityVerified === true ? 'verified' : 'visitor_or_anonymous'),
+      visitorId: typeof details.visitorId === 'string' ? details.visitorId.slice(0, 12) : null,
+      releasedBy: typeof details.releasedBy === 'string' ? details.releasedBy.slice(0, 254) : null,
+      releaseReason: typeof details.releaseReason === 'string' ? details.releaseReason.slice(0, 250) : null,
+      containmentActor: typeof details.containmentActor === 'string' ? details.containmentActor.slice(0, 254) : null,
+      containmentAt: typeof details.containmentAt === 'string' ? details.containmentAt : null,
       session: details.session || (details.identityVerified === true ? null : row.user_id || null)
     };
   });
@@ -603,6 +613,11 @@ export async function getSentinelaOverview(supabase) {
     activeSessions: activeSessionIds.size,
     activeVisitors: activeVisitorSessionIds.size,
     events24h: countResult.count || 0,
+    ruleVersion: SENTINELA_RULE_VERSION,
+    threats24h: threatResult.count || 0,
+    threatsTruncated: Number(threatResult.count || 0) > (threatResult.data || []).length,
+    storesTotal: storesResult.count || 0,
+    storesTruncated: Number(storesResult.count || 0) > (storesResult.data || []).length,
     events: recent.slice(0, 250),
     errors: recent.filter(item =>
       item.event === 'checkout_error' || ['failed', 'rejected'].includes(item.flowState) ||
@@ -645,6 +660,15 @@ export async function getSentinelaOverview(supabase) {
       bannedBy: typeof row.banned_by === 'string' ? row.banned_by : null,
       active: row.active === true
     })),
+    blockedVisitorsTotal: visitorBansResult.count || 0,
+    blockedVisitors: (visitorBansResult.data || []).map(row => ({
+      id: typeof row.id === 'string' ? row.id : null,
+      visitorId: typeof row.visitor_hash === 'string' && /^[a-f0-9]{64}$/i.test(row.visitor_hash) ? row.visitor_hash.slice(0, 12) : 'unknown',
+      reason: typeof row.block_reason === 'string' ? row.block_reason.slice(0, 250) : 'Sin motivo registrado',
+      blockedAt: row.blocked_at || null,
+      expiresAt: row.expires_at || null,
+      lastSeenAt: row.last_seen_at || null
+    })),
     stores: (storesResult.data || []).filter(row => typeof row.id === 'string' && SLUG_RE.test(row.id)).map(row => {
       const activity = recentByStore.get(row.id) || { recentEvents: 0, lastEvent: null, lastSeen: null, eventCounts: {} };
       return {
@@ -668,6 +692,9 @@ export async function getSentinelaOverview(supabase) {
         severity: row.severity,
         action: row.action,
         source: typeof row.ip === 'string' ? (row.ip.includes('.') ? row.ip.split('.').slice(0, 3).join('.') + '.x' : row.ip.slice(0, 12) + '…') : 'unknown',
+        userAgent: typeof row.user_agent === 'string' ? row.user_agent.slice(0, 500) : null,
+        anonymousVisitorId: typeof details.anonymousVisitorHash === 'string' && /^[a-f0-9]{64}$/i.test(details.anonymousVisitorHash)
+          ? details.anonymousVisitorHash.slice(0, 12) : null,
         session: details.session || null,
         actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
         actorEmail: details.identityVerified === true && typeof details.actorEmail === 'string' ? details.actorEmail.slice(0, 254) : null,
@@ -682,6 +709,8 @@ export async function getSentinelaOverview(supabase) {
         blockScope: typeof details.blockScope === 'string' ? details.blockScope : null,
         ipBanApplied: typeof details.ipBanApplied === 'boolean' ? details.ipBanApplied : null,
         ipBanPersisted: typeof details.ipBanPersisted === 'boolean' ? details.ipBanPersisted : null,
+        anonymousVisitorBlockRequired: typeof details.anonymousVisitorBlockRequired === 'boolean' ? details.anonymousVisitorBlockRequired : null,
+        anonymousVisitorBlockPersisted: typeof details.anonymousVisitorBlockPersisted === 'boolean' ? details.anonymousVisitorBlockPersisted : null,
         accountSuspended: typeof details.accountSuspended === 'boolean' ? details.accountSuspended : null,
         identityStatus: typeof details.identityStatus === 'string' ? details.identityStatus : null,
         store: details.store && typeof details.store === 'object' ? {
@@ -691,7 +720,10 @@ export async function getSentinelaOverview(supabase) {
         } : null,
         limitReason: typeof details.limitReason === 'string' ? details.limitReason : null,
         limitValue: Number.isFinite(details.limitValue) ? details.limitValue : null,
-        learningStatus: typeof details.learningStatus === 'string' ? details.learningStatus : null
+        learningStatus: typeof details.learningStatus === 'string' ? details.learningStatus : null,
+        ruleVersion: typeof details.ruleVersion === 'string' ? details.ruleVersion.slice(0, 32) : null,
+        containmentActor: typeof details.containmentActor === 'string' ? details.containmentActor.slice(0, 254) : null,
+        containmentAt: typeof details.containmentAt === 'string' ? details.containmentAt : null
       };
     }).concat(supabaseLogs.events.filter(item => item.severity !== 'info')),
     supabaseActivity: supabaseLogs.events.slice(0, 200),
@@ -714,6 +746,51 @@ export async function getSentinelaOverview(supabase) {
   };
 }
 
+
+export async function releaseSentinelaAnonymousVisitor(supabase, id, actor = 'superadmin', reason = '') {
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return { ok: false, status: 400, error: 'Identificador de visitante no válido.' };
+  }
+  const normalizedReason = typeof reason === 'string'
+    ? reason.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 250) : '';
+  if (normalizedReason.length < 8) {
+    return { ok: false, status: 400, error: 'Indica un motivo de revisión de al menos 8 caracteres.' };
+  }
+  const { data: row, error } = await supabase.from('anonymous_visitor_identities')
+    .select('id,visitor_hash,block_reason,blocked_at').eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!row) return { ok: false, status: 404, error: 'La identidad aislada ya no existe.' };
+  if (!row.blocked_at) return { ok: true, alreadyReleased: true, auditPersisted: true };
+
+  const { data: updated, error: updateError } = await supabase.from('anonymous_visitor_identities')
+    .update({ blocked_at: null, block_reason: null })
+    .eq('id', id).eq('blocked_at', row.blocked_at).select('id').maybeSingle();
+  if (updateError) throw updateError;
+  if (!updated) return { ok: false, status: 409, error: 'La identidad cambió durante la revisión; vuelve a consultar el panel.' };
+
+  const releasedAt = new Date().toISOString();
+  const auditDetails = {
+    visitorId: typeof row.visitor_hash === 'string' ? row.visitor_hash.slice(0, 12) : 'unknown',
+    previousReason: typeof row.block_reason === 'string' ? row.block_reason.slice(0, 250) : null,
+    releaseReason: normalizedReason,
+    releasedBy: typeof actor === 'string' && actor.length <= 254 ? actor : 'superadmin',
+    releasedAt,
+    ruleVersion: SENTINELA_RULE_VERSION
+  };
+  const { error: auditError } = await supabase.from('security_log').insert({
+    timestamp: releasedAt,
+    action: 'sentinela_anonymous_identity_released',
+    type: 'sentinela_identity_released',
+    severity: 'info',
+    details: JSON.stringify(auditDetails),
+    blocked: false
+  });
+  if (auditError) {
+    console.error('[Sentinela] La identidad fue liberada, pero no se pudo guardar la auditoría:', auditError.code || 'AUDIT_ERROR');
+    return { ok: true, released: true, auditPersisted: false };
+  }
+  return { ok: true, released: true, auditPersisted: true };
+}
 
 export async function clearSentinelaHistory(supabase) {
   const now = new Date().toISOString();
@@ -752,7 +829,7 @@ export async function clearSentinelaHistory(supabase) {
       );
       if (!isAttack && !isError) continue;
       if (protectedEvidenceIds.has(String(row.id))) continue;
-      if (details.accountSuspended === true || details.ipBanPersisted === true) continue;
+      if (details.accountSuspended === true || details.ipBanPersisted === true || details.anonymousVisitorBlockPersisted === true) continue;
       if (typeof row.ip === 'string' && activeBannedIps.has(row.ip)) continue;
       candidates.push(String(row.id));
     }
@@ -822,13 +899,15 @@ export async function getSentinelaThreatDetails(supabase, id) {
     return { ok: false, status: 400, error: 'Identificador de alerta inválido' };
   }
   const { data: row, error } = await supabase.from('security_log')
-    .select('id,timestamp,ip,action,type,severity,details,blocked,user_id')
+    .select('id,timestamp,ip,user_agent,action,type,severity,details,blocked,user_id')
     .eq('id', id).maybeSingle();
   if (error) throw error;
   if (!row || row.type === 'sentinela_navigation' || (!['high', 'critical'].includes(row.severity) && row.type !== 'rate_limit')) {
     return { ok: false, status: 404, error: 'Alerta no disponible para investigación' };
   }
   const details = parseDetails(row.details);
+  const anonymousVisitorHash = typeof details.anonymousVisitorHash === 'string' && /^[a-f0-9]{64}$/i.test(details.anonymousVisitorHash)
+    ? details.anonymousVisitorHash.toLowerCase() : null;
   const detections = Array.isArray(details.detections)
     ? [...new Set(details.detections.filter(value => typeof value === 'string').slice(0, 10))]
     : [];
@@ -847,6 +926,9 @@ export async function getSentinelaThreatDetails(supabase, id) {
       severity: row.severity,
       action: String(row.action || '').slice(0, 160),
       method: typeof details.method === 'string' ? details.method.slice(0, 12) : null,
+      userAgent: typeof row.user_agent === 'string' ? row.user_agent.slice(0, 500) : null,
+      anonymousVisitorId: typeof details.anonymousVisitorHash === 'string' && /^[a-f0-9]{64}$/i.test(details.anonymousVisitorHash)
+        ? details.anonymousVisitorHash.slice(0, 12) : null,
       session: details.session || null,
       actorUserId: details.identityVerified === true && typeof details.actorUserId === 'string' ? details.actorUserId : null,
       actorEmail: details.identityVerified === true && typeof details.actorEmail === 'string' ? details.actorEmail.slice(0, 254) : null,
@@ -861,6 +943,8 @@ export async function getSentinelaThreatDetails(supabase, id) {
       blockScope: typeof details.blockScope === 'string' ? details.blockScope : null,
       ipBanApplied: typeof details.ipBanApplied === 'boolean' ? details.ipBanApplied : null,
       ipBanPersisted: typeof details.ipBanPersisted === 'boolean' ? details.ipBanPersisted : null,
+      anonymousVisitorBlockRequired: typeof details.anonymousVisitorBlockRequired === 'boolean' ? details.anonymousVisitorBlockRequired : null,
+      anonymousVisitorBlockPersisted: typeof details.anonymousVisitorBlockPersisted === 'boolean' ? details.anonymousVisitorBlockPersisted : null,
       accountSuspended: typeof details.accountSuspended === 'boolean' ? details.accountSuspended : null,
       identityStatus: typeof details.identityStatus === 'string' ? details.identityStatus : null,
       store: details.store && typeof details.store === 'object' ? {
@@ -871,31 +955,60 @@ export async function getSentinelaThreatDetails(supabase, id) {
       limitReason: typeof details.limitReason === 'string' ? details.limitReason : null,
       limitValue: Number.isFinite(details.limitValue) ? details.limitValue : null,
       learningStatus: typeof details.learningStatus === 'string' ? details.learningStatus : null,
-      canContain: typeof row.ip === 'string' && row.ip !== 'unknown'
+      ruleVersion: typeof details.ruleVersion === 'string' ? details.ruleVersion.slice(0, 32) : null,
+      containmentActor: typeof details.containmentActor === 'string' ? details.containmentActor.slice(0, 254) : null,
+      containmentAt: typeof details.containmentAt === 'string' ? details.containmentAt : null,
+      // La contención manual aísla una identidad anónima firmada; nunca bloquea una IP compartida.
+      canContain: Boolean(!row.user_id && details.identityVerified !== true && anonymousVisitorHash && details.anonymousVisitorBlockPersisted !== true)
     }
   };
 }
 
-export async function containSentinelaThreat(supabase, id, banIp) {
+export async function containSentinelaThreat(supabase, id, actor = 'superadmin') {
   const investigation = await getSentinelaThreatDetails(supabase, id);
   if (!investigation.ok) return investigation;
   const { data: row, error } = await supabase.from('security_log')
-    .select('id,ip,severity,blocked').eq('id', id).maybeSingle();
+    .select('id,severity,details,user_id').eq('id', id).maybeSingle();
   if (error) throw error;
   if (!row || !['high', 'critical'].includes(row.severity)) {
     return { ok: false, status: 409, error: 'La alerta cambió y ya no cumple los criterios de contención' };
   }
-  if (row.blocked === true) return { ok: true, alreadyBlocked: true };
-  if (typeof row.ip !== 'string' || row.ip === 'unknown') {
-    return { ok: false, status: 409, error: 'El registro no contiene una IP verificable; no se aplicó un bloqueo global' };
+
+  const details = parseDetails(row.details);
+  if (row.user_id || details.identityVerified === true) {
+    return { ok: false, status: 409, error: 'El actor tiene una cuenta verificada; no se aislará como visitante anónimo.' };
   }
-  const { isIP } = await import('node:net');
-  if (!isIP(row.ip)) return { ok: false, status: 409, error: 'El origen no es una IP válida; no se aplicó el bloqueo' };
+  if (details.anonymousVisitorBlockPersisted === true) {
+    return { ok: true, alreadyBlocked: true, visitorBlocked: true };
+  }
+  const visitorHash = typeof details.anonymousVisitorHash === 'string' && /^[a-f0-9]{64}$/i.test(details.anonymousVisitorHash)
+    ? details.anonymousVisitorHash.toLowerCase() : null;
+  if (!visitorHash) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'No existe una identidad anónima firmada para aislar. La solicitud ya fue rechazada; no se bloqueará una IP compartida.'
+    };
+  }
+
   const reason = 'Sentinela: ' + investigation.threat.type + ' · ' + investigation.threat.detections.join(', ').slice(0, 120);
-  const applied = await banIp(row.ip, reason, 'sentinela-admin', 24);
-  if (!applied) return { ok: false, status: 503, error: 'No se pudo persistir el bloqueo; no se confirmó la contención' };
+  const applied = await blockSentinelaAnonymousVisitor(supabase, visitorHash, reason);
+  if (!applied) {
+    return { ok: false, status: 409, error: 'La identidad firmada ya no está disponible; no se aplicó ningún bloqueo global.' };
+  }
+
+  const updatedDetails = {
+    ...details,
+    anonymousVisitorBlockRequired: true,
+    anonymousVisitorBlockPersisted: true,
+    ipBanApplied: false,
+    ipBanPersisted: false,
+    blockScope: 'request_and_anonymous_visitor_identity',
+    containmentActor: typeof actor === 'string' && actor.length <= 254 ? actor : 'superadmin',
+    containmentAt: new Date().toISOString()
+  };
   const { error: updateError } = await supabase.from('security_log')
-    .update({ blocked: true }).eq('id', id);
+    .update({ details: JSON.stringify(updatedDetails) }).eq('id', id);
   if (updateError) throw updateError;
-  return { ok: true, blocked: true, durationHours: 24 };
+  return { ok: true, blocked: true, visitorBlocked: true, ipBlocked: false };
 }
