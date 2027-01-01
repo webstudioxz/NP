@@ -38,3 +38,13 @@ test('Administración Central crea tiendas sin selector Google ni propietario ex
     assert.match(route, /es_superadmin: true/);
     assert.doesNotMatch(route, /owner_access_token|auth\.getUser|auth\.admin\.listUsers|normalizedEmail/);
 });
+
+test('reanudar un registro pendiente no puede saltarse el paso de Google', () => {
+    const start = publicPage.indexOf('function onSi() {', publicPage.indexOf('mostrarModalContinuarRegistro('));
+    const end = publicPage.indexOf('function onNo() {', start);
+    assert.ok(start >= 0 && end > start, 'debe existir el callback para continuar el registro');
+    const resumeFlow = publicPage.slice(start, end);
+    assert.match(resumeFlow, /abrirRegistroModal\(\)/);
+    assert.doesNotMatch(resumeFlow, /regStep1['"]\)\.style\.display\s*=\s*['"]none/);
+    assert.doesNotMatch(resumeFlow, /regStep2['"]\)\.style\.display\s*=\s*['"]grid/);
+});

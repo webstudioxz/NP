@@ -2279,11 +2279,10 @@
                                             pagoDataTemporal = pendingPayment;
                                             restaurarDatosPagoPendienteEnFormulario(pendingPayment);
                                         }
-                                        // Sí continuar: abrir el formulario directamente (no pedir Google otra vez)
+                                        // Continuar restaura el formulario, pero abrirRegistroModal
+                                        // decide el paso según la identidad Google verificada.
+                                        // No forzar el paso 2: podría saltarse el acceso Google.
                                         abrirRegistroModal();
-                                        document.getElementById('regStep1').style.display = 'none';
-                                        document.getElementById('regStep2').style.display = 'grid';
-                                        document.getElementById('regStep3').style.display = 'none';
                                         // Limpiar el flag de abandono si estaba
                                         localStorage.removeItem('fg_registro_abandonado');
                                         // Listener para detectar si vuelve a abandonar
