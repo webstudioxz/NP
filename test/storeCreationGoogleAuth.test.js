@@ -9,10 +9,13 @@ const server = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8')
 test('el registro público de una tienda conserva Google y solicita autenticación explícita', () => {
     assert.match(publicPage, /function userHasGoogleIdentity\(user = currentUser\)/);
     assert.match(publicPage, /providers\.has\('google'\)/);
-    assert.match(publicPage, /const googleVerified = userHasGoogleIdentity\(\)/);
+    assert.match(publicPage, /sessionStorage\.getItem\('fg_store_google_verified'\) === '1'/);
+    assert.match(publicPage, /sessionStorage\.setItem\('fg_store_google_oauth_pending', '1'\)/);
+    assert.match(publicPage, /sessionStorage\.setItem\('fg_store_google_verified', '1'\)/);
     assert.match(publicPage, /provider: 'google'/);
     assert.match(publicPage, /queryParams: \{ prompt: 'select_account' \}/);
-    assert.match(publicPage, /if \(userHasGoogleIdentity\(session\.user\)\)/);
+    assert.match(publicPage, /if \(vieneDeOAuth && storeGoogleOAuthPending && userHasGoogleIdentity\(session\.user\)\)/);
+    assert.match(publicPage, /Antes de crear la tienda, selecciona y confirma la cuenta de Google/);
 });
 
 test('el servidor exige identidad Google verificada para la creación pública', () => {
