@@ -2555,3 +2555,10 @@ body.modo-reserva .booking-promoted-menu-toggle{flex:0 0 40px;}
 body.modo-reserva .booking-promoted-menu-toggle[hidden]{display:none!important;}
 body.modo-reserva .booking-promoted-wrap{margin-top:9px;}
 @media(max-width:699px){body.modo-reserva .booking-promoted-toolbar{margin:10px 15px 0;}}
+
+/* Menú de promociones integrado en la barra superior de Reservas. */
+body.modo-reserva .booking-header-actions .booking-promoted-header-panel{position:absolute;top:calc(100% + 10px);right:0;z-index:2600;width:min(360px,calc(100vw - 26px));max-height:min(70vh,520px);margin:0;padding:13px;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 16px 42px rgba(38,28,30,.2);}
+body.modo-reserva .booking-header-actions #bookingPromotedMenuToggle[hidden],
+body.modo-reserva .booking-header-actions .booking-promoted-header-panel[hidden]{display:none!important;}
+body.modo-reserva .booking-header-actions #bookingPromotedMenuToggle{flex:0 0 42px;}
+@media(max-width:650px){body.modo-reserva .booking-header-actions .booking-promoted-header-panel{top:calc(100% + 8px);right:-5px;width:min(340px,calc(100vw - 20px));max-height:68vh;padding:10px;}}

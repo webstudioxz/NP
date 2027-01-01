@@ -445,11 +445,10 @@ window.StoreUI = {
               ${brandMarkHtml}<span><strong>${storeName}</strong><small>${tagline}</small></span>
             </a>
             <div class="booking-header-actions">
-              <button type="button" aria-label="Buscar diseños" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="fas fa-search"></i></button>
-              <button type="button" aria-label="Ver favoritos" onclick="document.getElementById('bookingServices').scrollIntoView({behavior:'smooth'})"><i class="far fa-heart"></i></button>
+              <button type="button" id="bookingPromotedMenuToggle" aria-label="Explorar servicios destacados" title="Explorar servicios destacados" aria-expanded="false" aria-controls="bookingPromotedWrap" hidden onclick="StoreApp.toggleBookingPromotedMenu()"><i class="fas fa-bars" aria-hidden="true"></i></button>
               <button type="button" aria-label="Compartir tienda" title="Compartir tienda" data-store-share aria-expanded="false" onclick="StoreUI.shareStore(this)"><i class="fas fa-share-alt"></i></button>
-              <button type="button" aria-label="Instalar tienda" title="Instalar tienda" hidden onclick="StoreUI.installStore()"><i class="fas fa-download"></i></button>
               <button type="button" aria-label="Abrir perfil" onclick="StoreApp.abrirMiPerfil()"><i class="fas fa-user"></i></button>
+              <section class="booking-promoted-wrap booking-promoted-header-panel" id="bookingPromotedWrap" hidden aria-label="Servicios de negocios con promoción pagada"><div id="bookingPromotedServices"></div></section>
             </div>
           </header>
           <main id="bookingHome" class="booking-main">
@@ -476,6 +475,15 @@ window.StoreUI = {
             <button type="button" onclick="StoreApp.abrirMiPerfil()"><i class="far fa-user"></i><span>Perfil</span></button>
           </nav>`;
         document.body.appendChild(shell);
+        StoreApp.loadPromotedStores().then(stores => {
+            const wrap = shell.querySelector('#bookingPromotedWrap');
+            const target = shell.querySelector('#bookingPromotedServices');
+            const button = shell.querySelector('#bookingPromotedMenuToggle');
+            if (!wrap || !target || !button) return;
+            StoreApp.renderPromotedStores(target, stores);
+            wrap.hidden = true;
+            button.hidden = target.hidden;
+        });
         shell.querySelectorAll('.booking-tone-option[data-category]').forEach(button => {
             button.addEventListener('click', () => StoreApp.filterByCategory(button.dataset.category));
         });

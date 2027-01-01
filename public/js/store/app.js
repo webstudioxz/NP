@@ -564,10 +564,6 @@ window.StoreApp = {
 
         if (this.isBookingMode) {
             modalBody.innerHTML = `
-                <div class="booking-promoted-toolbar">
-                    <button type="button" id="bookingPromotedMenuToggle" class="menu-toggle booking-promoted-menu-toggle" aria-label="Explorar servicios destacados" title="Explorar servicios destacados" aria-expanded="false" aria-controls="bookingPromotedWrap" hidden onclick="StoreApp.toggleBookingPromotedMenu()"><i class="fas fa-bars" aria-hidden="true"></i></button>
-                </div>
-                <section class="booking-promoted-wrap" id="bookingPromotedWrap" hidden aria-label="Servicios de negocios con promoción pagada"><div id="bookingPromotedServices"></div></section>
                 <div class="booking-modal-service">
                     <img src="${StoreUtils.escapeHtml(img)}" alt="${safeName}" decoding="async" fetchpriority="high">
                     <div class="booking-modal-service-copy">
@@ -617,20 +613,6 @@ window.StoreApp = {
         document.body.style.overflow = 'hidden';
         requestAnimationFrame(() => StoreUI.animateModalContent?.(modalBody));
         StoreUI.animateModalPrice?.(finalPrice, this.isBookingMode);
-        if (this.isBookingMode) {
-            this.loadPromotedStores().then(stores => {
-                const wrap = document.getElementById('bookingPromotedWrap');
-                const target = document.getElementById('bookingPromotedServices');
-                const button = document.getElementById('bookingPromotedMenuToggle');
-                if (wrap && target && button) {
-                    this.renderPromotedStores(target, stores);
-                    wrap.hidden = true;
-                    button.hidden = target.hidden;
-                    button.setAttribute('aria-expanded', 'false');
-                }
-            });
-        }
-
         if (this.isBookingMode) {
             setTimeout(() => {
                 const primerDia = document.querySelector('.cal-day:not([disabled])');
