@@ -222,12 +222,12 @@ window.StoreApp = {
         const list = bookingOnly ? stores.filter(store => /RESERVAS/i.test(String(store.type || ''))) : stores;
         if (!list.length) { container.innerHTML = ''; container.hidden = true; return; }
         container.hidden = false;
-        container.innerHTML = '<div class="promoted-menu-heading"><span>SELECCIÓN PROMOCIONADA</span><strong>Descubre otros espacios</strong></div>' + list.map(store => {
+        container.innerHTML = '<div class="promoted-menu-heading"><span>SELECCIÓN PROMOCIONADA</span><strong>Descubre otros espacios</strong></div>' + list.map((store, index) => {
             const name = StoreUtils.escapeHtml(store.name || 'Tienda');
             const desc = StoreUtils.escapeHtml(store.tagline || store.description || 'Descubre sus servicios');
             const image = StoreUtils.safeImageUrl(store.image || '', '');
             const url = '/?tienda=' + encodeURIComponent(store.id);
-            return '<a class="promoted-store-link" href="' + url + '">' + (image ? '<img src="' + StoreUtils.escapeHtml(image) + '" alt="" loading="lazy">' : '<span class="promoted-store-mark"><i class="fas fa-star"></i></span>') + '<span><small>DESTACADO · PROMOCIÓN ACTIVA</small><strong>' + name + '</strong><em>' + desc + '</em></span><i class="fas fa-arrow-right"></i></a>';
+            return '<a class="promoted-store-link" style="--menu-index:' + Math.min(index, 12) + '" href="' + url + '">' + (image ? '<img src="' + StoreUtils.escapeHtml(image) + '" alt="" loading="lazy">' : '<span class="promoted-store-mark"><i class="fas fa-star"></i></span>') + '<span><small>DESTACADO · PROMOCIÓN ACTIVA</small><strong>' + name + '</strong><em>' + desc + '</em></span><i class="fas fa-arrow-right"></i></a>';
         }).join('');
     },
 
@@ -598,9 +598,11 @@ window.StoreApp = {
         `;
         }
         const productModal = document.getElementById('productModal');
-        productModal?.classList.remove('profile-modal');
+        if (this._productModalCloseTimer) window.clearTimeout(this._productModalCloseTimer);
+        productModal?.classList.remove('profile-modal', 'closing');
         productModal?.classList.add('active');
         document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => StoreUI.animateModalContent?.(modalBody));
         StoreUI.animateModalPrice?.(finalPrice, this.isBookingMode);
         if (this.isBookingMode) {
             this.loadPromotedStores().then(stores => {
@@ -906,8 +908,19 @@ window.StoreApp = {
     },
 
     closeProductModal() {
-        document.getElementById('productModal')?.classList.remove('active', 'profile-modal');
-        document.body.style.overflow = '';
+        const modal = document.getElementById('productModal');
+        if (this._productModalCloseTimer) window.clearTimeout(this._productModalCloseTimer);
+        if (modal?.classList.contains('active')) {
+            modal.classList.add('closing');
+            this._productModalCloseTimer = window.setTimeout(() => {
+                modal.classList.remove('active', 'profile-modal', 'closing');
+                this._productModalCloseTimer = null;
+                const anotherLayerOpen = document.querySelector('.fullscreen-overlay.active, #sideMenu.mostrar, #cartPanel.mostrar');
+                if (!anotherLayerOpen) document.body.style.overflow = '';
+            }, 240);
+        } else {
+            modal?.classList.remove('profile-modal', 'closing');
+        }
         this.selectedTime = null;
         this.selectedFecha = '';
     },
@@ -951,9 +964,11 @@ window.StoreApp = {
             modalBody.innerHTML = html;
         }
         const ordersModal = document.getElementById('productModal');
-        ordersModal?.classList.remove('profile-modal');
+        if (this._productModalCloseTimer) window.clearTimeout(this._productModalCloseTimer);
+        ordersModal?.classList.remove('profile-modal', 'closing');
         ordersModal?.classList.add('active');
         document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => StoreUI.animateModalContent?.(modalBody));
         if (this._orderTrackingTimer) clearInterval(this._orderTrackingTimer);
         this._orderTrackingTimer = setInterval(() => {
             if (!ordersModal?.classList.contains('active') || !modalBody?.querySelector('.saved-order-card')) {
@@ -1150,6 +1165,8 @@ window.StoreApp = {
         const modal = document.getElementById('productModal');
         const modalBody = document.getElementById('modalBody');
         if (!modal || !modalBody) { this._profileOpening = false; return; }
+        if (this._productModalCloseTimer) window.clearTimeout(this._productModalCloseTimer);
+        modal.classList.remove('closing');
 
         modal.classList.add('profile-modal');
         modalBody.innerHTML = '<section class="profile-loading" role="status" aria-live="polite"><span></span><p>Comprobando tu cuenta…</p></section>';
@@ -1317,6 +1334,7 @@ window.StoreApp = {
             modalBody.innerHTML = `<div class="profile-error"><button type="button" class="profile-close" onclick="StoreApp.closeProductModal()" aria-label="Cerrar perfil"><i class="fas fa-times"></i></button><i class="fas fa-triangle-exclamation"></i><h2>No pudimos abrir tu perfil</h2><p>${StoreUtils.escapeHtml(error.message || 'Inténtalo nuevamente.')}</p><button type="button" onclick="StoreApp.abrirMiPerfil()">Reintentar</button></div>`;
         } finally {
             this._profileOpening = false;
+            requestAnimationFrame(() => StoreUI.animateModalContent?.(modalBody));
         }
     },
 
@@ -1618,6 +1636,8 @@ window.StoreApp = {
                 this.updateNotificationBadge();
                 StoreUI.showToast(`¡Pedido #${data.orderId}!`);
                 alert(`✅ ¡Compra exitosa!\n\nCódigo de seguimiento: ${trackingCode || 'No disponible'}\n\nGuárdalo para consultar tu pedido.`);
+                this.cancelarCheckout();
+                this.toggleCart(false);
 
                 // El pedido ya está guardado. La entrega a WhatsApp es un paso independiente:
                 // Web Share requiere un gesto reciente del usuario y no debe invalidar el pedido.
@@ -1708,14 +1728,14 @@ window.StoreApp = {
                 url.searchParams.set('tienda', this.currentStore);
                 window.history.replaceState({}, '', url);
             }
-            if (container && availableStores.length) container.innerHTML = availableStores.map(t => {
+            if (container && availableStores.length) container.innerHTML = availableStores.map((t, index) => {
                 const id = String(t.id || '');
                 const name = StoreUtils.escapeHtml(t.nombre || 'Tienda');
                 const description = StoreUtils.escapeHtml(t.descripcion || 'Bienvenido a ' + (t.nombre || 'Tienda'));
                 const icon = StoreUtils.escapeHtml(t.icono || '🛍️');
                 const isCurrent = id === this.currentStore;
                 const reviewLabel = t.en_revision ? '<span class="tienda-link-status review">En revisión</span>' : '<span class="tienda-link-status">Disponible</span>';
-                return `<a href="/?tienda=${encodeURIComponent(id)}" class="tienda-link ${isCurrent ? 'active' : ''}" ${isCurrent ? 'aria-current="page"' : ''}>
+                return `<a href="/?tienda=${encodeURIComponent(id)}" class="tienda-link ${isCurrent ? 'active' : ''}" style="--menu-index:${Math.min(index, 12)}" ${isCurrent ? 'aria-current="page"' : ''}>
                     <span class="tienda-link-icon" aria-hidden="true">${icon}</span>
                     <span class="tienda-link-copy"><strong>${name}</strong><small>${description}</small><span class="tienda-link-meta">${reviewLabel}${isCurrent ? '<span class="tienda-link-current">Tienda actual</span>' : ''}</span></span>
                     <span class="tienda-link-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>

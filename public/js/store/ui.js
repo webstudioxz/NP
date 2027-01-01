@@ -195,20 +195,65 @@ window.StoreUI = {
 
     animateProductEntries() {
         const cards = document.querySelectorAll('#dynamicContent .producto-card, #bookingStorefront .booking-service-card');
-        if (!cards.length) return;
-        if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const sections = document.querySelectorAll('#dynamicContent .category-section, #bookingStorefront .booking-section, .style-finder, .editorial-lookbook, .exclusive-capsule, .editorial-campaign');
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion || typeof IntersectionObserver !== 'function') {
             cards.forEach(card => card.classList.add('product-entered'));
+            sections.forEach(section => section.classList.add('scroll-section-entered'));
             return;
         }
         if (this.productEntryObserver) this.productEntryObserver.disconnect();
         this.productEntryObserver = new IntersectionObserver((entries, observer) => {
             entries.forEach(entry => {
                 if (!entry.isIntersecting) return;
-                entry.target.classList.add('product-entered');
+                entry.target.classList.add(entry.target.matches('.producto-card, .booking-service-card') ? 'product-entered' : 'scroll-section-entered');
                 observer.unobserve(entry.target);
             });
-        }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+        }, { threshold: 0.1, rootMargin: '0px 0px -28px 0px' });
         cards.forEach(card => { card.classList.remove('product-entered'); this.productEntryObserver.observe(card); });
+        sections.forEach(section => { section.classList.add('scroll-section-reveal'); section.classList.remove('scroll-section-entered'); this.productEntryObserver.observe(section); });
+    },
+
+    animateModalContent(container) {
+        if (!container) return;
+        const selector = [
+            '.modal-product-gallery', '.modal-product-info > *', '.booking-modal-service > *',
+            '.booking-modal-content > *', '.booking-form-section', '.booking-form-summary',
+            '.booking-submit-btn', '.booking-modal-content .booking-form-note',
+            '.saved-order-card', '.profile-entry > *', '.profile-error > *'
+        ].join(',');
+        const items = Array.from(container.querySelectorAll(selector));
+        if (!items.length) return;
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        items.forEach((item, index) => {
+            item.classList.add('modal-reveal-item');
+            item.style.setProperty('--modal-reveal-index', String(Math.min(index, 12)));
+        });
+        if (reduceMotion || typeof IntersectionObserver !== 'function') {
+            items.forEach(item => item.classList.add('is-visible'));
+            return;
+        }
+        const candidates = [container.querySelector('.modal-product-info'), container].filter(Boolean);
+        const scrollRoot = candidates.find(node => node.scrollHeight > node.clientHeight + 8) || container;
+        if (this.modalContentObserver) this.modalContentObserver.disconnect();
+        this.modalContentObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+            });
+        }, { root: container, threshold: 0.08, rootMargin: '0px 0px -28px 0px' });
+        items.forEach(item => this.modalContentObserver.observe(item));
+        const updateProgress = () => {
+            const max = Math.max(1, scrollRoot.scrollHeight - scrollRoot.clientHeight);
+            const progress = Math.max(0, Math.min(1, scrollRoot.scrollTop / max));
+            container.style.setProperty('--modal-scroll-progress', String(progress));
+        };
+        if (this.modalScrollRoot && this.modalScrollHandler) this.modalScrollRoot.removeEventListener('scroll', this.modalScrollHandler);
+        this.modalScrollRoot = scrollRoot;
+        this.modalScrollHandler = updateProgress;
+        scrollRoot.addEventListener('scroll', updateProgress, { passive: true });
+        updateProgress();
     },
 
     animateModalPrice(targetPrice, bookingMode = false) {

@@ -612,8 +612,11 @@
             const id = 'overlay' + type.charAt(0).toUpperCase() + type.slice(1);
             const el = document.getElementById(id);
             if (!el) return;
+            if (el._overlayCloseTimer) window.clearTimeout(el._overlayCloseTimer);
+            el.classList.remove('is-closing');
             el.classList.add('active');
             document.body.style.overflow = 'hidden';
+            requestAnimationFrame(() => el.classList.add('overlay-entered'));
             if (type === 'platform') loadPlatformInfo();
             if (type === 'plans') loadPublicPlans();
         }
@@ -725,8 +728,33 @@
                 container.dataset.loading = 'false';
             }
         }
-        function closeOverlay(type) { const id = 'overlay' + type.charAt(0).toUpperCase() + type.slice(1); const el = document.getElementById(id); if (el) { el.classList.remove('active'); document.body.style.overflow = ''; } }
-        function closeAllOverlays() { document.querySelectorAll('.fullscreen-overlay').forEach(el => el.classList.remove('active')); document.body.style.overflow = ''; }
+        function closeOverlay(type) {
+            const id = 'overlay' + type.charAt(0).toUpperCase() + type.slice(1);
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('is-closing');
+            if (el._overlayCloseTimer) window.clearTimeout(el._overlayCloseTimer);
+            el._overlayCloseTimer = window.setTimeout(() => {
+                el.classList.remove('active', 'is-closing', 'overlay-entered');
+                el._overlayCloseTimer = null;
+                const anotherLayerOpen = document.querySelector('.fullscreen-overlay.active, #sideMenu.mostrar, #cartPanel.mostrar, #productModal.active');
+                if (!anotherLayerOpen) document.body.style.overflow = '';
+            }, 240);
+        }
+        function closeAllOverlays() {
+            document.querySelectorAll('.fullscreen-overlay.active').forEach(el => {
+                el.classList.add('is-closing');
+                if (el._overlayCloseTimer) window.clearTimeout(el._overlayCloseTimer);
+                el._overlayCloseTimer = window.setTimeout(() => {
+                    el.classList.remove('active', 'is-closing', 'overlay-entered');
+                    el._overlayCloseTimer = null;
+                }, 240);
+            });
+            window.setTimeout(() => {
+                const anotherLayerOpen = document.querySelector('.fullscreen-overlay.active, #sideMenu.mostrar, #cartPanel.mostrar, #productModal.active');
+                if (!anotherLayerOpen) document.body.style.overflow = '';
+            }, 240);
+        }
 
         let currentUser;
         let planElegido = 'prueba';

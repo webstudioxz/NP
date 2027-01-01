@@ -2464,3 +2464,33 @@ body.modo-reserva .product-modal.active .product-modal-content{animation:store-m
 @keyframes promoted-link-enter{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:699px){.booking-promoted-wrap{margin:0 15px 12px;padding:11px}.panel-desplegable{width:min(410px,100vw);border-radius:22px 0 0 22px}}
 @media(prefers-reduced-motion:reduce){.panel-desplegable,.panel-desplegable .tienda-link,.promoted-store-link,.producto-card,.booking-service-card,.product-modal.active .product-modal-content{animation:none!important;transition:none!important;transform:none!important;opacity:1!important}}
+
+
+/* Movimiento coherente para navegación, modales y lectura durante el scroll. */
+.panel-desplegable,.cart-panel{right:0!important;transform:translate3d(105%,0,0);visibility:hidden;transition:transform .42s cubic-bezier(.22,.78,.2,1),visibility 0s linear .42s!important;will-change:transform}
+.panel-desplegable.mostrar,.cart-panel.mostrar,.cart-panel.active{right:0!important;transform:translate3d(0,0,0);visibility:visible;transition-delay:0s!important}
+.panel-desplegable.mostrar .menu-panel-heading,.cart-panel.mostrar .cart-header,.cart-panel.active .cart-header{animation:store-panel-heading-in .42s .05s both}
+.panel-desplegable.mostrar .promoted-store-link,.booking-promoted-wrap .promoted-store-link{animation:promoted-link-enter .42s both;animation-delay:calc(var(--menu-index,0)*35ms)}
+.panel-desplegable.mostrar .menu-panel-body,.cart-panel.mostrar #cartItemsView,.cart-panel.mostrar #checkoutFormView,.cart-panel.active #cartItemsView,.cart-panel.active #checkoutFormView{animation:store-panel-content-in .48s .08s both}
+.product-modal{transition:opacity .24s ease,visibility .24s ease}
+.product-modal.closing{opacity:0;visibility:visible;pointer-events:none}
+.product-modal.closing .product-modal-content{animation:store-modal-exit .24s ease both}
+.modal-reveal-item{opacity:0;transform:translate3d(0,18px,0);filter:blur(2px);transition:opacity .48s ease,transform .55s cubic-bezier(.2,.75,.2,1),filter .48s ease;transition-delay:calc(min(var(--modal-reveal-index,0),12)*32ms);will-change:opacity,transform}
+.modal-reveal-item.is-visible{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+.product-modal-body,.modal-product-info{scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9FC6DD #F1F7FB}
+.product-modal-body::-webkit-scrollbar,.modal-product-info::-webkit-scrollbar{width:6px}
+.product-modal-body::-webkit-scrollbar-thumb,.modal-product-info::-webkit-scrollbar-thumb{border:0;background:linear-gradient(180deg,#38BDF8,#0C2D48);border-radius:20px}
+.scroll-section-reveal{opacity:0;transform:translate3d(0,26px,0);transition:opacity .65s ease,transform .7s cubic-bezier(.2,.75,.2,1)}
+.scroll-section-reveal.scroll-section-entered{opacity:1;transform:translate3d(0,0,0)}
+.fullscreen-overlay.active{animation:store-overlay-in .32s ease both}
+.fullscreen-overlay.is-closing{opacity:0!important;pointer-events:none;transition:opacity .24s ease!important}
+.fullscreen-overlay.active .overlay-header{animation:store-panel-heading-in .38s .04s both}
+.fullscreen-overlay.active .overlay-body{animation:store-panel-content-in .48s .08s both}
+.bottom-nav-item,.icon-action,.menu-toggle{transition:transform .2s ease,background .2s ease,color .2s ease}
+.bottom-nav-item:active,.icon-action:active,.menu-toggle:active{transform:scale(.92)}
+@keyframes store-panel-heading-in{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes store-panel-content-in{from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes store-modal-exit{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,18px,0) scale(.985)}}
+@keyframes store-overlay-in{from{opacity:0}to{opacity:1}}
+@media(max-width:699px){.product-modal-body,.modal-product-info{scroll-padding-bottom:28px}.modal-reveal-item{transition-duration:.4s,.46s,.4s}.panel-desplegable,.cart-panel{width:min(410px,100vw)}}
+@media(prefers-reduced-motion:reduce){.modal-reveal-item,.scroll-section-reveal,.panel-desplegable.mostrar .menu-panel-heading,.cart-panel.mostrar .cart-header,.cart-panel.mostrar #cartItemsView,.cart-panel.mostrar #checkoutFormView,.fullscreen-overlay.active,.fullscreen-overlay.active .overlay-header,.fullscreen-overlay.active .overlay-body,.product-modal.closing .product-modal-content{animation:none!important;transition:none!important;transform:none!important;filter:none!important;opacity:1!important}}
