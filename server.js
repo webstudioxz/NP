@@ -3985,7 +3985,7 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         const orden = id === 'prueba' ? 0 : (body.orden !== undefined && Number.isSafeInteger(Number(body.orden))
             ? Number(body.orden) : Number(currentPlan?.orden ?? 100));
         const estadoPublicacion = body.estado_publicacion || 'borrador';
-        const caracteristicas = body.caracteristicas !== undefined ? body.caracteristicas : (currentPlan?.caracteristicas || []);
+        const caracteristicasRaw = body.caracteristicas !== undefined ? body.caracteristicas : (currentPlan?.caracteristicas || []);
         const features = body.features ?? currentPlan?.features ?? {};
         const condiciones = body.condiciones_comerciales ?? currentPlan?.condiciones_comerciales ?? {};
         // POS/IPV, Promoción OFC y GPS de repartidores son servicios estructurales:
@@ -4040,8 +4040,8 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
             !Number.isSafeInteger(maxProductos) || maxProductos < 1 || maxProductos > 100000 ||
             !Number.isSafeInteger(duracionDias) || duracionDias < 1 || duracionDias > 36500 ||
             !['borrador', 'publicado'].includes(estadoPublicacion) ||
-            !Array.isArray(caracteristicas) || caracteristicas.length > 100 ||
-            caracteristicas.some(item => typeof item !== 'string' || item.length > 240) ||
+            !Array.isArray(caracteristicasRaw) || caracteristicasRaw.length > 500 ||
+            caracteristicasRaw.some(item => typeof item !== 'string' || item.length > 240) ||
             !features || typeof features !== 'object' || Array.isArray(features) ||
             !condiciones || typeof condiciones !== 'object' || Array.isArray(condiciones)) {
             return res.status(400).json({ success: false, error: 'Los datos del plan no son válidos.' });
@@ -4062,6 +4062,17 @@ app.put('/api/superadmin/planes/:id', async (req, res) => {
         const commercialValidationError = validatePlanCommercialConditions(condicionesSeguras);
         if (commercialValidationError) {
             return res.status(400).json({ success: false, error: commercialValidationError });
+        }
+
+        // Las características son etiquetas de texto: normalizar antes de persistir
+        // evita duplicados por mayúsculas/espacios y descarta etiquetas automáticas de UI.
+        const caracteristicas = [...new Map(caracteristicasRaw
+            .map(item => item.trim())
+            .filter(item => item && !/^\d+ productos?$/i.test(item) &&
+                !/^imágenes\/productos según el paquete contratado$/i.test(item))
+            .map(item => [item.toLocaleLowerCase('es'), item])).values()];
+        if (caracteristicas.length > 100) {
+            return res.status(400).json({ success: false, error: 'El plan supera el máximo de 100 características.' });
         }
 
         const planData = {

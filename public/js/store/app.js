@@ -6,7 +6,7 @@ window.StoreApp = {
     products: [], categorias: [], currentCategory: 'todos', currentStore: '', productRatings: {},
     storeConfig: null, storeInfo: null, serverOnline: false,
     isBookingMode: false, selectedTime: null, currentProductName: '', selectedFecha: '',
-    tiendaPausada: false, pausadaInfo: null, motivoNoDisponible: null, storeListLoadFailed: false, storeReadOnly: false,
+    tiendaPausada: false, pausadaInfo: null, motivoNoDisponible: null, storeListLoadFailed: false, storeReadOnly: false, promotedStores: [],
 
     // ============================================================
     // INIT
@@ -200,6 +200,35 @@ window.StoreApp = {
     renderContent() {
         if (this.tiendaPausada || this.motivoNoDisponible) return;
         StoreUI.renderContent(this.products, this.categorias, this.currentCategory);
+        StoreUI.animateProductEntries?.();
+    },
+
+    async loadPromotedStores() {
+        if (this.promotedStores.length) return this.promotedStores;
+        try {
+            const response = await fetch('/api/platform-homepage?_promoted=' + Date.now(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
+            if (!response.ok) throw new Error('No se pudieron consultar las promociones');
+            const data = await response.json();
+            this.promotedStores = (Array.isArray(data.promotedStores) ? data.promotedStores : []).filter(store => store && store.id && store.id !== this.currentStore);
+            return this.promotedStores;
+        } catch (error) {
+            console.warn('[StoreApp] Promociones no disponibles:', error);
+            return [];
+        }
+    },
+
+    renderPromotedStores(container, stores = this.promotedStores, bookingOnly = false) {
+        if (!container) return;
+        const list = bookingOnly ? stores.filter(store => /RESERVAS/i.test(String(store.type || ''))) : stores;
+        if (!list.length) { container.innerHTML = ''; container.hidden = true; return; }
+        container.hidden = false;
+        container.innerHTML = '<div class="promoted-menu-heading"><span>SELECCIÓN PROMOCIONADA</span><strong>Descubre otros espacios</strong></div>' + list.map(store => {
+            const name = StoreUtils.escapeHtml(store.name || 'Tienda');
+            const desc = StoreUtils.escapeHtml(store.tagline || store.description || 'Descubre sus servicios');
+            const image = StoreUtils.safeImageUrl(store.image || '', '');
+            const url = '/?tienda=' + encodeURIComponent(store.id);
+            return '<a class="promoted-store-link" href="' + url + '">' + (image ? '<img src="' + StoreUtils.escapeHtml(image) + '" alt="" loading="lazy">' : '<span class="promoted-store-mark"><i class="fas fa-star"></i></span>') + '<span><small>DESTACADO · PROMOCIÓN ACTIVA</small><strong>' + name + '</strong><em>' + desc + '</em></span><i class="fas fa-arrow-right"></i></a>';
+        }).join('');
     },
 
     showEmptyProducts(msg = 'No hay productos disponibles') {
@@ -541,6 +570,7 @@ window.StoreApp = {
                         <button type="button" class="booking-modal-reserve-cta" onclick="document.querySelector('.booking-form-shell')?.scrollIntoView({behavior:'smooth',block:'start'})"><i class="far fa-calendar-check"></i> Reservar este servicio</button>
                     </div>
                 </div>
+                <section class="booking-promoted-wrap" id="bookingPromotedWrap" hidden aria-label="Servicios de negocios promocionados"><div id="bookingPromotedServices"></div></section>
                 <div class="booking-modal-content">
                     <div class="booking-modal-title"><span class="booking-modal-grip"></span><strong>CONFIRMA TU CITA</strong><button type="button" onclick="StoreApp.closeProductModal()" aria-label="Cerrar">×</button></div>
                     ${actionHTML}
@@ -571,6 +601,14 @@ window.StoreApp = {
         productModal?.classList.remove('profile-modal');
         productModal?.classList.add('active');
         document.body.style.overflow = 'hidden';
+        StoreUI.animateModalPrice?.(finalPrice, this.isBookingMode);
+        if (this.isBookingMode) {
+            this.loadPromotedStores().then(stores => {
+                const wrap = document.getElementById('bookingPromotedWrap');
+                const target = document.getElementById('bookingPromotedServices');
+                if (wrap && target) { this.renderPromotedStores(target, stores, true); wrap.hidden = target.hidden; }
+            });
+        }
 
         if (this.isBookingMode) {
             setTimeout(() => {
@@ -1657,21 +1695,20 @@ window.StoreApp = {
         try {
             const tiendas = await StoreAPI.getTiendasInfo();
             const container = document.getElementById('tiendasList');
-            if (!Array.isArray(tiendas) || tiendas.length === 0) {
+            const availableStores = Array.isArray(tiendas) ? tiendas : [];
+            if (!availableStores.length) {
                 if (container) container.innerHTML = '<p style="text-align:center;">No hay tiendas disponibles</p>';
-                return;
             }
             // Resolver la tienda predeterminada aunque el contenedor visual del menú no exista.
-            if (!this.currentStore) {
-                this.currentStore = tiendas[0].id;
+            if (!this.currentStore && availableStores.length) {
+                this.currentStore = availableStores[0].id;
                 StoreAPI.init(this.currentStore);
                 Cart.init(this.currentStore);
                 const url = new URL(window.location);
                 url.searchParams.set('tienda', this.currentStore);
                 window.history.replaceState({}, '', url);
             }
-            if (!container) return;
-            container.innerHTML = tiendas.map(t => {
+            if (container && availableStores.length) container.innerHTML = availableStores.map(t => {
                 const id = String(t.id || '');
                 const name = StoreUtils.escapeHtml(t.nombre || 'Tienda');
                 const description = StoreUtils.escapeHtml(t.descripcion || 'Bienvenido a ' + (t.nombre || 'Tienda'));
@@ -1684,6 +1721,9 @@ window.StoreApp = {
                     <span class="tienda-link-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
                 </a>`;
             }).join('');
+            const promotedSection = document.getElementById('promotedStoresMenu');
+            const promoted = await this.loadPromotedStores();
+            this.renderPromotedStores(promotedSection, promoted, false);
         } catch (e) {
             this.storeListLoadFailed = true;
             console.error('[StoreApp] No se pudo cargar el catálogo de tiendas:', e);

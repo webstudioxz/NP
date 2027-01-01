@@ -210,12 +210,27 @@
         .dia-chip:has(input:checked) { background:var(--primary); color:#fff; border-color:var(--primary); }
         .dia-chip:hover { border-color:var(--primary); }
 
-        .plan-card-mini { background:#fff; border:1.5px solid var(--border-soft); border-radius:14px; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; gap:14px; transition:all 0.2s; }
+        .plan-card-mini { background:#fff; border:1.5px solid var(--border-soft); border-radius:14px; padding:16px 20px; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:16px; min-width:0; width:100%; transition:all 0.2s; }
+        .plan-card-mini > div { min-width:0; }
         .plan-card-mini:hover { border-color:var(--primary); box-shadow:var(--shadow-sm); }
-        .plan-card-mini .plan-name { font-family:var(--font-display); font-weight:800; font-size:1rem; color:var(--text-main); }
-        .plan-card-mini .plan-price { font-family:var(--font-display); font-weight:800; color:var(--primary); font-size:1.3rem; }
-        .plan-card-mini .plan-meta { font-size:0.75rem; color:var(--text-muted); margin-top:2px; }
+        .plan-card-mini .plan-name { font-family:var(--font-display); font-weight:800; font-size:1rem; color:var(--text-main); overflow-wrap:anywhere; }
+        .plan-card-mini .plan-price { font-family:var(--font-display); font-weight:800; color:var(--primary); font-size:clamp(1rem,2vw,1.3rem); line-height:1.25; overflow-wrap:anywhere; }
+        .plan-card-mini .plan-meta { font-size:0.75rem; color:var(--text-muted); margin-top:2px; overflow-wrap:anywhere; }
+        .plan-card-mini .plan-characteristics { display:flex; flex-wrap:wrap; gap:5px; min-width:0; }
+        .plan-card-mini .plan-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; min-width:0; }
         .plan-card-mini.inactivo { opacity:0.6; }
+        @media(max-width:820px) {
+            .plan-card-mini { grid-template-columns:minmax(0,1fr); padding:15px; gap:12px; }
+            .plan-card-mini .plan-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; justify-content:stretch; }
+            .plan-card-mini .plan-actions > div { min-width:0; text-align:left!important; }
+            .plan-card-mini .plan-actions .btn { white-space:nowrap; }
+            .plan-card-mini .plan-price { font-size:1.12rem; }
+        }
+        @media(max-width:360px) {
+            .plan-card-mini { padding:12px; }
+            .plan-card-mini .plan-actions { grid-template-columns:minmax(0,1fr); }
+            .plan-card-mini .plan-actions .btn { width:100%; }
+        }
 
         @media (max-width: 991px) {
             .sidebar { transform:translateX(-100%); transition:transform 0.3s ease; }
@@ -6492,6 +6507,20 @@ async function procesarSolicitud(id, accion) {
 
 // ============================================================
 // PLANES
+// Normaliza etiquetas guardadas sin mutar el registro original ni duplicar
+// descripciones que solo se generan para la presentación del catálogo.
+function normalizarCaracteristicasPlan(items) {
+    const unique = new Map();
+    (Array.isArray(items) ? items : []).forEach(value => {
+        const label = String(value ?? '').trim();
+        if (!label || /^\d+ productos?$/i.test(label) ||
+            /^imágenes\/productos según el paquete contratado$/i.test(label)) return;
+        const key = label.toLocaleLowerCase('es');
+        if (!unique.has(key)) unique.set(key, label);
+    });
+    return [...unique.values()];
+}
+
 // ============================================================
 async function loadPlanes() {
     const cont = document.getElementById('planesList');
@@ -6508,9 +6537,9 @@ async function loadPlanes() {
             .map(plan => ({
                 ...plan,
                 max_productos: plan.id === 'prueba' ? 5 : null,
-                caracteristicas: (Array.isArray(plan.caracteristicas) ? plan.caracteristicas : [])
-                    .filter(item => !/^\d+ productos?$/i.test(String(item).trim()))
-                    .concat(plan.id === 'prueba' ? '5 productos de prueba' : 'Imágenes/productos según el paquete contratado')
+                // Mantener únicamente datos reales del plan. Las etiquetas automáticas
+                // se agregan al renderizar, nunca al objeto que usa el editor/guardado.
+                caracteristicas: normalizarCaracteristicasPlan(plan.caracteristicas)
             }))
             .sort((a, b) => (a.id === 'prueba' ? -1 : b.id === 'prueba' ? 1 : 0));
         if (!window.allPlanes.length) {
@@ -6529,17 +6558,19 @@ async function loadPlanes() {
                 current.features?.whatsapp_agent === true ? 'Agente WhatsApp' : '',
                 current.features?.pos === true ? 'POS' : ''
             ].filter(Boolean).map(escapeHtml).join(' · ');
-            const characteristics = (Array.isArray(current.caracteristicas) ? current.caracteristicas : [])
+            const visibleCharacteristics = [...normalizarCaracteristicasPlan(current.caracteristicas),
+                p.id === 'prueba' ? '5 productos de prueba' : 'Imágenes/productos según el paquete contratado'];
+            const characteristics = visibleCharacteristics
                 .map(item => '<span class="badge bg-light text-dark me-1">' + escapeHtml(item) + '</span>').join('');
             return `
                 <div class="plan-card-mini mb-2 ${p.activo === false ? 'inactivo' : ''}">
                     <div>
                         <div class="plan-name">${name} <span class="badge bg-secondary">${status}</span>${p.activo === false ? ' <span class="badge bg-warning text-dark">Inactivo</span>' : ''}</div>
                         <div class="plan-meta">ID: <code>${escapeHtml(p.id)}</code> · ${p.id === 'prueba' ? '5 productos de prueba' : 'Productos según paquete'} · ${Number(p.duracion_dias)} días · Orden ${Number(p.orden || 0)}</div>
-                        <div class="mt-1">${characteristics}</div>
+                        <div class="plan-characteristics mt-1">${characteristics}</div>
                         ${features ? '<small class="text-muted d-block mt-1">' + features + '</small>' : ''}
                     </div>
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="plan-actions">
                         <div class="text-end"><div class="plan-price">Ventas: ${p.id === 'prueba' ? 'Gratis' : (salesBase === null ? 'Sin configurar' : salesBase.toLocaleString('es-ES') + ' CUP/mes')}</div><small class="text-muted d-block">Reservas: ${p.id === 'prueba' ? 'Gratis' : (reservationBase === null ? 'Sin configurar' : reservationBase.toLocaleString('es-ES') + ' CUP/mes')}</small>${draft ? '<small class="text-warning">Borrador pendiente</small>' : ''}</div>
                         <button class="btn btn-sm btn-outline-primary" onclick="editarPlan('${encodeURIComponent(p.id)}')"><i class="fas fa-edit"></i> Editar</button>
                     </div>
@@ -6927,6 +6958,7 @@ function editarPlan(encodedId) {
     if (!storedPlan) return;
     const p = storedPlan.estado_publicacion === 'borrador' && storedPlan.borrador && typeof storedPlan.borrador === 'object'
         ? { ...storedPlan, ...storedPlan.borrador } : storedPlan;
+    p.caracteristicas = normalizarCaracteristicasPlan(p.caracteristicas);
     resetPlanEditor();
     document.getElementById('planId').value = p.id;
     document.getElementById('planId').readOnly = true;

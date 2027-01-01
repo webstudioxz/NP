@@ -193,6 +193,44 @@ window.StoreUI = {
         return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
     },
 
+    animateProductEntries() {
+        const cards = document.querySelectorAll('#dynamicContent .producto-card, #bookingStorefront .booking-service-card');
+        if (!cards.length) return;
+        if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            cards.forEach(card => card.classList.add('product-entered'));
+            return;
+        }
+        if (this.productEntryObserver) this.productEntryObserver.disconnect();
+        this.productEntryObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('product-entered');
+                observer.unobserve(entry.target);
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+        cards.forEach(card => { card.classList.remove('product-entered'); this.productEntryObserver.observe(card); });
+    },
+
+    animateModalPrice(targetPrice, bookingMode = false) {
+        const element = document.querySelector(bookingMode ? '.booking-modal-service-copy > strong' : '.modal-price-value');
+        if (!element) return;
+        const target = Math.max(0, Number(targetPrice) || 0);
+        const step = target > 0 ? Math.min(100, target) : 1;
+        const duration = Math.min(1500, Math.max(450, Math.ceil(target / 100) * 35));
+        const start = performance.now();
+        if (this.modalPriceFrame) cancelAnimationFrame(this.modalPriceFrame);
+        const render = now => {
+            const progress = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const value = progress >= 1 ? target : Math.floor((target * eased) / step) * step;
+            element.textContent = this.formatPrice(value);
+            if (progress < 1) this.modalPriceFrame = requestAnimationFrame(render);
+            else element.textContent = this.formatPrice(target);
+        };
+        element.textContent = this.formatPrice(0);
+        this.modalPriceFrame = requestAnimationFrame(render);
+    },
+
     formatPrice(priceCUP) {
         if (this.currentCurrency === 'CUP') return `$${Number(priceCUP).toFixed(0)}`;
         const v = priceCUP / this.exchangeRates[this.currentCurrency];

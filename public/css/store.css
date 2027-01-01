@@ -2424,3 +2424,43 @@ body.store-sales-template.store-theme-ivory #overlayPlans .plans-hero-benefits i
   .subscription-pay-modal .spm-ticket-pricing>div{gap:8px}
   .subscription-pay-modal .spm-ticket-pricing>div strong{max-width:48%}
 }
+
+/* Experiencia premium: panel lateral, catálogo progresivo y modales */
+.panel-desplegable{right:0!important;transform:translate3d(105%,0,0);visibility:hidden;transition:transform .42s cubic-bezier(.22,.78,.2,1),visibility .42s!important;will-change:transform}
+.panel-desplegable.mostrar{transform:translate3d(0,0,0);visibility:visible}
+.panel-desplegable .menu-panel-heading{background:linear-gradient(135deg,#0C2D48,#164D75);color:#fff;border:0;padding:24px 22px}
+.panel-desplegable .menu-panel-heading h3,.panel-desplegable .menu-panel-heading h3 i{color:#fff}
+.panel-desplegable .menu-panel-heading p{margin:6px 0 0;color:#D5E8F5;font-size:.76rem}
+.panel-desplegable .menu-panel-kicker{color:#7DD3FC;font-size:.62rem;font-weight:850;letter-spacing:.16em}
+.panel-desplegable .close-panel-btn{border-color:#ffffff50;background:#ffffff18;color:#fff;transition:transform .2s,background .2s}
+.panel-desplegable .close-panel-btn:hover{transform:rotate(90deg);background:#ffffff30}
+.panel-desplegable .menu-panel-body{padding:18px 16px 30px;background:linear-gradient(180deg,#F7FAFD,#fff)}
+.panel-desplegable .tienda-link{padding:13px;border-radius:15px;background:#fff!important;box-shadow:0 5px 16px rgba(12,45,72,.055);transition:transform .22s,border-color .22s,box-shadow .22s}
+.panel-desplegable.mostrar .tienda-link{animation:promoted-link-enter .42s both;animation-delay:calc(var(--menu-index,0)*35ms)}
+.promoted-stores-menu{margin-top:22px;padding-top:17px;border-top:1px solid #DCE7F0}
+.promoted-menu-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.promoted-menu-heading span,.promoted-store-link small{color:#9A7A3D;font-size:.59rem;font-weight:900;letter-spacing:.11em}
+.promoted-menu-heading strong{color:#0C2D48;font-size:.9rem;font-weight:850}
+.promoted-store-link{display:flex;align-items:center;gap:10px;margin:0 0 9px;padding:10px;border:1px solid #E5D8B9;border-radius:14px;background:linear-gradient(110deg,#FFFCF5,#fff);color:#0C2D48;text-decoration:none;box-shadow:0 5px 16px rgba(12,45,72,.05);transition:transform .2s,box-shadow .2s}
+.promoted-store-link:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(12,45,72,.1)}
+.promoted-store-link>img,.promoted-store-mark{width:48px;height:48px;flex:0 0 48px;border-radius:11px;object-fit:cover;background:#F1E8D5}
+.promoted-store-mark{display:grid;place-items:center;color:#A78342}
+.promoted-store-link>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.promoted-store-link strong{overflow:hidden;color:#0C2D48;font-size:.78rem;text-overflow:ellipsis;white-space:nowrap}
+.promoted-store-link em{overflow:hidden;color:#718096;font-size:.66rem;font-style:normal;text-overflow:ellipsis;white-space:nowrap}
+.promoted-store-link>i{color:#A78342;font-size:.75rem}
+.booking-promoted-wrap{margin:0 20px 14px;padding:13px;border:1px solid #DCC99F;border-radius:15px;background:linear-gradient(135deg,#fffaf0,#fff)}
+.booking-promoted-wrap[hidden],.promoted-stores-menu[hidden]{display:none!important}
+.booking-promoted-wrap .promoted-menu-heading{margin-bottom:9px}
+.booking-promoted-wrap .promoted-menu-heading strong{font-size:.8rem}
+.booking-promoted-wrap .promoted-store-link{margin-bottom:7px;padding:8px;background:#fff}
+.booking-promoted-wrap .promoted-store-link:last-child{margin-bottom:0}
+.product-modal.active .product-modal-content{animation:store-modal-enter .42s cubic-bezier(.2,.8,.2,1) both}
+body.modo-reserva .product-modal.active .product-modal-content{animation:store-modal-enter .42s cubic-bezier(.2,.8,.2,1) both}
+.producto-card,.booking-service-card{opacity:0;transform:translateY(22px) scale(.985);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.75,.2,1),box-shadow .22s ease}
+.producto-card.product-entered,.booking-service-card.product-entered{opacity:1;transform:translateY(0) scale(1)}
+.producto-card.product-entered:hover{transform:translateY(-3px) scale(1)!important}
+@keyframes store-modal-enter{from{opacity:0;transform:translateY(28px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes promoted-link-enter{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:699px){.booking-promoted-wrap{margin:0 15px 12px;padding:11px}.panel-desplegable{width:min(410px,100vw);border-radius:22px 0 0 22px}}
+@media(prefers-reduced-motion:reduce){.panel-desplegable,.panel-desplegable .tienda-link,.promoted-store-link,.producto-card,.booking-service-card,.product-modal.active .product-modal-content{animation:none!important;transition:none!important;transform:none!important;opacity:1!important}}

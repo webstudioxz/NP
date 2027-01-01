@@ -245,7 +245,7 @@ router.get('/platform-homepage', async (_req, res) => {
         // La selección manual del Admin Central se conserva y ambas listas se combinan sin duplicados.
         const featuredIds = [...new Set([...promotedIds, ...manualIds])];
         const byId = new Map(publicStores.map(store => [store.id, store]));
-        const featuredStores = featuredIds.map(id => byId.get(id)).filter(Boolean).map(store => ({
+        const toPublicStore = store => ({
             id: store.id,
             name: String(store.nombre || 'Tienda').slice(0, 120),
             description: String(store.descripcion || '').slice(0, 300),
@@ -254,7 +254,11 @@ router.get('/platform-homepage', async (_req, res) => {
             image: (() => { const branding = store.configuracion?.branding || {}; const raw = branding.owner_image_url || branding.logo_url; if (typeof raw !== 'string' || raw.length > 2048) return ''; try { const parsed = new URL(raw); return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : ''; } catch { return ''; } })(),
             tagline: String(store.configuracion?.branding?.tagline || '').slice(0, 140),
             url: '/tienda/' + encodeURIComponent(store.id)
-        }));
+        });
+        const featuredStores = featuredIds.map(id => byId.get(id)).filter(Boolean).map(toPublicStore);
+        // Separar promoción pagada de la selección manual de portada: el menú de
+        // tiendas y el modal de reservas solo deben mostrar promociones activas.
+        const promotedStores = promotedIds.map(id => byId.get(id)).filter(Boolean).map(toPublicStore);
         return res.json({
             success: true,
             homepage: homepage ? {
@@ -263,7 +267,8 @@ router.get('/platform-homepage', async (_req, res) => {
                 heroDescription: homepage.hero_description,
                 heroImageUrl: homepage.hero_image_url
             } : null,
-            featuredStores
+            featuredStores,
+            promotedStores
         });
     } catch (error) {
         console.error('[PlatformHomepage] No se pudo cargar:', error?.code || 'PLATFORM_HOMEPAGE_READ_FAILED');
