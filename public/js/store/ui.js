@@ -445,7 +445,7 @@ window.StoreUI = {
               ${brandMarkHtml}<span><strong>${storeName}</strong><small>${tagline}</small></span>
             </a>
             <div class="booking-header-actions">
-              <button type="button" id="bookingPromotedMenuToggle" aria-label="Explorar servicios destacados" title="Explorar servicios destacados" aria-expanded="false" aria-controls="bookingPromotedWrap" hidden onclick="StoreApp.toggleBookingPromotedMenu()"><i class="fas fa-bars" aria-hidden="true"></i></button>
+              <button type="button" id="bookingPromotedMenuToggle" aria-label="Explorar servicios destacados" title="Explorar servicios destacados" aria-expanded="false" aria-controls="bookingPromotedWrap" onclick="StoreApp.toggleBookingPromotedMenu()"><i class="fas fa-bars" aria-hidden="true"></i></button>
               <button type="button" aria-label="Compartir tienda" title="Compartir tienda" data-store-share aria-expanded="false" onclick="StoreUI.shareStore(this)"><i class="fas fa-share-alt"></i></button>
               <button type="button" aria-label="Abrir perfil" onclick="StoreApp.abrirMiPerfil()"><i class="fas fa-user"></i></button>
               <section class="booking-promoted-wrap booking-promoted-header-panel" id="bookingPromotedWrap" hidden aria-label="Servicios de negocios con promoción pagada"><div id="bookingPromotedServices"></div></section>
@@ -482,7 +482,7 @@ window.StoreUI = {
             if (!wrap || !target || !button) return;
             StoreApp.renderPromotedStores(target, stores);
             wrap.hidden = true;
-            button.hidden = target.hidden;
+            button.hidden = false;
         });
         shell.querySelectorAll('.booking-tone-option[data-category]').forEach(button => {
             button.addEventListener('click', () => StoreApp.filterByCategory(button.dataset.category));

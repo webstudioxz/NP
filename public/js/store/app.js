@@ -230,7 +230,7 @@ window.StoreApp = {
     renderPromotedStores(container, stores = this.promotedStores) {
         if (!container) return;
         const list = Array.isArray(stores) ? stores : [];
-        if (!list.length) { container.innerHTML = ''; container.hidden = true; return; }
+        if (!list.length) { container.innerHTML = '<p class="booking-empty promoted-menu-empty">No hay servicios promocionados disponibles en este momento.</p>'; container.hidden = false; return; }
         container.hidden = false;
         container.innerHTML = '<div class="promoted-menu-heading"><span>SELECCIÓN PROMOCIONADA</span><strong>Descubre otros espacios</strong></div>' + list.map((store, index) => {
             const name = StoreUtils.escapeHtml(store.name || 'Tienda');

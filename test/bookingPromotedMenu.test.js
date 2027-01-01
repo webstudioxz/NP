@@ -21,7 +21,9 @@ test('el encabezado de reservas ofrece el menú de promociones junto a compartir
 test('el menú presenta promociones activas de tiendas de ventas y reservas', () => {
   assert.match(app, /const list = Array\.isArray\(stores\) \? stores : \[\]/);
   assert.doesNotMatch(app, /stores\.filter\(store => \/RESERVAS\/i\.test/);
-  assert.match(ui, /button\.hidden = target\.hidden/);
+  assert.match(ui, /button\.hidden = false/);
+  assert.doesNotMatch(ui, /id="bookingPromotedMenuToggle"[^>]* hidden/);
+  assert.match(app, /No hay servicios promocionados disponibles/);
   assert.match(route, /entitlements\[index\]\.features\?\.ofc_promotion === true/);
   assert.match(route, /const promotedStores = promotedIds\.map/);
 });
