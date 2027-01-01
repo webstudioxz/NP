@@ -51,6 +51,8 @@ test('todas las mutaciones del repartidor exigen mismo origen y sesión activa',
 });
 
 const panelHtml = fs.readFileSync(new URL('../public/repartidor/index.html', import.meta.url), 'utf8');
+const storefrontHtml = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const serviceWorker = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
 const schema = fs.readFileSync(new URL('../docs/gps-courier-schema-draft.sql', import.meta.url), 'utf8');
 
 
@@ -83,13 +85,25 @@ test('el endpoint GPS exige sesión, entrega propia en tránsito y valida coorde
     assert.match(schema, /REVOKE ALL ON public\.courier_location_points FROM PUBLIC, anon, authenticated/);
 });
 
-test('el panel del repartidor muestra su posición en mapa y limita recargas del mapa', () => {
-    assert.match(panelHtml, /id="courierMapFrame"/);
-    assert.match(panelHtml, /function renderCourierMap\(position, force=false\)/);
-    assert.match(panelHtml, /now-lastMapUpdateAt<30000/);
-    assert.match(panelHtml, /www\.openstreetmap\.org\/export\/embed\.html/);
-    assert.match(panelHtml, /referrerpolicy="no-referrer"/);
+test('el panel del repartidor usa mapa de calles y marcador de vehículo con ruta GPS animada', () => {
+    assert.match(panelHtml, /id="courierMapCanvas"/);
+    assert.match(panelHtml, /function renderCourierMap\(position\)/);
+    assert.match(panelHtml, /NPCourierMap\.update/);
+    assert.match(panelHtml, /localGpsRoute\.push/);
+    assert.doesNotMatch(panelHtml, /courierMapFrame|export\/embed\.html/);
     assert.match(panelHtml, /renderCourierMap\(position\)/);
+    const mapModule = fs.readFileSync(new URL('../public/js/courier-map.js', import.meta.url), 'utf8');
+    assert.match(mapModule, /tile\.openstreetmap\.org/);
+    assert.match(mapModule, /npCourierVehicleFloat/);
+    assert.match(mapModule, /npCourierRouteFlow/);
+    assert.match(mapModule, /Mensajero en movimiento/);
+});
+
+test('el mapa compartido se carga en la tienda y el panel de reparto y queda precargado en el Service Worker', () => {
+    assert.match(storefrontHtml, /courier-map\.js\?v=20270101-courier-map-1/);
+    assert.match(panelHtml, /courier-map\.js\?v=20270101-courier-map-1/);
+    assert.match(serviceWorker, /\/js\/courier-map\.js\?v=20270101-courier-map-1/);
+    assert.match(serviceWorker, /store\/app\.js\?v=20270101-courier-tracking-1/);
 });
 
 test('el repartidor solo activa geolocalización durante una entrega en tránsito', () => {

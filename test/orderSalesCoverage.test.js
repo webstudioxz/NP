@@ -17,6 +17,7 @@ const orderNumberMigration = readFileSync(
 );
 const ownerOrderPanelSource = readFileSync(new URL('../public/admin-cliente.html', import.meta.url), 'utf8');
 const storefrontApp = readFileSync(new URL('../public/js/store/app.js', import.meta.url), 'utf8');
+const courierMap = readFileSync(new URL('../public/js/courier-map.js', import.meta.url), 'utf8');
 
 function extractBetween(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -188,17 +189,19 @@ test('el comprador conserva el código completo de 64 bits y puede consultar el 
   assert.match(storefrontApp, /Código de seguimiento: \$\{trackingCode/);
   assert.match(storefrontApp, /async consultarEstadoPedido\(button\)/);
   assert.match(storefrontApp, /\/api\/seguimiento-pedido\?/);
-  assert.match(storefrontApp, /Estado: \$\{label\}/);
+  assert.match(storefrontApp, /Estado: ' \+ label/);
 });
 
-test('el seguimiento del comprador muestra mapa de calles y marcador GPS animado sin exceder la cuota pública', () => {
+test('el seguimiento del comprador muestra calles, recorrido y vehículo animado sin exceder la cuota pública', () => {
   assert.match(storefrontApp, /3 \* 60 \* 1000/);
-  assert.match(storefrontApp, /www\.openstreetmap\.org\/export\/embed\.html/);
-  assert.match(storefrontApp, /referrerPolicy = 'no-referrer'/);
-  assert.match(storefrontApp, /order\.recorrido\.length > 0/);
-  assert.match(storefrontApp, /attributeName', 'r'/);
-  assert.match(storefrontApp, /repeatCount', 'indefinite'/);
-  assert.match(storefrontApp, /createElementNS\('http:\/\/www\.w3\.org\/2000\/svg', 'animateMotion'\)/);
+  assert.match(storefrontApp, /Array\.isArray\(order\.recorrido\)/);
+  assert.match(storefrontApp, /NPCourierMap\.update/);
+  assert.match(storefrontApp, /np-courier-map-canvas/);
+  assert.match(courierMap, /tile\.openstreetmap\.org/);
+  assert.match(courierMap, /npCourierVehicleFloat/);
+  assert.match(courierMap, /npCourierRouteFlow/);
+  assert.match(courierMap, /state\.marker\.setLatLng\(\[/);
+  assert.match(courierMap, /requestAnimationFrame\(animate\)/);
 });
 
 test.todo('la notificación push del pedido se verifica de extremo a extremo con un proveedor simulado');

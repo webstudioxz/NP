@@ -147,7 +147,7 @@ router.get('/stores/:storeId/operations', requireSupabaseAuth, async (req, res) 
         const store = await getGpsOwnerStore(req, req.params.storeId);
         if (!store) return res.status(403).json({ success: false, error: 'GPS no contratado o tienda no autorizada.' });
         const [{ data: queueRows, error: queueError }, { data: deliveryRows, error: deliveryError }, { data: courierRows, error: courierError }] = await Promise.all([
-            supabase.from('courier_queue').select('id,courier_id,status,entered_at,assigned_at').eq('store_id', store.id).in('status', ['waiting', 'assigned']).order('entered_at', { ascending: true }).limit(100),
+            supabase.from('courier_queue').select('id,courier_id,status,entered_at,assigned_at').eq('store_id', store.id).eq('status', 'waiting').order('entered_at', { ascending: true }).limit(100),
             supabase.from('courier_deliveries').select('id,order_id,courier_id,status,assigned_at,picked_up_at,started_at,updated_at').eq('store_id', store.id).in('status', ['assigned', 'picked_up', 'in_transit']).order('assigned_at', { ascending: false }).limit(100),
             supabase.from('store_couriers').select('id,display_name,status,is_active').eq('store_id', store.id).is('archived_at', null)
         ]);

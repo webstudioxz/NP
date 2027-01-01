@@ -941,122 +941,86 @@ window.StoreApp = {
         button.textContent = 'Consultando…';
         try {
             const params = new URLSearchParams({ codigo: code, tienda: store });
-            const response = await fetch(`/api/seguimiento-pedido?${params.toString()}`, { cache: 'no-store' });
+            const response = await fetch('/api/seguimiento-pedido?' + params.toString(), { cache: 'no-store' });
             const result = await response.json().catch(() => ({}));
             if (!response.ok || result.success !== true || !result.pedido) {
                 throw new Error(result.error || 'No se pudo consultar el pedido.');
             }
             const order = result.pedido;
-            const states = { pendiente: 'Pendiente', confirmado: 'Confirmado', enviado: 'Enviado', entregado: 'Entregado' };
+            const states = { pendiente: 'Pendiente', confirmado: 'Confirmado', listo_para_recoger: 'Preparando entrega', enviado: 'En camino', entregado: 'Entregado' };
             const label = states[order.estado] || 'En proceso';
             const updated = order.actualizado ? new Date(order.actualizado).toLocaleString('es-ES', { hour12: true }) : 'No disponible';
             if (status) {
-                status.replaceChildren(document.createTextNode(`Estado: ${label} · Última actualización: ${updated}`));
-                if (order.ubicacion && Number.isFinite(order.ubicacion.latitud) && Number.isFinite(order.ubicacion.longitud)) {
-                    const mapLink = document.createElement('a');
-                    mapLink.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(order.ubicacion.latitud)}&mlon=${encodeURIComponent(order.ubicacion.longitud)}#map=17/${encodeURIComponent(order.ubicacion.latitud)}/${encodeURIComponent(order.ubicacion.longitud)}`;
-                    mapLink.target = '_blank';
-                    mapLink.rel = 'noopener noreferrer';
-                    mapLink.textContent = ' · Ver ubicación del repartidor';
-                    mapLink.style.display = 'inline-block';
-                    mapLink.style.marginTop = '6px';
-                    status.append(document.createElement('br'), mapLink);
-                    status.append(document.createTextNode(` · Posición recibida: ${new Date(order.ubicacion.registrada).toLocaleTimeString('es-ES', { hour12: true })}`));
-                    const lat = order.ubicacion.latitud;
-                    const lon = order.ubicacion.longitud;
-                    const delta = 0.006;
-                    const map = document.createElement('iframe');
-                    map.title = 'Mapa de ubicación actual del repartidor';
-                    map.loading = 'lazy';
-                    map.referrerPolicy = 'no-referrer';
-                    map.style.cssText = 'display:block;width:100%;height:220px;border:0;border-radius:10px;margin-top:10px;';
-                    map.src = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(lon-delta)},${encodeURIComponent(lat-delta)},${encodeURIComponent(lon+delta)},${encodeURIComponent(lat+delta)}&layer=mapnik&marker=${encodeURIComponent(lat)},${encodeURIComponent(lon)}`;
-                    status.append(map);
+                let statusLine = status.querySelector('.saved-order-status-line');
+                if (!statusLine) {
+                    statusLine = document.createElement('div');
+                    statusLine.className = 'saved-order-status-line';
+                    status.replaceChildren(statusLine);
                 }
-                if (Array.isArray(order.recorrido) && order.recorrido.length > 0) {
-                    const validPoints = order.recorrido.filter(point =>
-                        Number.isFinite(point?.latitud) && Number.isFinite(point?.longitud) &&
-                        point.latitud >= -90 && point.latitud <= 90 && point.longitud >= -180 && point.longitud <= 180
-                    ).slice(-120);
-                    if (validPoints.length > 1) {
-                        const minLat = Math.min(...validPoints.map(point => point.latitud));
-                        const maxLat = Math.max(...validPoints.map(point => point.latitud));
-                        const minLon = Math.min(...validPoints.map(point => point.longitud));
-                        const maxLon = Math.max(...validPoints.map(point => point.longitud));
-                        const latSpan = maxLat - minLat || 0.0001;
-                        const lonSpan = maxLon - minLon || 0.0001;
-                        const width = 320, height = 150, padding = 14;
-                        const coords = validPoints.map(point => ({
-                            x: padding + ((point.longitud - minLon) / lonSpan) * (width - padding * 2),
-                            y: height - padding - ((point.latitud - minLat) / latSpan) * (height - padding * 2)
-                        }));
-                        const routeBox = document.createElement('div');
-                        routeBox.style.cssText = 'margin-top:12px;padding:10px;border:1px solid var(--line-soft);border-radius:10px;background:#fff;';
-                        const routeTitle = document.createElement('div');
-                        routeTitle.textContent = `Recorrido GPS · ${validPoints.length} posiciones recibidas`;
-                        routeTitle.style.cssText = 'font-weight:700;margin-bottom:8px;color:var(--ink);';
-                        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-                        svg.setAttribute('role', 'img');
-                        svg.setAttribute('aria-label', 'Trazo del recorrido GPS registrado durante la entrega');
-                        svg.setAttribute('width', '100%');
-                        svg.setAttribute('height', String(height));
-                        const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-                        line.setAttribute('points', coords.map(point => `${point.x},${point.y}`).join(' '));
-                        line.setAttribute('fill', 'none');
-                        line.setAttribute('stroke', '#0284C7');
-                        line.setAttribute('stroke-width', '4');
-                        line.setAttribute('stroke-linecap', 'round');
-                        line.setAttribute('stroke-linejoin', 'round');
-                        svg.appendChild(line);
-                        for (const [index, point] of [coords[0], coords[coords.length - 1]].entries()) {
-                            const marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                            marker.setAttribute('cx', String(point.x));
-                            marker.setAttribute('cy', String(point.y));
-                            marker.setAttribute('r', '6');
-                            marker.setAttribute('fill', index === 0 ? '#16A34A' : '#0284C7');
-                            svg.appendChild(marker);
-                        }
-                        const movingHalo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                        movingHalo.setAttribute('cx', String(coords[coords.length - 1].x));
-                        movingHalo.setAttribute('cy', String(coords[coords.length - 1].y));
-                        movingHalo.setAttribute('r', '8');
-                        movingHalo.setAttribute('fill', '#0284C7');
-                        movingHalo.setAttribute('opacity', '.35');
-                        const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'animate');
-                        pulse.setAttribute('attributeName', 'r');
-                        pulse.setAttribute('values', '8;15;8');
-                        pulse.setAttribute('dur', '1.8s');
-                        pulse.setAttribute('repeatCount', 'indefinite');
-                        movingHalo.appendChild(pulse);
-                        svg.appendChild(movingHalo);
-                        const courierMarker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                        const previousPoint = coords.length > 1 ? coords[coords.length - 2] : coords[coords.length - 1];
-                        const latestPoint = coords[coords.length - 1];
-                        courierMarker.setAttribute('cx', String(previousPoint.x));
-                        courierMarker.setAttribute('cy', String(previousPoint.y));
-                        courierMarker.setAttribute('r', '5');
-                        courierMarker.setAttribute('fill', '#075985');
-                        courierMarker.setAttribute('stroke', '#fff');
-                        courierMarker.setAttribute('stroke-width', '2');
-                        if (coords.length > 1) {
-                            const movement = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
-                            movement.setAttribute('path', `M ${previousPoint.x} ${previousPoint.y} L ${latestPoint.x} ${latestPoint.y}`);
-                            movement.setAttribute('dur', '2.5s');
-                            movement.setAttribute('fill', 'freeze');
-                            courierMarker.appendChild(movement);
-                        }
-                        svg.appendChild(courierMarker);
-                        const routeLegend = document.createElement('div');
-                        routeLegend.textContent = 'Inicio (verde) · Mensajero (azul animado). El mapa muestra calles; el trazo representa las posiciones GPS recibidas.';
-                        routeLegend.style.cssText = 'font-size:.78rem;color:var(--muted);margin-top:4px;';
-                        routeBox.append(routeTitle, svg, routeLegend);
-                        status.append(document.createElement('br'), routeBox);
+                statusLine.textContent = 'Estado: ' + label + ' · Última actualización: ' + updated;
+
+                const validPoints = Array.isArray(order.recorrido) ? order.recorrido.filter(point =>
+                    Number.isFinite(Number(point?.latitud)) && Number.isFinite(Number(point?.longitud)) &&
+                    Number(point.latitud) >= -90 && Number(point.latitud) <= 90 &&
+                    Number(point.longitud) >= -180 && Number(point.longitud) <= 180
+                ).slice(-120) : [];
+                if (order.ubicacion &&
+                    Number.isFinite(Number(order.ubicacion.latitud)) &&
+                    Number.isFinite(Number(order.ubicacion.longitud)) &&
+                    order.estado !== 'entregado') {
+                    if (!validPoints.length) validPoints.push(order.ubicacion);
+                    let mapWrap = status.querySelector('.np-courier-map-wrap');
+                    if (!mapWrap) {
+                        mapWrap = document.createElement('section');
+                        mapWrap.className = 'np-courier-map-wrap';
+                        mapWrap.style.cssText = 'margin-top:12px;padding:12px;border:1px solid #dcebf7;border-radius:15px;background:linear-gradient(145deg,#fff,#f2f8fc);box-shadow:0 8px 22px rgba(12,45,72,.07);';
+                        const heading = document.createElement('div');
+                        heading.textContent = 'Mensajero en camino';
+                        heading.style.cssText = 'font-weight:800;color:#0c2d48;margin-bottom:3px;';
+                        const caption = document.createElement('div');
+                        caption.className = 'np-courier-map-caption';
+                        caption.style.cssText = 'font-size:.78rem;color:#64788b;margin-bottom:10px;';
+                        const mapCanvas = document.createElement('div');
+                        mapCanvas.className = 'np-courier-map-canvas';
+                        mapCanvas.setAttribute('aria-label', 'Mapa en directo con la ubicación del mensajero y su recorrido');
+                        const mapLink = document.createElement('a');
+                        mapLink.className = 'np-courier-map-link';
+                        mapLink.target = '_blank';
+                        mapLink.rel = 'noopener noreferrer';
+                        mapLink.textContent = 'Abrir mapa completo';
+                        mapLink.style.cssText = 'display:inline-block;margin-top:9px;font-size:.82rem;font-weight:700;color:#0284c7;';
+                        mapWrap.append(heading, caption, mapCanvas, mapLink);
+                        status.append(mapWrap);
+                    }
+                    const latest = validPoints[validPoints.length - 1];
+                    const mapCaption = mapWrap.querySelector('.np-courier-map-caption');
+                    const mapLink = mapWrap.querySelector('.np-courier-map-link');
+                    mapCaption.textContent = 'Ubicación actualizada: ' + new Date(latest.registrada || Date.now()).toLocaleTimeString('es-ES', { hour12: true }) + ' · El marcador sigue las posiciones GPS recibidas.';
+                    mapLink.href = 'https://www.openstreetmap.org/?mlat=' + encodeURIComponent(latest.latitud) + '&mlon=' + encodeURIComponent(latest.longitud) + '#map=17/' + encodeURIComponent(latest.latitud) + '/' + encodeURIComponent(latest.longitud);
+                    const mapCanvas = mapWrap.querySelector('.np-courier-map-canvas');
+                    if (window.NPCourierMap) {
+                        window.NPCourierMap.update(mapCanvas, validPoints.map(point => [Number(point.latitud), Number(point.longitud)]))
+                            .catch(error => { mapCaption.textContent = error.message || 'No se pudo cargar el mapa.'; });
+                    } else {
+                        mapCaption.textContent = 'El mapa todavía no está disponible. Comprueba tu conexión.';
+                    }
+                } else {
+                    const oldMap = status.querySelector('.np-courier-map-wrap');
+                    if (oldMap) {
+                        window.NPCourierMap?.destroy(oldMap.querySelector('.np-courier-map-canvas'));
+                        oldMap.remove();
                     }
                 }
             }
         } catch (error) {
-            if (status) status.textContent = error.message || 'No se pudo consultar el pedido.';
+            if (status) {
+                const oldMap = status.querySelector('.np-courier-map-wrap');
+                if (oldMap) {
+                    window.NPCourierMap?.destroy(oldMap.querySelector('.np-courier-map-canvas'));
+                    oldMap.remove();
+                }
+                status.textContent = error.message || 'No se pudo consultar el pedido.';
+            }
         } finally {
             button.disabled = false;
             button.textContent = previousText;

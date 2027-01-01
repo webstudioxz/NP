@@ -49,5 +49,8 @@ test('la vista operativa del propietario exige sesión, propiedad y complemento 
     assert.match(routes, /courier_queue'[\s\S]*?\.eq\('store_id', store\.id\)/);
     assert.match(routes, /courier_deliveries'[\s\S]*?\.eq\('store_id', store\.id\)/);
     assert.match(routes, /courier_location_points'[\s\S]*?\.eq\('store_id', store\.id\)/);
+    const operations = routes.slice(routes.indexOf("router.get('/stores/:storeId/operations'"), routes.indexOf("router.post('/stores/:storeId/couriers'"));
+    assert.match(operations, /courier_queue'[\s\S]*?\.eq\('store_id', store\.id\)\.eq\('status', 'waiting'\)/);
+    assert.doesNotMatch(operations, /courier_queue'[\s\S]{0,180}\.in\('status', \['waiting', 'assigned'\]\)/);
     assert.match(routes, /entitlements\.features\?\.courier_gps !== true/);
 });
