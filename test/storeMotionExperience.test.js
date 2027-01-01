@@ -46,3 +46,13 @@ test('la animación respeta la preferencia de movimiento reducido', () => {
   assert.match(ui, /prefers-reduced-motion: reduce/);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
 });
+
+test('las transiciones de modales y paneles son perceptibles y el cierre permanece visible', () => {
+  assert.match(css, /store-modal-enter \.68s/);
+  assert.match(css, /\.modal-close\{display:grid!important/);
+  assert.match(css, /\.booking-modal-title\{position:sticky/);
+  assert.match(css, /booking-modal-title button:focus-visible/);
+  assert.match(css, /booking-modal-content input:focus/);
+  assert.match(app, /\}, 360\);\n        } else \{/);
+  assert.match(html, /\}, 360\);\n        }\n        function closeAllOverlays\(\)/);
+});

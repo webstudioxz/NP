@@ -2494,3 +2494,33 @@ body.modo-reserva .product-modal.active .product-modal-content{animation:store-m
 @keyframes store-overlay-in{from{opacity:0}to{opacity:1}}
 @media(max-width:699px){.product-modal-body,.modal-product-info{scroll-padding-bottom:28px}.modal-reveal-item{transition-duration:.4s,.46s,.4s}.panel-desplegable,.cart-panel{width:min(410px,100vw)}}
 @media(prefers-reduced-motion:reduce){.modal-reveal-item,.scroll-section-reveal,.panel-desplegable.mostrar .menu-panel-heading,.cart-panel.mostrar .cart-header,.cart-panel.mostrar #cartItemsView,.cart-panel.mostrar #checkoutFormView,.fullscreen-overlay.active,.fullscreen-overlay.active .overlay-header,.fullscreen-overlay.active .overlay-body,.product-modal.closing .product-modal-content{animation:none!important;transition:none!important;transform:none!important;filter:none!important;opacity:1!important}}
+
+
+/* Interacciones refinadas: ritmo visible, accesibilidad y cierre siempre localizable. */
+.product-modal{transition:opacity .36s ease,visibility .36s ease!important}
+.product-modal.active .product-modal-content{animation:store-modal-enter .68s cubic-bezier(.18,.78,.22,1) both!important}
+.product-modal.closing .product-modal-content{animation:store-modal-exit .36s cubic-bezier(.4,0,.7,.2) both!important}
+.modal-close{display:grid!important;place-items:center!important;position:absolute!important;top:14px!important;right:14px!important;left:auto!important;z-index:80!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;border:1px solid rgba(210,222,234,.95)!important;border-radius:50%!important;background:rgba(255,255,255,.98)!important;color:#12344f!important;box-shadow:0 8px 24px rgba(5,28,48,.2)!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;transition:transform .28s ease,background .28s ease,box-shadow .28s ease!important}
+.modal-close:hover{transform:rotate(90deg) scale(1.05);background:#eaf5fc!important;box-shadow:0 10px 28px rgba(5,28,48,.25)!important}
+.modal-close:focus-visible,.booking-modal-title button:focus-visible,.profile-close:focus-visible{outline:3px solid #38bdf8!important;outline-offset:3px!important}
+body.modo-reserva .booking-modal-title{position:sticky;top:0;z-index:30;padding:16px 0 17px;background:linear-gradient(180deg,#0c1218 88%,rgba(12,18,24,.94));}
+body.modo-reserva .booking-modal-title button{flex:0 0 42px;width:42px;height:42px;border:1px solid rgba(226,235,243,.58);border-radius:50%;background:#1c2935;color:#fff;box-shadow:0 5px 16px rgba(0,0,0,.24);transition:transform .25s ease,background .25s ease}
+body.modo-reserva .booking-modal-title button:hover{transform:rotate(90deg);background:#314456}
+.panel-desplegable,.cart-panel{transition:transform .62s cubic-bezier(.2,.78,.18,1),visibility 0s linear .62s!important}
+.panel-desplegable.mostrar,.cart-panel.mostrar,.cart-panel.active{transition-delay:0s!important}
+.panel-desplegable.mostrar .menu-panel-heading,.cart-panel.mostrar .cart-header,.cart-panel.active .cart-header{animation:store-panel-heading-in .62s .08s both}
+.panel-desplegable.mostrar .menu-panel-body,.cart-panel.mostrar #cartItemsView,.cart-panel.mostrar #checkoutFormView,.cart-panel.active #cartItemsView,.cart-panel.active #checkoutFormView{animation:store-panel-content-in .68s .12s both}
+.modal-reveal-item{transition:opacity .68s ease,transform .72s cubic-bezier(.18,.78,.2,1),filter .68s ease!important;transition-delay:calc(min(var(--modal-reveal-index,0),12)*48ms)!important}
+.scroll-section-reveal{transition:opacity .78s ease,transform .82s cubic-bezier(.18,.78,.2,1)!important}
+.fullscreen-overlay.active{animation:store-overlay-in .58s ease both!important}
+.fullscreen-overlay.is-closing{opacity:0!important;pointer-events:none;transition:opacity .36s ease!important}
+.fullscreen-overlay.active .overlay-header{animation:store-panel-heading-in .62s .06s both!important}
+.fullscreen-overlay.active .overlay-body{animation:store-panel-content-in .7s .12s both!important}
+.booking-modal-content input,.booking-modal-content textarea,.booking-modal-content select,.modal-product-info input,.modal-product-info textarea,.modal-product-info select{transition:border-color .24s ease,box-shadow .24s ease,background-color .24s ease,transform .24s ease!important}
+.booking-modal-content input:focus,.booking-modal-content textarea:focus,.booking-modal-content select:focus,.modal-product-info input:focus,.modal-product-info textarea:focus,.modal-product-info select:focus{outline:none!important;border-color:#38a9dc!important;box-shadow:0 0 0 4px rgba(56,189,248,.17),0 7px 20px rgba(12,45,72,.08)!important}
+.product-modal button:not(.modal-close),.fullscreen-overlay button,.panel-desplegable button,.cart-panel button{transition:transform .24s cubic-bezier(.2,.75,.2,1),box-shadow .24s ease,background-color .24s ease,border-color .24s ease!important}
+.product-modal button:not(.modal-close):active,.fullscreen-overlay button:active,.panel-desplegable button:active,.cart-panel button:active{transform:scale(.97)}
+@keyframes store-modal-enter{0%{opacity:0;transform:translate3d(0,34px,0) scale(.965);filter:blur(4px)}65%{opacity:1;filter:blur(0);transform:translate3d(0,-3px,0) scale(1.006)}100%{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}
+@keyframes store-modal-exit{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,24px,0) scale(.98)}}
+@media(max-width:699px){.modal-close{top:12px!important;right:12px!important;width:42px!important;height:42px!important}.modal-reveal-item{transition-duration:.58s,.62s,.58s!important;transition-delay:calc(min(var(--modal-reveal-index,0),9)*38ms)!important}.panel-desplegable,.cart-panel{width:min(410px,100vw)}}
+@media(prefers-reduced-motion:reduce){.product-modal,.product-modal.active .product-modal-content,.product-modal.closing .product-modal-content,.panel-desplegable,.cart-panel,.modal-reveal-item,.scroll-section-reveal,.fullscreen-overlay.active,.fullscreen-overlay.active .overlay-header,.fullscreen-overlay.active .overlay-body,.booking-modal-title button,.modal-close,.product-modal button,.fullscreen-overlay button,.panel-desplegable button,.cart-panel button{animation:none!important;transition:none!important;transform:none!important;filter:none!important;opacity:1!important}}

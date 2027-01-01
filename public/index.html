@@ -739,7 +739,7 @@
                 el._overlayCloseTimer = null;
                 const anotherLayerOpen = document.querySelector('.fullscreen-overlay.active, #sideMenu.mostrar, #cartPanel.mostrar, #productModal.active');
                 if (!anotherLayerOpen) document.body.style.overflow = '';
-            }, 240);
+            }, 360);
         }
         function closeAllOverlays() {
             document.querySelectorAll('.fullscreen-overlay.active').forEach(el => {
@@ -748,12 +748,12 @@
                 el._overlayCloseTimer = window.setTimeout(() => {
                     el.classList.remove('active', 'is-closing', 'overlay-entered');
                     el._overlayCloseTimer = null;
-                }, 240);
+                }, 360);
             });
             window.setTimeout(() => {
                 const anotherLayerOpen = document.querySelector('.fullscreen-overlay.active, #sideMenu.mostrar, #cartPanel.mostrar, #productModal.active');
                 if (!anotherLayerOpen) document.body.style.overflow = '';
-            }, 240);
+            }, 360);
         }
 
         let currentUser;

@@ -917,7 +917,7 @@ window.StoreApp = {
                 this._productModalCloseTimer = null;
                 const anotherLayerOpen = document.querySelector('.fullscreen-overlay.active, #sideMenu.mostrar, #cartPanel.mostrar');
                 if (!anotherLayerOpen) document.body.style.overflow = '';
-            }, 240);
+            }, 360);
         } else {
             modal?.classList.remove('profile-modal', 'closing');
         }
