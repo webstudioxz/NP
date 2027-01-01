@@ -55,8 +55,34 @@ test('la contratación Pago se bloquea también en las funciones de navegación 
 test('Gratis conserva cinco productos de prueba y Pago usa el paquete contratado', () => {
   assert.match(server, /max_productos: plan\.id === 'prueba' \? 5 : null/);
   assert.match(server, /Imágenes\/productos según el paquete contratado/);
+  assert.match(server, /paquete contratado\$\/i\.test\(item\)/);
+  assert.match(server, /new Map\(\(Array\.isArray\(plan\.caracteristicas\)/);
   assert.match(server, /const maxProductos = 5/);
   assert.match(server, /let maxProd = selectedPlan \? 5 : 0/);
   assert.match(admin, /planMaxProd.*readonly/);
   assert.match(admin, /Productos según paquete/);
+});
+
+test('el modal comercial mantiene las acciones visibles y desplaza solo el contenido en móviles', () => {
+  assert.ok(admin.includes('#planModal .plan-editor-modal{display:flex;flex-direction:column'));
+  assert.ok(admin.includes('#planModal .plan-editor-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto'));
+  assert.ok(admin.includes('#planModal .plan-editor-footer{position:sticky;bottom:0;flex:0 0 auto'));
+  assert.ok(admin.includes('grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.25fr)'));
+  assert.ok(admin.includes('#planModal .plan-editor-footer .btn{min-width:0;min-height:44px'));
+});
+
+
+test('el editor comercial oculta la configuración manual JSON sin romper el estado interno', () => {
+  assert.match(admin, /<input type="hidden" id="planFeaturesJson" value="\{\}">/);
+  assert.doesNotMatch(admin, /for="planFeaturesJson"[^>]*>Configuración avanzada de permisos/);
+  assert.match(admin, /features = JSON\.parse\(document\.getElementById\('planFeaturesJson'\)\.value \|\| '\{\}'\)/);
+});
+
+test('el catálogo comercial y el modal Pago tienen diseño responsive para tablet y móvil', () => {
+  assert.ok(admin.includes('#view-planes .plan-card-mini{grid-template-columns:minmax(0,1fr) minmax(245px,.62fr)'));
+  assert.ok(admin.includes('@media(max-width:991px)'));
+  assert.ok(admin.includes('@media(max-width:767px)'));
+  assert.ok(admin.includes('@media(max-width:380px)'));
+  assert.ok(admin.includes('#planModal .plan-editor-body{display:flex;flex-direction:column'));
+  assert.ok(admin.includes('#planModal .plan-editor-nav{position:sticky;top:0;display:flex'));
 });
