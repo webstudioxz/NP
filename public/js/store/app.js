@@ -217,6 +217,16 @@ window.StoreApp = {
         }
     },
 
+    toggleBookingPromotedMenu(force) {
+        const button = document.getElementById('bookingPromotedMenuToggle');
+        const panel = document.getElementById('bookingPromotedWrap');
+        if (!button || !panel || button.hidden) return;
+        const open = typeof force === 'boolean' ? force : panel.hidden;
+        panel.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+        button.classList.toggle('is-open', open);
+    },
+
     renderPromotedStores(container, stores = this.promotedStores, bookingOnly = false) {
         if (!container) return;
         const list = bookingOnly ? stores.filter(store => /RESERVAS/i.test(String(store.type || ''))) : stores;
@@ -554,6 +564,10 @@ window.StoreApp = {
 
         if (this.isBookingMode) {
             modalBody.innerHTML = `
+                <div class="booking-promoted-toolbar">
+                    <button type="button" id="bookingPromotedMenuToggle" class="booking-promoted-menu-toggle" aria-expanded="false" aria-controls="bookingPromotedWrap" hidden onclick="StoreApp.toggleBookingPromotedMenu()"><i class="fas fa-compass" aria-hidden="true"></i><span>Servicios destacados</span><i class="fas fa-chevron-down booking-promoted-chevron" aria-hidden="true"></i></button>
+                </div>
+                <section class="booking-promoted-wrap" id="bookingPromotedWrap" hidden aria-label="Servicios de negocios con promoción pagada"><div id="bookingPromotedServices"></div></section>
                 <div class="booking-modal-service">
                     <img src="${StoreUtils.escapeHtml(img)}" alt="${safeName}" decoding="async" fetchpriority="high">
                     <div class="booking-modal-service-copy">
@@ -570,7 +584,6 @@ window.StoreApp = {
                         <button type="button" class="booking-modal-reserve-cta" onclick="document.querySelector('.booking-form-shell')?.scrollIntoView({behavior:'smooth',block:'start'})"><i class="far fa-calendar-check"></i> Reservar este servicio</button>
                     </div>
                 </div>
-                <section class="booking-promoted-wrap" id="bookingPromotedWrap" hidden aria-label="Servicios de negocios promocionados"><div id="bookingPromotedServices"></div></section>
                 <div class="booking-modal-content">
                     <div class="booking-modal-title"><span class="booking-modal-grip"></span><strong>CONFIRMA TU CITA</strong><button type="button" onclick="StoreApp.closeProductModal()" aria-label="Cerrar">×</button></div>
                     ${actionHTML}
@@ -608,7 +621,13 @@ window.StoreApp = {
             this.loadPromotedStores().then(stores => {
                 const wrap = document.getElementById('bookingPromotedWrap');
                 const target = document.getElementById('bookingPromotedServices');
-                if (wrap && target) { this.renderPromotedStores(target, stores, true); wrap.hidden = target.hidden; }
+                const button = document.getElementById('bookingPromotedMenuToggle');
+                if (wrap && target && button) {
+                    this.renderPromotedStores(target, stores, true);
+                    wrap.hidden = true;
+                    button.hidden = target.hidden;
+                    button.setAttribute('aria-expanded', 'false');
+                }
             });
         }
 
