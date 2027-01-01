@@ -2524,3 +2524,27 @@ body.modo-reserva .booking-modal-title button:hover{transform:rotate(90deg);back
 @keyframes store-modal-exit{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,24px,0) scale(.98)}}
 @media(max-width:699px){.modal-close{top:12px!important;right:12px!important;width:42px!important;height:42px!important}.modal-reveal-item{transition-duration:.58s,.62s,.58s!important;transition-delay:calc(min(var(--modal-reveal-index,0),9)*38ms)!important}.panel-desplegable,.cart-panel{width:min(410px,100vw)}}
 @media(prefers-reduced-motion:reduce){.product-modal,.product-modal.active .product-modal-content,.product-modal.closing .product-modal-content,.panel-desplegable,.cart-panel,.modal-reveal-item,.scroll-section-reveal,.fullscreen-overlay.active,.fullscreen-overlay.active .overlay-header,.fullscreen-overlay.active .overlay-body,.booking-modal-title button,.modal-close,.product-modal button,.fullscreen-overlay button,.panel-desplegable button,.cart-panel button{animation:none!important;transition:none!important;transform:none!important;filter:none!important;opacity:1!important}}
+
+/* Entrada nítida: movimiento corto sin filtros ni escalado que suavicen el contenido. */
+.product-modal.active .product-modal-content,
+body.modo-reserva .product-modal.active .product-modal-content{
+  animation:store-modal-enter-crisp .46s cubic-bezier(.2,.75,.25,1) both!important;
+  filter:none!important;
+  backface-visibility:visible!important;
+}
+.modal-reveal-item{
+  opacity:1!important;
+  filter:none!important;
+  transform:translateY(12px)!important;
+  transition:transform .42s cubic-bezier(.2,.75,.25,1)!important;
+  will-change:transform;
+}
+.modal-reveal-item.is-visible{
+  opacity:1!important;
+  filter:none!important;
+  transform:translateY(0)!important;
+}
+@keyframes store-modal-enter-crisp{
+  from{opacity:1;transform:translateY(18px);filter:none}
+  to{opacity:1;transform:translateY(0);filter:none}
+}
