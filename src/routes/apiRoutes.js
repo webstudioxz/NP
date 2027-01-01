@@ -16,7 +16,7 @@ import { getSentinelaTraceContext } from '../services/sentinelaTracing.js';
 
 import { recordSentinelaEvent, recordSentinelaAgentEvent, recordSentinelaAgentConversationEvent } from '../services/sentinela.js';
 import { getStorePlanEntitlements } from '../services/planEntitlements.js';
-import { getPlanBasePrice } from '../services/planCommercialConfig.js';
+import { getPlanBasePrice, getPublicPlanCommercialConditions } from '../services/planCommercialConfig.js';
 import { runtimeConfig } from '../config/runtime.js';
 import { generateCatalogReply, generateReservationReply, generatePlatformReply } from '../services/agentConversationEngine.js';
 import servicePurchaseRoutes from './servicePurchaseRoutes.js';
@@ -1680,6 +1680,40 @@ router.post('/renovaciones/:id/comprobante', requireSupabaseAuth, checkRateLimit
         if (storagePath) await supabase.storage.from(PAYMENT_RECEIPT_BUCKET).remove([storagePath]).catch(() => {});
         console.error('[StorePayment] No se pudo guardar el comprobante:', error?.code || 'RECEIPT_UPLOAD_FAILED');
         return res.status(503).json({ success: false, error: 'No se pudo guardar el comprobante. Inténtalo nuevamente.' });
+    }
+});
+
+router.get('/planes/propietario', requireSupabaseAuth, async (req, res) => {
+    const storeId = typeof req.query?.tienda === 'string' ? req.query.tienda.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(storeId)) {
+        return res.status(400).json({ success: false, error: 'Identificador de tienda no válido.' });
+    }
+    try {
+        let storeQuery = supabase.from('stores').select('id,owner_id').eq('id', storeId);
+        if (req.isCentralAdmin !== true) storeQuery = storeQuery.eq('owner_id', req.user.id);
+        const { data: store, error: storeError } = await storeQuery.maybeSingle();
+        if (storeError) throw storeError;
+        if (!store) return res.status(403).json({ success: false, error: 'No tienes acceso a esta tienda.' });
+
+        const { data, error } = await supabase.from('plans')
+            .select('id,nombre,descripcion,precio,max_productos,duracion_dias,caracteristicas,features,condiciones_comerciales,requiere_pago,activo,estado_publicacion,orden')
+            .eq('activo', true)
+            .eq('estado_publicacion', 'publicado')
+            .eq('requiere_pago', true)
+            .order('orden', { ascending: true })
+            .order('precio', { ascending: true });
+        if (error) throw error;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json((data || []).map(plan => ({
+            ...plan,
+            max_productos: Number.isSafeInteger(plan.max_productos) ? plan.max_productos : null,
+            caracteristicas: Array.isArray(plan.caracteristicas) ? plan.caracteristicas : [],
+            features: plan.features && typeof plan.features === 'object' && !Array.isArray(plan.features) ? plan.features : {},
+            condiciones_comerciales: getPublicPlanCommercialConditions(plan.condiciones_comerciales)
+        })));
+    } catch (error) {
+        console.error('[PlanesPropietario] No se pudo cargar el catálogo:', error.code || 'OWNER_PLAN_CATALOG_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo cargar el catálogo de planes.' });
     }
 });
 

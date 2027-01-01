@@ -1509,11 +1509,13 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
     } catch (_) {}
     // La sesión central viaja en cookie HttpOnly; el propietario conserva su JWT Supabase.
     window.__centralAdminSession = false;
-    async function ownerApiFetch(url, options = {}) {
+    async function ownerApiFetch(url, options = {}, authOptions = {}) {
         const headers = { ...(options.headers || {}) };
-        if (!window.__centralAdminSession) {
+        // Algunas operaciones del propietario requieren JWT Supabase incluso
+        // cuando existe una cookie de Administración Central en el navegador.
+        if (authOptions.requireSupabaseAuth || !window.__centralAdminSession) {
             const { data: { session }, error } = await supabaseClient.auth.getSession();
-            if (error || !session?.access_token) throw new Error('Sesión no válida. Inicia sesión nuevamente.');
+            if (error || !session?.access_token) throw new Error('Sesión requerida. Inicia sesión con Google nuevamente.');
             headers.Authorization = `Bearer ${session.access_token}`;
         }
         return fetch(url, { ...options, headers, credentials: 'same-origin' });
@@ -4032,7 +4034,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
         if (!currentUser || !myStore) return;
         let planes = [];
         try {
-            const catalogResponse = await ownerApiFetch('/api/planes', { cache: 'no-store' });
+            const catalogResponse = await ownerApiFetch('/api/planes/propietario?tienda=' + encodeURIComponent(myStore.id), { cache: 'no-store' }, { requireSupabaseAuth: true });
             if (!catalogResponse.ok) throw new Error('No se pudo consultar el catálogo central.');
             const catalog = await catalogResponse.json();
             planes = (Array.isArray(catalog) ? catalog : []).filter(plan =>
@@ -4113,7 +4115,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     meses: cantidadMeses,
                     codigo_pago: codigoPago || null
                 })
-            });
+            }, { requireSupabaseAuth: true });
             const data = await res.json();
             if (data.success) {
                 alert('Solicitud enviada. Administración Central recibirá la notificación y podrá revisar el plan y la duración.');
