@@ -78,6 +78,18 @@ test('el editor comercial oculta la configuración manual JSON sin romper el est
   assert.match(admin, /features = JSON\.parse\(document\.getElementById\('planFeaturesJson'\)\.value \|\| '\{\}'\)/);
 });
 
+
+test('el modal comercial mantiene jerarquía profesional, cierre visible y controles adaptables', () => {
+  assert.match(admin, /<style id="commercial-modal-professional-polish">/);
+  assert.ok(admin.includes('#planModal .plan-editor-modal{height:min(900px,calc(100dvh - 40px))'));
+  assert.ok(admin.includes('#planModal .plan-editor-header .btn-close{display:block'));
+  assert.ok(admin.includes('#planModal .plan-editor-main{display:grid;gap:16px'));
+  assert.ok(admin.includes('#planModal .plan-editor-level{display:grid;grid-template-columns:minmax(0,1.25fr)'));
+  assert.ok(admin.includes('#planModal .plan-editor-footer .btn{min-width:112px;min-height:42px'));
+  assert.ok(admin.includes('#planModal .plan-editor-footer .btn-primary{grid-column:1/-1;grid-row:1}'));
+  assert.ok(admin.includes('env(safe-area-inset-bottom)'));
+});
+
 test('el catálogo comercial y el modal Pago tienen diseño responsive para tablet y móvil', () => {
   assert.ok(admin.includes('#view-planes .plan-card-mini{grid-template-columns:minmax(0,1fr) minmax(245px,.62fr)'));
   assert.ok(admin.includes('@media(max-width:991px)'));

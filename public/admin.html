@@ -1351,6 +1351,114 @@
 }
 @media(prefers-reduced-motion:reduce){#view-planes .plan-card-mini{transition:none}#view-planes .plan-card-mini:hover{transform:none}}
 </style>
+<style id="commercial-modal-professional-polish">
+/* Composición profesional del editor comercial: controles claros, espacios consistentes y adaptación real. */
+#planModal{--plan-ink:#17324d;--plan-muted:#687d92;--plan-line:#dce6ef;--plan-blue:#087db8;--plan-surface:#f4f7fb}
+#planModal .plan-editor-dialog{width:min(1280px,calc(100% - 40px));max-width:1280px;margin:20px auto}
+#planModal .plan-editor-modal{height:min(900px,calc(100dvh - 40px));max-height:calc(100dvh - 40px);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #d7e2ed;border-radius:20px;background:#fff;box-shadow:0 30px 90px rgba(8,30,52,.28)}
+#planModal .plan-editor-header{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 30px;background:linear-gradient(112deg,#10283f 0%,#17466e 68%,#12658b 100%)}
+#planModal .plan-editor-header>div{min-width:0}
+#planModal .plan-editor-header h5{margin:0;color:#fff;font-size:1.3rem;line-height:1.25;font-weight:800}
+#planModal .plan-editor-header p{margin:5px 0 0;color:#d0e0ed;font-size:.78rem;line-height:1.5}
+#planModal .plan-editor-header .btn-close{display:block;flex:0 0 18px;width:18px;height:18px;margin:0;padding:8px;border-radius:8px;background-color:rgba(255,255,255,.12);filter:invert(1);opacity:.95}
+#planModal .plan-editor-header .btn-close:hover{background-color:rgba(255,255,255,.24);opacity:1}
+#planModal .plan-editor-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:205px minmax(0,1fr);align-items:start;gap:22px;padding:22px 24px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:var(--plan-surface)}
+#planModal .plan-editor-nav{position:sticky;top:0;z-index:2;display:grid;align-content:start;gap:5px;min-width:0;padding:8px;border:1px solid var(--plan-line);border-radius:14px;background:#fff;box-shadow:0 5px 16px rgba(16,43,68,.045)}
+#planModal .plan-editor-nav a{display:flex;align-items:center;gap:10px;min-height:43px;padding:10px 11px;border:1px solid transparent;border-radius:9px;color:#526a80;font-size:.76rem;font-weight:700;line-height:1.25;text-decoration:none;transition:background .18s ease,border-color .18s ease,color .18s ease}
+#planModal .plan-editor-nav a i{width:18px;flex:0 0 18px;color:var(--plan-blue);text-align:center}
+#planModal .plan-editor-nav a:hover,#planModal .plan-editor-nav a:focus-visible{border-color:#d4e7f5;background:#edf6fc;color:#075d8e;outline:none}
+#planModal .plan-editor-main{display:grid;gap:16px;min-width:0}
+#planModal .plan-editor-section{min-width:0;padding:22px 23px;border:1px solid var(--plan-line);border-radius:15px;background:#fff;box-shadow:0 3px 13px rgba(16,43,68,.035);scroll-margin-top:14px}
+#planModal .plan-editor-section-heading{display:flex;align-items:flex-start;gap:12px;margin:0 0 19px;padding:0 0 15px;border-bottom:1px solid #eaf0f5}
+#planModal .plan-editor-section-heading>span{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid #d8e8f5;border-radius:10px;background:#eef6fc;color:#116b9f;font-size:.72rem;font-weight:850}
+#planModal .plan-editor-section-heading>div{min-width:0}
+#planModal .plan-editor-section-heading h6{margin:1px 0 3px;color:var(--plan-ink);font-size:.96rem;font-weight:800;line-height:1.35}
+#planModal .plan-editor-section-heading p{max-width:760px;margin:0;color:var(--plan-muted);font-size:.72rem;line-height:1.55}
+#planModal .form-label{margin-bottom:6px;color:#344b61;font-size:.73rem;font-weight:750}
+#planModal .form-control,#planModal .form-select{min-width:0;min-height:43px;border:1px solid #d5e0ea;border-radius:9px;background-color:#fff;color:#19344e;font-size:.8rem;box-shadow:none}
+#planModal .form-control:focus,#planModal .form-select:focus{border-color:#5b9dcc;box-shadow:0 0 0 3px rgba(8,125,184,.12)}
+#planModal textarea.form-control{line-height:1.55}
+#planModal .plan-editor-subheading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 14px;padding:12px 14px;border:1px solid #e2eaf2;border-radius:11px;background:#f7f9fc}
+#planModal .plan-editor-subheading>div{min-width:0}
+#planModal .plan-editor-subheading strong{color:#24425d;font-size:.79rem}
+#planModal .plan-editor-subheading small{margin-top:3px;color:#72869a;font-size:.68rem;line-height:1.45}
+#planModal .plan-editor-items{display:grid;gap:12px;min-width:0}
+#planModal .plan-editor-item,#planModal .plan-service-editor-card{min-width:0;padding:16px;border:1px solid #dce6ef;border-radius:13px;background:#fff;box-shadow:0 3px 10px rgba(16,43,68,.035)}
+#planModal .plan-editor-item-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #edf1f5}
+#planModal .plan-editor-item-head strong{color:#24415c;font-size:.8rem}
+#planModal .plan-editor-levels{display:grid;gap:9px;margin-top:12px;padding:12px;border:1px solid #e2eaf2;border-radius:11px;background:#f8fafc}
+#planModal .plan-editor-level{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(90px,.7fr) minmax(110px,.85fr) auto auto;align-items:end;gap:9px;min-width:0;padding:10px;border:1px solid #e3eaf1;border-radius:10px;background:#fff}
+#planModal .plan-editor-level>*{min-width:0}
+#planModal .plan-editor-level label,#planModal .plan-editor-item label{display:block;margin-bottom:5px;color:#536b80;font-size:.67rem;font-weight:750}
+#planModal .plan-editor-level .form-control,#planModal .plan-editor-level .form-select{font-size:.75rem}
+#planModal .plan-editor-switch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#planModal .plan-editor-switch{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:76px;padding:14px;border:1px solid #dfe8f0;border-radius:11px;background:#f9fbfd}
+#planModal .plan-editor-switch .form-check-input{flex:0 0 auto;margin:3px 0 0}
+#planModal .plan-editor-switch strong{color:#24415c;font-size:.75rem}
+#planModal .plan-editor-switch small{margin-top:4px;color:#74889b;font-size:.67rem;line-height:1.45}
+#planModal .plan-service-editor-card{padding:17px}
+#planModal .plan-service-editor-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+#planModal .plan-service-editor-title{min-width:0}
+#planModal .plan-service-editor-title strong{font-size:.82rem}
+#planModal .plan-service-editor-title small{font-size:.67rem;line-height:1.45}
+#planModal .plan-service-editor-fields{min-width:0}
+#planModal .plan-service-editor-availability{min-height:64px;padding:12px;border:1px solid #dce7f0;border-radius:10px;background:#f7fafc}
+#planModal .plan-services-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;min-width:0}
+#planModal .plan-services-actions .btn,#planModal .plan-editor-subheading>.btn{min-height:38px;padding:8px 11px;border-radius:8px;font-size:.69rem;font-weight:700;white-space:normal}
+#planModal .form-text{color:#71859a;font-size:.68rem;line-height:1.5}
+#planModal .plan-editor-footer{position:relative;z-index:4;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 22px;border-top:1px solid #e1e9f0;background:rgba(255,255,255,.98);box-shadow:0 -5px 18px rgba(16,43,68,.045)}
+#planModal .plan-editor-footer-note{flex:1 1 320px;min-width:0;color:#6d8195;font-size:.66rem;line-height:1.5}
+#planModal .plan-editor-footer>div{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px}
+#planModal .plan-editor-footer .btn{min-width:112px;min-height:42px;padding:9px 13px;border-radius:9px;font-size:.73rem;font-weight:750}
+@media(max-width:1050px){
+ #planModal .plan-editor-dialog{width:calc(100% - 28px)}
+ #planModal .plan-editor-body{grid-template-columns:175px minmax(0,1fr);gap:15px;padding:17px}
+ #planModal .plan-editor-section{padding:18px}
+ #planModal .plan-editor-level{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #planModal .plan-editor-level>div:first-child{grid-column:1/-1}
+ #planModal .plan-editor-level .form-check{align-self:center}
+}
+@media(max-width:767px){
+ #planModal .plan-editor-dialog{width:100%;height:100dvh;max-height:100dvh;margin:0}
+ #planModal .plan-editor-modal{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+ #planModal .plan-editor-header{padding:calc(13px + env(safe-area-inset-top)) 16px 13px}
+ #planModal .plan-editor-header h5{font-size:1.05rem}
+ #planModal .plan-editor-header p{max-width:calc(100vw - 90px);font-size:.69rem}
+ #planModal .plan-editor-body{display:flex;flex-direction:column;align-items:stretch;gap:11px;padding:11px;overflow-x:hidden;overflow-y:auto}
+ #planModal .plan-editor-nav{position:sticky;top:0;display:flex;flex:0 0 auto;gap:5px;overflow-x:auto;overflow-y:hidden;padding:6px;white-space:nowrap;scrollbar-width:thin;box-shadow:0 4px 12px rgba(16,43,68,.08)}
+ #planModal .plan-editor-nav a{flex:0 0 auto;min-height:39px;padding:8px 10px;font-size:.68rem}
+ #planModal .plan-editor-main{gap:11px}
+ #planModal .plan-editor-section{padding:15px 13px;border-radius:12px}
+ #planModal .plan-editor-section-heading{gap:9px;margin-bottom:14px;padding-bottom:12px}
+ #planModal .plan-editor-section-heading>span{flex-basis:31px;width:31px;height:31px}
+ #planModal .plan-editor-section-heading h6{font-size:.87rem}
+ #planModal .plan-editor-section-heading p{font-size:.67rem}
+ #planModal .plan-editor-subheading{align-items:stretch;flex-direction:column;gap:9px;padding:11px}
+ #planModal .plan-editor-subheading>.btn{width:100%}
+ #planModal .plan-editor-level{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px}
+ #planModal .plan-editor-level>div:first-child{grid-column:1/-1}
+ #planModal .plan-editor-level .btn{width:100%;min-height:39px}
+ #planModal .plan-editor-switch-grid{grid-template-columns:minmax(0,1fr)}
+ #planModal .plan-services-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ #planModal .plan-services-actions .btn{min-width:0;min-height:42px;padding:8px 6px}
+ #planModal .plan-editor-footer{display:block;padding:9px 11px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -5px 18px rgba(16,43,68,.1)}
+ #planModal .plan-editor-footer-note{display:none}
+ #planModal .plan-editor-footer>div{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}
+ #planModal .plan-editor-footer .btn{width:100%;min-width:0;min-height:43px;padding:8px 6px;font-size:.7rem;white-space:normal}
+ #planModal .plan-editor-footer .btn-primary{grid-column:1/-1;grid-row:1}
+ #planModal .plan-editor-footer .btn-secondary{grid-column:1;grid-row:2}
+ #planModal .plan-editor-footer .btn-outline-secondary{grid-column:2;grid-row:2}
+}
+@media(max-width:380px){
+ #planModal .plan-editor-header{padding-inline:13px}
+ #planModal .plan-editor-body{padding:8px}
+ #planModal .plan-editor-section{padding:13px 11px}
+ #planModal .plan-editor-nav a{padding-inline:8px;font-size:.64rem}
+ #planModal .plan-editor-footer .btn{font-size:.66rem}
+}
+@media(prefers-reduced-motion:reduce){#planModal *{scroll-behavior:auto!important;transition:none!important}}
+</style>
+
 <style id="business-form-visual-system">
 :root{--business-navy:#0C2D48;--business-blue:#0284C7;--business-bg:#F4F9FD;--business-border:#DCEBF7;--business-ink:#16324F}
 #crearTiendaModal .modal-dialog,#editarTiendaModal .modal-dialog{max-width:min(1120px,96vw)}
