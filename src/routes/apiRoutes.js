@@ -19,6 +19,7 @@ import { getStorePlanEntitlements } from '../services/planEntitlements.js';
 import { getPlanBasePrice } from '../services/planCommercialConfig.js';
 import { runtimeConfig } from '../config/runtime.js';
 import { generateCatalogReply, generateReservationReply, generatePlatformReply } from '../services/agentConversationEngine.js';
+import servicePurchaseRoutes from './servicePurchaseRoutes.js';
 
 async function getAgentAccessibleStore(req, storeId, columns = 'id') {
     let query = supabase.from('stores').select(columns).eq('id', storeId);
@@ -64,6 +65,7 @@ function detectRenewalReceiptType(file) {
 const PAYMENT_RECEIPT_BUCKET = 'payment-receipts';
 
 const router = express.Router();
+router.use('/servicios-adicionales', servicePurchaseRoutes);
 
 const platformAssistantAttempts = new Map();
 function limitPlatformAssistant(req, res, next) {

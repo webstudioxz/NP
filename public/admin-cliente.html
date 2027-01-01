@@ -784,6 +784,9 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     <button class="btn btn-success btn-sm" type="button" onclick="renovarPlan()">
                         <i class="fas fa-rotate me-1"></i> Renovar plan
                     </button>
+                    <button class="btn btn-outline-success btn-sm" type="button" onclick="contratarServicioAdicional()">
+                        <i class="fas fa-puzzle-piece me-1"></i> Contratar servicios
+                    </button>
                     <button id="buyImagePackageButton" class="btn btn-outline-primary btn-sm" type="button" onclick="comprarPaqueteImagenes()">
                         <i class="fas fa-images me-1"></i> Ampliar imágenes
                     </button>
@@ -792,6 +795,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
                     </button>
                 </div>
                 <div id="renewalTicketsList" class="mt-4" aria-live="polite"></div>
+                <div id="servicePurchasePanel" class="mt-4" aria-live="polite"></div>
             </div>
         </div>
 
@@ -1706,6 +1710,7 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             document.getElementById('fechaVencimiento').innerText = formatOwnerSubscriptionExpiry(myStore.fecha_vencimiento);
             actualizarAvisoSuscripcionPropietario();
             void cargarRenovaciones();
+            void cargarSolicitudesServicios();
             const imagePackageButton = document.getElementById('buyImagePackageButton');
             if (imagePackageButton) imagePackageButton.hidden = !currentUser || window.__centralAdminSession;
 
@@ -3754,6 +3759,148 @@ body{background:#F4F9FD!important;color:#0C2D48!important}
             if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo enviar el comprobante.');
             await cargarRenovaciones();
             alert('Comprobante enviado. El ticket quedó pendiente de revisión administrativa.');
+        } catch (error) {
+            if (button) { button.disabled = false; button.textContent = 'Enviar comprobante'; }
+            alert(error.message || 'No se pudo enviar el comprobante.');
+        }
+    }
+
+    async function contratarServicioAdicional() {
+        if (!currentUser || !myStore?.id) {
+            alert('Inicia sesión como propietario para contratar un servicio.');
+            return;
+        }
+        const button = document.querySelector('button[onclick="contratarServicioAdicional()"]');
+        if (button) { button.disabled = true; button.textContent = 'Consultando catálogo...'; }
+        try {
+            const response = await ownerApiFetch('/api/servicios-adicionales/catalogo?tienda_slug=' + encodeURIComponent(myStore.id), { cache: 'no-store' });
+            const catalog = await response.json();
+            if (!response.ok || !catalog.success) throw new Error(catalog.error || 'No se pudo consultar el catálogo.');
+            if (!Array.isArray(catalog.servicios) || !catalog.servicios.length) {
+                alert('No hay servicios adicionales disponibles para tu plan y modalidad.');
+                return;
+            }
+            const dialog = document.createElement('dialog');
+            dialog.className = 'owner-upgrade-dialog';
+            dialog.setAttribute('aria-labelledby', 'servicePurchaseTitle');
+            dialog.innerHTML = '<form id="servicePurchaseForm" class="owner-upgrade-form">' +
+                '<div class="owner-upgrade-heading"><span class="owner-upgrade-icon"><i class="fas fa-puzzle-piece" aria-hidden="true"></i></span><div><span class="owner-upgrade-eyebrow">SERVICIOS ADICIONALES</span><h3 id="servicePurchaseTitle">Contratar un servicio</h3></div></div>' +
+                '<p class="small text-muted">El servicio se contratará únicamente por el período restante de tu plan y comenzará cuando Administración Central apruebe el pago.</p>' +
+                '<label for="servicePurchaseChoice">Servicio</label><select id="servicePurchaseChoice" class="form-select" required></select>' +
+                '<div class="rounded-3 p-3 my-3" style="background:#f5f8fd;border:1px solid #e5ecf5"><div class="small text-muted">Importe total del período restante</div><div id="servicePurchaseTotal" class="fw-bold mt-1"></div><div id="servicePurchaseTerm" class="small text-muted mt-1"></div></div>' +
+                '<div class="owner-upgrade-actions"><button id="cancelServicePurchase" type="button" class="btn btn-light">Cancelar</button><button type="submit" class="btn btn-success">Generar código SRV</button></div></form>';
+            const select = dialog.querySelector('#servicePurchaseChoice');
+            catalog.servicios.forEach(service => {
+                const option = document.createElement('option');
+                option.value = service.id;
+                option.textContent = service.nombre + ' · ' + Number(service.precio_mensual).toLocaleString('es-ES') + ' CUP/mes';
+                select.appendChild(option);
+            });
+            const updateSummary = () => {
+                const item = catalog.servicios.find(service => service.id === select.value);
+                dialog.querySelector('#servicePurchaseTotal').textContent = item ? Number(item.total).toLocaleString('es-ES') + ' CUP' : '';
+                dialog.querySelector('#servicePurchaseTerm').textContent = item ? Number(item.precio_mensual).toLocaleString('es-ES') + ' CUP/mes × ' + item.meses_restantes + ' mes(es)' : '';
+            };
+            select.addEventListener('change', updateSummary);
+            updateSummary();
+            document.body.appendChild(dialog);
+            dialog.querySelector('#cancelServicePurchase').addEventListener('click', () => dialog.close('cancel'));
+            const result = await new Promise(resolve => {
+                dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true });
+                dialog.querySelector('#servicePurchaseForm').addEventListener('submit', event => { event.preventDefault(); dialog.close('submit'); });
+                dialog.showModal();
+            });
+            if (result !== 'submit') { dialog.remove(); return; }
+            const selected = catalog.servicios.find(service => service.id === select.value);
+            dialog.remove();
+            if (!selected) throw new Error('El servicio seleccionado ya no está disponible.');
+            const createResponse = await ownerApiFetch('/api/servicios-adicionales/solicitudes', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tienda_slug: myStore.id, servicio_id: selected.id })
+            });
+            const created = await createResponse.json();
+            if (!createResponse.ok || !created.success || !created.solicitud) throw new Error(created.error || 'No se pudo generar el código SRV.');
+            let paymentMethods = {};
+            try {
+                const methodsResponse = await ownerApiFetch('/api/payment-methods', { cache: 'no-store' });
+                if (methodsResponse.ok) paymentMethods = await methodsResponse.json();
+            } catch (_) {}
+            const ticket = created.solicitud;
+            const message = [
+                'Solicitud de servicio adicional NP',
+                'Código: ' + ticket.code,
+                'Tienda: ' + myStore.nombre + ' (' + myStore.id + ')',
+                'Servicio: ' + selected.nombre,
+                'Período: ' + ticket.months_remaining + ' mes(es)',
+                'Importe: ' + Number(ticket.total).toLocaleString('es-ES') + ' CUP',
+                '', 'Adjuntaré el comprobante para su verificación. La activación queda pendiente de aprobación de Administración Central.',
+                '', 'Datos de pago:', paymentMethods.bank || 'Solicita los datos de pago a Administración Central.'
+            ].filter(Boolean).join('\n');
+            await cargarSolicitudesServicios();
+            const phone = String(paymentMethods.whatsapp || '').replace(/\D/g, '');
+            const panel = document.getElementById('servicePurchasePanel');
+            if (panel) {
+                const notice = document.createElement('div');
+                notice.className = 'alert alert-success mt-3';
+                notice.textContent = 'Solicitud creada: ' + ticket.code + '. Envía el código por WhatsApp y adjunta el comprobante en esta misma solicitud.';
+                panel.appendChild(notice);
+                if (phone) {
+                    const link = document.createElement('a');
+                    link.className = 'btn btn-success btn-sm mb-3';
+                    link.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = 'Abrir WhatsApp y enviar código';
+                    panel.appendChild(link);
+                } else {
+                    const copy = document.createElement('button');
+                    copy.type = 'button'; copy.className = 'btn btn-outline-secondary btn-sm mb-3'; copy.textContent = 'Copiar mensaje para WhatsApp';
+                    copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(message); alert('Mensaje copiado. Envíalo manualmente por WhatsApp.'); } catch (_) { alert(message); } });
+                    panel.appendChild(copy);
+                }
+            } else {
+                alert('Código generado: ' + ticket.code + '\n\n' + message);
+            }
+        } catch (error) {
+            alert(error.message || 'No se pudo contratar el servicio.');
+        } finally {
+            if (button) { button.disabled = false; button.innerHTML = '<i class="fas fa-puzzle-piece me-1"></i> Contratar servicios'; }
+        }
+    }
+
+    async function cargarSolicitudesServicios() {
+        const container = document.getElementById('servicePurchasePanel');
+        if (!container || !myStore?.id || window.__centralAdminSession) return;
+        container.innerHTML = '<div class="small text-muted">Consultando solicitudes de servicios...</div>';
+        try {
+            const response = await ownerApiFetch('/api/servicios-adicionales/solicitudes?tienda_slug=' + encodeURIComponent(myStore.id), { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok || !data.success || !Array.isArray(data.solicitudes)) throw new Error(data.error || 'No se pudo consultar el historial.');
+            if (!data.solicitudes.length) { container.innerHTML = ''; return; }
+            const labels = { pending_payment: 'Pendiente de comprobante', receipt_received: 'Comprobante recibido · en revisión', approved: 'Servicio aprobado y activado', rejected: 'Solicitud rechazada', expired: 'Plan vencido · requiere renovación' };
+            container.innerHTML = '<h6 class="fw-bold mb-3"><i class="fas fa-puzzle-piece me-2"></i>Solicitudes de servicios adicionales</h6>' + data.solicitudes.map(item => {
+                const canUpload = ['pending_payment', 'rejected'].includes(item.status);
+                const upload = canUpload ? '<div class="mt-3"><label class="form-label small" for="serviceReceipt-' + item.id + '">Comprobante (JPG, PNG, WEBP o PDF · máximo 8 MB)</label><div class="d-flex flex-wrap gap-2"><input class="form-control form-control-sm" style="max-width:340px" type="file" id="serviceReceipt-' + item.id + '" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"><button class="btn btn-sm btn-outline-primary" type="button" onclick="enviarComprobanteServicio(' + item.id + ')">Enviar comprobante</button></div></div>' : '';
+                return '<article class="border rounded-3 p-3 mb-2" style="background:#fbfdff"><div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="small fw-semibold text-primary">' + escapeHtml(item.service_snapshot?.nombre || item.service_id) + '</div><div class="font-monospace fw-bold">' + escapeHtml(item.code) + '</div><div class="small text-muted">' + item.months_remaining + ' mes(es) · ' + Number(item.monthly_price).toLocaleString('es-ES') + ' CUP/mes</div></div><div class="text-end"><div class="fw-bold text-success">' + Number(item.total).toLocaleString('es-ES') + ' CUP</div><span class="badge bg-' + (item.status === 'approved' ? 'success' : item.status === 'rejected' || item.status === 'expired' ? 'danger' : 'warning text-dark') + '">' + escapeHtml(labels[item.status] || 'Estado desconocido') + '</span></div></div>' + upload + '</article>';
+            }).join('');
+        } catch (error) {
+            container.innerHTML = '<div class="small text-danger">No se pudo cargar el historial de servicios. ' + escapeHtml(error.message || '') + '</div>';
+        }
+    }
+
+    async function enviarComprobanteServicio(requestId) {
+        const input = document.getElementById('serviceReceipt-' + requestId);
+        const file = input?.files?.[0];
+        if (!file || file.size < 1 || file.size > 8 * 1024 * 1024) { alert('Selecciona un comprobante válido de hasta 8 MB.'); return; }
+        const form = new FormData(); form.append('comprobante', file, file.name);
+        const button = input.parentElement.querySelector('button');
+        if (button) { button.disabled = true; button.textContent = 'Enviando...'; }
+        try {
+            const response = await ownerApiFetch('/api/servicios-adicionales/solicitudes/' + encodeURIComponent(requestId) + '/comprobante', { method: 'POST', body: form });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo enviar el comprobante.');
+            await cargarSolicitudesServicios();
+            alert('Comprobante enviado. La solicitud queda pendiente de revisión de Administración Central.');
         } catch (error) {
             if (button) { button.disabled = false; button.textContent = 'Enviar comprobante'; }
             alert(error.message || 'No se pudo enviar el comprobante.');

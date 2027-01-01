@@ -57,7 +57,18 @@ export async function getStorePlanEntitlements(supabase, storeId, ownerId = null
   // El configurador modular persiste los servicios contratados en `servicios`;
   // no todos aparecen en `modulos`. Ambos forman parte del snapshot verificado.
   const contractedServices = Array.isArray(snapshot.servicios) ? snapshot.servicios : [];
-  const contractedFeatures = [...modules, ...contractedServices];
+  // Los servicios adicionales aprobados tienen su propio período, pero nunca
+  // pueden sobrevivir al vencimiento del plan al que quedaron vinculados.
+  const now = Date.now();
+  const additionalServices = Array.isArray(snapshot.servicios_adicionales)
+    ? snapshot.servicios_adicionales.filter(item => {
+      if (!item || typeof item !== 'object' || typeof item.feature_key !== 'string') return false;
+      const startsAt = Date.parse(item.inicia_at || '');
+      const expiresAt = Date.parse(item.vence_at || '');
+      return Number.isFinite(startsAt) && Number.isFinite(expiresAt) && startsAt <= now && expiresAt > now;
+    })
+    : [];
+  const contractedFeatures = [...modules, ...contractedServices, ...additionalServices];
   const paid = (plan.requiere_pago === true && Number.isFinite(modalityPrice) && modalityPrice > 0) ||
     (Number.isFinite(Number(snapshot.total_mensual)) && Number(snapshot.total_mensual) > 0) ||
     contractedFeatures.length > 0;

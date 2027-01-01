@@ -2184,6 +2184,7 @@ body {
             </select>
         </div>
 
+        <div id="serviceRequestSearchResult" class="mb-3" aria-live="polite"></div>
         <div class="card card-table p-0">
             <div class="table-responsive">
                 <table class="table mb-0">
@@ -2285,13 +2286,13 @@ body {
             <button class="btn btn-primary" onclick="loadPagos()"><i class="fas fa-sync-alt"></i> Actualizar</button>
         </div>
         <div class="card p-3 mb-3">
-            <label for="pagosCodeSearch" class="form-label fw-bold mb-2">Buscar tienda por código PAY</label>
+            <label for="pagosCodeSearch" class="form-label fw-bold mb-2">Buscar tienda o servicio por código PAY / SRV</label>
             <div class="d-flex flex-wrap gap-2">
-                <input id="pagosCodeSearch" class="form-control flex-grow-1" style="min-width:220px;" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="PAY-F75D14351EBA4EBE" onkeydown="if(event.key==='Enter') buscarPagoPorCodigo()">
+                <input id="pagosCodeSearch" class="form-control flex-grow-1" style="min-width:220px;" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="PAY-F75D14351EBA4EBE o SRV-0123456789ABCDEF" onkeydown="if(event.key==='Enter') buscarPagoPorCodigo()">
                 <button class="btn btn-outline-primary" type="button" onclick="buscarPagoPorCodigo()"><i class="fas fa-search"></i> Buscar código</button>
                 <button class="btn btn-outline-secondary" type="button" onclick="limpiarBusquedaPago()">Ver todos</button>
             </div>
-            <small class="text-muted d-block mt-2">Escribe el código PAY aquí. Para validar o activar una tienda, el código debe coincidir exactamente con el ticket seleccionado; buscarlo no lo consume ni lo invalida.</small>
+            <small class="text-muted d-block mt-2">Escribe un código PAY para pagos de tienda o SRV para servicios adicionales. Cada código solo permite consultar y procesar su propia operación.</small>
         </div>
         <div class="card card-table p-0">
             <div class="table-responsive">
@@ -6004,17 +6005,85 @@ async function loadPagos(codigo = '') {
 async function buscarPagoPorCodigo() {
     const input = document.getElementById('pagosCodeSearch');
     const codigo = String(input?.value || '').trim().toUpperCase();
+    if (/^SRV-[A-F0-9]{16}$/.test(codigo)) {
+        await buscarSolicitudServicioPorCodigo(codigo);
+        return;
+    }
     if (!/^PAY-(?:[A-F0-9]{16}|[A-Z0-9]{8})$/.test(codigo)) {
-        showToast('Introduce un código PAY válido.', 'error');
+        showToast('Introduce un código PAY o SRV válido.', 'error');
         input?.focus();
         return;
     }
+    const serviceResult = document.getElementById('serviceRequestSearchResult');
+    if (serviceResult) serviceResult.innerHTML = '';
     await loadPagos(codigo);
+}
+
+async function buscarSolicitudServicioPorCodigo(code) {
+    const container = document.getElementById('serviceRequestSearchResult');
+    if (!container) return;
+    container.innerHTML = '<div class="card p-3 small text-muted">Consultando solicitud SRV...</div>';
+    try {
+        const response = await api('/api/admin/solicitudes-servicios?codigo=' + encodeURIComponent(code));
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.solicitud) throw new Error(data.error || 'No se encontró la solicitud.');
+        const item = data.solicitud;
+        const store = data.tienda || {};
+        const receipt = item.comprobante_url
+            ? '<a class="btn btn-sm btn-outline-primary" href="' + escapeHtml(item.comprobante_url) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-paperclip me-1"></i>Abrir comprobante</a>'
+            : '<span class="small text-danger">Sin comprobante recibido</span>';
+        const status = { pending_payment: 'Pendiente de comprobante', receipt_received: 'Comprobante recibido · listo para revisar', approved: 'Aprobado', rejected: 'Rechazado', expired: 'Vencido' };
+        const canApprove = item.status === 'receipt_received' && Boolean(item.comprobante_url) && Boolean(store.id);
+        const canReject = item.status === 'receipt_received';
+        container.innerHTML = '<div class="card p-3"><div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="small text-primary fw-bold">SOLICITUD DE SERVICIO ADICIONAL</div><h5 class="mb-1 font-monospace">' + escapeHtml(item.code) + '</h5><div class="fw-semibold">' + escapeHtml(item.service_snapshot?.nombre || item.service_id) + '</div><div class="small text-muted">Tienda: ' + escapeHtml(store.nombre || store.id || 'No encontrada') + ' · ID: ' + escapeHtml(store.id || item.store_id) + '</div></div><div class="text-end"><div class="fw-bold text-success">' + Number(item.total || 0).toLocaleString('es-ES') + ' CUP</div><span class="badge bg-' + (item.status === 'approved' ? 'success' : item.status === 'rejected' || item.status === 'expired' ? 'danger' : 'warning text-dark') + '">' + escapeHtml(status[item.status] || item.status) + '</span></div></div><hr><div class="row g-2 small"><div class="col-md-4">Precio mensual: <strong>' + Number(item.monthly_price || 0).toLocaleString('es-ES') + ' CUP</strong></div><div class="col-md-4">Período: <strong>' + Number(item.months_remaining || 0) + ' mes(es)</strong></div><div class="col-md-4">Vencimiento del plan: <strong>' + escapeHtml(item.plan_expires_at || '—') + '</strong></div></div><div class="d-flex flex-wrap align-items-center gap-2 mt-3">' + receipt + (canReject ? '<button class="btn btn-sm btn-outline-danger" type="button" onclick="rechazarSolicitudServicio(' + Number(item.id) + ', &quot;' + escapeHtml(item.code) + '&quot;)">Rechazar</button>' : '') + (canApprove ? '<button class="btn btn-sm btn-success" type="button" onclick="aprobarSolicitudServicio(' + Number(item.id) + ', &quot;' + escapeHtml(item.code) + '&quot;)"><i class="fas fa-check-circle me-1"></i>Aprobar y activar servicio</button>' : '') + '</div><div class="small text-muted mt-2">La aprobación activa únicamente este servicio y lo limita al vencimiento vigente del plan. No activa ni renueva la tienda.</div></div>';
+        const payments = document.getElementById('pagosList');
+        if (payments) payments.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">La búsqueda SRV se muestra arriba. Usa «Ver todos» para volver a la bandeja PAY.</td></tr>';
+    } catch (error) {
+        container.innerHTML = '<div class="card p-3 text-danger">' + escapeHtml(error.message || 'No se pudo consultar la solicitud.') + '</div>';
+    }
+}
+
+async function aprobarSolicitudServicio(id, code) {
+    if (!Number.isSafeInteger(Number(id)) || Number(id) < 1 || !/^SRV-[A-F0-9]{16}$/.test(String(code || ''))) return;
+    if (!confirm('¿Confirmas que verificaste el comprobante y deseas activar únicamente este servicio hasta el vencimiento del plan?')) return;
+    try {
+        const response = await api('/api/admin/aprobar-servicio/' + encodeURIComponent(id), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ codigo: code })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo activar el servicio.');
+        showToast('Servicio aprobado y activado hasta el vencimiento del plan.');
+        await buscarSolicitudServicioPorCodigo(code);
+        await loadTiendas();
+    } catch (error) {
+        showToast(error.message || 'No se pudo aprobar el servicio.', 'error');
+    }
+}
+
+async function rechazarSolicitudServicio(id, code) {
+    if (!Number.isSafeInteger(Number(id)) || Number(id) < 1 || !/^SRV-[A-F0-9]{16}$/.test(String(code || ''))) return;
+    const motivo = (prompt('Indica el motivo del rechazo (8 a 500 caracteres):') || '').trim();
+    if (motivo.length < 8 || motivo.length > 500) { showToast('El motivo debe tener entre 8 y 500 caracteres.', 'error'); return; }
+    try {
+        const response = await api('/api/admin/rechazar-servicio/' + encodeURIComponent(id), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ codigo: code, motivo })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo rechazar la solicitud.');
+        showToast('Solicitud rechazada. El propietario podrá reenviar el comprobante con el mismo código.');
+        await buscarSolicitudServicioPorCodigo(code);
+    } catch (error) {
+        showToast(error.message || 'No se pudo rechazar la solicitud.', 'error');
+    }
 }
 
 async function limpiarBusquedaPago() {
     const input = document.getElementById('pagosCodeSearch');
     if (input) input.value = '';
+    const serviceResult = document.getElementById('serviceRequestSearchResult');
+    if (serviceResult) serviceResult.innerHTML = '';
     await loadPagos();
 }
 

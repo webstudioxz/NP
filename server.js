@@ -870,6 +870,10 @@ app.use(async (req, res, next) => {
     const ownerRenewalRequest = req.method === 'POST' && pathname === '/api/renovar-plan';
     const ownerImagePackageRequest = req.method === 'POST' && pathname === '/api/paquetes-imagenes';
     const ownerRenewalReceiptUpload = req.method === 'POST' && /^\/api\/renovaciones\/[0-9]{1,12}\/comprobante$/.test(pathname);
+    const servicePurchaseOperations = req.method === 'POST' && (
+        pathname === '/api/servicios-adicionales/solicitudes' ||
+        /^\/api\/servicios-adicionales\/solicitudes\/[0-9]{1,12}\/comprobante$/.test(pathname)
+    );
     const pushOperations = (req.method === 'POST' && ['/api/push/subscribe', '/api/push/test'].includes(pathname)) ||
         (req.method === 'DELETE' && pathname === '/api/push/subscribe');
     const createStore = req.method === 'POST' && pathname === '/api/crear-tienda-cliente';
@@ -897,7 +901,7 @@ app.use(async (req, res, next) => {
         ))
     );
 
-    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || ownerRenewalRequest || ownerImagePackageRequest || ownerRenewalReceiptUpload || pushOperations || createStore || posOperations || adminOperation || courierOperations) return next();
+    if (publicPurchase || publicSentinelaTelemetry || publicPlatformAssistant || publicAgentConversation || customerOperations || ownerOrAdminOperations || ownerUpgradeRequest || ownerRenewalRequest || ownerImagePackageRequest || ownerRenewalReceiptUpload || servicePurchaseOperations || pushOperations || createStore || posOperations || adminOperation || courierOperations) return next();
 
     const ip = getClientIp(req);
     await logSecurityEvent({
@@ -3755,6 +3759,101 @@ app.post('/api/admin/aprobar-pago/:id', async (req, res) => {
         }
         console.error('[admin:aprobar-pago] No se pudo completar la transacción:', error?.code || 'PAYMENT_APPROVAL_FAILED');
         return res.status(500).json({ success: false, error: 'No se pudo completar la aprobación del pago.' });
+    }
+});
+
+// Consulta y aprueba solicitudes SRV independientes de los tickets PAY.
+app.get('/api/admin/solicitudes-servicios', requireOwnerOrAdmin, async (req, res) => {
+    if (req.isAdminSession !== true) return res.status(403).json({ success: false, error: 'Solo Administración Central puede consultar estas solicitudes.' });
+    const code = String(req.query?.codigo || '').trim().toUpperCase();
+    if (!/^SRV-[A-F0-9]{16}$/.test(code)) return res.status(400).json({ success: false, error: 'Introduce un código SRV válido.' });
+    try {
+        const { data: request, error } = await supabase.from('service_purchase_requests')
+            .select('id,code,store_id,owner_id,service_id,feature_key,service_snapshot,plan_expires_at,months_remaining,monthly_price,total,status,receipt_storage_path,receipt_mime_type,receipt_size_bytes,receipt_file_name,receipt_received_at,approved_at,rejection_reason,created_at')
+            .eq('code', code).maybeSingle();
+        if (error) throw error;
+        if (!request) return res.status(404).json({ success: false, error: 'No se encontró una solicitud con ese código.' });
+        const { data: store, error: storeError } = await supabase.from('stores')
+            .select('id,nombre,plan,owner_id,fecha_vencimiento,activa,pausada,estado_pago')
+            .eq('id', request.store_id).maybeSingle();
+        if (storeError) throw storeError;
+        let receiptUrl = null;
+        if (request.receipt_storage_path) {
+            const { data: signed, error: signedError } = await supabase.storage.from('payment-receipts')
+                .createSignedUrl(request.receipt_storage_path, 300);
+            if (!signedError) receiptUrl = signed?.signedUrl || null;
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, solicitud: { ...request, comprobante_url: receiptUrl }, tienda: store ? {
+            id: store.id, nombre: store.nombre, plan: store.plan, owner_id: store.owner_id,
+            fecha_vencimiento: store.fecha_vencimiento, activa: store.activa, pausada: store.pausada, estado_pago: store.estado_pago
+        } : null });
+    } catch (error) {
+        console.error('[AdminServicePurchase] No se pudo consultar SRV:', error?.code || 'SERVICE_REQUEST_LOOKUP_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo consultar la solicitud de servicio.' });
+    }
+});
+
+app.post('/api/admin/rechazar-servicio/:id', requireOwnerOrAdmin, async (req, res) => {
+    if (req.isAdminSession !== true) return res.status(403).json({ success: false, error: 'Solo Administración Central puede rechazar solicitudes.' });
+    const requestId = Number(req.params.id);
+    const code = typeof req.body?.codigo === 'string' ? req.body.codigo.trim().toUpperCase() : '';
+    const reason = typeof req.body?.motivo === 'string' ? req.body.motivo.trim() : '';
+    if (!Number.isSafeInteger(requestId) || requestId < 1 || !/^SRV-[A-F0-9]{16}$/.test(code) || reason.length < 8 || reason.length > 500) {
+        return res.status(400).json({ success: false, error: 'Código, solicitud o motivo de rechazo no válidos (8–500 caracteres).' });
+    }
+    try {
+        const { data: updated, error } = await supabase.from('service_purchase_requests').update({ status: 'rejected', rejection_reason: reason, rejected_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+            .eq('id', requestId).eq('code', code).eq('status', 'receipt_received').select('id,code,status,rejection_reason').maybeSingle();
+        if (error) throw error;
+        if (!updated) return res.status(409).json({ success: false, error: 'La solicitud no existe o ya fue procesada.' });
+        await recordSentinelaStage({ stage: 'service_purchase_rejected', state: 'rejected', department: 'plans', paymentId: requestId, table: 'service_purchase_requests', operation: 'update', terminal: true });
+        return res.json({ success: true, solicitud: updated });
+    } catch (error) {
+        console.error('[AdminServicePurchase] No se pudo rechazar SRV:', error?.code || 'SERVICE_PURCHASE_REJECTION_FAILED');
+        return res.status(503).json({ success: false, error: 'No se pudo rechazar la solicitud.' });
+    }
+});
+
+app.post('/api/admin/aprobar-servicio/:id', requireOwnerOrAdmin, async (req, res) => {
+    if (req.isAdminSession !== true) return res.status(403).json({ success: false, error: 'Solo Administración Central puede aprobar servicios.' });
+    const requestId = Number(req.params.id);
+    const code = typeof req.body?.codigo === 'string' ? req.body.codigo.trim().toUpperCase() : '';
+    if (!Number.isSafeInteger(requestId) || requestId < 1 || !/^SRV-[A-F0-9]{16}$/.test(code)) {
+        return res.status(400).json({ success: false, error: 'La solicitud o el código SRV no son válidos.' });
+    }
+    try {
+        const { data: request, error: requestError } = await supabase.from('service_purchase_requests')
+            .select('id,code,store_id,status,receipt_storage_path').eq('id', requestId).eq('code', code).maybeSingle();
+        if (requestError) throw requestError;
+        if (!request) return res.status(404).json({ success: false, error: 'No se encontró la solicitud vinculada a ese código.' });
+        if (request.status !== 'receipt_received' || !request.receipt_storage_path) {
+            return res.status(409).json({ success: false, code: 'SERVICE_RECEIPT_NOT_RECEIVED', error: 'La solicitud debe tener un comprobante recibido antes de aprobarse.' });
+        }
+        await recordSentinelaStage({ stage: 'service_purchase_approval_requested', state: 'processing', department: 'plans', storeId: request.store_id, paymentId: requestId, table: 'service_purchase_requests', operation: 'rpc' });
+        const { data, error } = await supabase.rpc('approve_service_purchase_request', { p_request_id: requestId, p_code: code });
+        if (error) throw error;
+        const result = Array.isArray(data) ? data[0] : data;
+        if (!result?.success) {
+            const resultCode = result?.code || 'SERVICE_PURCHASE_APPROVAL_REJECTED';
+            await recordSentinelaStage({ stage: 'service_purchase_approval_failed', state: 'rejected', department: 'plans', storeId: request.store_id, paymentId: requestId, errorCode: resultCode, terminal: true });
+            return res.status(409).json({ success: false, code: resultCode, error: resultCode === 'SERVICE_PURCHASE_PLAN_EXPIRED' ? 'El plan venció. El propietario debe renovarlo antes de activar este servicio.' : resultCode === 'SERVICE_PURCHASE_PLAN_CHANGED' ? 'El plan cambió después de crear la solicitud. Esta solicitud caducó; el propietario debe crear una nueva.' : 'La solicitud ya no cumple las condiciones para aprobarse.' });
+        }
+        await recordSentinelaStage({ stage: 'service_purchase_approved', state: 'completed', department: 'plans', storeId: request.store_id, paymentId: requestId, table: 'service_purchase_requests', operation: 'rpc', terminal: true });
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ success: true, activacion: result });
+    } catch (error) {
+        const message = String(error?.message || '');
+        const codeValue = message.includes('SERVICE_PURCHASE_ALREADY_APPROVED') ? 'SERVICE_PURCHASE_ALREADY_APPROVED'
+            : message.includes('SERVICE_PURCHASE_PLAN_INACTIVE') ? 'SERVICE_PURCHASE_PLAN_INACTIVE'
+                : message.includes('SERVICE_PURCHASE_PLAN_EXPIRED') ? 'SERVICE_PURCHASE_PLAN_EXPIRED'
+                    : message.includes('SERVICE_PURCHASE_PLAN_CHANGED') ? 'SERVICE_PURCHASE_PLAN_CHANGED'
+                        : message.includes('SERVICE_PURCHASE_RECEIPT_NOT_RECEIVED') ? 'SERVICE_RECEIPT_NOT_RECEIVED'
+                            : message.includes('SERVICE_PURCHASE_NOT_FOUND') ? 'SERVICE_PURCHASE_NOT_FOUND' : 'SERVICE_PURCHASE_APPROVAL_FAILED';
+        await recordSentinelaStage({ stage: 'service_purchase_approval_failed', state: 'failed', department: 'plans', storeId: null, paymentId: requestId, errorCode: codeValue, terminal: true });
+        const status = ['SERVICE_PURCHASE_ALREADY_APPROVED', 'SERVICE_PURCHASE_PLAN_INACTIVE', 'SERVICE_PURCHASE_PLAN_EXPIRED', 'SERVICE_PURCHASE_PLAN_CHANGED', 'SERVICE_RECEIPT_NOT_RECEIVED'].includes(codeValue) ? 409 : codeValue === 'SERVICE_PURCHASE_NOT_FOUND' ? 404 : 500;
+        console.error('[AdminServicePurchase] No se pudo aprobar SRV:', error?.code || codeValue);
+        return res.status(status).json({ success: false, code: codeValue, error: status === 500 ? 'No se pudo completar la activación del servicio.' : 'La solicitud ya fue procesada o el plan no cumple las condiciones vigentes.' });
     }
 });
 

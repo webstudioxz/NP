@@ -22,7 +22,7 @@ test('la API exige autenticación, valida contenido real y comprueba propiedad d
   assert.match(api, /\.eq\('id', paymentId\)\.eq\('owner_id', req\.user\.id\)/);
   assert.match(api, /\.eq\('id', payment\.store_id\)\.eq\('owner_id', req\.user\.id\)/);
   assert.match(server, /ownerRenewalReceiptUpload = req\.method === 'POST'/);
-  assert.match(server, /ownerRenewalReceiptUpload \|\| pushOperations/);
+  assert.match(server, /ownerRenewalReceiptUpload \|\| servicePurchaseOperations \|\| pushOperations/);
 });
 
 test('la recepción del comprobante actualiza estado e historial en una sola RPC', () => {
