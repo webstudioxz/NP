@@ -227,9 +227,9 @@ window.StoreApp = {
         button.classList.toggle('is-open', open);
     },
 
-    renderPromotedStores(container, stores = this.promotedStores, bookingOnly = false) {
+    renderPromotedStores(container, stores = this.promotedStores) {
         if (!container) return;
-        const list = bookingOnly ? stores.filter(store => /RESERVAS/i.test(String(store.type || ''))) : stores;
+        const list = Array.isArray(stores) ? stores : [];
         if (!list.length) { container.innerHTML = ''; container.hidden = true; return; }
         container.hidden = false;
         container.innerHTML = '<div class="promoted-menu-heading"><span>SELECCIÓN PROMOCIONADA</span><strong>Descubre otros espacios</strong></div>' + list.map((store, index) => {
@@ -565,7 +565,7 @@ window.StoreApp = {
         if (this.isBookingMode) {
             modalBody.innerHTML = `
                 <div class="booking-promoted-toolbar">
-                    <button type="button" id="bookingPromotedMenuToggle" class="booking-promoted-menu-toggle" aria-expanded="false" aria-controls="bookingPromotedWrap" hidden onclick="StoreApp.toggleBookingPromotedMenu()"><i class="fas fa-compass" aria-hidden="true"></i><span>Servicios destacados</span><i class="fas fa-chevron-down booking-promoted-chevron" aria-hidden="true"></i></button>
+                    <button type="button" id="bookingPromotedMenuToggle" class="menu-toggle booking-promoted-menu-toggle" aria-label="Explorar servicios destacados" title="Explorar servicios destacados" aria-expanded="false" aria-controls="bookingPromotedWrap" hidden onclick="StoreApp.toggleBookingPromotedMenu()"><i class="fas fa-bars" aria-hidden="true"></i></button>
                 </div>
                 <section class="booking-promoted-wrap" id="bookingPromotedWrap" hidden aria-label="Servicios de negocios con promoción pagada"><div id="bookingPromotedServices"></div></section>
                 <div class="booking-modal-service">
@@ -623,7 +623,7 @@ window.StoreApp = {
                 const target = document.getElementById('bookingPromotedServices');
                 const button = document.getElementById('bookingPromotedMenuToggle');
                 if (wrap && target && button) {
-                    this.renderPromotedStores(target, stores, true);
+                    this.renderPromotedStores(target, stores);
                     wrap.hidden = true;
                     button.hidden = target.hidden;
                     button.setAttribute('aria-expanded', 'false');

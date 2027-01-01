@@ -2550,11 +2550,8 @@ body.modo-reserva .product-modal.active .product-modal-content{
 }
 
 /* Menú superior de servicios con promoción pagada en el modal de reservas. */
-body.modo-reserva .booking-promoted-toolbar{display:flex;justify-content:flex-end;margin:12px 20px 0;}
-body.modo-reserva .booking-promoted-menu-toggle{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:9px 14px;border:1px solid #d8c49a;border-radius:24px;background:linear-gradient(120deg,#fffaf0,#fff);color:#70552d;font-size:.78rem;font-weight:800;box-shadow:0 5px 15px rgba(75,55,25,.08);cursor:pointer;transition:background-color .2s,border-color .2s;}
+body.modo-reserva .booking-promoted-toolbar{display:flex;justify-content:flex-end;align-items:center;margin:12px 20px 0;}
+body.modo-reserva .booking-promoted-menu-toggle{flex:0 0 40px;}
 body.modo-reserva .booking-promoted-menu-toggle[hidden]{display:none!important;}
-body.modo-reserva .booking-promoted-menu-toggle:hover,body.modo-reserva .booking-promoted-menu-toggle.is-open{border-color:#b9985d;background:#f8efd9;}
-body.modo-reserva .booking-promoted-chevron{font-size:.68rem;transition:transform .2s;}
-body.modo-reserva .booking-promoted-menu-toggle.is-open .booking-promoted-chevron{transform:rotate(180deg);}
 body.modo-reserva .booking-promoted-wrap{margin-top:9px;}
-@media(max-width:699px){body.modo-reserva .booking-promoted-toolbar{margin:10px 15px 0;}body.modo-reserva .booking-promoted-menu-toggle{min-height:40px;padding:8px 12px;}}
+@media(max-width:699px){body.modo-reserva .booking-promoted-toolbar{margin:10px 15px 0;}}
